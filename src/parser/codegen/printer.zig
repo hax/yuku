@@ -1583,19 +1583,23 @@ const Printer = struct {
     }
 
     fn emit_property_definition(self: *Self, p: *const ast.PropertyDefinition) void {
-        const access = p.accessibility;
+        const mods = p.modifiers;
         self.printDecorators(p.decorators, .own_line);
         self.hoistKeyComments(p.key);
         defer self.skip_leading_of = .null;
-        self.print(.{ .{ p.declare, "declare " }, .{ access != .none, access.toString(), " " } });
-        self.print(.{ .{ p.static, "static " }, .{ p.abstract, "abstract " } });
-        self.print(.{ .{ p.override, "override " }, .{ p.readonly, "readonly " } });
-        self.print(.{.{ p.accessor, "accessor " }});
-        if (p.definite) self.defer_trailing_of = p.key;
+        self.print(.{ .{ mods.declare, "declare " }, .{
+            mods.accessibility != .none,
+            mods.accessibility.toString(),
+            " ",
+        } });
+        self.print(.{ .{ p.static, "static " }, .{ mods.abstract, "abstract " } });
+        self.print(.{ .{ mods.override, "override " }, .{ mods.readonly, "readonly " } });
+        self.print(.{.{ mods.accessor, "accessor " }});
+        if (mods.definite) self.defer_trailing_of = p.key;
         const special: []const []const u8 = &.{ "constructor", "prototype" };
         self.printKey(p.key, p.computed, if (p.static) special else special[0..1]);
         self.defer_trailing_of = .null;
-        self.print(.{ .{ p.optional, "?" }, .{ p.definite, "!" } });
+        self.print(.{ .{ mods.optional, "?" }, .{ mods.definite, "!" } });
         self.emitOwedComments();
         self.print(.{ p.type_annotation, .{ sp, "=", sp, value(p.value) }, semi });
     }

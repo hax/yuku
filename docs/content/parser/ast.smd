@@ -52,6 +52,14 @@ ast.BinaryOperator.fromToken(t) // also toToken and toString, on LogicalOperator
 kind.toString()                 // on VariableKind, PropertyKind, Accessibility, and the other kinds
 ```
 
+A `property_definition` keeps its modifier flags in a 9-bit packed struct, so its payload stays at 24 bytes. `computed` and `static`, which semantic analysis reads, stay flat fields.
+
+```zig
+p.computed                      // also static
+p.modifiers.readonly            // also declare, override, optional, definite, abstract,
+                                // accessor, and accessibility
+```
+
 ## [Class payloads]($section.id('class-payloads'))
 
 `class` is the one node whose payload is not in its union slot. `NodeData.class` holds a `ClassIndex` into `tree.classes`, and `tree.classOf()` returns the `Class` it points at. `Class` is the largest payload, so keeping it out of the union is what holds `NodeData` at 36 bytes and `Node` at 44.

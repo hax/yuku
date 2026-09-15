@@ -121,6 +121,34 @@ pub fn enumBitWidth(comptime E: type) u8 {
     return std.math.log2_int_ceil(usize, @typeInfo(E).@"enum".field_names.len);
 }
 
+/// True when `T` is a packed struct of bool/enum flags, stored inline in the
+/// node's flag word instead of as separate flag bits of the outer payload.
+pub fn isPackedFlagSet(comptime T: type) bool {
+    const info = @typeInfo(T);
+    if (info != .@"struct") return false;
+    const s = info.@"struct";
+    if (s.layout != .@"packed") return false;
+    for (s.field_types) |F| {
+        if (F != bool and @typeInfo(F) != .@"enum") return false;
+    }
+    return true;
+}
+
+/// First flag bit of field `target` within packed flag set `T`.
+pub fn packedFlagBitForField(comptime T: type, comptime target: usize) u8 {
+    return @bitOffsetOf(T, @typeInfo(T).@"struct".field_names[target]);
+}
+
+/// True when every bit pattern of packed flag set `T` is a value, so its flag
+/// bits cast back in one step instead of field by field.
+fn packedFlagSetIsTotal(comptime T: type) bool {
+    for (@typeInfo(T).@"struct".field_types) |F| {
+        if (F == bool) continue;
+        if (@typeInfo(F).@"enum".field_names.len != 1 << @bitSizeOf(F)) return false;
+    }
+    return true;
+}
+
 pub fn fieldSize(comptime Field: type) Layout {
     if (Field == bool) return .{ .bit = 1, .slot = 0 };
     if (Field == ?ast.ImportPhase) return .{ .bit = 1 + enumBitWidth(ast.ImportPhase), .slot = 0 };
@@ -129,6 +157,7 @@ pub fn fieldSize(comptime Field: type) Layout {
     if (Field == ast.IndexRange or Field == ast.String) return .{ .bit = 0, .slot = 2 };
     if (Field == parser.dialect.Kind) return .{ .bit = 16, .slot = 0 };
     if (@typeInfo(Field) == .@"enum") return .{ .bit = enumBitWidth(Field), .slot = 0 };
+    if (comptime isPackedFlagSet(Field)) return .{ .bit = @bitSizeOf(Field), .slot = 0 };
     @compileError("a node field cannot be a '" ++ @typeName(Field) ++ "'");
 }
 
@@ -399,6 +428,10 @@ fn packPayload(n: *PackedNode, payload: anytype, offsets: *const utf16.Offsets) 
             const string = stringIn(offsets, value);
             slots[0] = string.start;
             slots[1] = string.end;
+        } else if (comptime isPackedFlagSet(Field)) {
+            // a packed flag set lands in consecutive flag bits, first field lowest
+            const bits: std.meta.BackingInt(Field) = @bitCast(value);
+            n.flags |= @as(u16, bits) << at.bit;
         } else if (Field == ?ast.ImportPhase) {
             if (value) |phase| n.flags |= (1 | @as(u16, @backingInt(phase)) << 1) << at.bit;
         } else if (Field == ?ast.Hashbang) {
@@ -525,7 +558,27 @@ const Reader = struct {
                 (if (flagBits(n, at.bit, 1) == 0) null else .{
                     .value = try reader.string(slots[0], slots[1]),
                 })
-            else
+            else if (comptime isPackedFlagSet(Field)) blk: {
+                // a packed flag set packs its fields into consecutive flag bits,
+                // first field lowest, matching the packed struct's bit order
+                const flags = flagBits(n, at.bit, @bitSizeOf(Field));
+                if (comptime packedFlagSetIsTotal(Field)) {
+                    // every bit pattern means a value, so cast the whole word back
+                    break :blk @bitCast(@as(std.meta.BackingInt(Field), @intCast(flags)));
+                }
+                var packed_value: Field = undefined;
+                inline for (@typeInfo(Field).@"struct".field_names) |fname| {
+                    const F = @FieldType(Field, fname);
+                    const shift = comptime @bitOffsetOf(Field, fname);
+                    const raw = (flags >> shift) & ((1 << @bitSizeOf(F)) - 1);
+                    if (F == bool) {
+                        @field(packed_value, fname) = raw != 0;
+                    } else {
+                        @field(packed_value, fname) = try enumOf(F, raw);
+                    }
+                }
+                break :blk packed_value;
+            } else
                 try enumOf(Field, flagBits(n, at.bit, fieldSize(Field).bit));
         }
         return value;

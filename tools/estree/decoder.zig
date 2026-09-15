@@ -483,7 +483,7 @@ fn usesIdent(body: []const u8, name: []const u8) bool {
 fn writeDecode(w: *Writer) !void {
     @setEvalBranchQuota(10_000_000);
     const Params = ast.FormalParameters;
-    const items = comptime rt.layout(Params, field(Params, "items")).slot + slots_word;
+    const items = comptime rt.layout(Params, field(Params, "items").outer).slot + slots_word;
     const ModuleFlags = module_record.Flags;
     try w.writeAll(comptime js(
         \\function decode(buffer, source, path, encoded, dialect) {
@@ -605,7 +605,7 @@ fn writeDecode(w: *Writer) !void {
         .token_size = @sizeOf(ast.Token),
         .items = items,
         .items_len = items + 1,
-        .rest = rt.layout(Params, field(Params, "rest")).slot + slots_word,
+        .rest = rt.layout(Params, field(Params, "rest").outer).slot + slots_word,
     }));
     inline for (tags, 0..) |tag, index| {
         if (comptime !has(&inline_kinds, tag)) continue;
@@ -1247,7 +1247,8 @@ fn nodeBody(comptime tag: []const u8) []const u8 {
         var base: []const u8 = "type: \"" ++ estreeType(tag) ++ "\", start, end";
         var ts: []const u8 = "";
         for (@typeInfo(T).@"struct".field_names, 0..) |name, i| {
-            const entry = ", " ++ estreeField(tag, name) ++ ": " ++ fieldValue(tag, T, i);
+            const ref: FieldRef = .{ .outer = i, .inner = null };
+            const entry = ", " ++ estreeField(tag, name) ++ ": " ++ fieldValue(tag, T, ref);
             if (isTsField(tag, name)) ts = ts ++ entry else base = base ++ entry;
         }
         if (@hasField(@TypeOf(ts_extras), tag)) ts = ts ++ @field(ts_extras, tag);
@@ -1279,12 +1280,19 @@ fn expand(comptime tag: []const u8, comptime T: type, comptime template: []const
     }
 }
 
-fn fieldValue(comptime tag: []const u8, comptime T: type, comptime index: usize) []const u8 {
-    const name = @typeInfo(T).@"struct".field_names[index];
-    const F = @typeInfo(T).@"struct".field_types[index];
-    const at = rt.layout(T, index);
+fn fieldValue(comptime tag: []const u8, comptime T: type, comptime ref: FieldRef) []const u8 {
+    const name = @typeInfo(T).@"struct".field_names[ref.outer];
+    const F = @typeInfo(T).@"struct".field_types[ref.outer];
+    const at = rt.layout(T, ref.outer);
     const s = slotName(at.slot);
     const e = slotName(at.slot + 1);
+    if (ref.inner) |j| {
+        // a flag packed inside a flag set field, inline in the node flag word
+        const SF = @typeInfo(F).@"struct".field_types[j];
+        const bit = at.bit + rt.packedFlagBitForField(F, j);
+        if (SF == bool) return std.fmt.comptimePrint("!!(flags & {d})", .{@as(u32, 1) << bit});
+        return tableName(SF) ++ "[" ++ flagBits(bit, rt.enumBitWidth(SF)) ++ "]";
+    }
     const flag = std.fmt.comptimePrint("(flags & {d})", .{1 << at.bit});
     if (F == ast.NodeIndex) {
         if (eql(name, "params")) return s ++ " !== NULL ? fnParams(" ++ s ++ ") : []";
@@ -1308,10 +1316,16 @@ fn fieldValue(comptime tag: []const u8, comptime T: type, comptime index: usize)
     @compileError("unsupported field type in decoder: " ++ @typeName(F));
 }
 
-fn fieldRaw(comptime T: type, comptime index: usize) []const u8 {
-    const F = @typeInfo(T).@"struct".field_types[index];
-    const at = rt.layout(T, index);
+fn fieldRaw(comptime T: type, comptime ref: FieldRef) []const u8 {
+    const F = @typeInfo(T).@"struct".field_types[ref.outer];
+    const at = rt.layout(T, ref.outer);
     if (F == ast.NodeIndex or F == ast.String or F == ast.IndexRange) return slotName(at.slot);
+    if (ref.inner) |j| {
+        // a flag packed inside a flag set field
+        const SF = @typeInfo(F).@"struct".field_types[j];
+        const width = if (SF == bool) 1 else rt.enumBitWidth(SF);
+        return "(" ++ flagBits(at.bit + rt.packedFlagBitForField(F, j), width) ++ ")";
+    }
     return "(" ++ flagBits(at.bit, rt.enumBitWidth(F)) ++ ")";
 }
 
@@ -1325,9 +1339,19 @@ fn slotName(comptime slot: u8) []const u8 {
     return std.fmt.comptimePrint("f{d}", .{slot + 1});
 }
 
-fn field(comptime T: type, comptime name: []const u8) usize {
-    return std.meta.fieldIndex(T, name) orelse
+/// A field of `T`, where `inner` set means a flag inside the packed flag
+/// set at `outer`, such as `PropertyDefinition.Modifiers`.
+const FieldRef = struct { outer: usize, inner: ?usize };
+
+fn field(comptime T: type, comptime name: []const u8) FieldRef {
+    comptime {
+        if (std.meta.fieldIndex(T, name)) |i| return .{ .outer = i, .inner = null };
+        for (@typeInfo(T).@"struct".field_types, 0..) |F, i| {
+            if (!rt.isPackedFlagSet(F)) continue;
+            if (std.meta.fieldIndex(F, name)) |j| return .{ .outer = i, .inner = j };
+        }
         @compileError("field '" ++ name ++ "' not found in " ++ @typeName(T));
+    }
 }
 
 pub fn js(comptime text: []const u8, comptime args: anytype) []const u8 {
