@@ -94,7 +94,10 @@ comptime {
         .slot = @typeInfo(@FieldType(PackedNode, "slots")).array.len,
     };
     const info = @typeInfo(ast.NodeData).@"union";
-    for (info.field_names, info.field_types) |name, T| {
+    for (info.field_names) |name| {
+        // heritage-split payloads validate against the struct they pack as
+        const T = ast.Payload(@field(ast.NodeTag, name));
+        if (@typeInfo(T) != .@"struct") continue;
         const end = layout(T, @typeInfo(T).@"struct".field_types.len);
         if (end.bit > room.bit or end.slot > room.slot) {
             @compileError("node '" ++ name ++ "' has more flag bits or slots than a PackedNode");
@@ -183,7 +186,7 @@ pub fn serializeInto(
     if (sections.nodes) {
         const nodes: [*]PackedNode = @ptrCast(@alignCast(buf.ptr + pos));
         for (tree.nodes.items(.data), tree.nodes.items(.span), nodes) |*data, span, *out| {
-            packNode(out, data, span, &local);
+            packNode(out, tree, data, span, &local);
         }
         pos += tree.nodes.len * @sizeOf(PackedNode);
         writeBytes(buf, &pos, std.mem.sliceAsBytes(tree.extras.items));
@@ -335,20 +338,27 @@ pub fn stringIn(offsets: *const utf16.Offsets, string: ast.String) ast.String {
 
 fn assertPostOrder(tree: *const ast.Tree) void {
     for (tree.nodes.items(.data), 0..) |data, index| switch (data) {
-        inline else => |node| inline for (comptime std.meta.fieldNames(@TypeOf(node))) |name| {
-            const field = @field(node, name);
-            const children: []const ast.NodeIndex = switch (@TypeOf(field)) {
-                ast.NodeIndex => &.{field},
-                ast.IndexRange => tree.extra(field),
-                else => &.{},
-            };
-            for (children) |child| std.debug.assert(child == .null or @backingInt(child) < index);
-        },
+        // heritage-split payload: assert the reassembled Class children
+        .class => |core| assertStructPostOrder(tree, tree.classOf(core), index),
+        inline else => |node| assertStructPostOrder(tree, node, index),
     };
+}
+
+fn assertStructPostOrder(tree: *const ast.Tree, node: anytype, index: usize) void {
+    inline for (comptime std.meta.fieldNames(@TypeOf(node))) |name| {
+        const field = @field(node, name);
+        const children: []const ast.NodeIndex = switch (@TypeOf(field)) {
+            ast.NodeIndex => &.{field},
+            ast.IndexRange => tree.extra(field),
+            else => &.{},
+        };
+        for (children) |child| std.debug.assert(child == .null or @backingInt(child) < index);
+    }
 }
 
 fn packNode(
     n: *PackedNode,
+    tree: *const ast.Tree,
     data: *const ast.NodeData,
     span: ast.Span,
     offsets: *const utf16.Offsets,
@@ -363,6 +373,11 @@ fn packNode(
     };
     // by pointer, so no node copies the whole union
     switch (data.*) {
+        // heritage-split payload: pack the reassembled logical Class
+        .class => |*core| {
+            const class = tree.classOf(core.*);
+            packPayload(n, &class, offsets);
+        },
         inline else => |*payload| packPayload(n, payload, offsets),
     }
 }
@@ -425,6 +440,7 @@ pub fn unpack(gpa: std.mem.Allocator, tree: *ast.Tree, encoded: Encoded) Error!v
     try tree.extras.appendSlice(arena, @ptrCast(encoded.extras));
     try tree.nodes.ensureTotalCapacity(arena, encoded.nodes.len);
     var reader: Reader = .{
+        .tree = tree,
         .nodes = encoded.nodes,
         .extras = tree.extras.items,
         .pool = encoded.pool,
@@ -452,6 +468,7 @@ pub fn unpack(gpa: std.mem.Allocator, tree: *ast.Tree, encoded: Encoded) Error!v
 }
 
 const Reader = struct {
+    tree: *ast.Tree,
     nodes: []const PackedNode,
     extras: []const ast.NodeIndex,
     pool: []align(1) const u16,
@@ -461,6 +478,12 @@ const Reader = struct {
 
     fn node(reader: *Reader, n: *const PackedNode, index: u32) Error!ast.NodeData {
         switch (try enumOf(schema.Tag, n.tag)) {
+            .class => {
+                // heritage-split payload: the wire packs the logical Class
+                return .{ .class = try reader.tree.splitClass(
+                    try reader.payload(ast.Class, "class", n, index),
+                ) };
+            },
             inline else => |tag| {
                 const name = @tagName(tag);
                 const T = @FieldType(ast.NodeData, name);

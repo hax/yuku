@@ -117,7 +117,8 @@ pub fn parseClass(
 
     const body = try parseClassBody(parser) orelse return null;
 
-    return try parser.finish(start, .{ .class = .{
+    // the body's `}` is still the last token consumed, so it ends the class
+    return try parser.tree.addClass(.{
         .type = class_type,
         .decorators = options.decorators,
         .id = id,
@@ -128,7 +129,7 @@ pub fn parseClass(
         .implements = implements,
         .declare = is_declare,
         .abstract = is_abstract,
-    } });
+    }, .{ .start = start, .end = parser.prev_token_end });
 }
 
 pub fn isClassModifiersNext(parser: *Parser) bool {

@@ -465,17 +465,25 @@ pub const Checker = struct {
             },
             else => false,
         };
-        const class: ?ast.Class = if (in_constructor) while (above.next()) |i| {
-            if (ctx.tree.data(i) == .class) break ctx.tree.data(i).class;
-        } else null else null;
+        // null when no class encloses the constructor, else whether it extends
+        const derived: ?bool = if (in_constructor) blk: {
+            while (above.next()) |i| {
+                switch (ctx.tree.data(i)) {
+                    .class => |core| break :blk core.heritage != .null and
+                        ctx.tree.heritageOf(core.heritage).super_class != .null,
+                    else => {},
+                }
+            }
+            break :blk null;
+        } else null;
 
-        if (class == null) {
+        if (derived == null) {
             const message = "Super calls are not permitted outside constructors or in nested" ++
                 " functions inside constructors";
             try self.report(node, message, .{
                 .help = "Use an arrow function to keep the constructor's 'super' binding",
             });
-        } else if (class.?.super_class == .null) {
+        } else if (!derived.?) {
             try self.report(node, "'super' can only be referenced in a derived class", .{
                 .help = "Add an 'extends' clause, or remove the 'super()' call",
             });

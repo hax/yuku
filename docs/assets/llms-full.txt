@@ -673,6 +673,26 @@ ast.BinaryOperator.fromToken(t) // also toToken and toString, on LogicalOperator
 kind.toString()                 // on VariableKind, PropertyKind, Accessibility, and the other kinds
 ```
 
+## Class payloads
+
+`class` is the one node whose payload is split. Its union slot holds a `ClassCore`, the 28 bytes every class has, and the `extends` and `implements` details live in `tree.class_heritages`, reached through `ClassCore.heritage`, which is `.null` when the class has neither clause. `tree.classOf()` puts the two back together as the `Class` a consumer reads. Keeping the heritage out of the union is what holds `NodeData` at 36 bytes and `Node` at 44.
+
+```zig
+switch (tree.data(index)) {
+    .class => |core| {
+        const class = tree.classOf(core); // the whole Class, by value
+        _ = class.super_class;
+    },
+    else => {},
+}
+```
+
+Old code that matched `.class => |class|` now binds a `ClassCore`; add the `tree.classOf()` call. A class without `extends` or `implements` has no side record, and its `ClassCore` fields read directly. Generic hooks read the union too, so `enter_node`, `exit_node`, and a context's `enter` and `exit` see the `ClassCore`, while the typed `enter_class` and `exit_class` hooks receive the `Class` itself. [traverse](https://yuku.fyi/parser/traverse/#visitors) goes into both.
+
+```zig
+const index = try tree.addClass(class, span); // splits the heritage, returns the node
+```
+
 ## Building and editing
 
 ```zig
@@ -994,6 +1014,7 @@ pub fn exit_node(self: *V, data: ast.NodeData, index: ast.NodeIndex, ctx: *Ctx) 
 
 - An enter hook returns an `Action`, or nothing to walk into the children. Either may be a `std.mem.Allocator.Error` union to `try` an allocation.
 - A misspelled hook or a wrong payload type is a compile error. A hook that is not `pub` is never called.
+- A typed hook gets the payload itself, not the union slot: `enter_class` receives the class's `ast.Class`, while `enter_node` receives the raw `ast.NodeData`, where `.class` is a `ClassCore` that [`tree.classOf()`](https://yuku.fyi/parser/ast/#class-payloads) completes.
 - At each node, `enter_node` runs, then `enter_<tag>` unless `enter_node` returned something other than `.proceed`, then the children in field order, then `exit_<tag>` and `exit_node`.
 
 | `Action`   | Effect                                                             |

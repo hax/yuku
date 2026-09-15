@@ -609,7 +609,8 @@ pub const Semantic = struct {
         var child = it.next().?;
         while (it.next()) |parent| : (child = parent) {
             switch (tree.data(parent)) {
-                .class => |cls| if (parent == owner and child == cls.super_class) return true,
+                .class => |core| if (parent == owner and core.heritage != .null and
+                    child == tree.heritageOf(core.heritage).super_class) return true,
                 inline .method_definition,
                 .property_definition,
                 .ts_property_signature,

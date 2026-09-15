@@ -1027,6 +1027,11 @@ const Printer = struct {
             .jsx_closing_fragment => self.print(.{ "</", inside(idx), ">" }),
 
             else => {
+                // heritage-split payload: reassemble the logical Class
+                if (comptime tag == .class) {
+                    const class = self.tree.classOf(n.*);
+                    return @call(.always_inline, emit_class, .{ self, &class, ctx });
+                }
                 const emitter = @field(Self, "emit_" ++ @tagName(tag));
                 const params = @typeInfo(@TypeOf(emitter)).@"fn".param_types;
                 const with_idx = params[1].? == NodeIndex;

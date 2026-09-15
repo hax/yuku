@@ -122,8 +122,14 @@ fn Walker(comptime C: type, comptime V: type, comptime options: Options) type {
             if (action == .proceed) {
                 // a mutable walk calls `fields` from two places, which would outline it
                 const modifier: std.builtin.CallModifier = if (mutates) .always_inline else .auto;
-                const payload = @field(data, @tagName(tag));
-                result = @call(modifier, fields, .{ self, ctx, payload, depth + 1 });
+                if (comptime tag == .class) {
+                    // a class keeps its `Class` child order, heritage before body,
+                    // and reassembles no `Class` to walk it
+                    result = @call(modifier, classFields, .{ self, ctx, data.class, depth + 1 });
+                } else {
+                    const payload = @field(data, @tagName(tag));
+                    result = @call(modifier, fields, .{ self, ctx, payload, depth + 1 });
+                }
                 if (result == .fail) return .fail;
             }
             self.exit(ctx, tag, data, index);
@@ -143,29 +149,51 @@ fn Walker(comptime C: type, comptime V: type, comptime options: Options) type {
             if (@typeInfo(T) != .@"struct") return .proceed;
             const info = @typeInfo(T).@"struct";
             inline for (info.field_names, info.field_types) |name, Field| {
-                if (Field == ast.NodeIndex) {
-                    const child = @field(payload, name);
-                    if (child != .null) {
-                        const step = self.node(ctx, child, depth);
-                        if (step != .proceed) return step;
-                    }
-                } else if (Field == ast.IndexRange) {
-                    const range = @field(payload, name);
-                    if (comptime mutates) {
-                        // a visitor may append extras and move the backing array
-                        for (0..range.len) |i| {
-                            const child = ctx.tree.extra(range)[i];
-                            if (child == .null) continue;
-                            const step = self.node(ctx, child, depth);
-                            if (step != .proceed) return step;
-                        }
-                    } else {
-                        for (self.extras[range.start..][0..range.len]) |child| {
-                            if (child == .null) continue;
-                            const step = self.node(ctx, child, depth);
-                            if (step != .proceed) return step;
-                        }
-                    }
+                const step = if (Field == ast.NodeIndex)
+                    self.child(ctx, @field(payload, name), depth)
+                else if (Field == ast.IndexRange)
+                    self.range(ctx, @field(payload, name), depth)
+                else
+                    Step.proceed;
+                if (step != .proceed) return step;
+            }
+            return .proceed;
+        }
+
+        /// Walks the children of a `class` node in the order `Class` declares them,
+        /// which puts the side-stored heritage between the type parameters and the body.
+        fn classFields(self: *Self, ctx: *C, core: ast.ClassCore, depth: u32) Step {
+            var step = self.range(ctx, core.decorators, depth);
+            if (step == .proceed) step = self.child(ctx, core.id, depth);
+            if (step == .proceed) step = self.child(ctx, core.type_parameters, depth);
+            if (step == .proceed and core.heritage != .null) {
+                // read the record where it is used: a mutable hook may have grown
+                // the side array since the class node was read
+                const heritage = ctx.tree.heritageOf(core.heritage);
+                step = self.child(ctx, heritage.super_class, depth);
+                if (step == .proceed) step = self.child(ctx, heritage.super_type_arguments, depth);
+                if (step == .proceed) step = self.range(ctx, heritage.implements, depth);
+            }
+            if (step == .proceed) step = self.child(ctx, core.body, depth);
+            return step;
+        }
+
+        inline fn child(self: *Self, ctx: *C, index: ast.NodeIndex, depth: u32) Step {
+            if (index == .null) return .proceed;
+            return self.node(ctx, index, depth);
+        }
+
+        inline fn range(self: *Self, ctx: *C, list: ast.IndexRange, depth: u32) Step {
+            if (comptime mutates) {
+                // a visitor may append extras and move the backing array
+                for (0..list.len) |i| {
+                    const step = self.child(ctx, ctx.tree.extra(list)[i], depth);
+                    if (step != .proceed) return step;
+                }
+            } else {
+                for (self.extras[list.start..][0..list.len]) |index| {
+                    const step = self.child(ctx, index, depth);
+                    if (step != .proceed) return step;
                 }
             }
             return .proceed;
@@ -206,6 +234,11 @@ fn Walker(comptime C: type, comptime V: type, comptime options: Options) type {
             }
             const name = "enter_" ++ @tagName(tag);
             if (comptime !@hasDecl(V, name)) return .proceed;
+            if (comptime tag == .class) {
+                // heritage-split payload: hooks see the reassembled logical Class
+                const class = ctx.tree.classOf(data.class);
+                return actionOf(@field(V, name)(self.visitor, class, index, ctx));
+            }
             const payload = @field(data, @tagName(tag));
             return actionOf(@field(V, name)(self.visitor, payload, index, ctx));
         }
@@ -225,7 +258,12 @@ fn Walker(comptime C: type, comptime V: type, comptime options: Options) type {
             if (!options.whole_tree or self.hooked()) {
                 const name = "exit_" ++ @tagName(tag);
                 if (comptime @hasDecl(V, name)) {
-                    @field(V, name)(self.visitor, @field(data, @tagName(tag)), index, ctx);
+                    if (comptime tag == .class) {
+                        // heritage-split payload: hooks see the reassembled logical Class
+                        @field(V, name)(self.visitor, ctx.tree.classOf(data.class), index, ctx);
+                    } else {
+                        @field(V, name)(self.visitor, @field(data, @tagName(tag)), index, ctx);
+                    }
                 }
                 if (comptime @hasDecl(V, "exit_node")) self.visitor.exit_node(data, index, ctx);
             }
@@ -319,24 +357,68 @@ fn walkDeepPushChildren(
 ) Allocator.Error!void {
     const children_start = steps.items.len;
     switch (data) {
+        // a class pushes its children in the `Class` order, heritage before body
+        .class => |core| try pushClassChildren(tree, core, steps, gpa),
         inline else => |payload| {
             const T = @TypeOf(payload);
             if (@typeInfo(T) == .@"struct") {
-                const info = @typeInfo(T).@"struct";
-                inline for (info.field_names, info.field_types) |name, Field| {
-                    if (Field == ast.NodeIndex) {
-                        const child = @field(payload, name);
-                        try steps.append(gpa, .{ .index = child, .exit = null });
-                    } else if (Field == ast.IndexRange) {
-                        for (tree.extra(@field(payload, name))) |child| {
-                            try steps.append(gpa, .{ .index = child, .exit = null });
-                        }
-                    }
-                }
+                try pushStructChildren(tree, T, payload, steps, gpa);
             }
         },
     }
     std.mem.reverse(WalkStep, steps.items[children_start..]);
+}
+
+fn pushStructChildren(
+    tree: anytype,
+    comptime T: type,
+    payload: T,
+    steps: *std.ArrayList(WalkStep),
+    gpa: Allocator,
+) Allocator.Error!void {
+    const info = @typeInfo(T).@"struct";
+    inline for (info.field_names, info.field_types) |name, Field| {
+        if (Field == ast.NodeIndex) {
+            try pushChild(@field(payload, name), steps, gpa);
+        } else if (Field == ast.IndexRange) {
+            try pushRangeChildren(tree, @field(payload, name), steps, gpa);
+        }
+    }
+}
+
+fn pushClassChildren(
+    tree: anytype,
+    core: ast.ClassCore,
+    steps: *std.ArrayList(WalkStep),
+    gpa: Allocator,
+) Allocator.Error!void {
+    try pushRangeChildren(tree, core.decorators, steps, gpa);
+    try pushChild(core.id, steps, gpa);
+    try pushChild(core.type_parameters, steps, gpa);
+    if (core.heritage != .null) {
+        const heritage = tree.heritageOf(core.heritage);
+        try pushChild(heritage.super_class, steps, gpa);
+        try pushChild(heritage.super_type_arguments, steps, gpa);
+        try pushRangeChildren(tree, heritage.implements, steps, gpa);
+    }
+    try pushChild(core.body, steps, gpa);
+}
+
+fn pushChild(
+    index: ast.NodeIndex,
+    steps: *std.ArrayList(WalkStep),
+    gpa: Allocator,
+) Allocator.Error!void {
+    try steps.append(gpa, .{ .index = index, .exit = null });
+}
+
+fn pushRangeChildren(
+    tree: anytype,
+    range: ast.IndexRange,
+    steps: *std.ArrayList(WalkStep),
+    gpa: Allocator,
+) Allocator.Error!void {
+    for (tree.extra(range)) |index| try pushChild(index, steps, gpa);
 }
 
 fn validateHooks(comptime V: type) void {
