@@ -104,6 +104,11 @@ fn isEncodedEnum(comptime E: type) bool {
         for (tags) |tag| {
             for (@typeInfo(decoder.payloadType(tag)).@"struct".field_types) |Field| {
                 if (Field == E or Field == ?E) return true;
+                if (rt.isPackedFlagSet(Field)) {
+                    for (@typeInfo(Field).@"struct".field_types) |F| {
+                        if (F == E) return true;
+                    }
+                }
             }
         }
         return false;
@@ -464,7 +469,7 @@ fn writeEncoder(w: *Writer, comptime tag: []const u8, comptime index: usize) !vo
     const info = @typeInfo(T).@"struct";
     const encode: decoder.Encode = comptime if (decoder.specialOf(tag)) |s| s.encode else .{};
     comptime for (encode.fields) |override| {
-        if (@hasField(T, override.field)) continue;
+        if (hasFieldDeep(T, override.field)) continue;
         @compileError("no field '" ++ override.field ++ "' in " ++ tag);
     };
     const synthetic = comptime decoder.typesOf(tag).len == 0;
@@ -493,6 +498,21 @@ fn writeEncoder(w: *Writer, comptime tag: []const u8, comptime index: usize) !vo
         \\  u[b] = {d}
     , .{index});
     inline for (info.field_names, info.field_types, 0..) |name, Field, i| {
+        if (comptime rt.isPackedFlagSet(Field)) {
+            // a packed flag set packs its fields into consecutive flag bits
+            // after the outer field's bit, each with its flat estree name
+            inline for (@typeInfo(Field).@"struct".field_names, 0..) |fname, j| {
+                const bit = comptime rt.layout(T, i).bit +
+                    rt.packedFlagBitForField(Field, j) +
+                    @bitOffsetOf(rt.PackedNode, "flags");
+                const value = comptime if (synthetic)
+                    fname
+                else
+                    flagValueDeep(tag, Field, fname, encode);
+                try w.print(" | (({s}) << {d})", .{ value, bit });
+            }
+            continue;
+        }
         if (comptime rt.fieldSize(Field).bit == 0) continue;
         const value = comptime if (synthetic) name else flagValue(tag, T, i, encode);
         const bit = comptime rt.layout(T, i).bit + @bitOffsetOf(rt.PackedNode, "flags");
@@ -539,6 +559,18 @@ fn writeEncoder(w: *Writer, comptime tag: []const u8, comptime index: usize) !vo
     try w.writeAll("  return i;\n}\n");
 }
 
+/// True when `T` has the field `name`, looking through packed flag sets
+/// such as `PropertyDefinition.Modifiers`.
+fn hasFieldDeep(comptime T: type, comptime name: []const u8) bool {
+    if (@hasField(T, name)) return true;
+    for (@typeInfo(T).@"struct".field_types) |Field| {
+        if (comptime rt.isPackedFlagSet(Field)) {
+            if (@hasField(Field, name)) return true;
+        }
+    }
+    return false;
+}
+
 fn overrideOf(comptime encode: decoder.Encode, comptime name: []const u8) ?decoder.Override {
     for (encode.fields) |override| if (eql(override.field, name)) return override;
     return null;
@@ -575,6 +607,31 @@ fn flagValue(
             if (default) |value| @as(comptime_int, @backingInt(value)) else -1,
             decoder.estreeField(tag, name),
         });
+    }
+}
+
+/// `flagValue` for a member of a packed flag set such as
+/// `PropertyDefinition.Modifiers`, resolved by its flat estree name.
+fn flagValueDeep(
+    comptime tag: []const u8,
+    comptime P: type,
+    comptime name: []const u8,
+    comptime encode: decoder.Encode,
+) []const u8 {
+    comptime {
+        const info = @typeInfo(P).@"struct";
+        const index = std.meta.fieldIndex(P, name).?;
+        const Field = info.field_types[index];
+        const source = sourceOf(tag, name, encode);
+        const key = decoder.estreeField(tag, name);
+        if (Field == bool) return source ++ " === true";
+        if (overrideOf(encode, name) != null) return source;
+        const fallback = if (info.field_attrs[index].defaultValue(Field)) |value|
+            std.fmt.comptimePrint("{d}", .{@backingInt(value)})
+        else
+            "-1";
+        return "_enum(" ++ decoder.tableName(Field) ++ ", " ++ source ++ ", " ++ fallback ++
+            ", n, \"" ++ key ++ "\")";
     }
 }
 

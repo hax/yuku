@@ -51,6 +51,14 @@ ast.BinaryOperator.fromToken(t) // also toToken and toString, on LogicalOperator
 kind.toString()                 // on VariableKind, PropertyKind, Accessibility, and the other kinds
 ```
 
+A `property_definition` keeps its modifier flags in a 9-bit packed struct, so its payload stays at 24 bytes. `computed` and `static`, which semantic analysis reads, stay flat fields.
+
+```zig
+p.computed                      // also static
+p.modifiers.readonly            // also declare, override, optional, definite, abstract,
+                                // accessor, and accessibility
+```
+
 ## [Class payloads]($section.id('class-payloads'))
 
 `class` is the one node whose payload is split. Its union slot holds a `ClassCore`, the 28 bytes every class has, and the `extends` and `implements` details live in `tree.class_heritages`, reached through `ClassCore.heritage`, which is `.null` when the class has neither clause. `tree.classOf()` puts the two back together as the `Class` a consumer reads. Keeping the heritage out of the union is what holds `NodeData` at 36 bytes and `Node` at 44.
