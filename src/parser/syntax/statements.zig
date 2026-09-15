@@ -96,9 +96,12 @@ pub fn parseSingleStatement(parser: *Parser) Error!?ast.NodeIndex {
             else
                 return statement,
         },
-        .class => |declaration| .{
-            if (declaration.id != .null) tree.span(declaration.id).end else span.end,
-            "Classes can only be declared at the top level or inside a block",
+        .class => |ref| blk: {
+            const declaration = tree.classOf(ref);
+            break :blk .{
+                if (declaration.id != .null) tree.span(declaration.id).end else span.end,
+                "Classes can only be declared at the top level or inside a block",
+            };
         },
         .variable_declaration => |declaration| switch (declaration.kind) {
             .@"var" => return statement,

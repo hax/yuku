@@ -556,8 +556,8 @@ fn exportKindForDeclaration(parser: *Parser, declaration: ast.NodeIndex) ast.Imp
         .ts_global_declaration,
         .variable_declaration,
         .function,
-        .class,
         => |declared| declared.declare,
+        .class => |ref| parser.tree.classOf(ref).declare,
         else => return .value,
     };
     return if (declared) .type else .value;

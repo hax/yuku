@@ -674,7 +674,7 @@ const Printer = struct {
             .assignment_expression => starts_statement and self.tagOf(node.left) == .object_pattern,
             .function => starts_declaration and (node.type == .function_expression or
                 node.type == .ts_empty_body_function_expression),
-            .class => starts_declaration and node.type == .class_expression,
+            .class => starts_declaration and self.tree.classOf(node.*).type == .class_expression,
             .member_expression => starts_declaration and node.computed and
                 isNamed(self.tree, node.object, "let"),
             .call_expression, .import_expression => ctx.no_call,
@@ -1027,6 +1027,11 @@ const Printer = struct {
             .jsx_closing_fragment => self.print(.{ "</", inside(idx), ">" }),
 
             else => {
+                // side-stored payload: the union slot holds a ClassIndex
+                if (comptime tag == .class) {
+                    const c = &self.tree.classes.items[@backingInt(n.*)];
+                    return @call(.always_inline, emit_class, .{ self, c, ctx });
+                }
                 const emitter = @field(Self, "emit_" ++ @tagName(tag));
                 const params = @typeInfo(@TypeOf(emitter)).@"fn".param_types;
                 const with_idx = params[1].? == NodeIndex;
@@ -1698,7 +1703,7 @@ const Printer = struct {
     }
 
     fn emit_export_default_declaration(self: *Self, d: *const ast.ExportDefaultDeclaration) void {
-        const declares = self.nodeData(d.declaration).isDeclaration();
+        const declares = self.nodeData(d.declaration).isDeclaration(self.tree);
         const hoisted: IndexRange = if (declares) self.hoistedDecorators(d.declaration) else .empty;
         self.printDecorators(hoisted, .own_line);
         self.out.writeStr("export default ");
@@ -1709,7 +1714,7 @@ const Printer = struct {
 
     fn hoistedDecorators(self: *const Self, declaration: NodeIndex) IndexRange {
         if (declaration == .null or self.nodeData(declaration) != .class) return .empty;
-        const decorators = self.nodeData(declaration).class.decorators;
+        const decorators = self.tree.classOf(self.nodeData(declaration).class).decorators;
         if (decorators.len == 0) return .empty;
         const first = self.tree.span(self.tree.extra(decorators)[0]);
         return if (first.start < self.tree.span(declaration).start) decorators else .empty;

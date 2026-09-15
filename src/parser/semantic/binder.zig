@@ -609,7 +609,7 @@ pub const Semantic = struct {
         var child = it.next().?;
         while (it.next()) |parent| : (child = parent) {
             switch (tree.data(parent)) {
-                .class => |cls| if (parent == owner and child == cls.super_class) return true,
+                .class => |ref| if (parent == owner and child == tree.classOf(ref).super_class) return true,
                 inline .method_definition,
                 .property_definition,
                 .ts_property_signature,
@@ -968,7 +968,7 @@ pub const SymbolTracker = struct {
             },
 
             .class => {
-                const cls = data.class;
+                const cls = self.tree.classOf(data.class);
                 const target = scope.get(scope.current).parent;
                 self.pending = .of(.class, cls.declare or self.ambient, target);
                 self.pending.excludes = self.pending.excludes.merge(self.excluded_imports);
@@ -1891,30 +1891,32 @@ pub fn hasModuleSyntax(tree: *const ast.Tree, statements: []const NodeIndex) boo
 
 // `export default function` is a declaration
 fn hasExportStatement(tree: *const ast.Tree, statements: []const NodeIndex) bool {
-    for (statements) |stmt| switch (tree.data(stmt)) {
-        .export_named_declaration => |e| if (e.declaration == .null) return true,
-        .export_all_declaration, .ts_export_assignment => return true,
-        .export_default_declaration => |e| switch (tree.data(e.declaration)) {
-            .function => |func| if (func.type == .function_expression) return true,
-            .class => |cls| if (cls.type == .class_expression) return true,
-            .ts_interface_declaration => {},
-            else => return true,
-        },
-        else => {},
-    };
+    for (statements) |stmt| {
+        switch (tree.data(stmt)) {
+            .export_named_declaration => |e| if (e.declaration == .null) return true,
+            .export_all_declaration, .ts_export_assignment => return true,
+            .export_default_declaration => |e| switch (tree.data(e.declaration)) {
+                .function => |func| if (func.type == .function_expression) return true,
+                .class => |ref| if (tree.classOf(ref).type == .class_expression) return true,
+                .ts_interface_declaration => {},
+                else => return true,
+            },
+            else => {},
+        }
+    }
     return false;
 }
 
 fn declaresName(tree: *const ast.Tree, stmt: NodeIndex, name: []const u8) bool {
     const id = switch (tree.data(stmt)) {
         inline .function,
-        .class,
         .ts_interface_declaration,
         .ts_type_alias_declaration,
         .ts_enum_declaration,
         .ts_module_declaration,
         .ts_import_equals_declaration,
         => |decl| decl.id,
+        .class => |ref| tree.classOf(ref).id,
         .variable_declaration => |decl| {
             for (tree.extra(decl.declarators)) |declarator| {
                 const target = tree.data(declarator).variable_declarator.id;

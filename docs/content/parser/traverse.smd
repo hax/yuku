@@ -53,6 +53,7 @@ pub fn exit_node(self: *V, data: ast.NodeData, index: ast.NodeIndex, ctx: *Ctx) 
 
 - An enter hook returns an `Action`, or nothing to walk into the children. Either may be a `std.mem.Allocator.Error` union to `try` an allocation.
 - A misspelled hook or a wrong payload type is a compile error. A hook that is not `pub` is never called.
+- A typed hook gets the payload itself, not the union slot: `enter_class` receives the class's `ast.Class`, while `enter_node` receives the raw `ast.NodeData`, where `.class` is a `ClassIndex` that [`tree.classOf()`](/parser/ast/#class-payloads) resolves.
 - At each node, `enter_node` runs, then `enter_<tag>` unless `enter_node` returned something other than `.proceed`, then the children in field order, then `exit_<tag>` and `exit_node`.
 
 | `Action`   | Effect                                                             |

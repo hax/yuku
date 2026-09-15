@@ -149,7 +149,8 @@ const Collector = struct {
             .export_default_declaration => |decl| {
                 const declaration = self.tree.data(decl.declaration);
                 const symbol: SymbolId = switch (declaration) {
-                    inline .function, .class, .ts_interface_declaration => |d| self.symbolAt(d.id),
+                    inline .function, .ts_interface_declaration => |d| self.symbolAt(d.id),
+                    .class => |ref| self.symbolAt(self.tree.classOf(ref).id),
                     .identifier_reference => |id| self.moduleBinding(id.name),
                     else => .none,
                 };
@@ -305,8 +306,12 @@ const Collector = struct {
                 const id = self.tree.data(declarator).variable_declarator.id;
                 try self.patternNames(id, type_only);
             },
-            inline .function, .class, .ts_enum_declaration => |decl| {
+            inline .function, .ts_enum_declaration => |decl| {
                 if (decl.id != .null) try self.exportLocal(decl.id, type_only);
+            },
+            .class => |ref| {
+                const cls = self.tree.classOf(ref);
+                if (cls.id != .null) try self.exportLocal(cls.id, type_only);
             },
             inline .ts_type_alias_declaration, .ts_interface_declaration => |decl| {
                 try self.exportLocal(decl.id, true);

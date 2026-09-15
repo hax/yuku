@@ -102,7 +102,7 @@ fn isEncodedEnum(comptime E: type) bool {
     comptime {
         @setEvalBranchQuota(1_000_000);
         for (tags) |tag| {
-            for (@typeInfo(@FieldType(ast.NodeData, tag)).@"struct".field_types) |Field| {
+            for (@typeInfo(decoder.payloadType(tag)).@"struct".field_types) |Field| {
                 if (Field == E or Field == ?E) return true;
             }
         }
@@ -460,7 +460,7 @@ const finish = decoder.js(
 
 fn writeEncoder(w: *Writer, comptime tag: []const u8, comptime index: usize) !void {
     @setEvalBranchQuota(1_000_000);
-    const T = @FieldType(ast.NodeData, tag);
+    const T = decoder.payloadType(tag);
     const info = @typeInfo(T).@"struct";
     const encode: decoder.Encode = comptime if (decoder.specialOf(tag)) |s| s.encode else .{};
     comptime for (encode.fields) |override| {
@@ -686,7 +686,7 @@ fn writeDispatch(w: *Writer) !void {
     comptime var masks: []const []const u8 = &.{};
     inline for (tags) |tag| {
         if (comptime decoder.typesOf(tag).len == 0) continue;
-        const info = @typeInfo(@FieldType(ast.NodeData, tag)).@"struct";
+        const info = @typeInfo(decoder.payloadType(tag)).@"struct";
         inline for (info.field_names, info.field_types) |name, Field| {
             if (Field != ast.NodeIndex and Field != ast.IndexRange) continue;
             const rule = comptime schema.of(tag, name);

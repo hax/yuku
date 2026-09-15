@@ -466,7 +466,7 @@ pub const Checker = struct {
             else => false,
         };
         const class: ?ast.Class = if (in_constructor) while (above.next()) |i| {
-            if (ctx.tree.data(i) == .class) break ctx.tree.data(i).class;
+            if (ctx.tree.data(i) == .class) break ctx.tree.classOf(ctx.tree.data(i).class);
         } else null else null;
 
         if (class == null) {

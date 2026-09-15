@@ -197,7 +197,7 @@ fn refPosition(
         }
         if (!in_type_position) return .{};
         // an expression in a type sits in a computed key
-        if (tree.data(parent).isExpression()) continue;
+        if (tree.data(parent).isExpression(tree)) continue;
         return .{ .space = if (qualified_left) .namespace else .type, .type_position = true };
     }
     return .{};
