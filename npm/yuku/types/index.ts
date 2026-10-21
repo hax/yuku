@@ -1013,6 +1013,10 @@ export interface TSNumberKeyword extends BaseNode {
   type: "TSNumberKeyword";
 }
 
+export interface TSIntKeyword extends BaseNode {
+  type: "TSIntKeyword";
+}
+
 export interface TSBigIntKeyword extends BaseNode {
   type: "TSBigIntKeyword";
 }
@@ -1422,6 +1426,7 @@ export type TSType =
   | TSUndefinedKeyword
   | TSStringKeyword
   | TSNumberKeyword
+  | TSIntKeyword
   | TSBigIntKeyword
   | TSBooleanKeyword
   | TSSymbolKeyword

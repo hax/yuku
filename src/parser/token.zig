@@ -190,20 +190,21 @@ pub const TokenTag = enum(u32) {
     any = 147 | contextual,
     bigint = 148 | contextual,
     boolean = 149 | contextual,
-    never = 150 | contextual,
-    number = 151 | contextual,
-    object = 152 | contextual,
-    string = 153 | contextual,
-    symbol = 154 | contextual,
-    undefined = 155 | contextual,
-    unknown = 156 | contextual,
+    int = 150 | contextual,
+    never = 151 | contextual,
+    number = 152 | contextual,
+    object = 153 | contextual,
+    string = 154 | contextual,
+    symbol = 155 | contextual,
+    undefined = 156 | contextual,
+    unknown = 157 | contextual,
 
-    jsx_identifier = 157,
-    jsx_text = 158,
+    jsx_identifier = 158,
+    jsx_text = 159,
 
-    eof = 159,
+    eof = 160,
     /// Input that lookahead could not scan, left for the parse to report.
-    invalid = 160,
+    invalid = 161,
 
     pub fn precedence(self: TokenTag) u5 {
         return @intCast((@backingInt(self) >> Mask.PrecShift) & Mask.PrecOverlap);

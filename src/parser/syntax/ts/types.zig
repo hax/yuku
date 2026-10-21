@@ -170,6 +170,7 @@ inline fn parsePrimaryType(parser: *Parser) Error!?ast.NodeIndex {
             .any => .{ .ts_any_keyword = .{} },
             .bigint => .{ .ts_bigint_keyword = .{} },
             .boolean => .{ .ts_boolean_keyword = .{} },
+            .int => .{ .ts_int_keyword = .{} },
             .never => .{ .ts_never_keyword = .{} },
             .null_literal => .{ .ts_null_keyword = .{} },
             .number => .{ .ts_number_keyword = .{} },
