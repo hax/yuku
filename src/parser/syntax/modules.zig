@@ -41,8 +41,11 @@ pub fn parseImportDeclaration(parser: *Parser, start_from_param: ?u32) Error!?as
             phase = .source;
             try parser.advance() orelse return null;
         } else if (parser.at(.@"defer") and
-            (next.tag == .star or isPhaseImportBinding(parser, next)))
+            (next.tag == .star or next.tag == .left_brace or isPhaseImportBinding(parser, next)))
         {
+            // `import defer { a } from "m"`: named imports are not allowed in a
+            // deferred import; keep the clause so the statement still parses and
+            // report the placement (TS18059) at the phase keyword, the span tsc uses.
             if (next.tag != .star) try parser.report(
                 parser.current_token.span,
                 if (next.tag == .left_brace)
