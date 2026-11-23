@@ -196,14 +196,31 @@ pub fn classifyArrowHead(parser: *Parser) ArrowHead {
             else => .no,
         },
         .this => if (peek.next().tag == .colon) .yes else .no,
-        else => if (!first.isIdentifierLike()) .no else switch (peek.next().tag) {
-            .colon => .yes,
-            .question => switch (peek.next().tag) {
-                .colon, .comma, .assign, .right_paren => .yes,
+        else => if (!first.isIdentifierLike()) .no else blk: {
+            const after = peek.next();
+            // a parameter-property modifier followed by a parameter start commits the
+            // arrow head. `as` after a modifier keeps the binary-expression reading
+            // (tsc does the same, parser.ts cites #44466); `satisfies` only commits
+            // when a typed or optional parameter keeps it unambiguous.
+            if (functions.isParameterPropertyModifierTag(first) and
+                !after.hasLineTerminatorBefore())
+            {
+                if (after.tag == .satisfies) {
+                    const third = peek.next();
+                    if (third.tag == .colon or third.tag == .question) break :blk .yes;
+                } else if (after.tag != .as and functions.canStartParameter(after.tag)) {
+                    break :blk .yes;
+                }
+            }
+            break :blk switch (after.tag) {
+                .colon => .yes,
+                .question => switch (peek.next().tag) {
+                    .colon, .comma, .assign, .right_paren => .yes,
+                    else => .no,
+                },
+                .comma, .assign, .right_paren => .maybe,
                 else => .no,
-            },
-            .comma, .assign, .right_paren => .maybe,
-            else => .no,
+            };
         },
     };
 }
