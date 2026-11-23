@@ -86,6 +86,18 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
             try object.parseProperty(parser) orelse return null
         else
             try expressions.parseSpreadOrAssignment(parser) orelse return null;
+        if (kind == .object and is_spread and parser.at(.colon)) {
+            // `{ ...a: b }` — a rest element cannot have a property name. Keep the
+            // rest, consume the misplaced name and report it at the name, so the
+            // object (and whatever follows) still parses (TS2566).
+            try parser.advance() orelse return null;
+            const value = try expressions.parseAssignment(parser) orelse return null;
+            try parser.report(
+                parser.tree.span(value),
+                "A rest element cannot have a property name",
+                .{ .help = "Remove the name after the rest element" },
+            );
+        }
         try elements.append(element);
         end = parser.tree.span(element).end;
 

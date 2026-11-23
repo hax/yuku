@@ -253,10 +253,41 @@ fn parseHeritage(
     parser: *Parser,
     comptime tag: std.meta.Tag(ast.NodeData),
 ) Error!?ast.NodeIndex {
-    const expression = try parseHeritageExpression(parser) orelse return null;
+    var misplaced = false;
+    var expression = try parseHeritageExpression(parser, &misplaced) orelse return null;
+    const expression_start = parser.tree.span(expression).start;
+    // tsc parses a full expression here and reports TS2499/TS2500 from its
+    // checker. An optional chain and a call used to leave the clause
+    // half-parsed and kill the body; consume them and report over the span.
+    while (parser.at(.optional_chaining)) {
+        try parser.advance() orelse return null;
+        const property = try literals.parseIdentifierName(parser) orelse return null;
+        expression = try parser.tree.addNode(
+            .{ .member_expression = .{
+                .object = expression,
+                .property = property,
+                .computed = false,
+                .optional = true,
+            } },
+            .{ .start = expression_start, .end = parser.tree.span(property).end },
+        );
+        misplaced = true;
+    }
+    if (parser.at(.left_paren)) {
+        try skipParenthesized(parser);
+        misplaced = true;
+    }
+    if (misplaced) try parser.report(
+        .{ .start = expression_start, .end = parser.prev_token_end },
+        if (tag == .ts_interface_heritage)
+            "An interface can only extend an identifier/qualified-name with optional type arguments"
+        else
+            "A class can only implement an identifier/qualified-name with optional type arguments",
+        .{ .help = "Use a plain name, optionally qualified and with type arguments" },
+    );
     const type_arguments = try types.parseTypeArguments(parser);
     return try parser.finishAt(
-        parser.tree.span(expression).start,
+        expression_start,
         if (type_arguments != .null) type_arguments else expression,
         @unionInit(ast.NodeData, @tagName(tag), .{
             .expression = expression,
@@ -265,7 +296,30 @@ fn parseHeritage(
     );
 }
 
-fn parseHeritageExpression(parser: *Parser) Error!?ast.NodeIndex {
+/// Consumes a parenthesized run (recovery for `extends color()`): the clause only
+/// needs to keep the heritage entry and move past the call.
+fn skipParenthesized(parser: *Parser) Error!void {
+    std.debug.assert(parser.at(.left_paren));
+    var depth: usize = 0;
+    while (true) {
+        switch (parser.current_token.tag) {
+            .eof => return,
+            .left_paren => depth += 1,
+            .right_paren => depth -= 1,
+            else => {},
+        }
+        try parser.advance() orelse return;
+        if (depth == 0) return;
+    }
+}
+
+fn parseHeritageExpression(parser: *Parser, misplaced: *bool) Error!?ast.NodeIndex {
+    if (parser.at(.left_paren)) {
+        // `extends (typeof A)`: parse the parenthesized expression; the caller
+        // reports the placement (TS2499).
+        misplaced.* = true;
+        return try expressions.parseAssignment(parser);
+    }
     var expression = try (if (parser.at(.this))
         parser.leaf(.{ .this_expression = .{} })
     else
