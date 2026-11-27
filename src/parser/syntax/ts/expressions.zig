@@ -234,8 +234,11 @@ pub fn parseArrow(
 ) Error!?ast.NodeIndex {
     const diagnostics_len = parser.diagnostics.items.len;
     const saved_await = parser.context.await;
+    const saved_await_operator = parser.context.await_operator;
     if (is_async) parser.context.await = true;
+    if (is_async) parser.context.await_operator = true;
     defer parser.context.await = saved_await;
+    defer parser.context.await_operator = saved_await_operator;
 
     const has_angle = types.isAngleOpen(parser.current_token.tag);
     const type_parameters = try types.parseTypeParameters(parser);

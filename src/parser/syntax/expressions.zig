@@ -418,9 +418,12 @@ fn parseAsyncFunctionOrArrow(
             try parser.reportIfEscapedKeyword(async_token);
             // an async arrow's parameter is read where `await` is a keyword
             const outer_await = parser.context.await;
+            const outer_await_operator = parser.context.await_operator;
             parser.context.await = true;
+            parser.context.await_operator = true;
             const id = try literals.parseIdentifier(parser) orelse return null;
             parser.context.await = outer_await;
+            parser.context.await_operator = outer_await_operator;
             return parenthesized.identifierToArrowFunction(parser, id, true, start, options);
         }
     }

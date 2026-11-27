@@ -39,6 +39,10 @@ pub const Context = packed struct {
     /// `[Return]`
     @"return": bool = false,
     directive_prologue: bool = false,
+    /// `await` is the await operator here, not an identifier: an async function's
+    /// head and body, where an operand-less `await` is a syntax error rather than
+    /// the identifier tsc's binder complains about (TS1262).
+    await_operator: bool = false,
 };
 
 pub const TsContext = packed struct {
@@ -212,6 +216,7 @@ pub const Parser = struct {
     pub inline fn enterFunction(self: *Parser, is_async: bool, is_generator: bool) Context {
         const outer = self.context;
         self.context.await = is_async;
+        self.context.await_operator = is_async;
         self.context.yield = is_generator;
         return outer;
     }
@@ -219,6 +224,7 @@ pub const Parser = struct {
     /// Restores `[Await]`, `[Yield]`, and `[Return]`. The other flags follow statements.
     pub inline fn leaveFunction(self: *Parser, outer: Context) void {
         self.context.await = outer.await;
+        self.context.await_operator = outer.await_operator;
         self.context.yield = outer.yield;
         self.context.@"return" = outer.@"return";
     }

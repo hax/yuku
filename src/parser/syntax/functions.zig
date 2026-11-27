@@ -38,6 +38,7 @@ pub fn parseFunction(
     if (is_function_expression) {
         parser.context.yield = is_generator;
         parser.context.await = options.is_async;
+        parser.context.await_operator = options.is_async;
     }
 
     const id = if (parser.current_token.tag.isIdentifierLike())
@@ -48,6 +49,7 @@ pub fn parseFunction(
     // `function* yield(){}` is fine but `function* f(yield){}` is not
     parser.context.yield = is_generator;
     parser.context.await = options.is_async;
+    parser.context.await_operator = options.is_async;
 
     if (!options.is_expression and !options.is_default_export and id == .null) {
         try parser.report(

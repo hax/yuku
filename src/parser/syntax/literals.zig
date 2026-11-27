@@ -249,6 +249,28 @@ pub inline fn parsePrivateIdentifier(parser: *Parser) Error!?ast.NodeIndex {
     }, token.span);
 }
 
+/// `await` kept as an identifier reference because the computed name has no
+/// operand: tsc keeps it in the tree too, so the enclosing object literal, the
+/// class member and the statements after them all parse. The placement still has
+/// to be reported — nothing else in this tree names the reserved word — so the
+/// recovery reports it whenever the context reserves `await`.
+pub inline fn parseAwaitAsIdentifierReference(parser: *Parser) Error!?ast.NodeIndex {
+    std.debug.assert(parser.current_token.tag == .await);
+    const token = parser.current_token;
+    try reportReservedIdentifier(
+        parser,
+        "an identifier",
+        token.tag,
+        token.span.start,
+        token.span.end,
+    );
+    try parser.advanceWithoutEscapeCheck() orelse return null;
+
+    return try parser.tree.addNode(.{
+        .identifier_reference = .{ .name = try parser.identifierName(token) },
+    }, token.span);
+}
+
 pub fn parseIdentifierName(parser: *Parser) Error!?ast.NodeIndex {
     const token = parser.current_token;
     if (!token.tag.isIdentifierLike()) return parser.failExpected("Expected an identifier", .{
