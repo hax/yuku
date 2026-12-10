@@ -1213,9 +1213,9 @@ pub const Checker = struct {
     const Details = struct {
         help: ?[]const u8 = null,
         labels: []const ast.Label = &.{},
-        /// The layer of the rule this reports; every early error here is a syntax
-        /// rule unless its site says otherwise.
-        layer: ast.Layer = .syntax,
+        /// Every rule here needs the symbols and scopes the binder built, so it
+        /// belongs to the semantic layer unless its site says otherwise.
+        layer: ast.Layer = .semantic,
     };
 
     fn report(self: *Self, node: NodeIndex, message: []const u8, details: Details) Error!void {
