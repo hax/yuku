@@ -1,6 +1,6 @@
 test/parser/suite/js/fail
 =========================
-Passed:       5275/5275 (100.00%)
+Passed:       5273/5273 (100.00%)
 Failed:       0
 
 ✓ test/parser/suite/js/fail/00128c2237478f9e.js
@@ -366,14 +366,14 @@ error: A rest element cannot have an initializer
 
 
 ✓ test/parser/suite/js/fail/01a5f393198b76d7.js
-error: Expected a property name, but found '#m'
+error: Private identifiers are not allowed outside class bodies
    |
  1 | var o = {
  2 |   #m() {}
    |   ^^
  3 | };
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/01a8e3548985b822.module.js
@@ -1102,14 +1102,14 @@ error: A parenthesized assignment target must be a variable or a property access
 
 
 ✓ test/parser/suite/js/fail/04873fb8bee643ec.js
-error: Expected a property name, but found '#x'
+error: Private identifiers are not allowed outside class bodies
    |
  3 | destructureX() {
  4 |     const { #x: x } = this;
    |             ^^
  5 |   }
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/04b4e28f7dc89e25.js
@@ -1125,15 +1125,6 @@ error: 'yield' is a reserved word in generators and cannot be used as a binding 
  1 | function *g() { function yield() {} }
    |                          ^^^^^
  2 | 
-   |
-
-✓ test/parser/suite/js/fail/04e2632ffbae5282.js
-error: Expected '{' to start the function body, but found '%'
-   |
- 1 | "use strict";
- 2 | function f(a, a) %%BODY%%
-   |                  ^
- 3 | function eval() %%BODY%%
    |
 
 ✓ test/parser/suite/js/fail/04fa1dd6a92b4b6a.js
@@ -1954,14 +1945,14 @@ error: 'await using' declarations can only be declared inside a block
 
 
 ✓ test/parser/suite/js/fail/090c02872fef6796.js
-error: Expected a property name, but found '#a'
+error: Private identifiers are not allowed outside class bodies
    |
  2 |   m() {
  3 |     ({#a: a}) => {};
    |       ^^
  4 |     async ({#b: b}) => {};
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/0918a8118049b8c2.module.js
@@ -3047,14 +3038,14 @@ error: The operand of an increment or decrement operator may not be an optional 
    |
 
 ✓ test/parser/suite/js/fail/0ee510f55f1e16f9.js
-error: Expected a property name, but found '#x'
+error: Private identifiers are not allowed outside class bodies
    |
  3 |   m() {
  4 |     const {#x: x1, #x: x2 = x1 } = this;
    |            ^^
  5 |   }
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/0ee8dcfe39680f7d.js
@@ -4983,14 +4974,14 @@ error: A computed property must have a value
 
 
 ✓ test/parser/suite/js/fail/192bd51b64c5b8ef.js
-error: Expected a property name, but found '#m'
+error: Private identifiers are not allowed outside class bodies
    |
  2 |   field = {
  3 |     async * #m() {}
    |             ^^
  4 |   }
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/195089011f8e03f1.js
@@ -10627,14 +10618,14 @@ error: Expected '{' to start the class body, but found '=>'
    |
 
 ✓ test/parser/suite/js/fail/34db30e7862c201a.js
-error: Expected a property name, but found '#m'
+error: Private identifiers are not allowed outside class bodies
    |
  2 |   field = {
  3 |     #m() {}
    |     ^^
  4 |   }
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/34eab5214e7d65d0.js
@@ -10891,14 +10882,14 @@ error: A rest element must be last in a destructuring pattern
 
 
 ✓ test/parser/suite/js/fail/36778c0d23b7d6d8.js
-error: Expected a property name, but found '#x'
+error: Private identifiers are not allowed outside class bodies
    |
  3 | destructureX() {
  4 |     const { #x: x } = this;
    |             ^^
  5 |   }
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/36874c4cc39d8713.js
@@ -12794,14 +12785,14 @@ error: Expected ')' to close the parameter list, but found '='
    |
 
 ✓ test/parser/suite/js/fail/40d6c78b917c7aea.js
-error: Expected a property name, but found '#m'
+error: Private identifiers are not allowed outside class bodies
    |
  1 | var o = {
  2 |   * #m() {}
    |     ^^
  3 | };
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/40d82fcb72e49a10.js
@@ -13010,16 +13001,6 @@ error: Keywords cannot contain escape characters
  3 | 
    |
    = help: Write the keyword without escapes
-
-
-✓ test/parser/suite/js/fail/42314f1b455c91ff.js
-error: Numeric separators are only allowed between two digits
-   |
- 1 | function f(a, a) { "use strict" } 1_;
-   |                                    ^
- 2 | function g(b = 1) { "use strict" } 0b12;
-   |
-   = help: Place the separator between two digits, or remove it
 
 
 ✓ test/parser/suite/js/fail/4241d31edf1acf78.js
@@ -14706,13 +14687,13 @@ error: 'debugger' is a reserved word and cannot be used as a binding identifier
    |
 
 ✓ test/parser/suite/js/fail/4c5f1490d57d2a25.module.js
-error: Expected 'from' after the import clause, but found '{'
+error: Named imports are not allowed in a deferred import
    |
  1 | import defer {} from "x" with { type: "json" };
-   |              ^
+   |        ^^^^^
  2 | 
    |
-   = help: Follow the import clause with 'from' and a module specifier
+   = help: Use a namespace import, such as 'import defer * as ns from "m"'
 
 
 ✓ test/parser/suite/js/fail/4c60d3655a7f1ccc.js
@@ -14947,13 +14928,13 @@ error: 'if' is a reserved word and cannot be used as a binding identifier
    |
 
 ✓ test/parser/suite/js/fail/4d73fa82df9d6d68.module.js
-error: Expected 'from' after the import clause, but found '{'
+error: Named imports are not allowed in a deferred import
    |
  1 | import defer { x } from "x";
-   |              ^
+   |        ^^^^^
  2 | 
    |
-   = help: Follow the import clause with 'from' and a module specifier
+   = help: Use a namespace import, such as 'import defer * as ns from "m"'
 
 
 ✓ test/parser/suite/js/fail/4d75f72db9b35249.js
@@ -15127,14 +15108,14 @@ error: Invalid escape sequence in an untagged template literal
 
 
 ✓ test/parser/suite/js/fail/4e7934e61364d4e7.js
-error: Expected a property name, but found '#x'
+error: Private identifiers are not allowed outside class bodies
    |
  3 |   m() {
  4 |     [{ #x: x }] = this;
    |        ^^
  5 |     ({ a: { #x: x } } = this);
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/4e880c0482d146e0.js
@@ -15341,14 +15322,14 @@ error: Cannot use an export declaration outside a module
    |
 
 ✓ test/parser/suite/js/fail/4f4638f84e8e7a38.js
-error: Expected a property name, but found '#x'
+error: Private identifiers are not allowed outside class bodies
    |
  3 |   m() {
  4 |     const {x: { #x: [x] }, y: [...{ #x: y }]} = this;
    |                 ^^
  5 |   }
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/4f4f755730621ca7.js
@@ -18519,14 +18500,14 @@ error: Classes may not have a static property named 'prototype'
 
 
 ✓ test/parser/suite/js/fail/603ace37a7e814ed.js
-error: Expected a property name, but found '#x'
+error: Private identifiers are not allowed outside class bodies
    |
  1 | class C {
  2 |   #p = ({ #x: 42 });
    |           ^^
  3 | }
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/604117c632a984b6.js
@@ -19973,13 +19954,13 @@ error: Expected a declaration after 'export', but found 'v'
    |
 
 ✓ test/parser/suite/js/fail/67c442b84835d5f2.module.js
-error: Expected 'from' after the import clause, but found '{'
+error: Named imports are not allowed in a deferred import
    |
  1 | import defer { a, b } as ns from "x";
-   |              ^
+   |        ^^^^^
  2 | 
    |
-   = help: Follow the import clause with 'from' and a module specifier
+   = help: Use a namespace import, such as 'import defer * as ns from "m"'
 
 
 ✓ test/parser/suite/js/fail/67e1c8f828783987.js
@@ -21259,14 +21240,14 @@ error: A rest element must be last in a destructuring pattern
 
 
 ✓ test/parser/suite/js/fail/6ec31afbfc1b5010.js
-error: Expected a property name, but found '#x'
+error: Private identifiers are not allowed outside class bodies
    |
  3 |   m() {
  4 |     ({ #x: x }.y = this);
    |        ^^
  5 |     [{ #x: x }.y] = this;
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/6ec37c03ad9367b5.js
@@ -23284,14 +23265,14 @@ error: 'import' is a reserved word and cannot be used as an identifier
    |
 
 ✓ test/parser/suite/js/fail/79952891ae011caf.js
-error: Expected a property name, but found '#x'
+error: Private identifiers are not allowed outside class bodies
    |
  2 |   #x = 1;
  3 |   #p = async ({ #x: x }) => {}
    |                 ^^
  4 | }
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/7996a3455c2f1ae7.js
@@ -28246,13 +28227,13 @@ error: Expected an expression, but found '>'
    |
 
 ✓ test/parser/suite/js/fail/9489aef32da2cb3e.module.js
-error: Expected 'from' after the import clause, but found '{'
+error: Named imports are not allowed in a deferred import
    |
  1 | import defer {} from "x";
-   |              ^
+   |        ^^^^^
  2 | 
    |
-   = help: Follow the import clause with 'from' and a module specifier
+   = help: Use a namespace import, such as 'import defer * as ns from "m"'
 
 
 ✓ test/parser/suite/js/fail/9491e6494b03b841.js
@@ -28511,13 +28492,15 @@ error: A destructuring declaration must have an initializer
 
 
 ✓ test/parser/suite/js/fail/960f3460057660ea.module.js
-error: Expected an expression, but found '='
+error: Declaration or statement expected. This '=' follows a block of statements, so if you intended to write a destructuring assignment, you might need to wrap the whole assignment in parentheses
    |
  1 | let <!-- c
  2 | {a} = b;
    |     ^
  3 | 
    |
+   = help: Wrap the assignment in parentheses: '({ a, b } = value)'
+
 
 ✓ test/parser/suite/js/fail/963c7e76abd24551.js
 error: A rest element cannot have an initializer
@@ -29570,14 +29553,14 @@ error: A rest element cannot have an initializer
 
 
 ✓ test/parser/suite/js/fail/9c0988820b99b6a3.js
-error: Expected a property name, but found '#x'
+error: Private identifiers are not allowed outside class bodies
    |
  2 |   #x = 1;
  3 |   #p = ({ #x: x })
    |           ^^
  4 | }
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/9c1b1cc1b4c22709.js
@@ -32633,14 +32616,14 @@ error: A parenthesized assignment target must be a variable or a property access
 
 
 ✓ test/parser/suite/js/fail/ac277f05c6b845d8.js
-error: Expected a property name, but found '#x'
+error: Private identifiers are not allowed outside class bodies
    |
  4 |     let x;
  5 |     for ({#x: x} of [this]);
    |           ^^
  6 |   }
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/ac2d5cf2b4a9edf6.js
@@ -35511,11 +35494,13 @@ error: Expected ';' after the class field, but found 'value'
    |
 
 ✓ test/parser/suite/js/fail/bb08caaf6b68f327.js
-error: Expected an expression, but found '='
+error: Declaration or statement expected. This '=' follows a block of statements, so if you intended to write a destructuring assignment, you might need to wrap the whole assignment in parentheses
    |
  1 | {} = 1;
    |    ^
    |
+   = help: Wrap the assignment in parentheses: '({ a, b } = value)'
+
 
 ✓ test/parser/suite/js/fail/bb0f3d2d2848abe9.js
 error: Expected an expression, but found end of file
@@ -36250,23 +36235,23 @@ error: Expected an expression, but found '>'
    |
 
 ✓ test/parser/suite/js/fail/beb1ac4f969b9e52.js
-error: Expected 'from' after the import clause, but found '{'
+error: Named imports are not allowed in a deferred import
    |
  1 | import defer { default as x } from "./dep_FIXTURE.js";
-   |              ^
+   |        ^^^^^
    |
-   = help: Follow the import clause with 'from' and a module specifier
+   = help: Use a namespace import, such as 'import defer * as ns from "m"'
 
 
 ✓ test/parser/suite/js/fail/bec1a1c32213c742.js
-error: Expected a property name, but found '#x'
+error: Private identifiers are not allowed outside class bodies
    |
  1 | class C {
  2 |   #p = ({ #x() {} });
    |           ^^
  3 | }
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/becf6869e69f8a88.js
@@ -36720,14 +36705,14 @@ error: Expected an expression, but found '...'
    |
 
 ✓ test/parser/suite/js/fail/c0ea7eb27dc2dade.js
-error: Expected a property name, but found '#x'
+error: Private identifiers are not allowed outside class bodies
    |
  2 |   #x = 1;
  3 |   #p = async ({ #x: x })
    |                 ^^
  4 | }
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/c0f9726b41b26f77.js
@@ -39108,14 +39093,14 @@ error: The left-hand side of a 'for...in' statement cannot be a 'using' declarat
 
 
 ✓ test/parser/suite/js/fail/cf91298b69870538.js
-error: Expected a property name, but found '#x'
+error: Private identifiers are not allowed outside class bodies
    |
  3 |   m = {
  4 |     #x: x,
    |     ^^
  5 |     y: y = m
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/cfa0ba098cd0df55.js
@@ -39426,10 +39411,10 @@ error: 'await' is a reserved word in async functions and modules and cannot be u
    |
 
 ✓ test/parser/suite/js/fail/d112e489c53da4b6.module.js
-error: Expected an expression, but found ']'
+error: 'await' is a reserved word in async functions and modules and cannot be used as an identifier
    |
  1 | async( x = class { [await] = x })
-   |                          ^
+   |                     ^^^^^
  2 | 
    |
 
@@ -39973,14 +39958,14 @@ error: A function declaration without the 'default' modifier must have a name
 
 
 ✓ test/parser/suite/js/fail/d3f19db66fd6797f.js
-error: Expected a property name, but found '#m'
+error: Private identifiers are not allowed outside class bodies
    |
  1 | var o = {
  2 |   async * #m() {}
    |           ^^
  3 | };
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/d3f240813cb17bb2.js
@@ -41134,14 +41119,14 @@ error: 'extends' is a reserved word and cannot be used as an identifier
    |
 
 ✓ test/parser/suite/js/fail/d9fcbac7e4334c27.js
-error: Expected a property name, but found '#x'
+error: Private identifiers are not allowed outside class bodies
    |
  3 |   m() {
  4 |     const {#x: x} = this;
    |            ^^
  5 |   }
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/da05180ddc87ad51.js
@@ -41183,14 +41168,14 @@ error: Expected an expression, but found '>'
    |
 
 ✓ test/parser/suite/js/fail/da47a30fac3dd0e7.js
-error: Expected a property name, but found '#x'
+error: Private identifiers are not allowed outside class bodies
    |
  2 |   #x = 1;
  3 |   #p = ({ #x }) => {}
    |           ^^
  4 | }
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/da4b7f2d303cbf2e.js
@@ -42134,14 +42119,14 @@ error: Expected an expression, but found ';'
    |
 
 ✓ test/parser/suite/js/fail/df529da880a3c8e1.js
-error: Expected a property name, but found '#m'
+error: Private identifiers are not allowed outside class bodies
    |
  2 |   field = {
  3 |     * #m() {}
    |       ^^
  4 |   }
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/df5b47c106ba7507.js
@@ -44376,11 +44361,13 @@ error: A rest element cannot have an initializer
 
 
 ✓ test/parser/suite/js/fail/ec226eb321cf8655.js
-error: Expected an expression, but found '='
+error: Declaration or statement expected. This '=' follows a block of statements, so if you intended to write a destructuring assignment, you might need to wrap the whole assignment in parentheses
    |
  1 | {a = [...b, c]} = 0
    |                 ^
    |
+   = help: Wrap the assignment in parentheses: '({ a, b } = value)'
+
 
 ✓ test/parser/suite/js/fail/ec2728dae74cb41b.js
 error: A rest parameter cannot have a trailing comma
@@ -44745,14 +44732,14 @@ error: Invalid character in an identifier
 
 
 ✓ test/parser/suite/js/fail/edf78b85d97653a8.js
-error: Expected a property name, but found '#x'
+error: Private identifiers are not allowed outside class bodies
    |
  2 |   #x = 1;
  3 |   #p = ({ #x: x }) => {}
    |           ^^
  4 | }
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/edf7dcf5afeda486.js
@@ -46958,14 +46945,14 @@ error: 'function' is a reserved word and cannot be used as an identifier
    |
 
 ✓ test/parser/suite/js/fail/f9932a02b2ddca16.js
-error: Expected a property name, but found '#x'
+error: Private identifiers are not allowed outside class bodies
    |
  4 |     let x;
  5 |     ({ #x: x } = this);
    |        ^^
  6 |   }
    |
-   = help: Use an identifier, a string, a number, or a computed name such as '[key]'
+   = help: Move the private name into a class body, or use a normal property name
 
 
 ✓ test/parser/suite/js/fail/f9933ad628de363a.js
