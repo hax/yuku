@@ -524,6 +524,9 @@ pub const Parser = struct {
     pub const ReportOptions = struct {
         help: ?[]const u8 = null,
         label: ?ast.Label = null,
+        /// The layer of the rule this reports. A report from the parser is a
+        /// grammar rule, and only the lexical error path overrides that.
+        layer: ast.Layer = .syntax,
     };
 
     pub fn report(
@@ -539,6 +542,7 @@ pub const Parser = struct {
             .span = span,
             .help = opts.help,
             .labels = if (opts.label) |label| try alloc.dupe(ast.Label, &.{label}) else &.{},
+            .layer = opts.layer,
         });
     }
 
@@ -585,7 +589,7 @@ pub const Parser = struct {
         try self.report(
             .{ .start = cursor, .end = cursor + width },
             lexer.getLexicalErrorMessage(lex_err),
-            .{ .help = lexer.getLexicalErrorHelp(lex_err) },
+            .{ .help = lexer.getLexicalErrorHelp(lex_err), .layer = .lexical },
         );
     }
 

@@ -56,14 +56,21 @@ const options: parser.Options = .{ .lang = .fromPath(path), .source_type = .from
 Every part of Yuku reports problems as an `ast.Diagnostic`.
 
 ```zig
+pub const Layer = enum { lexical, syntax, semantic, emit };
+
 pub const Diagnostic = struct {
     severity: Severity = .@"error", // .@"error", .warning, .hint, or .info
     message: []const u8,
     span: Span,                     // bytes
     help: ?[]const u8 = null,
     labels: []const Label = &.{},   // .{ .span, .message } pointing at related code
+    layer: Layer = .syntax,         // which layer of the language's rules it breaks
 };
 ```
+
+A diagnostic names the layer of the language's rules it breaks: a lexical rule, a grammar
+rule, a semantic rule, or a rule about the text the printer emits. The layer says what a
+reader has to reason about, not which part of Yuku reported the diagnostic.
 
 ```zig
 for (tree.diagnostics.items) |d| {

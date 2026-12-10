@@ -208,7 +208,7 @@ fn checkSameDiagnostics(checked: []const ast.Diagnostic, analyzed: []const ast.D
     }
     for (checked, analyzed) |c, d| {
         if (!std.mem.eql(u8, c.message, d.message) or c.span.start != d.span.start or
-            c.span.end != d.span.end)
+            c.span.end != d.span.end or c.layer != d.layer)
         {
             std.debug.panic(
                 "check reported '{s}' at {d}..{d}, analyze '{s}' at {d}..{d}",

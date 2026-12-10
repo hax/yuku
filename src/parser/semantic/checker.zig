@@ -1213,6 +1213,9 @@ pub const Checker = struct {
     const Details = struct {
         help: ?[]const u8 = null,
         labels: []const ast.Label = &.{},
+        /// The layer of the rule this reports; every early error here is a syntax
+        /// rule unless its site says otherwise.
+        layer: ast.Layer = .syntax,
     };
 
     fn report(self: *Self, node: NodeIndex, message: []const u8, details: Details) Error!void {
@@ -1221,6 +1224,7 @@ pub const Checker = struct {
             .span = self.tree.span(node),
             .help = details.help,
             .labels = details.labels,
+            .layer = details.layer,
         });
     }
 
