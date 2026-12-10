@@ -55,6 +55,17 @@ fn expectDiagnosticLooksLike(tree: *const ast.Tree, needle: []const u8) !void {
     return error.DiagnosticNotFound;
 }
 
+/// Asserts that the reserved word is reported once per `await`, over the token itself
+/// and in source order. tsc anchors the same complaint (TS1262) the same way.
+fn expectReservedAwaitSpans(tree: *const ast.Tree, spans: []const ast.Span) !void {
+    try testing.expectEqual(spans.len, tree.diagnostics.items.len);
+    for (tree.diagnostics.items, spans) |d, span| {
+        try testing.expectEqual(span.start, d.span.start);
+        try testing.expectEqual(span.end, d.span.end);
+        try testing.expect(std.mem.indexOf(u8, d.message, "is a reserved word") != null);
+    }
+}
+
 test "await in a computed name keeps the object literal in a script" {
     var tree = try parseWith("var v = { [await]: foo }\nvar after = 1;\n", .script);
     defer tree.deinit();
@@ -72,7 +83,7 @@ test "await in a computed name keeps the object literal in a module" {
     // after it survive instead of failing the whole statement.
     var tree = try parseWith("export {};\nvar v = { [await]: foo };\nvar after = 1;\n", .module);
     defer tree.deinit();
-    try expectDiagnosticLooksLike(&tree, "is a reserved word");
+    try expectReservedAwaitSpans(&tree, &.{.{ .start = 22, .end = 27 }});
     try testing.expectEqual(@as(usize, 1), countNamedReference(&tree, "await"));
     try testing.expectEqual(@as(usize, 1), countNamedReference(&tree, "foo"));
     try testing.expectEqual(@as(usize, 2), countTag(&tree, .variable_declaration));
@@ -81,7 +92,10 @@ test "await in a computed name keeps the object literal in a module" {
 test "await in a computed class member name keeps the member" {
     var tree = try parseWith("export {};\nclass C { [await] = 1; static [await]() {} }\n", .module);
     defer tree.deinit();
-    try expectDiagnosticLooksLike(&tree, "is a reserved word");
+    try expectReservedAwaitSpans(&tree, &.{
+        .{ .start = 22, .end = 27 },
+        .{ .start = 42, .end = 47 },
+    });
     try testing.expectEqual(@as(usize, 2), countNamedReference(&tree, "await"));
 }
 
