@@ -27,7 +27,7 @@ const print_indent_shift = 9;
 pub fn parse(gpa: Allocator, source: []const u8, flags: u32, output: anytype) ![]u8 {
     var tree = try parser.parse(gpa, source, try parseOptions(flags));
     defer tree.deinit();
-    if (flags & semantic_errors != 0) try parser.semantic.check(&tree);
+    if (flags & semantic_errors != 0) try parser.semantic.checkWith(&tree, .{ .check_js = flags & check_js != 0 });
 
     var offsets: transfer.utf16.Offsets = try .init(gpa, tree.source);
     defer offsets.deinit(gpa);
@@ -42,7 +42,10 @@ pub fn parse(gpa: Allocator, source: []const u8, flags: u32, output: anytype) ![
 pub fn analyze(gpa: Allocator, source: []const u8, flags: u32, output: anytype) ![]u8 {
     var tree = try parser.parse(gpa, source, try parseOptions(flags));
     defer tree.deinit();
-    const sem = try parser.semantic.analyze(&tree, .{ .check = flags & semantic_errors != 0 });
+    const sem = try parser.semantic.analyze(&tree, .{
+        .check = flags & semantic_errors != 0,
+        .check_js = flags & check_js != 0,
+    });
     return serializeModel(gpa, &tree, &sem, .{ .nodes = true }, output);
 }
 
@@ -90,7 +93,6 @@ fn treeOf(
     errdefer tree.deinit();
     tree.lang = options.lang;
     tree.source_type = options.source_type;
-    tree.check_js = options.check_js;
     try transfer.unpack(gpa, &tree, encoded);
     return tree;
 }
@@ -135,7 +137,6 @@ fn parseOptions(flags: u32) error{InvalidTree}!parser.Options {
         .comments = if (flags & attach_comments != 0) .attach else .collect,
         .tokens = flags & tokens != 0,
         .dialect = flags & dialect != 0,
-        .check_js = flags & check_js != 0,
     };
 }
 

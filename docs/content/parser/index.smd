@@ -41,7 +41,6 @@ The tree lives in one arena, which `tree.deinit()` frees, and borrows `source`, 
 | ----------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `source_type`     | `.module`  | `.script`, `.module`, or `.commonjs`, whose top level is a function body                                                                 |
 | `lang`            | `.js`      | `.js`, `.ts`, `.jsx`, `.tsx`, or `.dts`                                                                                                  |
-| `check_js`        | `false`    | Report the early errors that TypeScript's own rules add to a JavaScript source, such as duplicate names in an object literal             |
 | `preserve_parens` | `true`     | Keep `parenthesized_expression` nodes                                                                                                    |
 | `comments`        | `.collect` | `.none`, `.collect`, or `.attach`, see [Comments](/parser/ast/#comments)                                                                 |
 | `tokens`          | `false`    | Keep every token, see [Tokens](/parser/ast/#tokens)                                                                                      |
@@ -51,6 +50,8 @@ The tree lives in one arena, which `tree.deinit()` frees, and borrows `source`, 
 ```zig
 const options: parser.Options = .{ .lang = .fromPath(path), .source_type = .fromPath(path) };
 ```
+
+`check_js` is not a parser option. A JavaScript source carries the early errors that TypeScript's own rules add, such as duplicate names in an object literal, only when the semantic check is asked for them: `semantic.checkWith(&tree, .{ .check_js = true })`, or `.check_js` in `semantic.AnalyzeOptions`.
 
 ## [Diagnostics]($section.id('diagnostics'))
 
