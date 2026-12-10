@@ -12,6 +12,7 @@ const SEMANTIC_ERRORS = 1 << 6;
 const ATTACH_COMMENTS = 1 << 7;
 const TOKENS = 1 << 8;
 const DIALECT = 1 << 10;
+const CHECK_JS = 1 << 11;
 
 export const shippedCore: Core = new Core({ wasm: shipped, addons });
 const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
@@ -52,6 +53,7 @@ export function parseFlags(
   if (options.semanticErrors === true) flags |= SEMANTIC_ERRORS;
   if (options.attachComments === true) flags |= ATTACH_COMMENTS;
   if (options.tokens === true) flags |= TOKENS;
+  if (options.checkJs === true) flags |= CHECK_JS;
   if (file !== undefined) flags |= DIALECT;
   return { lang, sourceType, flags, dialect: file === undefined ? null : dialect };
 }

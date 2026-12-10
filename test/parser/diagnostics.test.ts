@@ -27,6 +27,38 @@ describe("path", () => {
   });
 });
 
+describe("checkJs", () => {
+  test("a JavaScript source carries the duplicate name rule only with checkJs", () => {
+    const source = `const o = { m() { return 1; }, m() { return 2; } };`;
+    const options: ParseOptions = { lang: "js", semanticErrors: true, sourceType: "script" };
+    expect(parse(source, options).diagnostics).toEqual([]);
+    expect(parse(source, { ...options, checkJs: true }).diagnostics.map((d) => [d.message, d.start])).toEqual([
+      ["Duplicate identifier 'm'", 12],
+      ["Duplicate identifier 'm'", 31],
+    ]);
+  });
+
+  test("a TypeScript source carries it without checkJs", () => {
+    const { diagnostics } = parse(`const o = { a: 1, a: 2 };`, { lang: "ts", semanticErrors: true });
+    expect(diagnostics.map((d) => [d.message, d.start])).toEqual([
+      ["An object literal cannot have multiple properties with the same name", 18],
+    ]);
+  });
+
+  test("the legal shapes stay silent beside a duplicate in the same literal", () => {
+    const source = [
+      `const k = "x";`,
+      `const b = { c: 2 };`,
+      `const o = { get a() { return 1; }, set a(v: number) {}, m() { return 1; }, m() { return 2; }, [k]: 1, [k]: 2, ...b, c: 1 };`,
+    ].join("\n");
+    const { diagnostics } = parse(source, { lang: "ts", semanticErrors: true });
+    expect(diagnostics.map((d) => d.message)).toEqual([
+      "Duplicate identifier 'm'",
+      "Duplicate identifier 'm'",
+    ]);
+  });
+});
+
 describe("diagnostics", () => {
   test("a lexical diagnostic points at the cursor", () => {
     expect(firstSpan("let x = 0x_ab")).toEqual([10, 11]);

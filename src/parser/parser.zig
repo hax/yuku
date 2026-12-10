@@ -20,6 +20,9 @@ pub const Options = struct {
     source_type: ast.SourceType = .module,
     /// Language variant that decides which syntax features are enabled.
     lang: ast.Lang = .js,
+    /// Whether a JavaScript source carries the early errors that tsc reports only
+    /// with `checkJs`, such as duplicate names in an object literal.
+    check_js: bool = false,
     /// Whether parenthesized expressions are kept as `ParenthesizedExpression` nodes.
     preserve_parens: bool = true,
     /// Whether comments are collected, and attached to their nodes.
@@ -704,6 +707,7 @@ pub fn parse(
     };
     parser.tree.source_type = options.source_type;
     parser.tree.lang = options.lang;
+    parser.tree.check_js = options.check_js;
     return parser.parse() catch |err| switch (err) {
         error.OutOfMemory => error.OutOfMemory,
         error.NestedTooDeeply => nestedTooDeeply(
@@ -726,6 +730,7 @@ fn nestedTooDeeply(
     errdefer tree.deinit();
     tree.source_type = options.source_type;
     tree.lang = options.lang;
+    tree.check_js = options.check_js;
     try tree.addDiagnostic(.{
         .message = "Code is nested too deeply to parse",
         .span = span,

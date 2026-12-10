@@ -39,6 +39,11 @@ export interface FileOptions {
   preserveParens?: boolean;
   /** Also report the early errors that need scopes, such as redeclarations. @default false */
   semanticErrors?: boolean;
+  /**
+   * Also report the early errors that are TypeScript's own in a JavaScript
+   * source, as `tsc --checkJs` does. @default false
+   */
+  checkJs?: boolean;
   /** Attach each comment to its node's `comments`. @default false */
   attachComments?: boolean;
   /** Collect `tokens`. @default false */

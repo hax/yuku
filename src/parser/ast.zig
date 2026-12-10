@@ -144,6 +144,9 @@ pub const Tree = struct {
     strings: strings.ASTStringPool = .{},
     source_type: SourceType = .module,
     lang: Lang = .js,
+    /// `Options.check_js`: a JavaScript source carries the TypeScript-only early
+    /// errors too.
+    check_js: bool = false,
 
     /// Creates a tree for `source`, or an empty one to build an AST with `addString()`.
     pub fn init(child_allocator: std.mem.Allocator, source: []const u8) Tree {

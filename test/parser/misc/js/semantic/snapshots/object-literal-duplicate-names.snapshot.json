@@ -1,0 +1,318 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 236,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 75,
+        "end": 132,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 81,
+            "end": 131,
+            "id": {
+              "type": "Identifier",
+              "start": 81,
+              "end": 88,
+              "name": "methods"
+            },
+            "init": {
+              "type": "ObjectExpression",
+              "start": 91,
+              "end": 131,
+              "properties": [
+                {
+                  "type": "Property",
+                  "start": 93,
+                  "end": 110,
+                  "key": {
+                    "type": "Identifier",
+                    "start": 93,
+                    "end": 94,
+                    "name": "m"
+                  },
+                  "value": {
+                    "type": "FunctionExpression",
+                    "start": 94,
+                    "end": 110,
+                    "id": null,
+                    "generator": false,
+                    "async": false,
+                    "params": [],
+                    "body": {
+                      "type": "BlockStatement",
+                      "start": 97,
+                      "end": 110,
+                      "body": [
+                        {
+                          "type": "ReturnStatement",
+                          "start": 99,
+                          "end": 108,
+                          "argument": {
+                            "type": "Literal",
+                            "start": 106,
+                            "end": 107,
+                            "value": 1,
+                            "raw": "1"
+                          }
+                        }
+                      ]
+                    },
+                    "expression": false
+                  },
+                  "kind": "init",
+                  "method": true,
+                  "shorthand": false,
+                  "computed": false
+                },
+                {
+                  "type": "Property",
+                  "start": 112,
+                  "end": 129,
+                  "key": {
+                    "type": "Identifier",
+                    "start": 112,
+                    "end": 113,
+                    "name": "m"
+                  },
+                  "value": {
+                    "type": "FunctionExpression",
+                    "start": 113,
+                    "end": 129,
+                    "id": null,
+                    "generator": false,
+                    "async": false,
+                    "params": [],
+                    "body": {
+                      "type": "BlockStatement",
+                      "start": 116,
+                      "end": 129,
+                      "body": [
+                        {
+                          "type": "ReturnStatement",
+                          "start": 118,
+                          "end": 127,
+                          "argument": {
+                            "type": "Literal",
+                            "start": 125,
+                            "end": 126,
+                            "value": 2,
+                            "raw": "2"
+                          }
+                        }
+                      ]
+                    },
+                    "expression": false
+                  },
+                  "kind": "init",
+                  "method": true,
+                  "shorthand": false,
+                  "computed": false
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 133,
+        "end": 167,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 139,
+            "end": 166,
+            "id": {
+              "type": "Identifier",
+              "start": 139,
+              "end": 149,
+              "name": "properties"
+            },
+            "init": {
+              "type": "ObjectExpression",
+              "start": 152,
+              "end": 166,
+              "properties": [
+                {
+                  "type": "Property",
+                  "start": 154,
+                  "end": 158,
+                  "key": {
+                    "type": "Identifier",
+                    "start": 154,
+                    "end": 155,
+                    "name": "a"
+                  },
+                  "value": {
+                    "type": "Literal",
+                    "start": 157,
+                    "end": 158,
+                    "value": 1,
+                    "raw": "1"
+                  },
+                  "kind": "init",
+                  "method": false,
+                  "shorthand": false,
+                  "computed": false
+                },
+                {
+                  "type": "Property",
+                  "start": 160,
+                  "end": 164,
+                  "key": {
+                    "type": "Identifier",
+                    "start": 160,
+                    "end": 161,
+                    "name": "a"
+                  },
+                  "value": {
+                    "type": "Literal",
+                    "start": 163,
+                    "end": 164,
+                    "value": 2,
+                    "raw": "2"
+                  },
+                  "kind": "init",
+                  "method": false,
+                  "shorthand": false,
+                  "computed": false
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 168,
+        "end": 235,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 174,
+            "end": 234,
+            "id": {
+              "type": "Identifier",
+              "start": 174,
+              "end": 183,
+              "name": "accessors"
+            },
+            "init": {
+              "type": "ObjectExpression",
+              "start": 186,
+              "end": 234,
+              "properties": [
+                {
+                  "type": "Property",
+                  "start": 188,
+                  "end": 209,
+                  "key": {
+                    "type": "Identifier",
+                    "start": 192,
+                    "end": 193,
+                    "name": "g"
+                  },
+                  "value": {
+                    "type": "FunctionExpression",
+                    "start": 193,
+                    "end": 209,
+                    "id": null,
+                    "generator": false,
+                    "async": false,
+                    "params": [],
+                    "body": {
+                      "type": "BlockStatement",
+                      "start": 196,
+                      "end": 209,
+                      "body": [
+                        {
+                          "type": "ReturnStatement",
+                          "start": 198,
+                          "end": 207,
+                          "argument": {
+                            "type": "Literal",
+                            "start": 205,
+                            "end": 206,
+                            "value": 1,
+                            "raw": "1"
+                          }
+                        }
+                      ]
+                    },
+                    "expression": false
+                  },
+                  "kind": "get",
+                  "method": false,
+                  "shorthand": false,
+                  "computed": false
+                },
+                {
+                  "type": "Property",
+                  "start": 211,
+                  "end": 232,
+                  "key": {
+                    "type": "Identifier",
+                    "start": 215,
+                    "end": 216,
+                    "name": "g"
+                  },
+                  "value": {
+                    "type": "FunctionExpression",
+                    "start": 216,
+                    "end": 232,
+                    "id": null,
+                    "generator": false,
+                    "async": false,
+                    "params": [],
+                    "body": {
+                      "type": "BlockStatement",
+                      "start": 219,
+                      "end": 232,
+                      "body": [
+                        {
+                          "type": "ReturnStatement",
+                          "start": 221,
+                          "end": 230,
+                          "argument": {
+                            "type": "Literal",
+                            "start": 228,
+                            "end": 229,
+                            "value": 2,
+                            "raw": "2"
+                          }
+                        }
+                      ]
+                    },
+                    "expression": false
+                  },
+                  "kind": "get",
+                  "method": false,
+                  "shorthand": false,
+                  "computed": false
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " A JavaScript file carries tsc's duplicate name rules only with checkJs.",
+      "start": 0,
+      "end": 74
+    }
+  ],
+  "diagnostics": []
+}

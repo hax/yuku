@@ -588,6 +588,7 @@ The tree lives in one arena, which `tree.deinit()` frees, and borrows `source`, 
 | ----------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `source_type`     | `.module`  | `.script`, `.module`, or `.commonjs`, whose top level is a function body                                                                 |
 | `lang`            | `.js`      | `.js`, `.ts`, `.jsx`, `.tsx`, or `.dts`                                                                                                  |
+| `check_js`        | `false`    | Report the early errors that TypeScript's own rules add to a JavaScript source, such as duplicate names in an object literal             |
 | `preserve_parens` | `true`     | Keep `parenthesized_expression` nodes                                                                                                    |
 | `comments`        | `.collect` | `.none`, `.collect`, or `.attach`, see [Comments](https://yuku.fyi/parser/ast/#comments)                                                                 |
 | `tokens`          | `false`    | Keep every token, see [Tokens](https://yuku.fyi/parser/ast/#tokens)                                                                                      |

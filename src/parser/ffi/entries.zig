@@ -15,6 +15,7 @@ const attach_comments = 1 << 7;
 const tokens = 1 << 8;
 pub const utf16 = 1 << 9;
 const dialect = 1 << 10;
+const check_js = 1 << 11;
 
 const print_minify = 1 << 1;
 const print_compact = 1 << 2;
@@ -89,6 +90,7 @@ fn treeOf(
     errdefer tree.deinit();
     tree.lang = options.lang;
     tree.source_type = options.source_type;
+    tree.check_js = options.check_js;
     try transfer.unpack(gpa, &tree, encoded);
     return tree;
 }
@@ -133,6 +135,7 @@ fn parseOptions(flags: u32) error{InvalidTree}!parser.Options {
         .comments = if (flags & attach_comments != 0) .attach else .collect,
         .tokens = flags & tokens != 0,
         .dialect = flags & dialect != 0,
+        .check_js = flags & check_js != 0,
     };
 }
 
