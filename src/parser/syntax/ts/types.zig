@@ -556,8 +556,20 @@ fn parseTupleElement(parser: *Parser) Error!?ast.NodeIndex {
     if (!parser.at(.spread)) return parseTupleElementBody(parser);
 
     const start = try parser.take(.spread) orelse return null;
+    // `[...rest?: string[]]` is both: the rest is the `...` before the name and the
+    // marker belongs to the name, so tsc reports the whole element (TS5085). The
+    // postfix `[...rest: string[]?]` is the marker after the type, TS5086 only.
+    const optional = isOptionalNamedTupleElement(parser);
     const inner = try parseTupleElementBody(parser) orelse return null;
-    return try parser.finishAt(start, inner, .{ .ts_rest_type = .{ .type_annotation = inner } });
+    const element = try parser.finishAt(start, inner, .{
+        .ts_rest_type = .{ .type_annotation = inner },
+    });
+    if (optional) try parser.report(
+        parser.tree.span(element),
+        "A tuple member cannot be both optional and rest",
+        .{ .help = "Remove the '...' or the '?'" },
+    );
+    return element;
 }
 
 // a postfix jsdoc `?` in a tuple slot is an optional element
@@ -582,6 +594,16 @@ fn isNamedTupleElement(parser: *Parser) bool {
     defer peek.end();
     const next = peek.next().tag;
     return next == .colon or (next == .question and peek.next().tag == .colon);
+}
+
+// the `?` of a named tuple element, before its colon rather than after the type
+fn isOptionalNamedTupleElement(parser: *Parser) bool {
+    if (!parser.current_token.tag.isIdentifierLike()) return false;
+
+    var peek = parser.beginPeek();
+    defer peek.end();
+    if (peek.next().tag != .question) return false;
+    return peek.next().tag == .colon;
 }
 
 fn parseNamedTupleMember(parser: *Parser) Error!?ast.NodeIndex {
