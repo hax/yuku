@@ -66,7 +66,9 @@ pub fn parseClass(
     }
     const saved_ambient = parser.ts_context.ambient;
     defer parser.ts_context.ambient = saved_ambient;
-    if (is_declare) parser.ts_context.ambient = true;
+    // a JS file parses `declare class` with the modifier reported (TS8009), and
+    // nothing about it is ambient there
+    if (is_declare and ts_decl.fileIsTs(parser)) parser.ts_context.ambient = true;
 
     if (!try parser.expect(.class, "Expected 'class'", null)) return null;
 
@@ -295,6 +297,8 @@ const Modifiers = struct {
     accessor: bool = false,
     kind: ast.MethodDefinitionKind = .method,
     declare: bool = false,
+    /// The `declare` token, which the placement rule reports.
+    declare_span: ?ast.Span = null,
     abstract: bool = false,
     override: bool = false,
     readonly: bool = false,
@@ -348,6 +352,7 @@ fn parseModifiers(parser: *Parser, modifiers: *Modifiers) Error!ast.NodeIndex {
             !modifiers.conflicts(token.tag);
         if (!is_modifier) return try literals.parseIdentifierName(parser) orelse .null;
 
+        if (token.tag == .declare) modifiers.declare_span = token.span;
         try parser.advance() orelse return .null;
         modifiers.set(token.tag);
     }
@@ -436,9 +441,20 @@ fn parseMethodDefinition(
         end = parser.tree.span(return_type).end;
     }
 
+    const body_start = parser.current_token;
     const body = try functions.parseFunctionBody(parser, .optional) orelse return null;
     if (body != .null) {
         end = parser.tree.span(body).end;
+        // An implementation cannot be declared in ambient contexts. tsc marks a
+        // method ambient from its own `declare`, but an accessor or constructor
+        // only from the class around it.
+        const element_ambient = parser.ts_context.ambient or
+            (modifiers.declare and kind == .method);
+        if (element_ambient) try parser.report(
+            body_start.span,
+            "An implementation cannot be declared in ambient contexts",
+            .{ .help = "Remove the body, or the surrounding 'declare' modifier" },
+        );
         // an abstract constructor is already reported as a misplaced modifier
         if (modifiers.abstract and kind != .constructor) try parser.report(
             parser.tree.span(body),
@@ -452,6 +468,9 @@ fn parseMethodDefinition(
             .{ .help = "Remove the body, or remove the 'abstract' modifier" },
         );
     } else if (is_ts) {
+        // a parameter property declares a field, which only a constructor
+        // implementation can do (TS2369)
+        if (kind == .constructor) try reportParameterProperties(parser, params);
         end = try parser.eatSemicolon(end) orelse return null;
     } else {
         return parser.failExpected("Expected '{' to start the method body", .{});
@@ -482,6 +501,17 @@ fn parseMethodDefinition(
     } }, .{ .start = start, .end = end });
 }
 
+fn reportParameterProperties(parser: *Parser, params: ast.NodeIndex) Error!void {
+    for (parser.tree.extra(parser.tree.data(params).formal_parameters.items)) |parameter| {
+        if (parser.tree.data(parameter) != .ts_parameter_property) continue;
+        try parser.report(
+            parser.tree.span(parameter),
+            "A parameter property is only allowed in a constructor implementation",
+            .{},
+        );
+    }
+}
+
 fn parsePropertyDefinition(
     parser: *Parser,
     start: u32,
@@ -510,6 +540,16 @@ fn parsePropertyDefinition(
 
         value = try expressions.parseAssignment(parser) orelse return null;
         end = parser.tree.span(value).end;
+
+        // tsc allows a const-like or readonly initializer in an ambient context and
+        // reports TS1254 on the rest, which this parser leaves to the checker.
+        if (!modifiers.readonly and (modifiers.declare or parser.ts_context.ambient)) {
+            try parser.report(
+                parser.tree.span(value),
+                "Initializers are not allowed in ambient contexts",
+                .{},
+            );
+        }
 
         if (modifiers.abstract) try parser.report(
             parser.tree.span(value),
@@ -582,12 +622,13 @@ fn detectConstructor(parser: *Parser, key: ast.NodeIndex, modifiers: *Modifiers)
 fn validateMethodModifiers(parser: *Parser, key: ast.NodeIndex, modifiers: Modifiers) Error!void {
     const is_constructor = modifiers.kind == .constructor;
     const is_generator = modifiers.generator;
+    // tsc anchors this one on the modifier, not on the key
+    if (modifiers.declare) try parser.report(
+        modifiers.declare_span.?,
+        "'declare' modifier cannot appear on class elements of this kind",
+        .{ .help = "Remove 'declare'" },
+    );
     const checks = [_]struct { bool, []const u8, []const u8 }{
-        .{
-            modifiers.declare,
-            "'declare' modifier can only appear on a property declaration",
-            "Remove 'declare'",
-        },
         .{
             modifiers.readonly,
             "'readonly' modifier can only appear on a property declaration or index signature",

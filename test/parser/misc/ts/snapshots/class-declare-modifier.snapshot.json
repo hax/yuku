@@ -482,64 +482,73 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "'declare' modifier can only appear on a property declaration",
+      "message": "'declare' modifier cannot appear on class elements of this kind",
       "path": null,
-      "start": 150,
-      "end": 156,
+      "start": 142,
+      "end": 149,
       "labels": [],
       "help": "Remove 'declare'"
     },
     {
       "severity": "error",
-      "message": "'declare' modifier can only appear on a property declaration",
+      "message": "An implementation cannot be declared in ambient contexts",
       "path": null,
-      "start": 172,
-      "end": 180,
+      "start": 159,
+      "end": 160,
+      "labels": [],
+      "help": "Remove the body, or the surrounding 'declare' modifier"
+    },
+    {
+      "severity": "error",
+      "message": "'declare' modifier cannot appear on class elements of this kind",
+      "path": null,
+      "start": 164,
+      "end": 171,
       "labels": [],
       "help": "Remove 'declare'"
     },
     {
       "severity": "error",
-      "message": "'declare' modifier can only appear on a property declaration",
+      "message": "'declare' modifier cannot appear on class elements of this kind",
       "path": null,
-      "start": 204,
-      "end": 210,
+      "start": 192,
+      "end": 199,
       "labels": [],
       "help": "Remove 'declare'"
     },
     {
       "severity": "error",
-      "message": "'declare' modifier can only appear on a property declaration",
+      "message": "'declare' modifier cannot appear on class elements of this kind",
       "path": null,
-      "start": 230,
-      "end": 236,
+      "start": 218,
+      "end": 225,
       "labels": [],
       "help": "Remove 'declare'"
     },
     {
       "severity": "error",
-      "message": "'declare' modifier can only appear on a property declaration",
+      "message": "'declare' modifier cannot appear on class elements of this kind",
       "path": null,
-      "start": 261,
-      "end": 275,
+      "start": 249,
+      "end": 256,
       "labels": [],
       "help": "Remove 'declare'"
     },
     {
       "severity": "error",
-      "message": "'declare' modifier can only appear on a property declaration",
+      "message": "'declare' modifier cannot appear on class elements of this kind",
       "path": null,
-      "start": 301,
-      "end": 315,
+      "start": 289,
+      "end": 296,
       "labels": [],
       "help": "Remove 'declare'"
     },
     {
       "severity": "error",
-      "message": "'declare' modifier can only appear on a property declaration",
+      "message": "'declare' modifier cannot appear on class elements of this kind",
       "path": null,
-      "start": 342,
-      "end": 353,
+      "start": 334,
+      "end": 341,
       "labels": [],
       "help": "Remove 'declare'"
     }

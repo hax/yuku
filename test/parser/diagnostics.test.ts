@@ -217,7 +217,7 @@ describe("overloads", () => {
     // same scan: the parser reports the misplaced modifier, the ambient signature is no
     // implementation expected, and the plain one is reported
     expect(reported("class C {\n  declare d(a: string): void;\n  m(a: string): void;\n}")).toEqual([
-      "2:11 (1) 'declare' modifier can only appear on a property declaration",
+      "2:3 (7) 'declare' modifier cannot appear on class elements of this kind",
       `3:3 (1) ${missing}`,
     ]);
     // an abstract method, and an optional one
