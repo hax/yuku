@@ -1,0 +1,328 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 344,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 205,
+        "end": 224,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 217,
+            "end": 223,
+            "id": {
+              "type": "Identifier",
+              "start": 217,
+              "end": 223,
+              "name": "a",
+              "decorators": [],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 218,
+                "end": 223,
+                "typeAnnotation": {
+                  "type": "TSAnyKeyword",
+                  "start": 220,
+                  "end": 223
+                }
+              },
+              "optional": false
+            },
+            "init": null,
+            "definite": false
+          }
+        ],
+        "declare": true
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 225,
+        "end": 244,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 237,
+            "end": 243,
+            "id": {
+              "type": "Identifier",
+              "start": 237,
+              "end": 243,
+              "name": "v",
+              "decorators": [],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 238,
+                "end": 243,
+                "typeAnnotation": {
+                  "type": "TSAnyKeyword",
+                  "start": 240,
+                  "end": 243
+                }
+              },
+              "optional": false
+            },
+            "init": null,
+            "definite": false
+          }
+        ],
+        "declare": true
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 245,
+        "end": 255,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 245,
+          "end": 254,
+          "left": {
+            "type": "ChainExpression",
+            "start": 245,
+            "end": 250,
+            "expression": {
+              "type": "TSNonNullExpression",
+              "start": 245,
+              "end": 250,
+              "expression": {
+                "type": "MemberExpression",
+                "start": 245,
+                "end": 249,
+                "object": {
+                  "type": "Identifier",
+                  "start": 245,
+                  "end": 246,
+                  "name": "a",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "property": {
+                  "type": "Identifier",
+                  "start": 248,
+                  "end": 249,
+                  "name": "b",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "computed": false,
+                "optional": true
+              }
+            }
+          },
+          "right": {
+            "type": "Identifier",
+            "start": 253,
+            "end": 254,
+            "name": "v",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "operator": "="
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 256,
+        "end": 264,
+        "expression": {
+          "type": "UpdateExpression",
+          "start": 256,
+          "end": 263,
+          "argument": {
+            "type": "ChainExpression",
+            "start": 256,
+            "end": 261,
+            "expression": {
+              "type": "TSNonNullExpression",
+              "start": 256,
+              "end": 261,
+              "expression": {
+                "type": "MemberExpression",
+                "start": 256,
+                "end": 260,
+                "object": {
+                  "type": "Identifier",
+                  "start": 256,
+                  "end": 257,
+                  "name": "a",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "property": {
+                  "type": "Identifier",
+                  "start": 259,
+                  "end": 260,
+                  "name": "b",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "computed": false,
+                "optional": true
+              }
+            }
+          },
+          "operator": "++",
+          "prefix": false
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 265,
+        "end": 275,
+        "expression": {
+          "type": "UpdateExpression",
+          "start": 265,
+          "end": 274,
+          "argument": {
+            "type": "TSNonNullExpression",
+            "start": 265,
+            "end": 272,
+            "expression": {
+              "type": "ParenthesizedExpression",
+              "start": 265,
+              "end": 271,
+              "expression": {
+                "type": "ChainExpression",
+                "start": 266,
+                "end": 270,
+                "expression": {
+                  "type": "MemberExpression",
+                  "start": 266,
+                  "end": 270,
+                  "object": {
+                    "type": "Identifier",
+                    "start": 266,
+                    "end": 267,
+                    "name": "a",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "property": {
+                    "type": "Identifier",
+                    "start": 269,
+                    "end": 270,
+                    "name": "b",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "computed": false,
+                  "optional": true
+                }
+              }
+            }
+          },
+          "operator": "++",
+          "prefix": false
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 333,
+        "end": 343,
+        "expression": {
+          "type": "CallExpression",
+          "start": 333,
+          "end": 342,
+          "callee": {
+            "type": "MemberExpression",
+            "start": 333,
+            "end": 340,
+            "object": {
+              "type": "Literal",
+              "start": 333,
+              "end": 335,
+              "value": "",
+              "raw": "\"\""
+            },
+            "property": {
+              "type": "Identifier",
+              "start": 336,
+              "end": 340,
+              "name": "trim",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "computed": false,
+            "optional": false
+          },
+          "arguments": [],
+          "optional": false,
+          "typeArguments": null
+        },
+        "directive": null
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " A non-null assertion does not make an optional chain a write target: tsc",
+      "start": 0,
+      "end": 75
+    },
+    {
+      "type": "Line",
+      "value": " reports the same assignment and operand errors, on the span including the `!`,",
+      "start": 76,
+      "end": 157
+    },
+    {
+      "type": "Line",
+      "value": " and the statements after both still parse.",
+      "start": 158,
+      "end": 203
+    },
+    {
+      "type": "Line",
+      "value": " The statement after the invalid writes still parses.",
+      "start": 277,
+      "end": 332
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "path": null,
+      "start": 245,
+      "end": 250,
+      "labels": [],
+      "help": "Use '.' instead of '?.'"
+    },
+    {
+      "severity": "error",
+      "message": "The operand of an increment or decrement operator may not be an optional property access",
+      "path": null,
+      "start": 256,
+      "end": 261,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The operand of an increment or decrement operator may not be an optional property access",
+      "path": null,
+      "start": 265,
+      "end": 272,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

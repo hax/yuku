@@ -1,0 +1,1261 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 804,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExpressionStatement",
+        "start": 319,
+        "end": 328,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 319,
+          "end": 327,
+          "left": {
+            "type": "ChainExpression",
+            "start": 319,
+            "end": 323,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 319,
+              "end": 323,
+              "object": {
+                "type": "Identifier",
+                "start": 319,
+                "end": 320,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 322,
+                "end": 323,
+                "name": "b"
+              },
+              "computed": false,
+              "optional": true
+            }
+          },
+          "right": {
+            "type": "Literal",
+            "start": 326,
+            "end": 327,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "="
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 329,
+        "end": 339,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 329,
+          "end": 338,
+          "left": {
+            "type": "ChainExpression",
+            "start": 329,
+            "end": 333,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 329,
+              "end": 333,
+              "object": {
+                "type": "Identifier",
+                "start": 329,
+                "end": 330,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 332,
+                "end": 333,
+                "name": "b"
+              },
+              "computed": false,
+              "optional": true
+            }
+          },
+          "right": {
+            "type": "Literal",
+            "start": 337,
+            "end": 338,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "+="
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 340,
+        "end": 350,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 340,
+          "end": 349,
+          "left": {
+            "type": "ChainExpression",
+            "start": 340,
+            "end": 344,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 340,
+              "end": 344,
+              "object": {
+                "type": "Identifier",
+                "start": 340,
+                "end": 341,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 343,
+                "end": 344,
+                "name": "b"
+              },
+              "computed": false,
+              "optional": true
+            }
+          },
+          "right": {
+            "type": "Literal",
+            "start": 348,
+            "end": 349,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "-="
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 351,
+        "end": 361,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 351,
+          "end": 360,
+          "left": {
+            "type": "ChainExpression",
+            "start": 351,
+            "end": 355,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 351,
+              "end": 355,
+              "object": {
+                "type": "Identifier",
+                "start": 351,
+                "end": 352,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 354,
+                "end": 355,
+                "name": "b"
+              },
+              "computed": false,
+              "optional": true
+            }
+          },
+          "right": {
+            "type": "Literal",
+            "start": 359,
+            "end": 360,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "*="
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 362,
+        "end": 372,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 362,
+          "end": 371,
+          "left": {
+            "type": "ChainExpression",
+            "start": 362,
+            "end": 366,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 362,
+              "end": 366,
+              "object": {
+                "type": "Identifier",
+                "start": 362,
+                "end": 363,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 365,
+                "end": 366,
+                "name": "b"
+              },
+              "computed": false,
+              "optional": true
+            }
+          },
+          "right": {
+            "type": "Literal",
+            "start": 370,
+            "end": 371,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "/="
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 373,
+        "end": 383,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 373,
+          "end": 382,
+          "left": {
+            "type": "ChainExpression",
+            "start": 373,
+            "end": 377,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 373,
+              "end": 377,
+              "object": {
+                "type": "Identifier",
+                "start": 373,
+                "end": 374,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 376,
+                "end": 377,
+                "name": "b"
+              },
+              "computed": false,
+              "optional": true
+            }
+          },
+          "right": {
+            "type": "Literal",
+            "start": 381,
+            "end": 382,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "%="
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 384,
+        "end": 395,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 384,
+          "end": 394,
+          "left": {
+            "type": "ChainExpression",
+            "start": 384,
+            "end": 388,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 384,
+              "end": 388,
+              "object": {
+                "type": "Identifier",
+                "start": 384,
+                "end": 385,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 387,
+                "end": 388,
+                "name": "b"
+              },
+              "computed": false,
+              "optional": true
+            }
+          },
+          "right": {
+            "type": "Literal",
+            "start": 393,
+            "end": 394,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "**="
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 396,
+        "end": 407,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 396,
+          "end": 406,
+          "left": {
+            "type": "ChainExpression",
+            "start": 396,
+            "end": 400,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 396,
+              "end": 400,
+              "object": {
+                "type": "Identifier",
+                "start": 396,
+                "end": 397,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 399,
+                "end": 400,
+                "name": "b"
+              },
+              "computed": false,
+              "optional": true
+            }
+          },
+          "right": {
+            "type": "Literal",
+            "start": 405,
+            "end": 406,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "<<="
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 408,
+        "end": 419,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 408,
+          "end": 418,
+          "left": {
+            "type": "ChainExpression",
+            "start": 408,
+            "end": 412,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 408,
+              "end": 412,
+              "object": {
+                "type": "Identifier",
+                "start": 408,
+                "end": 409,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 411,
+                "end": 412,
+                "name": "b"
+              },
+              "computed": false,
+              "optional": true
+            }
+          },
+          "right": {
+            "type": "Literal",
+            "start": 417,
+            "end": 418,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": ">>="
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 420,
+        "end": 432,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 420,
+          "end": 431,
+          "left": {
+            "type": "ChainExpression",
+            "start": 420,
+            "end": 424,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 420,
+              "end": 424,
+              "object": {
+                "type": "Identifier",
+                "start": 420,
+                "end": 421,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 423,
+                "end": 424,
+                "name": "b"
+              },
+              "computed": false,
+              "optional": true
+            }
+          },
+          "right": {
+            "type": "Literal",
+            "start": 430,
+            "end": 431,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": ">>>="
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 433,
+        "end": 443,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 433,
+          "end": 442,
+          "left": {
+            "type": "ChainExpression",
+            "start": 433,
+            "end": 437,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 433,
+              "end": 437,
+              "object": {
+                "type": "Identifier",
+                "start": 433,
+                "end": 434,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 436,
+                "end": 437,
+                "name": "b"
+              },
+              "computed": false,
+              "optional": true
+            }
+          },
+          "right": {
+            "type": "Literal",
+            "start": 441,
+            "end": 442,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "&="
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 444,
+        "end": 454,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 444,
+          "end": 453,
+          "left": {
+            "type": "ChainExpression",
+            "start": 444,
+            "end": 448,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 444,
+              "end": 448,
+              "object": {
+                "type": "Identifier",
+                "start": 444,
+                "end": 445,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 447,
+                "end": 448,
+                "name": "b"
+              },
+              "computed": false,
+              "optional": true
+            }
+          },
+          "right": {
+            "type": "Literal",
+            "start": 452,
+            "end": 453,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "|="
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 455,
+        "end": 465,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 455,
+          "end": 464,
+          "left": {
+            "type": "ChainExpression",
+            "start": 455,
+            "end": 459,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 455,
+              "end": 459,
+              "object": {
+                "type": "Identifier",
+                "start": 455,
+                "end": 456,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 458,
+                "end": 459,
+                "name": "b"
+              },
+              "computed": false,
+              "optional": true
+            }
+          },
+          "right": {
+            "type": "Literal",
+            "start": 463,
+            "end": 464,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "^="
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 466,
+        "end": 477,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 466,
+          "end": 476,
+          "left": {
+            "type": "ChainExpression",
+            "start": 466,
+            "end": 470,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 466,
+              "end": 470,
+              "object": {
+                "type": "Identifier",
+                "start": 466,
+                "end": 467,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 469,
+                "end": 470,
+                "name": "b"
+              },
+              "computed": false,
+              "optional": true
+            }
+          },
+          "right": {
+            "type": "Literal",
+            "start": 475,
+            "end": 476,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "&&="
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 478,
+        "end": 489,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 478,
+          "end": 488,
+          "left": {
+            "type": "ChainExpression",
+            "start": 478,
+            "end": 482,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 478,
+              "end": 482,
+              "object": {
+                "type": "Identifier",
+                "start": 478,
+                "end": 479,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 481,
+                "end": 482,
+                "name": "b"
+              },
+              "computed": false,
+              "optional": true
+            }
+          },
+          "right": {
+            "type": "Literal",
+            "start": 487,
+            "end": 488,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "||="
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 490,
+        "end": 501,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 490,
+          "end": 500,
+          "left": {
+            "type": "ChainExpression",
+            "start": 490,
+            "end": 494,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 490,
+              "end": 494,
+              "object": {
+                "type": "Identifier",
+                "start": 490,
+                "end": 491,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 493,
+                "end": 494,
+                "name": "b"
+              },
+              "computed": false,
+              "optional": true
+            }
+          },
+          "right": {
+            "type": "Literal",
+            "start": 499,
+            "end": 500,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "??="
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 502,
+        "end": 513,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 502,
+          "end": 512,
+          "left": {
+            "type": "ChainExpression",
+            "start": 502,
+            "end": 508,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 502,
+              "end": 508,
+              "object": {
+                "type": "Identifier",
+                "start": 502,
+                "end": 503,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 506,
+                "end": 507,
+                "name": "k"
+              },
+              "computed": true,
+              "optional": true
+            }
+          },
+          "right": {
+            "type": "Literal",
+            "start": 511,
+            "end": 512,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "="
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 514,
+        "end": 525,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 514,
+          "end": 524,
+          "left": {
+            "type": "ChainExpression",
+            "start": 514,
+            "end": 520,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 514,
+              "end": 520,
+              "object": {
+                "type": "MemberExpression",
+                "start": 514,
+                "end": 518,
+                "object": {
+                  "type": "Identifier",
+                  "start": 514,
+                  "end": 515,
+                  "name": "a"
+                },
+                "property": {
+                  "type": "Identifier",
+                  "start": 517,
+                  "end": 518,
+                  "name": "b"
+                },
+                "computed": false,
+                "optional": true
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 519,
+                "end": 520,
+                "name": "c"
+              },
+              "computed": false,
+              "optional": false
+            }
+          },
+          "right": {
+            "type": "Literal",
+            "start": 523,
+            "end": 524,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "="
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 526,
+        "end": 538,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 526,
+          "end": 537,
+          "left": {
+            "type": "ChainExpression",
+            "start": 526,
+            "end": 532,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 526,
+              "end": 532,
+              "object": {
+                "type": "MemberExpression",
+                "start": 526,
+                "end": 530,
+                "object": {
+                  "type": "Identifier",
+                  "start": 526,
+                  "end": 527,
+                  "name": "a"
+                },
+                "property": {
+                  "type": "Identifier",
+                  "start": 529,
+                  "end": 530,
+                  "name": "b"
+                },
+                "computed": false,
+                "optional": true
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 531,
+                "end": 532,
+                "name": "c"
+              },
+              "computed": false,
+              "optional": false
+            }
+          },
+          "right": {
+            "type": "Literal",
+            "start": 536,
+            "end": 537,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "+="
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 539,
+        "end": 546,
+        "expression": {
+          "type": "UpdateExpression",
+          "start": 539,
+          "end": 545,
+          "argument": {
+            "type": "ChainExpression",
+            "start": 539,
+            "end": 543,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 539,
+              "end": 543,
+              "object": {
+                "type": "Identifier",
+                "start": 539,
+                "end": 540,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 542,
+                "end": 543,
+                "name": "b"
+              },
+              "computed": false,
+              "optional": true
+            }
+          },
+          "operator": "++",
+          "prefix": false
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 694,
+        "end": 706,
+        "expression": {
+          "type": "UnaryExpression",
+          "start": 694,
+          "end": 705,
+          "operator": "delete",
+          "prefix": true,
+          "argument": {
+            "type": "ChainExpression",
+            "start": 701,
+            "end": 705,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 701,
+              "end": 705,
+              "object": {
+                "type": "Identifier",
+                "start": 701,
+                "end": 702,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 704,
+                "end": 705,
+                "name": "b"
+              },
+              "computed": false,
+              "optional": true
+            }
+          }
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 707,
+        "end": 721,
+        "expression": {
+          "type": "UnaryExpression",
+          "start": 707,
+          "end": 720,
+          "operator": "delete",
+          "prefix": true,
+          "argument": {
+            "type": "ChainExpression",
+            "start": 714,
+            "end": 720,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 714,
+              "end": 720,
+              "object": {
+                "type": "Identifier",
+                "start": 714,
+                "end": 715,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 718,
+                "end": 719,
+                "name": "k"
+              },
+              "computed": true,
+              "optional": true
+            }
+          }
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 722,
+        "end": 735,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 722,
+          "end": 734,
+          "left": {
+            "type": "MemberExpression",
+            "start": 722,
+            "end": 730,
+            "object": {
+              "type": "ParenthesizedExpression",
+              "start": 722,
+              "end": 728,
+              "expression": {
+                "type": "ChainExpression",
+                "start": 723,
+                "end": 727,
+                "expression": {
+                  "type": "MemberExpression",
+                  "start": 723,
+                  "end": 727,
+                  "object": {
+                    "type": "Identifier",
+                    "start": 723,
+                    "end": 724,
+                    "name": "a"
+                  },
+                  "property": {
+                    "type": "Identifier",
+                    "start": 726,
+                    "end": 727,
+                    "name": "b"
+                  },
+                  "computed": false,
+                  "optional": true
+                }
+              }
+            },
+            "property": {
+              "type": "Identifier",
+              "start": 729,
+              "end": 730,
+              "name": "c"
+            },
+            "computed": false,
+            "optional": false
+          },
+          "right": {
+            "type": "Literal",
+            "start": 733,
+            "end": 734,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "="
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 793,
+        "end": 803,
+        "expression": {
+          "type": "CallExpression",
+          "start": 793,
+          "end": 802,
+          "callee": {
+            "type": "MemberExpression",
+            "start": 793,
+            "end": 800,
+            "object": {
+              "type": "Literal",
+              "start": 793,
+              "end": 795,
+              "value": "",
+              "raw": "\"\""
+            },
+            "property": {
+              "type": "Identifier",
+              "start": 796,
+              "end": 800,
+              "name": "trim"
+            },
+            "computed": false,
+            "optional": false
+          },
+          "arguments": [],
+          "optional": false
+        }
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " An optional chain is neither a simple assignment target nor a valid update",
+      "start": 0,
+      "end": 77
+    },
+    {
+      "type": "Line",
+      "value": " operand today, so every write to one is an early error. The parser keeps the",
+      "start": 78,
+      "end": 157
+    },
+    {
+      "type": "Line",
+      "value": " assignment and update nodes and recovers, so the statements that follow still",
+      "start": 158,
+      "end": 238
+    },
+    {
+      "type": "Line",
+      "value": " parse; tsc does the same and its checker adds the operand-type diagnostics.",
+      "start": 239,
+      "end": 317
+    },
+    {
+      "type": "Line",
+      "value": " `delete` reads its operand rather than writing it, and a chain in parentheses",
+      "start": 548,
+      "end": 628
+    },
+    {
+      "type": "Line",
+      "value": " is a plain member access by the time the outer write sees it.",
+      "start": 629,
+      "end": 693
+    },
+    {
+      "type": "Line",
+      "value": " The statement after the invalid writes still parses.",
+      "start": 737,
+      "end": 792
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "path": null,
+      "start": 319,
+      "end": 323,
+      "labels": [],
+      "help": "Use '.' instead of '?.'"
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "path": null,
+      "start": 329,
+      "end": 333,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "path": null,
+      "start": 340,
+      "end": 344,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "path": null,
+      "start": 351,
+      "end": 355,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "path": null,
+      "start": 362,
+      "end": 366,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "path": null,
+      "start": 373,
+      "end": 377,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "path": null,
+      "start": 384,
+      "end": 388,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "path": null,
+      "start": 396,
+      "end": 400,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "path": null,
+      "start": 408,
+      "end": 412,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "path": null,
+      "start": 420,
+      "end": 424,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "path": null,
+      "start": 433,
+      "end": 437,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "path": null,
+      "start": 444,
+      "end": 448,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "path": null,
+      "start": 455,
+      "end": 459,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "path": null,
+      "start": 466,
+      "end": 470,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "path": null,
+      "start": 478,
+      "end": 482,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "path": null,
+      "start": 490,
+      "end": 494,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "path": null,
+      "start": 502,
+      "end": 508,
+      "labels": [],
+      "help": "Use '.' instead of '?.'"
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "path": null,
+      "start": 514,
+      "end": 520,
+      "labels": [],
+      "help": "Use '.' instead of '?.'"
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "path": null,
+      "start": 526,
+      "end": 532,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The operand of an increment or decrement operator may not be an optional property access",
+      "path": null,
+      "start": 539,
+      "end": 543,
+      "labels": [],
+      "help": null
+    }
+  ]
+}
