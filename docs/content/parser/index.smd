@@ -51,7 +51,7 @@ The tree lives in one arena, which `tree.deinit()` frees, and borrows `source`, 
 const options: parser.Options = .{ .lang = .fromPath(path), .source_type = .fromPath(path) };
 ```
 
-`check_js` is not a parser option. A JavaScript source carries the early errors that TypeScript's own rules add, such as duplicate names in an object literal, only when the semantic check is asked for them: `semantic.checkWith(&tree, .{ .check_js = true })`, or `.check_js` in `semantic.AnalyzeOptions`.
+`ts_rules` is not a parser option. A source carries the early errors that TypeScript's own rules add, such as duplicate names in an object literal, by default when it is TypeScript. `semantic.checkWith(&tree, .{ .ts_rules = .on })`, or `.ts_rules` in `semantic.AnalyzeOptions`, turns them on for a JavaScript source too, and `.off` keeps a TypeScript source quiet.
 
 ## [Diagnostics]($section.id('diagnostics'))
 

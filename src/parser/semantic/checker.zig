@@ -16,10 +16,15 @@ const eql = std.mem.eql;
 
 const Error = Allocator.Error;
 
+/// Whether a source carries the checks TypeScript's own rules add, such as
+/// duplicate names in an object literal.
+pub const TsRules = enum { auto, on, off };
+
 pub const Checker = struct {
     tree: *ast.Tree,
     allocator: Allocator,
-    check_js: bool = false,
+    /// `.auto` follows the language: on for TypeScript, off for JavaScript.
+    ts_rules: TsRules = .auto,
 
     exported_names: std.array_hash_map.String(ExportedName) = .empty,
     local_kinds: std.StringHashMapUnmanaged(Symbol.Flags) = .empty,
@@ -428,9 +433,10 @@ pub const Checker = struct {
         ctx: *Ctx,
     ) Error!void {
         try self.checkProtoProperties(obj, ctx);
-        // the duplicate name rules below belong to tsc, so a JavaScript file carries
-        // them only with `checkJs`
-        if (ctx.tree.isTs() or self.check_js) try self.checkDuplicateProperties(obj, ctx);
+        // the duplicate name rules belong to tsc; `.auto` follows the language
+        if (self.ts_rules == .on or (self.ts_rules == .auto and ctx.tree.isTs())) {
+            try self.checkDuplicateProperties(obj, ctx);
+        }
     }
 
     /// https://tc39.es/ecma262/#sec-__proto__-property-names-in-object-initializers

@@ -27,19 +27,37 @@ describe("path", () => {
   });
 });
 
-describe("checkJs", () => {
-  test("a JavaScript source carries the duplicate name rule only with checkJs", () => {
-    const source = `const o = { m() { return 1; }, m() { return 2; } };`;
+describe("tsRules", () => {
+  const methods = `const o = { m() { return 1; }, m() { return 2; } };`;
+  const properties = `const o = { a: 1, a: 2 };`;
+
+  test("a JavaScript source follows the language and stays silent", () => {
     const options: ParseOptions = { lang: "js", semanticErrors: true, sourceType: "script" };
-    expect(parse(source, options).diagnostics).toEqual([]);
-    expect(parse(source, { ...options, checkJs: true }).diagnostics.map((d) => [d.message, d.start])).toEqual([
+    expect(parse(methods, options).diagnostics).toEqual([]);
+  });
+
+  test("a JavaScript source carries the duplicate name rule with tsRules on", () => {
+    const options: ParseOptions = { lang: "js", semanticErrors: true, sourceType: "script" };
+    expect(parse(methods, { ...options, tsRules: "on" }).diagnostics.map((d) => [d.message, d.start])).toEqual([
       ["Duplicate identifier 'm'", 12],
       ["Duplicate identifier 'm'", 31],
     ]);
   });
 
-  test("a TypeScript source carries it without checkJs", () => {
-    const { diagnostics } = parse(`const o = { a: 1, a: 2 };`, { lang: "ts", semanticErrors: true });
+  test("a TypeScript source carries it by default", () => {
+    const { diagnostics } = parse(properties, { lang: "ts", semanticErrors: true });
+    expect(diagnostics.map((d) => [d.message, d.start])).toEqual([
+      ["An object literal cannot have multiple properties with the same name", 18],
+    ]);
+  });
+
+  test("tsRules off keeps a TypeScript source quiet", () => {
+    const { diagnostics } = parse(properties, { lang: "ts", semanticErrors: true, tsRules: "off" });
+    expect(diagnostics).toEqual([]);
+  });
+
+  test("tsRules on reports it in a TypeScript source too", () => {
+    const { diagnostics } = parse(properties, { lang: "ts", semanticErrors: true, tsRules: "on" });
     expect(diagnostics.map((d) => [d.message, d.start])).toEqual([
       ["An object literal cannot have multiple properties with the same name", 18],
     ]);

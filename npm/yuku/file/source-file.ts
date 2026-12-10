@@ -40,10 +40,11 @@ export interface FileOptions {
   /** Also report the early errors that need scopes, such as redeclarations. @default false */
   semanticErrors?: boolean;
   /**
-   * Also report the early errors that are TypeScript's own in a JavaScript
-   * source, as `tsc --checkJs` does. @default false
+   * Whether to report the early errors that are TypeScript's own, such as
+   * duplicate names in an object literal. `"auto"` follows `lang`: on for
+   * TypeScript, off for JavaScript. @default "auto"
    */
-  checkJs?: boolean;
+  tsRules?: "auto" | "on" | "off";
   /** Attach each comment to its node's `comments`. @default false */
   attachComments?: boolean;
   /** Collect `tokens`. @default false */

@@ -15,14 +15,14 @@ const semantic = try parser.semantic.analyze(&tree, .{ .check = true });
 ```
 
 ```zig
-pub fn analyze(tree: *ast.Tree, options: AnalyzeOptions) error{OutOfMemory}!Semantic // .{ .check: bool, .check_js: bool }
+pub fn analyze(tree: *ast.Tree, options: AnalyzeOptions) error{OutOfMemory}!Semantic // .{ .check: bool, .ts_rules: TsRules }
 pub fn check(tree: *ast.Tree) error{OutOfMemory}!void
-pub fn checkWith(tree: *ast.Tree, options: CheckOptions) error{OutOfMemory}!void // .{ .check_js: bool }
+pub fn checkWith(tree: *ast.Tree, options: CheckOptions) error{OutOfMemory}!void // .{ .ts_rules: TsRules }
 ```
 
 - `.check = true` appends the early errors to `tree.diagnostics` in the same walk, and `.check = false` skips their cost.
 - `check` reports the same errors faster, without the model, and `checkWith` takes the options the check reads.
-- `.check_js = true` reports the early errors TypeScript's own rules add, such as duplicate names in an object literal, in a JavaScript source too. A TypeScript source carries them either way, and a JavaScript source only with this option.
+- `.ts_rules` decides whether a source carries the early errors TypeScript's own rules add, such as duplicate names in an object literal. `.auto` follows the language, on for a TypeScript source and off for a JavaScript one; `.on` turns them on for a JavaScript source too, and `.off` keeps a TypeScript source quiet.
 - The model lives in the tree's arena and describes the tree as parsed. Analyze again after a transform with `.check = false`, since the errors are already reported.
 - The [semantic traverser](/parser/traverse/#semantic) runs hooks of your own during the analysis.
 

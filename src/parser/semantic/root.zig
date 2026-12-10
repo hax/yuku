@@ -17,19 +17,22 @@ pub const ReferenceId = binder.ReferenceId;
 pub const Scope = scope.Scope;
 pub const ScopeId = scope.ScopeId;
 pub const ScopeTree = scope.ScopeTree;
+pub const TsRules = checker.TsRules;
 
 pub const CheckOptions = struct {
-    /// Whether a JavaScript source carries the early errors that TypeScript's own
-    /// rules add, such as duplicate names in an object literal.
-    check_js: bool = false,
+    /// Whether a source carries the early errors that TypeScript's own rules add,
+    /// such as duplicate names in an object literal. `.auto` follows the language:
+    /// on for TypeScript, off for JavaScript.
+    ts_rules: TsRules = .auto,
 };
 
 pub const AnalyzeOptions = struct {
     /// Whether to report the early errors of `check` in the same walk.
     check: bool,
-    /// Whether a JavaScript source carries the early errors that TypeScript's own
-    /// rules add, such as duplicate names in an object literal.
-    check_js: bool = false,
+    /// Whether a source carries the early errors that TypeScript's own rules add,
+    /// such as duplicate names in an object literal. `.auto` follows the language:
+    /// on for TypeScript, off for JavaScript.
+    ts_rules: TsRules = .auto,
 };
 
 /// Reports the scope-dependent early errors of a tree as diagnostics in its arena.
@@ -37,12 +40,11 @@ pub fn check(tree: *ast.Tree) Error!void {
     return checkWith(tree, .{});
 }
 
-/// `check`, with the options that decide which of the early errors a JavaScript
-/// source carries.
+/// `check`, with the options that decide which early errors a source carries.
 pub fn checkWith(tree: *ast.Tree, options: CheckOptions) Error!void {
     std.debug.assert(tree.root != .null);
     var ctx = try Ctx.init(tree, .check);
-    try walk(tree, &ctx, options.check_js);
+    try walk(tree, &ctx, options.ts_rules);
 }
 
 /// Returns the `Semantic` model, and with `options.check` reports the same early errors as
@@ -51,7 +53,7 @@ pub fn analyze(tree: *ast.Tree, options: AnalyzeOptions) Error!Semantic {
     std.debug.assert(tree.root != .null);
     var ctx = try Ctx.init(tree, .analyze);
     if (options.check) {
-        try walk(tree, &ctx, options.check_js);
+        try walk(tree, &ctx, options.ts_rules);
     } else {
         const diagnostics_count = tree.diagnostics.items.len;
         var visitor: struct {} = .{};
@@ -61,8 +63,8 @@ pub fn analyze(tree: *ast.Tree, options: AnalyzeOptions) Error!Semantic {
     return ctx.finalize();
 }
 
-fn walk(tree: *ast.Tree, ctx: *Ctx, check_js: bool) Error!void {
-    var visitor = checker.Checker{ .tree = tree, .allocator = tree.allocator(), .check_js = check_js };
+fn walk(tree: *ast.Tree, ctx: *Ctx, ts_rules: TsRules) Error!void {
+    var visitor = checker.Checker{ .tree = tree, .allocator = tree.allocator(), .ts_rules = ts_rules };
     try traverser.walk(Ctx, checker.Checker, &visitor, ctx, .{ .whole_tree = false });
     try visitor.checkExports(&ctx.symbols);
 }

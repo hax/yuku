@@ -15,7 +15,8 @@ const attach_comments = 1 << 7;
 const tokens = 1 << 8;
 pub const utf16 = 1 << 9;
 const dialect = 1 << 10;
-const check_js = 1 << 11;
+const ts_rules_set = 1 << 11;
+const ts_rules_value = 1 << 12;
 
 const print_minify = 1 << 1;
 const print_compact = 1 << 2;
@@ -27,7 +28,7 @@ const print_indent_shift = 9;
 pub fn parse(gpa: Allocator, source: []const u8, flags: u32, output: anytype) ![]u8 {
     var tree = try parser.parse(gpa, source, try parseOptions(flags));
     defer tree.deinit();
-    if (flags & semantic_errors != 0) try parser.semantic.checkWith(&tree, .{ .check_js = flags & check_js != 0 });
+    if (flags & semantic_errors != 0) try parser.semantic.checkWith(&tree, .{ .ts_rules = tsRules(flags) });
 
     var offsets: transfer.utf16.Offsets = try .init(gpa, tree.source);
     defer offsets.deinit(gpa);
@@ -44,7 +45,7 @@ pub fn analyze(gpa: Allocator, source: []const u8, flags: u32, output: anytype) 
     defer tree.deinit();
     const sem = try parser.semantic.analyze(&tree, .{
         .check = flags & semantic_errors != 0,
-        .check_js = flags & check_js != 0,
+        .ts_rules = tsRules(flags),
     });
     return serializeModel(gpa, &tree, &sem, .{ .nodes = true }, output);
 }
@@ -127,6 +128,11 @@ fn serializeModel(
     const written = transfer.semantic.serializeInto(tree, sem, records, &offsets, out, sections);
     std.debug.assert(written == out.len);
     return out;
+}
+
+fn tsRules(flags: u32) parser.semantic.TsRules {
+    if (flags & ts_rules_set == 0) return .auto;
+    return if (flags & ts_rules_value != 0) .on else .off;
 }
 
 fn parseOptions(flags: u32) error{InvalidTree}!parser.Options {
