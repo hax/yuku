@@ -7,6 +7,7 @@ test {
     _ = @import("cases/tokens.zig");
     _ = @import("cases/comments.zig");
     _ = @import("cases/codegen.zig");
+    _ = @import("cases/diagnostic_matrix.zig");
     _ = @import("cases/recovery.zig");
     _ = @import("cases/await_identifier.zig");
 }
