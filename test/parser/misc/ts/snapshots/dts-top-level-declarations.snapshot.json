@@ -1,0 +1,352 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 386,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 160,
+        "end": 176,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 166,
+            "end": 175,
+            "id": {
+              "type": "Identifier",
+              "start": 166,
+              "end": 175,
+              "name": "a",
+              "decorators": [],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 167,
+                "end": 175,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 169,
+                  "end": 175
+                }
+              },
+              "optional": false
+            },
+            "init": null,
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 177,
+        "end": 191,
+        "kind": "var",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 181,
+            "end": 190,
+            "id": {
+              "type": "Identifier",
+              "start": 181,
+              "end": 190,
+              "name": "b",
+              "decorators": [],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 182,
+                "end": 190,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 184,
+                  "end": 190
+                }
+              },
+              "optional": false
+            },
+            "init": null,
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 192,
+        "end": 206,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 196,
+            "end": 205,
+            "id": {
+              "type": "Identifier",
+              "start": 196,
+              "end": 205,
+              "name": "c",
+              "decorators": [],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 197,
+                "end": 205,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 199,
+                  "end": 205
+                }
+              },
+              "optional": false
+            },
+            "init": null,
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "TSDeclareFunction",
+        "start": 207,
+        "end": 226,
+        "id": {
+          "type": "Identifier",
+          "start": 216,
+          "end": 217,
+          "name": "f",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": null,
+        "expression": false,
+        "typeParameters": null,
+        "returnType": {
+          "type": "TSTypeAnnotation",
+          "start": 219,
+          "end": 225,
+          "typeAnnotation": {
+            "type": "TSVoidKeyword",
+            "start": 221,
+            "end": 225
+          }
+        },
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 227,
+        "end": 238,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 233,
+          "end": 234,
+          "name": "C",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 235,
+          "end": 238,
+          "body": []
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "TSEnumDeclaration",
+        "start": 239,
+        "end": 251,
+        "id": {
+          "type": "Identifier",
+          "start": 244,
+          "end": 245,
+          "name": "E",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "body": {
+          "type": "TSEnumBody",
+          "start": 246,
+          "end": 251,
+          "members": [
+            {
+              "type": "TSEnumMember",
+              "start": 248,
+              "end": 249,
+              "id": {
+                "type": "Identifier",
+                "start": 248,
+                "end": 249,
+                "name": "A",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "initializer": null,
+              "computed": false
+            }
+          ]
+        },
+        "const": false,
+        "declare": false
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 252,
+        "end": 267,
+        "id": {
+          "type": "Identifier",
+          "start": 262,
+          "end": 263,
+          "name": "N",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 264,
+          "end": 267,
+          "body": []
+        }
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 268,
+        "end": 288,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 283,
+          "end": 284,
+          "name": "D",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 285,
+          "end": 288,
+          "body": []
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": true,
+        "declare": false
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 289,
+        "end": 303,
+        "id": {
+          "type": "Literal",
+          "start": 296,
+          "end": 299,
+          "value": "m",
+          "raw": "\"m\""
+        },
+        "kind": "module",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 300,
+          "end": 303,
+          "body": []
+        }
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 375,
+        "end": 385,
+        "kind": "var",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 379,
+            "end": 384,
+            "id": {
+              "type": "Identifier",
+              "start": 379,
+              "end": 380,
+              "name": "g",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 383,
+              "end": 384,
+              "value": 1,
+              "raw": "1"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " A top-level declaration in a .d.ts file needs `declare` or `export`, except for",
+      "start": 0,
+      "end": 82
+    },
+    {
+      "type": "Line",
+      "value": " an interface, a type alias, and an import or export declaration (TS1046).",
+      "start": 83,
+      "end": 159
+    },
+    {
+      "type": "Line",
+      "value": " TS1046 and, because the file is ambient, TS1039 on the initializer",
+      "start": 305,
+      "end": 374
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier",
+      "path": null,
+      "start": 160,
+      "end": 176,
+      "labels": [],
+      "help": "Write 'declare' before the declaration, or export it"
+    },
+    {
+      "severity": "error",
+      "message": "Initializers are not allowed in ambient contexts",
+      "path": null,
+      "start": 383,
+      "end": 384,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

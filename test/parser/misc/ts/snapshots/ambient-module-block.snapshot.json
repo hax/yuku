@@ -1,0 +1,204 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 252,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSModuleDeclaration",
+        "start": 130,
+        "end": 251,
+        "id": {
+          "type": "Literal",
+          "start": 145,
+          "end": 148,
+          "value": "m",
+          "raw": "\"m\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 149,
+          "end": 251,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 153,
+              "end": 163,
+              "id": {
+                "type": "Identifier",
+                "start": 153,
+                "end": 159,
+                "name": "global",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 160,
+                "end": 163,
+                "body": []
+              },
+              "kind": "global",
+              "declare": false,
+              "global": true
+            },
+            {
+              "type": "ExportNamedDeclaration",
+              "start": 167,
+              "end": 193,
+              "declaration": {
+                "type": "TSDeclareFunction",
+                "start": 174,
+                "end": 193,
+                "id": {
+                  "type": "Identifier",
+                  "start": 183,
+                  "end": 184,
+                  "name": "f",
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false
+                },
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": null,
+                "expression": false,
+                "typeParameters": null,
+                "returnType": {
+                  "type": "TSTypeAnnotation",
+                  "start": 186,
+                  "end": 192,
+                  "typeAnnotation": {
+                    "type": "TSVoidKeyword",
+                    "start": 188,
+                    "end": 192
+                  }
+                },
+                "declare": false
+              },
+              "specifiers": [],
+              "source": null,
+              "attributes": [],
+              "exportKind": "value"
+            },
+            {
+              "type": "ExportNamedDeclaration",
+              "start": 196,
+              "end": 231,
+              "declaration": {
+                "type": "TSDeclareFunction",
+                "start": 203,
+                "end": 231,
+                "id": {
+                  "type": "Identifier",
+                  "start": 212,
+                  "end": 213,
+                  "name": "f",
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false
+                },
+                "generator": false,
+                "async": false,
+                "params": [
+                  {
+                    "type": "Identifier",
+                    "start": 214,
+                    "end": 223,
+                    "name": "x",
+                    "decorators": [],
+                    "typeAnnotation": {
+                      "type": "TSTypeAnnotation",
+                      "start": 215,
+                      "end": 223,
+                      "typeAnnotation": {
+                        "type": "TSNumberKeyword",
+                        "start": 217,
+                        "end": 223
+                      }
+                    },
+                    "optional": false
+                  }
+                ],
+                "body": null,
+                "expression": false,
+                "typeParameters": null,
+                "returnType": {
+                  "type": "TSTypeAnnotation",
+                  "start": 224,
+                  "end": 230,
+                  "typeAnnotation": {
+                    "type": "TSVoidKeyword",
+                    "start": 226,
+                    "end": 230
+                  }
+                },
+                "declare": false
+              },
+              "specifiers": [],
+              "source": null,
+              "attributes": [],
+              "exportKind": "value"
+            },
+            {
+              "type": "VariableDeclaration",
+              "start": 235,
+              "end": 249,
+              "kind": "var",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 239,
+                  "end": 248,
+                  "id": {
+                    "type": "Identifier",
+                    "start": 239,
+                    "end": 248,
+                    "name": "v",
+                    "decorators": [],
+                    "typeAnnotation": {
+                      "type": "TSTypeAnnotation",
+                      "start": 240,
+                      "end": 248,
+                      "typeAnnotation": {
+                        "type": "TSNumberKeyword",
+                        "start": 242,
+                        "end": 248
+                      }
+                    },
+                    "optional": false
+                  },
+                  "init": null,
+                  "definite": false
+                }
+              ],
+              "declare": false
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " In a script file an ambient module declaration may nest a global augmentation,",
+      "start": 0,
+      "end": 81
+    },
+    {
+      "type": "Line",
+      "value": " and everything inside it is already ambient.",
+      "start": 82,
+      "end": 129
+    }
+  ],
+  "diagnostics": []
+}

@@ -2,7 +2,7 @@
   "program": {
     "type": "Program",
     "start": 0,
-    "end": 289,
+    "end": 410,
     "sourceType": "module",
     "hashbang": null,
     "body": [
@@ -178,28 +178,28 @@
       },
       {
         "type": "VariableDeclaration",
-        "start": 237,
-        "end": 256,
+        "start": 358,
+        "end": 377,
         "kind": "const",
         "declarations": [
           {
             "type": "VariableDeclarator",
-            "start": 243,
-            "end": 256,
+            "start": 364,
+            "end": 377,
             "id": {
               "type": "Identifier",
-              "start": 243,
-              "end": 256,
+              "start": 364,
+              "end": 377,
               "name": "local",
               "decorators": [],
               "typeAnnotation": {
                 "type": "TSTypeAnnotation",
-                "start": 248,
-                "end": 256,
+                "start": 369,
+                "end": 377,
                 "typeAnnotation": {
                   "type": "TSStringKeyword",
-                  "start": 250,
-                  "end": 256
+                  "start": 371,
+                  "end": 377
                 }
               },
               "optional": false
@@ -212,28 +212,28 @@
       },
       {
         "type": "VariableDeclaration",
-        "start": 258,
-        "end": 288,
+        "start": 379,
+        "end": 409,
         "kind": "const",
         "declarations": [
           {
             "type": "VariableDeclarator",
-            "start": 272,
-            "end": 288,
+            "start": 393,
+            "end": 409,
             "id": {
               "type": "Identifier",
-              "start": 272,
-              "end": 288,
+              "start": 393,
+              "end": 409,
               "name": "explicit",
               "decorators": [],
               "typeAnnotation": {
                 "type": "TSTypeAnnotation",
-                "start": 280,
-                "end": 288,
+                "start": 401,
+                "end": 409,
                 "typeAnnotation": {
                   "type": "TSStringKeyword",
-                  "start": 282,
-                  "end": 288
+                  "start": 403,
+                  "end": 409
                 }
               },
               "optional": false
@@ -258,7 +258,29 @@
       "value": " functions are body-less without a declare modifier",
       "start": 73,
       "end": 126
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1046 -- the file is ambient, but a top-level declaration still needs a",
+      "start": 237,
+      "end": 317
+    },
+    {
+      "type": "Line",
+      "value": " declare or export modifier to say so",
+      "start": 318,
+      "end": 357
     }
   ],
-  "diagnostics": []
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier",
+      "path": null,
+      "start": 358,
+      "end": 377,
+      "labels": [],
+      "help": "Write 'declare' before the declaration, or export it"
+    }
+  ]
 }

@@ -29,7 +29,7 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
 
     if (parser.at(.identifier)) return parseExpressionOrLabeledStatementOrDirective(parser);
 
-    return switch (parser.current_token.tag) {
+    const statement = switch (parser.current_token.tag) {
         .at => checkImportExportPosition(parser, try parseDecoratedStatement(parser), body),
         .await => parseAwaitUsingOrExpression(parser),
         .import => checkImportExportPosition(parser, switch (parser.peekAhead().tag) {
@@ -39,7 +39,7 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
         .async => parseAsyncFunctionOrExpression(parser),
         .@"var" => variables.parseVariableDeclaration(parser, .{}, null),
         .@"const" => if (parser.tree.isTs() and ts_decl.isConstEnumHead(parser.peekAhead()))
-            ts_decl.parseTsDeclaration(parser)
+            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body))
         else
             variables.parseVariableDeclaration(parser, .{}, null),
         .let => if (variables.isLetIdentifier(parser))
@@ -52,13 +52,15 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
             variables.parseVariableDeclaration(parser, .{}, null),
         .function => functions.parseFunction(parser, .{}, null),
         .class => class.parseClass(parser, .{}, null),
-        .type, .interface, .@"enum", .namespace, .module, .global, .declare, .abstract => {
-            if (ts_decl.isStartOfTsDeclaration(parser)) return ts_decl.parseTsDeclaration(parser);
-            return parseExpressionOrLabeledStatementOrDirective(parser);
+        .type, .interface, .@"enum", .namespace, .module, .global, .declare, .abstract => blk: {
+            if (ts_decl.isStartOfDeclaration(parser)) {
+                break :blk ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body));
+            }
+            break :blk parseExpressionOrLabeledStatementOrDirective(parser);
         },
         .@"export" => checkImportExportPosition(
             parser,
-            try modules.parseExportDeclaration(parser),
+            try modules.parseExportDeclaration(parser, body),
             body,
         ),
         .@"if" => parseIfStatement(parser),
@@ -94,10 +96,14 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
         .semicolon => parser.leaf(.{ .empty_statement = .{} }),
         else => parseExpressionOrLabeledStatementOrDirective(parser),
     };
+    return ts_decl.afterStatement(parser, try statement, body);
 }
 
 pub fn parseSingleStatement(parser: *Parser) Error!?ast.NodeIndex {
     const statement = try parseStatement(parser, .other) orelse return null;
+    // an ambient declaration is already reported as a misplaced modifier, and tsc
+    // does not also complain about the statement position
+    if (ts_decl.hasAmbientModifier(parser.tree.data(statement))) return statement;
     const tree = &parser.tree;
     const span = tree.span(statement);
 

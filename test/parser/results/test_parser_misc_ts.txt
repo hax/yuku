@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       116/116 (100.00%)
+Passed:       123/123 (100.00%)
 Failed:       0
-AST mismatch: 0/116
+AST mismatch: 0/123
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -16,8 +16,49 @@ error: 'abstract' modifier cannot appear on a constructor declaration
 
 
 ✓ test/parser/misc/ts/abstract-declare-class.ts
+✓ test/parser/misc/ts/ambient-class-implementations.ts
+error: An implementation cannot be declared in ambient contexts
+   |
+ 3 | declare class Ambient {
+ 4 |   m() { }
+   |       ^
+ 5 |   get p() { return 1; }
+   |
+   = help: Remove the body, or the surrounding 'declare' modifier
+
+
 ✓ test/parser/misc/ts/ambient-file-declarations.module.d.ts
+error: Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier
+   |
+10 | // declare or export modifier to say so
+11 | const local: string
+   | ^^^^^^^^^^^^^^^^^^^
+12 | 
+   |
+   = help: Write 'declare' before the declaration, or export it
+
+
+✓ test/parser/misc/ts/ambient-module-block.ts
+✓ test/parser/misc/ts/ambient-redundant-declare.ts
+error: A 'declare' modifier cannot be used in an already ambient context
+   |
+ 3 | declare module "m" {
+ 4 |   declare var a: number;
+   |   ^^^^^^^
+ 5 |   var b = 1;
+   |
+
 ✓ test/parser/misc/ts/ambient-reserved-param.ts
+✓ test/parser/misc/ts/ambient-scope-legal.module.ts
+✓ test/parser/misc/ts/ambient-scope-placement.ts
+error: Augmentations for the global scope can only be directly nested in external modules or ambient module declarations
+   |
+ 2 | // tsc: TS2669
+ 3 | declare global { }
+   |         ^^^^^^
+ 4 | 
+   |
+
 ✓ test/parser/misc/ts/arrow-return-type-ternary-colon-steal.ts
 ✓ test/parser/misc/ts/as-satisfies-asi-before-postfix.ts
 ✓ test/parser/misc/ts/assignment-target-ts-assertions.ts
@@ -45,11 +86,11 @@ error: Method 'method' cannot have an implementation because it is marked abstra
 
 
 ✓ test/parser/misc/ts/class-declare-modifier.ts
-error: 'declare' modifier can only appear on a property declaration
+error: 'declare' modifier cannot appear on class elements of this kind
    |
  7 | class OnMethods {
  8 |   declare method() {}
-   |           ^^^^^^
+   |   ^^^^^^^
  9 |   declare bodyless(): void;
    |
    = help: Remove 'declare'
@@ -144,6 +185,18 @@ error: Declarations with definite assignment assertions must also have type anno
    = help: Add a type annotation, such as 'x!: string'
 
 
+✓ test/parser/misc/ts/dts-top-level-declarations.d.ts
+error: Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier
+   |
+ 2 | // an interface, a type alias, and an import or export declaration (TS1046).
+ 3 | const a: number;
+   | ^^^^^^^^^^^^^^^^
+ 4 | var b: number;
+   |
+   = help: Write 'declare' before the declaration, or export it
+
+
+✓ test/parser/misc/ts/dts-top-level-legal.module.d.ts
 ✓ test/parser/misc/ts/duplicate-parameters-sloppy.ts
 ✓ test/parser/misc/ts/duplicate-parameters-strict.module.ts
 error: Duplicate identifier 'a'

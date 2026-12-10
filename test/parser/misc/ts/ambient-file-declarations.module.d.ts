@@ -6,6 +6,8 @@ export const bar: number, baz: boolean;
 
 export function greet(name: string): void
 
+// tsc: TS1046 -- the file is ambient, but a top-level declaration still needs a
+// declare or export modifier to say so
 const local: string
 
 declare const explicit: string

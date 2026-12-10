@@ -1,8 +1,8 @@
 test/parser/misc/js
 ===================
-Passed:       81/81 (100.00%)
+Passed:       82/82 (100.00%)
 Failed:       0
-AST mismatch: 0/81
+AST mismatch: 0/82
 
 ✓ test/parser/misc/js/accessor-line-terminator.js
 ✓ test/parser/misc/js/arrow-parameter-parenthesized-with-computed-key.js
@@ -157,6 +157,15 @@ error: 'await' is a reserved word in async functions and modules and cannot be u
 ✓ test/parser/misc/js/class-field-await.js
 ✓ test/parser/misc/js/class-field-yield.js
 ✓ test/parser/misc/js/class-static-block-await-context.js
+✓ test/parser/misc/js/declare-modifier.js
+error: The 'declare' modifier can only be used in TypeScript files
+   |
+ 2 | // report TS8010 and TS8017 for the TypeScript-only syntax, which are not modelled.
+ 3 | declare var x;
+   | ^^^^^^^
+ 4 | declare let y, z;
+   |
+
 ✓ test/parser/misc/js/decorated-class-expression.js
 ✓ test/parser/misc/js/decorated-export-both-sides.module.js
 error: Decorators may not appear after 'export' or 'export default' if they also appear before 'export'

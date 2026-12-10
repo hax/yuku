@@ -19,9 +19,53 @@ pub const Modifiers = struct {
     is_const: bool = false,
 };
 
+/// Where a declaration sits, for the placement rules tsc applies to module and
+/// global declarations.
+pub const Placement = enum {
+    /// The top level of a file.
+    file,
+    /// The body of a `namespace`, `module`, or `global` declaration.
+    module_block,
+    /// Any statement position inside a function or a block.
+    nested,
+};
+
+pub inline fn placementOf(body: Parser.BodyKind) Placement {
+    return switch (body) {
+        .program => .file,
+        .module_block => .module_block,
+        .function, .other => .nested,
+    };
+}
+
+/// The language of the file. A JS `declare` parses its declaration as TypeScript,
+/// so `Tree.isTs` is true inside it and only the option tells them apart.
+pub inline fn fileIsTs(parser: *const Parser) bool {
+    return switch (parser.options.lang) {
+        .ts, .tsx, .dts => true,
+        .js, .jsx => false,
+    };
+}
+
 pub fn isStartOfTsDeclaration(parser: *Parser) bool {
     if (!parser.tree.isTs()) return false;
+    return isStartOfDeclarationHead(parser);
+}
 
+/// tsc parses a `declare`-modified declaration in every language and reports the
+/// modifier afterwards (TS8009), so a JS file enters this path for those shapes.
+/// The other shapes report a code of their own (TS8006, TS8008, TS8002) or nothing,
+/// and stay on the plain JS path.
+pub fn isStartOfDeclaration(parser: *Parser) bool {
+    if (parser.tree.isTs()) return isStartOfDeclarationHead(parser);
+    if (!parser.at(.declare)) return false;
+    return switch (parser.peekAhead().tag) {
+        .@"var", .let, .@"const", .function, .async, .class, .abstract => isStartOfDeclarationHead(parser),
+        else => false,
+    };
+}
+
+fn isStartOfDeclarationHead(parser: *Parser) bool {
     var peek = parser.beginPeek();
     defer peek.end();
 
@@ -85,22 +129,53 @@ fn isDeclarationName(token: Token) bool {
         !token.hasLineTerminatorBefore();
 }
 
-pub fn parseTsDeclaration(parser: *Parser) Error!?ast.NodeIndex {
+pub fn parseTsDeclaration(parser: *Parser, placement: Placement) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
     var modifiers: Modifiers = .{};
-    modifiers.declare = try parser.eat(.declare) orelse return null;
-    modifiers.abstract = try parser.eat(.abstract) orelse return null;
-    if (modifiers.abstract and !modifiers.declare) {
-        modifiers.declare = try parser.eat(.declare) orelse return null;
+    var declare_span = parser.current_token.span;
+    if (parser.at(.declare)) {
+        declare_span = parser.current_token.span;
+        modifiers.declare = true;
+        try parser.advance() orelse return null;
+    }
+    var abstract_span = parser.current_token.span;
+    if (parser.at(.abstract)) {
+        abstract_span = parser.current_token.span;
+        modifiers.abstract = true;
+        try parser.advance() orelse return null;
+    }
+    if (modifiers.abstract and !modifiers.declare and parser.at(.declare)) {
+        declare_span = parser.current_token.span;
+        modifiers.declare = true;
+        try parser.advance() orelse return null;
     }
     if (parser.at(.@"const") and isConstEnumHead(parser.peekAhead())) {
         modifiers.is_const = true;
         try parser.advance() orelse return null;
     }
 
+    if (modifiers.declare) try reportRedundantDeclare(parser, placement, declare_span);
+    const file_is_ts = fileIsTs(parser);
+    // tsc parses the declaration itself as TypeScript in a JS file too, and reports
+    // the modifiers instead of a syntax error on every type annotation. The modifier
+    // does not make the declaration ambient there.
+    const saved_lang = parser.tree.lang;
+    defer parser.tree.lang = saved_lang;
+    if (!file_is_ts) {
+        try reportNonTsModifiers(parser, modifiers, declare_span, abstract_span);
+        parser.tree.lang = .ts;
+    }
+
     const saved_ambient = parser.ts_context.ambient;
     defer parser.ts_context.ambient = saved_ambient;
-    if (modifiers.declare) parser.ts_context.ambient = true;
+    // tsc marks a `declare`d variable statement ambient in a JS file too, which is
+    // what keeps a const there from needing an initializer; nothing else about the
+    // declaration is ambient outside TypeScript.
+    if (modifiers.declare and
+        (file_is_ts or parser.at(.@"var") or parser.at(.let) or parser.at(.@"const")))
+    {
+        parser.ts_context.ambient = true;
+    }
 
     return switch (parser.current_token.tag) {
         .type => parseTypeAliasDeclaration(parser, modifiers, start),
@@ -132,6 +207,195 @@ pub fn parseTsDeclaration(parser: *Parser) Error!?ast.NodeIndex {
             return parseImportEqualsBody(parser, start, .value);
         },
         else => unreachable,
+    };
+}
+
+const ambient_module_placement =
+    "An ambient module declaration is only allowed at the top level in a file";
+const global_nesting = "Augmentations for the global scope can only be directly nested in" ++
+    " external modules or ambient module declarations";
+const global_declare = "Augmentations for the global scope should have 'declare' modifier" ++
+    " unless they appear in already ambient context";
+const dts_top_level_declaration = "Top-level declarations in .d.ts files must start with" ++
+    " either a 'declare' or 'export' modifier";
+
+/// tsc stops at the first top-level declaration that needs the modifier, so a file
+/// reports TS1046 once even when several declarations lack it.
+fn reportedAlready(parser: *const Parser, message: []const u8) bool {
+    for (parser.diagnostics.items) |diagnostic| {
+        if (diagnostic.message.ptr == message.ptr) return true;
+    }
+    return false;
+}
+
+/// TS1038: a `declare` modifier repeats what an ambient declaration already says.
+/// The top level of a `.d.ts` file is exempt: tsc's file-level flag is not a
+/// declaration context, so `declare var x` there is how a global is declared.
+fn reportRedundantDeclare(parser: *Parser, placement: Placement, span: ast.Span) Error!void {
+    if (!parser.ts_context.ambient) return;
+    if (placement == .file and parser.tree.lang == .dts) return;
+    try parser.report(span, "A 'declare' modifier cannot be used in an already ambient context", .{});
+}
+
+/// TS8009. The caller only routes the shapes a JS file reports this way; an
+/// `enum`, `namespace`, `module`, `global`, `interface`, `type`, or `import =`
+/// declaration reports a code of its own (TS8006, TS8008, TS8002).
+fn reportNonTsModifiers(
+    parser: *Parser,
+    modifiers: Modifiers,
+    declare_span: ast.Span,
+    abstract_span: ast.Span,
+) Error!void {
+    if (modifiers.declare) try parser.report(
+        declare_span,
+        "The 'declare' modifier can only be used in TypeScript files",
+        .{},
+    );
+    if (modifiers.abstract) try parser.report(
+        abstract_span,
+        "The 'abstract' modifier can only be used in TypeScript files",
+        .{},
+    );
+}
+
+/// The statement rules tsc checks in place, once the declaration is parsed: a
+/// top-level declaration in a `.d.ts` file needs `declare` or `export` (TS1046),
+/// modules and global augmentations only belong in a file or a module block
+/// (TS1234), modifiers only on module elements (TS1184), and an ambient variable
+/// cannot have an initializer (TS1039).
+pub fn afterStatement(
+    parser: *Parser,
+    statement: ?ast.NodeIndex,
+    body: Parser.BodyKind,
+) Error!?ast.NodeIndex {
+    const node = statement orelse return null;
+    const data = parser.tree.data(node);
+    const placement = placementOf(body);
+    const nested = placement == .nested;
+
+    if (placement == .file and parser.tree.lang == .dts and needsDeclareInDts(data) and
+        !reportedAlready(parser, dts_top_level_declaration))
+    {
+        try parser.report(parser.tree.span(node), dts_top_level_declaration, .{
+            .help = "Write 'declare' before the declaration, or export it",
+        });
+    }
+
+    if (nested) try reportNestedPlacement(parser, node);
+
+    switch (data) {
+        .ts_global_declaration => |global| {
+            // TS2669 and TS2670 anchor on the name. A module block decides both
+            // for its own statements: only the declaration around it knows whether
+            // it is an ambient module.
+            const name = parser.tree.span(global.id);
+            if (placement == .file and !parser.tree.isModule()) {
+                try parser.report(name, global_nesting, .{});
+            }
+            if (placement != .module_block and !global.declare and !parser.ts_context.ambient) {
+                try parser.report(name, global_declare, .{
+                    .help = "Add 'declare' before the declaration",
+                });
+            }
+        },
+        .variable_declaration => |declaration| {
+            // tsc allows a const initializer in an ambient context, and reports
+            // TS1254 on a non-literal one; that code is left to the checker
+            const ambient = parser.ts_context.ambient or
+                (declaration.declare and fileIsTs(parser));
+            if (ambient and declaration.kind != .@"const") {
+                for (parser.tree.extra(declaration.declarators)) |declarator| {
+                    const init = parser.tree.data(declarator).variable_declarator.init;
+                    if (init != .null) try parser.report(
+                        parser.tree.span(init),
+                        "Initializers are not allowed in ambient contexts",
+                        .{},
+                    );
+                }
+            }
+        },
+        else => {},
+    }
+
+    return node;
+}
+
+/// TS1234 for an ambient module declaration and TS1184 for the other modifiers,
+/// both anchored on the first token of the statement. An exported declaration is
+/// reported on the `export` itself, as tsc does.
+fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex) Error!void {
+    // a modifier in a JS file is TypeScript-only and already reported as TS8009
+    if (!fileIsTs(parser)) return;
+    const data = parser.tree.data(node);
+    const declaration = switch (data) {
+        .export_named_declaration => |named| named.declaration,
+        .export_default_declaration => |default| default.declaration,
+        else => node,
+    };
+    if (declaration == .null) return;
+    const span = parser.tree.span(node);
+    const declared = parser.tree.data(declaration);
+    switch (declared) {
+        .ts_global_declaration => try parser.report(span, ambient_module_placement, .{}),
+        // a nested `namespace` is TS1235, which is another rule
+        .ts_module_declaration => |module| {
+            if (module.kind == .module and parser.tree.data(module.id) == .string_literal) {
+                try parser.report(span, ambient_module_placement, .{});
+            }
+        },
+        else => if (hasAmbientModifier(declared)) try parser.report(
+            span,
+            "Modifiers cannot appear here",
+            .{ .help = "Remove the modifier" },
+        ),
+    }
+}
+
+/// `global` augmentations may only be nested directly in a file or in an ambient
+/// module declaration. A module block decides that for its own statements, since
+/// only the declaration around it knows whether it is an ambient module (TS2669),
+/// and reports the missing `declare` with it (TS2670).
+fn checkModuleBlockGlobals(
+    parser: *Parser,
+    block: ast.NodeIndex,
+    ambient_external_module: bool,
+) Error!void {
+    const ambient = parser.ts_context.ambient;
+    for (parser.tree.extra(parser.tree.data(block).ts_module_block.body)) |statement| {
+        const data = parser.tree.data(statement);
+        if (data != .ts_global_declaration) continue;
+        const global = data.ts_global_declaration;
+        const name = parser.tree.span(global.id);
+        if (!ambient_external_module) try parser.report(name, global_nesting, .{});
+        if (!global.declare and !ambient) try parser.report(name, global_declare, .{
+            .help = "Add 'declare' before the declaration",
+        });
+    }
+}
+
+pub fn hasAmbientModifier(data: ast.NodeData) bool {
+    return switch (data) {
+        .variable_declaration => |declaration| declaration.declare,
+        .function => |function| function.declare,
+        .class => |declaration| declaration.declare or declaration.abstract,
+        .ts_type_alias_declaration => |declaration| declaration.declare,
+        .ts_interface_declaration => |declaration| declaration.declare,
+        .ts_enum_declaration => |declaration| declaration.declare,
+        else => false,
+    };
+}
+
+/// tsc exempts every declaration that already says `declare` or `export`, plus the
+/// interfaces, type aliases, and imports that are ambient by themselves.
+fn needsDeclareInDts(data: ast.NodeData) bool {
+    return switch (data) {
+        .variable_declaration => |declaration| !declaration.declare,
+        .function => |function| !function.declare,
+        .class => |declaration| !declaration.declare,
+        .ts_enum_declaration => |declaration| !declaration.declare,
+        .ts_module_declaration => |declaration| !declaration.declare,
+        .ts_global_declaration => |declaration| !declaration.declare,
+        else => false,
     };
 }
 
@@ -507,7 +771,14 @@ fn parseModuleDeclaration(
         .kind = kind,
         .declare = modifiers.declare,
     } };
-    if (body != .null) return try parser.finish(start, data);
+    if (body != .null) {
+        try checkModuleBlockGlobals(
+            parser,
+            body,
+            kind == .module and parser.tree.data(id) == .string_literal,
+        );
+        return try parser.finish(start, data);
+    }
 
     // only an ambient `declare module "m"` may omit its body
     if (parser.tree.data(id) != .string_literal) try parser.report(

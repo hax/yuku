@@ -269,7 +269,7 @@ fn canStartModuleExportName(tag: TokenTag) bool {
     return tag.isIdentifierLike() or tag == .string_literal;
 }
 
-pub fn parseExportDeclaration(parser: *Parser) Error!?ast.NodeIndex {
+pub fn parseExportDeclaration(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeIndex {
     const is_ts = parser.tree.isTs();
     const start = try parser.take(.@"export") orelse return null;
 
@@ -294,7 +294,7 @@ pub fn parseExportDeclaration(parser: *Parser) Error!?ast.NodeIndex {
         .default => parseExportDefaultDeclaration(parser, start),
         .star => parseExportAllDeclaration(parser, start, .value),
         .left_brace => parseExportNamedFromClause(parser, start, .value),
-        else => parseExportWithDeclaration(parser, start),
+        else => parseExportWithDeclaration(parser, start, body),
     };
 }
 
@@ -456,12 +456,17 @@ fn parseExportNamedFromClause(
     } });
 }
 
-fn parseExportWithDeclaration(parser: *Parser, start: u32) Error!?ast.NodeIndex {
+fn parseExportWithDeclaration(
+    parser: *Parser,
+    start: u32,
+    body: Parser.BodyKind,
+) Error!?ast.NodeIndex {
     const is_ts = parser.tree.isTs();
     const missing_declaration = "Expected a declaration after 'export'";
 
-    if (is_ts and ts.isStartOfTsDeclaration(parser)) {
-        const declaration = try ts.parseTsDeclaration(parser) orelse return null;
+    if (ts.isStartOfDeclaration(parser)) {
+        const declaration = try ts.parseTsDeclaration(parser, ts.placementOf(body)) orelse
+            return null;
         const export_kind = exportKindForDeclaration(parser, declaration);
         return try addExportNamedDeclaration(parser, start, declaration, export_kind);
     }
