@@ -2,7 +2,7 @@
   "program": {
     "type": "Program",
     "start": 0,
-    "end": 711,
+    "end": 1136,
     "sourceType": "script",
     "hashbang": null,
     "body": [
@@ -425,6 +425,244 @@
         "typeParameters": null,
         "returnType": null,
         "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 788,
+        "end": 827,
+        "id": {
+          "type": "Identifier",
+          "start": 797,
+          "end": 798,
+          "name": "i",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 801,
+          "end": 827,
+          "body": [
+            {
+              "type": "ClassDeclaration",
+              "start": 805,
+              "end": 825,
+              "decorators": [],
+              "id": {
+                "type": "Identifier",
+                "start": 820,
+                "end": 821,
+                "name": "A",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "superClass": null,
+              "body": {
+                "type": "ClassBody",
+                "start": 822,
+                "end": 825,
+                "body": []
+              },
+              "typeParameters": null,
+              "superTypeArguments": null,
+              "implements": [],
+              "abstract": true,
+              "declare": false
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "BlockStatement",
+        "start": 851,
+        "end": 877,
+        "body": [
+          {
+            "type": "ClassDeclaration",
+            "start": 855,
+            "end": 875,
+            "decorators": [],
+            "id": {
+              "type": "Identifier",
+              "start": 870,
+              "end": 871,
+              "name": "B",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "superClass": null,
+            "body": {
+              "type": "ClassBody",
+              "start": 872,
+              "end": 875,
+              "body": []
+            },
+            "typeParameters": null,
+            "superTypeArguments": null,
+            "implements": [],
+            "abstract": true,
+            "declare": false
+          }
+        ]
+      },
+      {
+        "type": "IfStatement",
+        "start": 901,
+        "end": 931,
+        "test": {
+          "type": "Literal",
+          "start": 905,
+          "end": 909,
+          "value": true,
+          "raw": "true"
+        },
+        "consequent": {
+          "type": "ClassDeclaration",
+          "start": 911,
+          "end": 931,
+          "decorators": [],
+          "id": {
+            "type": "Identifier",
+            "start": 926,
+            "end": 927,
+            "name": "G",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "superClass": null,
+          "body": {
+            "type": "ClassBody",
+            "start": 928,
+            "end": 931,
+            "body": []
+          },
+          "typeParameters": null,
+          "superTypeArguments": null,
+          "implements": [],
+          "abstract": true,
+          "declare": false
+        },
+        "alternate": null
+      },
+      {
+        "type": "ForStatement",
+        "start": 955,
+        "end": 984,
+        "init": null,
+        "test": null,
+        "update": null,
+        "body": {
+          "type": "ClassDeclaration",
+          "start": 964,
+          "end": 984,
+          "decorators": [],
+          "id": {
+            "type": "Identifier",
+            "start": 979,
+            "end": 980,
+            "name": "D",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "superClass": null,
+          "body": {
+            "type": "ClassBody",
+            "start": 981,
+            "end": 984,
+            "body": []
+          },
+          "typeParameters": null,
+          "superTypeArguments": null,
+          "implements": [],
+          "abstract": true,
+          "declare": false
+        }
+      },
+      {
+        "type": "BlockStatement",
+        "start": 1046,
+        "end": 1080,
+        "body": [
+          {
+            "type": "ClassDeclaration",
+            "start": 1050,
+            "end": 1078,
+            "decorators": [],
+            "id": {
+              "type": "Identifier",
+              "start": 1073,
+              "end": 1074,
+              "name": "E",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "superClass": null,
+            "body": {
+              "type": "ClassBody",
+              "start": 1075,
+              "end": 1078,
+              "body": []
+            },
+            "typeParameters": null,
+            "superTypeArguments": null,
+            "implements": [],
+            "abstract": true,
+            "declare": true
+          }
+        ]
+      },
+      {
+        "type": "IfStatement",
+        "start": 1097,
+        "end": 1135,
+        "test": {
+          "type": "Literal",
+          "start": 1101,
+          "end": 1105,
+          "value": true,
+          "raw": "true"
+        },
+        "consequent": {
+          "type": "ClassDeclaration",
+          "start": 1107,
+          "end": 1135,
+          "decorators": [],
+          "id": {
+            "type": "Identifier",
+            "start": 1130,
+            "end": 1131,
+            "name": "F",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "superClass": null,
+          "body": {
+            "type": "ClassBody",
+            "start": 1132,
+            "end": 1135,
+            "body": []
+          },
+          "typeParameters": null,
+          "superTypeArguments": null,
+          "implements": [],
+          "abstract": true,
+          "declare": true
+        },
+        "alternate": null
       }
     ]
   },
@@ -494,6 +732,42 @@
       "value": " tsc: TS1184 -- an exported declaration is reported on 'export'",
       "start": 596,
       "end": 661
+    },
+    {
+      "type": "Line",
+      "value": " tsc: no diagnostic -- 'abstract' is a class modifier, not an ambient one",
+      "start": 712,
+      "end": 787
+    },
+    {
+      "type": "Line",
+      "value": " tsc: no diagnostic",
+      "start": 829,
+      "end": 850
+    },
+    {
+      "type": "Line",
+      "value": " tsc: no diagnostic",
+      "start": 879,
+      "end": 900
+    },
+    {
+      "type": "Line",
+      "value": " tsc: no diagnostic",
+      "start": 933,
+      "end": 954
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1184 -- a 'declare' is still a misplaced modifier",
+      "start": 986,
+      "end": 1045
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1184",
+      "start": 1082,
+      "end": 1096
     }
   ],
   "diagnostics": [
@@ -620,6 +894,24 @@
       "path": null,
       "start": 679,
       "end": 685,
+      "labels": [],
+      "help": "Remove the modifier"
+    },
+    {
+      "severity": "error",
+      "message": "Modifiers cannot appear here",
+      "path": null,
+      "start": 1050,
+      "end": 1057,
+      "labels": [],
+      "help": "Remove the modifier"
+    },
+    {
+      "severity": "error",
+      "message": "Modifiers cannot appear here",
+      "path": null,
+      "start": 1107,
+      "end": 1114,
       "labels": [],
       "help": "Remove the modifier"
     }

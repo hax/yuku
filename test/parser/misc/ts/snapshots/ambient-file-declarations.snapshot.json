@@ -2,7 +2,7 @@
   "program": {
     "type": "Program",
     "start": 0,
-    "end": 410,
+    "end": 477,
     "sourceType": "module",
     "hashbang": null,
     "body": [
@@ -177,29 +177,56 @@
         "exportKind": "value"
       },
       {
+        "type": "ClassDeclaration",
+        "start": 400,
+        "end": 423,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 415,
+          "end": 420,
+          "name": "Local",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 421,
+          "end": 423,
+          "body": []
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": true,
+        "declare": false
+      },
+      {
         "type": "VariableDeclaration",
-        "start": 358,
-        "end": 377,
+        "start": 425,
+        "end": 444,
         "kind": "const",
         "declarations": [
           {
             "type": "VariableDeclarator",
-            "start": 364,
-            "end": 377,
+            "start": 431,
+            "end": 444,
             "id": {
               "type": "Identifier",
-              "start": 364,
-              "end": 377,
+              "start": 431,
+              "end": 444,
               "name": "local",
               "decorators": [],
               "typeAnnotation": {
                 "type": "TSTypeAnnotation",
-                "start": 369,
-                "end": 377,
+                "start": 436,
+                "end": 444,
                 "typeAnnotation": {
                   "type": "TSStringKeyword",
-                  "start": 371,
-                  "end": 377
+                  "start": 438,
+                  "end": 444
                 }
               },
               "optional": false
@@ -212,28 +239,28 @@
       },
       {
         "type": "VariableDeclaration",
-        "start": 379,
-        "end": 409,
+        "start": 446,
+        "end": 476,
         "kind": "const",
         "declarations": [
           {
             "type": "VariableDeclarator",
-            "start": 393,
-            "end": 409,
+            "start": 460,
+            "end": 476,
             "id": {
               "type": "Identifier",
-              "start": 393,
-              "end": 409,
+              "start": 460,
+              "end": 476,
               "name": "explicit",
               "decorators": [],
               "typeAnnotation": {
                 "type": "TSTypeAnnotation",
-                "start": 401,
-                "end": 409,
+                "start": 468,
+                "end": 476,
                 "typeAnnotation": {
                   "type": "TSStringKeyword",
-                  "start": 403,
-                  "end": 409
+                  "start": 470,
+                  "end": 476
                 }
               },
               "optional": false
@@ -267,9 +294,9 @@
     },
     {
       "type": "Line",
-      "value": " declare or export modifier to say so",
+      "value": " declare or export modifier; tsc reports the first one only, on its first token",
       "start": 318,
-      "end": 357
+      "end": 399
     }
   ],
   "diagnostics": [
@@ -277,8 +304,8 @@
       "severity": "error",
       "message": "Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier",
       "path": null,
-      "start": 358,
-      "end": 363,
+      "start": 400,
+      "end": 408,
       "labels": [],
       "help": "Write 'declare' before the declaration, or export it"
     }

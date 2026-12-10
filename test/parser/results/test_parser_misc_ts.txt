@@ -30,9 +30,9 @@ error: An implementation cannot be declared in ambient contexts
 ✓ test/parser/misc/ts/ambient-file-declarations.module.d.ts
 error: Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier
    |
-10 | // declare or export modifier to say so
-11 | const local: string
-   | ^^^^^
+10 | // declare or export modifier; tsc reports the first one only, on its first token
+11 | abstract class Local {}
+   | ^^^^^^^^
 12 | 
    |
    = help: Write 'declare' before the declaration, or export it

@@ -104,9 +104,11 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
 
 pub fn parseSingleStatement(parser: *Parser) Error!?ast.NodeIndex {
     const statement = try parseStatement(parser, .other) orelse return null;
-    // an ambient declaration is already reported as a misplaced modifier, and tsc
-    // does not also complain about the statement position
-    if (ts_decl.hasAmbientModifier(parser.tree.data(statement))) return statement;
+    const data = parser.tree.data(statement);
+    // a `declare` modifier is already reported as misplaced, and tsc does not also
+    // complain about the statement position; an `abstract` class is accepted there,
+    // so it does not report one either
+    if (ts_decl.hasDeclareModifier(data) or ts_decl.classIsAbstract(data)) return statement;
     const tree = &parser.tree;
     const span = tree.span(statement);
 

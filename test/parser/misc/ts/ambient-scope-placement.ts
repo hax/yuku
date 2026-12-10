@@ -38,3 +38,27 @@ for (;;) declare var y: number;
 function h() {
   export declare var z: number;
 }
+
+// tsc: no diagnostic -- 'abstract' is a class modifier, not an ambient one
+function i() {
+  abstract class A { }
+}
+
+// tsc: no diagnostic
+{
+  abstract class B { }
+}
+
+// tsc: no diagnostic
+if (true) abstract class G { }
+
+// tsc: no diagnostic
+for (;;) abstract class D { }
+
+// tsc: TS1184 -- a 'declare' is still a misplaced modifier
+{
+  declare abstract class E { }
+}
+
+// tsc: TS1184
+if (true) declare abstract class F { }

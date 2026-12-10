@@ -343,7 +343,7 @@ fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex, head_span: ast.Sp
                 try parser.report(head_span, ambient_module_placement, .{});
             }
         },
-        else => if (hasAmbientModifier(declared)) try parser.report(
+        else => if (hasDeclareModifier(declared)) try parser.report(
             head_span,
             "Modifiers cannot appear here",
             .{ .help = "Remove the modifier" },
@@ -373,14 +373,26 @@ fn checkModuleBlockGlobals(
     }
 }
 
-pub fn hasAmbientModifier(data: ast.NodeData) bool {
+/// A `declare` modifier, which tsc only accepts on a module element and reports as
+/// TS1184 anywhere else. `abstract` is not one: tsc parses a nested `abstract class`
+/// without a diagnostic, so it must not turn a declaration into a misplaced modifier.
+pub fn hasDeclareModifier(data: ast.NodeData) bool {
     return switch (data) {
         .variable_declaration => |declaration| declaration.declare,
         .function => |function| function.declare,
-        .class => |declaration| declaration.declare or declaration.abstract,
+        .class => |declaration| declaration.declare,
         .ts_type_alias_declaration => |declaration| declaration.declare,
         .ts_interface_declaration => |declaration| declaration.declare,
         .ts_enum_declaration => |declaration| declaration.declare,
+        else => false,
+    };
+}
+
+/// A class declaration that carries `abstract`. tsc accepts one in a nested
+/// position, so the single-statement rule must not report its position.
+pub fn classIsAbstract(data: ast.NodeData) bool {
+    return switch (data) {
+        .class => |declaration| declaration.abstract,
         else => false,
     };
 }
