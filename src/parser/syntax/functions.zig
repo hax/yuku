@@ -72,19 +72,16 @@ pub fn parseFunction(
     }
 
     const is_ambient_declaration = parser.ts_context.ambient and !is_function_expression;
-    if (is_ambient_declaration and parser.at(.left_brace)) {
-        return parser.fail(
-            parser.current_token.span,
-            "An implementation cannot be declared in ambient contexts",
-            .{ .help = "Remove the function body, or the surrounding 'declare' modifier" },
-        );
-    }
+    if (is_ambient_declaration and parser.at(.left_brace)) try parser.report(
+        parser.current_token.span,
+        "An implementation cannot be declared in ambient contexts",
+        .{ .help = "Remove the function body, or the surrounding 'declare' modifier" },
+    );
 
+    // an implementation is still this function's body even where it is not allowed:
+    // consuming it leaves the enclosing block's own '}' to that block (yuku#19)
     const presence: BodyPresence = if (!is_ts or is_function_expression) .required else .optional;
-    const body: ast.NodeIndex = if (is_ambient_declaration)
-        .null
-    else
-        try parseFunctionBody(parser, presence) orelse .null;
+    const body: ast.NodeIndex = try parseFunctionBody(parser, presence) orelse .null;
 
     const end = if (body != .null)
         parser.tree.span(body).end

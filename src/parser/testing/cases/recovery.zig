@@ -21,6 +21,19 @@ fn countTag(tree: *const ast.Tree, comptime tag: ast.NodeTag) usize {
     return count;
 }
 
+/// The function declarations that have no body, as an ambient signature has.
+fn countDeclareFunctions(tree: *const ast.Tree) usize {
+    var count: usize = 0;
+    var i: u32 = 0;
+    while (i < tree.nodes.len) : (i += 1) {
+        const data = tree.data(@fromBackingInt(i));
+        if (std.meta.activeTag(data) == .function and data.function.type == .ts_declare_function) {
+            count += 1;
+        }
+    }
+    return count;
+}
+
 /// The named tuple members whose `?` sits before the colon, wherever they are.
 fn countOptionalNamedTupleMembers(tree: *const ast.Tree) usize {
     var count: usize = 0;
@@ -268,4 +281,80 @@ test "legal heritage and destructuring stay silent" {
         for (tree.diagnostics.items) |diagnostic| std.debug.print("  {s}\n", .{diagnostic.message});
         return error.UnexpectedParseErrors;
     }
+}
+
+// #19: an implementation that is not allowed inside an ambient body is still that
+// function's body, so it is consumed rather than left to close the ambient block.
+test "an ambient function implementation keeps its braces" {
+    const shapes = [_]struct { source: []const u8, at: u32 }{
+        .{
+            .source = "declare module \"x\" {\n  function f(): void {}\n}\nconst after: number = 1;\n",
+            .at = 42,
+        },
+        .{
+            .source = "declare namespace N { function f(): void {} }\nconst after: number = 1;\n",
+            .at = 41,
+        },
+        .{
+            .source = "export {};\ndeclare global { function f(): void {} }\nconst after: number = 1;\n",
+            .at = 47,
+        },
+    };
+    for (shapes) |shape| {
+        var tree = try parseRecovering(shape.source);
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        const diagnostic = tree.diagnostics.items[0];
+        try testing.expectEqual(shape.at, diagnostic.span.start);
+        try testing.expectEqual(shape.at + 1, diagnostic.span.end);
+        try testing.expectEqualStrings(
+            "An implementation cannot be declared in ambient contexts",
+            diagnostic.message,
+        );
+        // the body closes itself, so the ambient block and the statement after it
+        // stay whole instead of the block's `}` being taken for the body's
+        try testing.expectEqual(@as(usize, 1), countTag(&tree, .function_body));
+        try testing.expectEqual(@as(usize, 1), countTag(&tree, .ts_module_block));
+        try testing.expectEqual(@as(usize, 1), countTag(&tree, .variable_declaration));
+    }
+}
+
+// #19: two ambient implementations both stay declarations, the input maat's
+// duplicate-implementation rule needs (two TS2393 on tsc's side).
+test "two ambient implementations both stay in the tree" {
+    var tree = try parseRecovering(
+        "declare module \"x\" {\n  function f(): void {}\n  function f(): void {}\n}\n",
+    );
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u32, 42), tree.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 66), tree.diagnostics.items[1].span.start);
+    try testing.expectEqual(@as(usize, 2), countTag(&tree, .function));
+    try testing.expectEqual(@as(usize, 2), countTag(&tree, .function_body));
+}
+
+test "an ambient body without an implementation stays silent" {
+    var tree = try parseRecovering(
+        \\declare module "x" {
+        \\  const q: number;
+        \\  function f(): void;
+        \\}
+        \\export {};
+        \\declare global { const g: number; }
+        \\
+    );
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+    // both bodies are ambient, and the bodiless declaration inside one reached the
+    // check with no `{` to report and no implementation to consume
+    try testing.expectEqual(@as(usize, 2), countTag(&tree, .ts_module_block));
+    try testing.expectEqual(@as(usize, 1), countDeclareFunctions(&tree));
+    try testing.expectEqual(@as(usize, 2), countTag(&tree, .variable_declaration));
+}
+
+test "an implementation outside ambient contexts stays silent" {
+    var tree = try parseRecovering("function f(): void {}\nfunction g(): void {}\n");
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 2), countTag(&tree, .function_body));
 }
