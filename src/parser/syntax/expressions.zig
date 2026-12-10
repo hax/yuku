@@ -700,14 +700,6 @@ fn parseUpdateExpression(parser: *Parser, prefix: bool, left: ast.NodeIndex) Err
                     " property access",
             .{},
         );
-        // Optional chains keep the old failure path: tsc reports its dedicated
-        // grammar code for the whole shape and no operand-type diagnostic, which
-        // this parser has no code to express yet (tracked separately). Any other
-        // non-simple target is accepted syntactically by tsc, whose checker adds
-        // the operand-type diagnostics next to the grammar error; keeping the node
-        // here lets callers do the same and stops error recovery from swallowing
-        // the statements that follow.
-        if (optional_chain) return null;
     }
 
     const span: ast.Span = if (prefix)
@@ -715,6 +707,10 @@ fn parseUpdateExpression(parser: *Parser, prefix: bool, left: ast.NodeIndex) Err
     else
         .{ .start = argument_span.start, .end = operator_token.span.end };
 
+    // Keep the node after reporting: tsc parses both shapes and its checker adds
+    // the operand-type diagnostics, so callers can run the same checks, and
+    // dropping the node would let error recovery swallow the statements that
+    // follow.
     return try parser.tree.addNode(.{ .update_expression = .{
         .argument = unwrapped,
         .operator = ast.UpdateOperator.fromToken(operator_token.tag),

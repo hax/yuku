@@ -10,5 +10,11 @@
 ++(a + b);
 f()++;
 
+// An optional chain is not a simple assignment target either. tsc reports TS2777
+// on the same operand span, so the node stays for the same reason.
+a?.b++;
+--a?.b;
+(a?.b)++;
+
 // The statement after an invalid update expression still parses.
 "".trim();

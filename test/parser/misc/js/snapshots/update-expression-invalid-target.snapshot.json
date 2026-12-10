@@ -2,7 +2,7 @@
   "program": {
     "type": "Program",
     "start": 0,
-    "end": 496,
+    "end": 673,
     "sourceType": "script",
     "hashbang": null,
     "body": [
@@ -120,27 +120,135 @@
       },
       {
         "type": "ExpressionStatement",
-        "start": 485,
-        "end": 495,
+        "start": 569,
+        "end": 576,
+        "expression": {
+          "type": "UpdateExpression",
+          "start": 569,
+          "end": 575,
+          "argument": {
+            "type": "ChainExpression",
+            "start": 569,
+            "end": 573,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 569,
+              "end": 573,
+              "object": {
+                "type": "Identifier",
+                "start": 569,
+                "end": 570,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 572,
+                "end": 573,
+                "name": "b"
+              },
+              "computed": false,
+              "optional": true
+            }
+          },
+          "operator": "++",
+          "prefix": false
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 577,
+        "end": 584,
+        "expression": {
+          "type": "UpdateExpression",
+          "start": 577,
+          "end": 583,
+          "argument": {
+            "type": "ChainExpression",
+            "start": 579,
+            "end": 583,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 579,
+              "end": 583,
+              "object": {
+                "type": "Identifier",
+                "start": 579,
+                "end": 580,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 582,
+                "end": 583,
+                "name": "b"
+              },
+              "computed": false,
+              "optional": true
+            }
+          },
+          "operator": "--",
+          "prefix": true
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 585,
+        "end": 594,
+        "expression": {
+          "type": "UpdateExpression",
+          "start": 585,
+          "end": 593,
+          "argument": {
+            "type": "ChainExpression",
+            "start": 586,
+            "end": 590,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 586,
+              "end": 590,
+              "object": {
+                "type": "Identifier",
+                "start": 586,
+                "end": 587,
+                "name": "a"
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 589,
+                "end": 590,
+                "name": "b"
+              },
+              "computed": false,
+              "optional": true
+            }
+          },
+          "operator": "++",
+          "prefix": false
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 662,
+        "end": 672,
         "expression": {
           "type": "CallExpression",
-          "start": 485,
-          "end": 494,
+          "start": 662,
+          "end": 671,
           "callee": {
             "type": "MemberExpression",
-            "start": 485,
-            "end": 492,
+            "start": 662,
+            "end": 669,
             "object": {
               "type": "Literal",
-              "start": 485,
-              "end": 487,
+              "start": 662,
+              "end": 664,
               "value": "",
               "raw": "\"\""
             },
             "property": {
               "type": "Identifier",
-              "start": 488,
-              "end": 492,
+              "start": 665,
+              "end": 669,
               "name": "trim"
             },
             "computed": false,
@@ -185,9 +293,21 @@
     },
     {
       "type": "Line",
-      "value": " The statement after an invalid update expression still parses.",
+      "value": " An optional chain is not a simple assignment target either. tsc reports TS2777",
       "start": 419,
-      "end": 484
+      "end": 500
+    },
+    {
+      "type": "Line",
+      "value": " on the same operand span, so the node stays for the same reason.",
+      "start": 501,
+      "end": 568
+    },
+    {
+      "type": "Line",
+      "value": " The statement after an invalid update expression still parses.",
+      "start": 596,
+      "end": 661
     }
   ],
   "diagnostics": [
@@ -233,6 +353,33 @@
       "path": null,
       "start": 411,
       "end": 414,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The operand of an increment or decrement operator may not be an optional property access",
+      "path": null,
+      "start": 569,
+      "end": 573,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The operand of an increment or decrement operator may not be an optional property access",
+      "path": null,
+      "start": 579,
+      "end": 583,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The operand of an increment or decrement operator may not be an optional property access",
+      "path": null,
+      "start": 585,
+      "end": 591,
       "labels": [],
       "help": null
     }
