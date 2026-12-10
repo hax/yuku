@@ -32,7 +32,7 @@ error: Top-level declarations in .d.ts files must start with either a 'declare' 
    |
 10 | // declare or export modifier to say so
 11 | const local: string
-   | ^^^^^^^^^^^^^^^^^^^
+   | ^^^^^
 12 | 
    |
    = help: Write 'declare' before the declaration, or export it
@@ -190,7 +190,7 @@ error: Top-level declarations in .d.ts files must start with either a 'declare' 
    |
  2 | // an interface, a type alias, and an import or export declaration (TS1046).
  3 | const a: number;
-   | ^^^^^^^^^^^^^^^^
+   | ^^^^^
  4 | var b: number;
    |
    = help: Write 'declare' before the declaration, or export it

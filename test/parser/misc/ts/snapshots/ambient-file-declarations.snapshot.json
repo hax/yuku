@@ -278,7 +278,7 @@
       "message": "Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier",
       "path": null,
       "start": 358,
-      "end": 377,
+      "end": 363,
       "labels": [],
       "help": "Write 'declare' before the declaration, or export it"
     }

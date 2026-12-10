@@ -17,6 +17,9 @@ const ts_decl = @import("ts/statements.zig");
 const dialect = @import("../dialect.zig");
 
 pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeIndex {
+    // tsc's placement reports anchor on the statement's first token, and only the
+    // entry point still has it: the span of the finished statement is not enough.
+    const head_span = parser.current_token.span;
     try parser.descend();
     defer parser.ascend();
 
@@ -96,7 +99,7 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
         .semicolon => parser.leaf(.{ .empty_statement = .{} }),
         else => parseExpressionOrLabeledStatementOrDirective(parser),
     };
-    return ts_decl.afterStatement(parser, try statement, body);
+    return ts_decl.afterStatement(parser, try statement, body, head_span);
 }
 
 pub fn parseSingleStatement(parser: *Parser) Error!?ast.NodeIndex {

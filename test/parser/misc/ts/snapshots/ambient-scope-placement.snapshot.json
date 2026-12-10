@@ -2,7 +2,7 @@
   "program": {
     "type": "Program",
     "start": 0,
-    "end": 595,
+    "end": 711,
     "sourceType": "script",
     "hashbang": null,
     "body": [
@@ -354,6 +354,77 @@
           ],
           "declare": true
         }
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 662,
+        "end": 710,
+        "id": {
+          "type": "Identifier",
+          "start": 671,
+          "end": 672,
+          "name": "h",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 675,
+          "end": 710,
+          "body": [
+            {
+              "type": "ExportNamedDeclaration",
+              "start": 679,
+              "end": 708,
+              "declaration": {
+                "type": "VariableDeclaration",
+                "start": 686,
+                "end": 708,
+                "kind": "var",
+                "declarations": [
+                  {
+                    "type": "VariableDeclarator",
+                    "start": 698,
+                    "end": 707,
+                    "id": {
+                      "type": "Identifier",
+                      "start": 698,
+                      "end": 707,
+                      "name": "z",
+                      "decorators": [],
+                      "typeAnnotation": {
+                        "type": "TSTypeAnnotation",
+                        "start": 699,
+                        "end": 707,
+                        "typeAnnotation": {
+                          "type": "TSNumberKeyword",
+                          "start": 701,
+                          "end": 707
+                        }
+                      },
+                      "optional": false
+                    },
+                    "init": null,
+                    "definite": false
+                  }
+                ],
+                "declare": true
+              },
+              "specifiers": [],
+              "source": null,
+              "attributes": [],
+              "exportKind": "type"
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
       }
     ]
   },
@@ -417,6 +488,12 @@
       "value": " tsc: TS1184",
       "start": 548,
       "end": 562
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1184 -- an exported declaration is reported on 'export'",
+      "start": 596,
+      "end": 661
     }
   ],
   "diagnostics": [
@@ -461,7 +538,7 @@
       "message": "An ambient module declaration is only allowed at the top level in a file",
       "path": null,
       "start": 284,
-      "end": 306,
+      "end": 291,
       "labels": [],
       "help": null
     },
@@ -470,7 +547,7 @@
       "message": "An ambient module declaration is only allowed at the top level in a file",
       "path": null,
       "start": 340,
-      "end": 350,
+      "end": 346,
       "labels": [],
       "help": null
     },
@@ -488,7 +565,7 @@
       "message": "An ambient module declaration is only allowed at the top level in a file",
       "path": null,
       "start": 390,
-      "end": 400,
+      "end": 396,
       "labels": [],
       "help": null
     },
@@ -506,7 +583,7 @@
       "message": "Modifiers cannot appear here",
       "path": null,
       "start": 478,
-      "end": 498,
+      "end": 485,
       "labels": [],
       "help": "Remove the modifier"
     },
@@ -515,7 +592,7 @@
       "message": "Modifiers cannot appear here",
       "path": null,
       "start": 527,
-      "end": 546,
+      "end": 534,
       "labels": [],
       "help": "Remove the modifier"
     },
@@ -524,7 +601,25 @@
       "message": "Modifiers cannot appear here",
       "path": null,
       "start": 572,
-      "end": 594,
+      "end": 579,
+      "labels": [],
+      "help": "Remove the modifier"
+    },
+    {
+      "severity": "error",
+      "message": "An export declaration can only be used at the top level of a module",
+      "path": null,
+      "start": 679,
+      "end": 708,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Modifiers cannot appear here",
+      "path": null,
+      "start": 679,
+      "end": 685,
       "labels": [],
       "help": "Remove the modifier"
     }

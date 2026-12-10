@@ -267,6 +267,7 @@ pub fn afterStatement(
     parser: *Parser,
     statement: ?ast.NodeIndex,
     body: Parser.BodyKind,
+    head_span: ast.Span,
 ) Error!?ast.NodeIndex {
     const node = statement orelse return null;
     const data = parser.tree.data(node);
@@ -276,12 +277,12 @@ pub fn afterStatement(
     if (placement == .file and parser.tree.lang == .dts and needsDeclareInDts(data) and
         !reportedAlready(parser, dts_top_level_declaration))
     {
-        try parser.report(parser.tree.span(node), dts_top_level_declaration, .{
+        try parser.report(head_span, dts_top_level_declaration, .{
             .help = "Write 'declare' before the declaration, or export it",
         });
     }
 
-    if (nested) try reportNestedPlacement(parser, node);
+    if (nested) try reportNestedPlacement(parser, node, head_span);
 
     switch (data) {
         .ts_global_declaration => |global| {
@@ -323,7 +324,7 @@ pub fn afterStatement(
 /// TS1234 for an ambient module declaration and TS1184 for the other modifiers,
 /// both anchored on the first token of the statement. An exported declaration is
 /// reported on the `export` itself, as tsc does.
-fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex) Error!void {
+fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex, head_span: ast.Span) Error!void {
     // a modifier in a JS file is TypeScript-only and already reported as TS8009
     if (!fileIsTs(parser)) return;
     const data = parser.tree.data(node);
@@ -333,18 +334,17 @@ fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex) Error!void {
         else => node,
     };
     if (declaration == .null) return;
-    const span = parser.tree.span(node);
     const declared = parser.tree.data(declaration);
     switch (declared) {
-        .ts_global_declaration => try parser.report(span, ambient_module_placement, .{}),
+        .ts_global_declaration => try parser.report(head_span, ambient_module_placement, .{}),
         // a nested `namespace` is TS1235, which is another rule
         .ts_module_declaration => |module| {
             if (module.kind == .module and parser.tree.data(module.id) == .string_literal) {
-                try parser.report(span, ambient_module_placement, .{});
+                try parser.report(head_span, ambient_module_placement, .{});
             }
         },
         else => if (hasAmbientModifier(declared)) try parser.report(
-            span,
+            head_span,
             "Modifiers cannot appear here",
             .{ .help = "Remove the modifier" },
         ),

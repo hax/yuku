@@ -33,3 +33,8 @@ if (true) declare class C { }
 
 // tsc: TS1184
 for (;;) declare var y: number;
+
+// tsc: TS1184 -- an exported declaration is reported on 'export'
+function h() {
+  export declare var z: number;
+}
