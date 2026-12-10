@@ -87,6 +87,8 @@ pub fn parseExpressionFrom(
                 left = node;
                 continue;
             }
+            // the attempt read past `<` and failed: the expression ends here rather
+            // than dispatching the operator it no longer holds (yuku#22)
             if (parser.current_token.span.start != current_token.span.start) return null;
         }
 

@@ -12,6 +12,11 @@ fn parseRecovering(source: []const u8) !ast.Tree {
     return parser.parse(testing.allocator, source, .{ .lang = .ts });
 }
 
+/// The same, for source whose recovery depends on JSX being possible.
+fn parseRecoveringTsx(source: []const u8) !ast.Tree {
+    return parser.parse(testing.allocator, source, .{ .lang = .tsx });
+}
+
 fn countTag(tree: *const ast.Tree, comptime tag: ast.NodeTag) usize {
     var count: usize = 0;
     var i: u32 = 0;
@@ -357,4 +362,38 @@ test "an implementation outside ambient contexts stays silent" {
     defer tree.deinit();
     try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
     try testing.expectEqual(@as(usize, 2), countTag(&tree, .function_body));
+}
+
+// #22: a tagged template whose placeholder fails leaves the expression at the `<`,
+// not at a binary operator read from the token before it. The pre-#335 loop kept
+// the stale `<` and aborted in `BinaryOperator.fromToken`.
+test "a failed tagged template after type arguments ends the expression" {
+    var tree = try parseRecoveringTsx("coc<>`${}`onst o = ");
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u32, 4), tree.diagnostics.items[0].span.start);
+    try testing.expectEqualStrings("Type argument list cannot be empty", tree.diagnostics.items[0].message);
+    try testing.expectEqual(@as(u32, 8), tree.diagnostics.items[1].span.start);
+    try testing.expectEqualStrings("Expected an expression, but found '}'", tree.diagnostics.items[1].message);
+    // the type arguments were read and the template failed, so no tagged template
+    // survives; the file still parses to a program
+    try testing.expectEqual(@as(usize, 0), countTag(&tree, .tagged_template_expression));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .program));
+}
+
+test "a tagged template with type arguments stays silent" {
+    var tree = try parseRecoveringTsx("const s = f<number>`${x}`;\n");
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+    // the same type-argument-then-template path, this time parsed through: one
+    // tagged template carrying its type arguments
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .tagged_template_expression));
+    var with_type_arguments: usize = 0;
+    var i: u32 = 0;
+    while (i < tree.nodes.len) : (i += 1) {
+        const data = tree.data(@fromBackingInt(i));
+        if (std.meta.activeTag(data) == .tagged_template_expression and
+            data.tagged_template_expression.type_arguments != .null) with_type_arguments += 1;
+    }
+    try testing.expectEqual(@as(usize, 1), with_type_arguments);
 }

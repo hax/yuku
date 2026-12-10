@@ -98,6 +98,7 @@ pub const regressions = [_][]const u8{
     "#!x ", // compact dropped a hashbang's trailing space
     "f<T>(a: b);",
     "h <>(",
+    "coc<>`${}`onst o = ", // a failed tagged template left the stale `<` to fromToken
     "export as namespace 1;",
     "interface I extends A. {}",
     long_name ++ "\\u00e9",
