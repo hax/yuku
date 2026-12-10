@@ -17,6 +17,7 @@ pub const utf16 = 1 << 9;
 const dialect = 1 << 10;
 const ts_rules_set = 1 << 11;
 const ts_rules_value = 1 << 12;
+const allow_optional_chaining_write = 1 << 13;
 
 const print_minify = 1 << 1;
 const print_compact = 1 << 2;
@@ -143,6 +144,7 @@ fn parseOptions(flags: u32) error{InvalidTree}!parser.Options {
         .comments = if (flags & attach_comments != 0) .attach else .collect,
         .tokens = flags & tokens != 0,
         .dialect = flags & dialect != 0,
+        .allow_optional_chaining_write = flags & allow_optional_chaining_write != 0,
     };
 }
 

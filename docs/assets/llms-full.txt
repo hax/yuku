@@ -584,13 +584,14 @@ The tree lives in one arena, which `tree.deinit()` frees, and borrows `source`, 
 
 ## Options
 
-| Field             | Default    | Description                                                                                                                              |
-| ----------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `source_type`     | `.module`  | `.script`, `.module`, or `.commonjs`, whose top level is a function body                                                                 |
-| `lang`            | `.js`      | `.js`, `.ts`, `.jsx`, `.tsx`, or `.dts`                                                                                                  |
-| `preserve_parens` | `true`     | Keep `parenthesized_expression` nodes                                                                                                    |
-| `comments`        | `.collect` | `.none`, `.collect`, or `.attach`, see [Comments](https://yuku.fyi/parser/ast/#comments)                                                                 |
-| `tokens`          | `false`    | Keep every token, see [Tokens](https://yuku.fyi/parser/ast/#tokens)                                                                                      |
+| Field                           | Default    | Description                                                                                                       |
+| ------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------- |
+| `source_type`                   | `.module`  | `.script`, `.module`, or `.commonjs`, whose top level is a function body                                          |
+| `lang`                          | `.js`      | `.js`, `.ts`, `.jsx`, `.tsx`, or `.dts`                                                                           |
+| `preserve_parens`               | `true`     | Keep `parenthesized_expression` nodes                                                                             |
+| `allow_optional_chaining_write` | `false`    | Accept an optional chain as the target of a write, such as `a?.b = 1` or `a?.b++`, which JavaScript rejects today |
+| `comments`                      | `.collect` | `.none`, `.collect`, or `.attach`, see [Comments](https://yuku.fyi/parser/ast/#comments)                                          |
+| `tokens`                        | `false`    | Keep every token, see [Tokens](https://yuku.fyi/parser/ast/#tokens)                                                               |
 
 `ast.Lang.fromPath` and `ast.SourceType.fromPath` read them from a file name.
 

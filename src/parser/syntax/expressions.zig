@@ -690,16 +690,18 @@ fn parseUpdateExpression(parser: *Parser, prefix: bool, left: ast.NodeIndex) Err
 
     if (!isSimpleAssignmentTarget(parser, unwrapped)) {
         const optional_chain = isOptionalChainOperand(parser, unwrapped);
-        try parser.report(
-            argument_span,
-            if (optional_chain)
-                "The operand of an increment or decrement operator may not be an optional" ++
-                    " property access"
-            else
-                "The operand of an increment or decrement operator must be a variable or a" ++
-                    " property access",
-            .{},
-        );
+        if (!(optional_chain and parser.options.allow_optional_chaining_write)) {
+            try parser.report(
+                argument_span,
+                if (optional_chain)
+                    "The operand of an increment or decrement operator may not be an" ++
+                        " optional property access"
+                else
+                    "The operand of an increment or decrement operator must be a variable or a" ++
+                        " property access",
+                .{},
+            );
+        }
     }
 
     const span: ast.Span = if (prefix)
@@ -733,6 +735,12 @@ fn isOptionalChainOperand(parser: *Parser, index: ast.NodeIndex) bool {
         }
         cur = static_semantics.unwrapParens(&parser.tree, cur);
     }
+}
+
+/// Whether the fork-only option accepts an optional chain in a write position,
+/// which JavaScript rejects today: `a?.b = v`, `a?.b++`.
+fn allowsOptionalChainWrite(parser: *Parser, index: ast.NodeIndex) bool {
+    return parser.options.allow_optional_chaining_write and isOptionalChainOperand(parser, index);
 }
 
 fn parseBinaryExpression(
@@ -831,8 +839,14 @@ fn parseAssignmentExpression(
     var target = left;
 
     if (operator == .assign) {
-        try grammar.expressionToPattern(parser, left, .assignable);
-    } else if (isSimpleAssignmentTarget(parser, left)) {
+        if (allowsOptionalChainWrite(parser, left)) {
+            // an optional chain needs no pattern conversion, so the fork-only
+            // option takes it straight as the target
+            target = static_semantics.unwrapParens(&parser.tree, left);
+        } else try grammar.expressionToPattern(parser, left, .assignable);
+    } else if (isSimpleAssignmentTarget(parser, left) or
+        allowsOptionalChainWrite(parser, left))
+    {
         // mirror the paren-stripping that pattern conversion does for `=`
         target = static_semantics.unwrapParens(&parser.tree, left);
     } else {

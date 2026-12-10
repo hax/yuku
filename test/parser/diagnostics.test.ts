@@ -260,6 +260,42 @@ describe("overloads", () => {
   });
 });
 
+describe("allowOptionalChainingWrite", () => {
+  const writes = `a?.b = 1;\na?.b += 1;\na?.[k] = 1;\na?.b.c = 1;\na?.b++;\n--a?.b;\n(a?.b)++;\n`;
+  const options: ParseOptions = { lang: "ts", sourceType: "script" };
+
+  test("is off by default, so an optional chain is still a write error", () => {
+    const { diagnostics, program } = parse(writes, options);
+    expect(diagnostics.map((d) => [d.start, d.end])).toEqual([
+      [0, 4],
+      [10, 14],
+      [21, 27],
+      [33, 39],
+      [45, 49],
+      [55, 59],
+      [61, 67],
+    ]);
+    // the nodes stay, so the statements that follow still parse
+    expect(program.body).toHaveLength(7);
+  });
+
+  test("accepts every write shape when on", () => {
+    const { diagnostics, program } = parse(writes, { ...options, allowOptionalChainingWrite: true });
+    expect(diagnostics).toEqual([]);
+    expect(program.body).toHaveLength(7);
+  });
+
+  test("still rejects a chain inside a destructuring target", () => {
+    // the proposal covers a write to a chain, not a chain as an element target
+    const source = `[a?.b] = xs;\ndelete a?.b;\n(a?.b).c = 1;\na.b = 1;\na.b++;\n`;
+    const off = parse(source, options).diagnostics;
+    expect(off.map((d) => [d.message, d.start, d.end])).toEqual([
+      ["The left-hand side of an assignment expression may not be an optional property access", 1, 5],
+    ]);
+    expect(parse(source, { ...options, allowOptionalChainingWrite: true }).diagnostics).toEqual(off);
+  });
+});
+
 describe("diagnostics", () => {
   test("a lexical diagnostic points at the cursor", () => {
     expect(firstSpan("let x = 0x_ab")).toEqual([10, 11]);

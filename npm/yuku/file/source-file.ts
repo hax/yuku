@@ -49,6 +49,12 @@ export interface FileOptions {
   attachComments?: boolean;
   /** Collect `tokens`. @default false */
   tokens?: boolean;
+  /**
+   * Allow an optional chain as the target of a write, such as `a?.b = 1` or
+   * `a?.b++`, which JavaScript rejects today; the option follows the optional
+   * chaining assignment proposal. @default false
+   */
+  allowOptionalChainingWrite?: boolean;
 }
 
 export interface ParseOptions extends FileOptions {
