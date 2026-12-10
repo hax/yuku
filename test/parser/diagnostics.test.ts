@@ -77,6 +77,189 @@ describe("tsRules", () => {
   });
 });
 
+describe("overloads", () => {
+  const ts: ParseOptions = { lang: "ts", semanticErrors: true };
+  const missing =
+    "Function implementation is missing or not immediately following the declaration.";
+
+  /** Each report as the line and column of its span, its width, and its message. */
+  function reported(source: string, options: ParseOptions = ts) {
+    return parse(source, options).diagnostics.map((d) => {
+      const line = source.slice(0, d.start).split("\n").length;
+      const column = d.start - source.lastIndexOf("\n", d.start - 1);
+      return `${line}:${column} (${d.end - d.start}) ${d.message}`;
+    });
+  }
+
+  test("a TypeScript source carries the overload rules by default", () => {
+    // as tsc does: `.auto` follows the language, so a TypeScript source needs no
+    // `tsRules` of its own, while `tsRules` off takes the rules away from it
+    const source = "function f(a: string): void;\nfunction f(a: number): void;";
+    expect(reported(source, { lang: "ts", semanticErrors: true })).toEqual([`2:10 (1) ${missing}`]);
+    expect(reported(source, { lang: "ts" })).toEqual([]);
+    expect(reported(source, { lang: "ts", semanticErrors: true, tsRules: "off" })).toEqual([]);
+  });
+
+  test("a signature without an implementation is reported at the last name", () => {
+    expect(reported("function f(a: string): void;\nfunction f(a: number): void;")).toEqual([
+      `2:10 (1) ${missing}`,
+    ]);
+    // every signature before the last one is followed by the next, so only it is reported
+    const three = [
+      "function f(a: string): void;",
+      "function f(a: number): void;",
+      "function f(a: boolean): void;",
+    ].join("\n");
+    expect(reported(three)).toEqual([`3:10 (1) ${missing}`]);
+    // an implementation of another name leaves the signature without one
+    expect(reported("function f(a: string): void;\nconst x = 1;\nfunction g(a: any): void {}")).toEqual([
+      `1:10 (1) ${missing}`,
+    ]);
+    // a body-less signature after its implementation is the one left over
+    expect(reported("function f(a: any): void {}\nfunction f(a: string): void;")).toEqual([
+      `2:10 (1) ${missing}`,
+    ]);
+  });
+
+  test("an implementation must repeat its signature's name", () => {
+    expect(reported("function f(a: string): void;\nfunction g(a: any): void {}")).toEqual([
+      "2:10 (1) Function implementation name must be 'f'.",
+    ]);
+  });
+
+  test("only trivia stands between a signature and its implementation", () => {
+    const apart = [
+      "function f(a: string): void;",
+      "// a line comment",
+      "/* a block comment",
+      "   across lines */",
+      "",
+      "function f(a: any): void {}",
+    ].join("\n");
+    expect(reported(apart)).toEqual([]);
+
+    // an empty statement is a statement, so the pair is no longer adjacent
+    expect(reported("function f(a: string): void;\n;\nfunction f(a: any): void {}")).toEqual([
+      `1:10 (1) ${missing}`,
+    ]);
+  });
+
+  test("a class body holds the declarations of its own overload sets", () => {
+    expect(reported("class C {\n  m(a: string): void;\n}")).toEqual([`2:3 (1) ${missing}`]);
+    expect(reported("class C {\n  m(a: string): void;\n  n(a: any): void {}\n}")).toEqual([
+      "3:3 (1) Function implementation name must be 'm'.",
+    ]);
+    // a field, and a stray ';', both stand between the pair
+    expect(reported("class C {\n  m(a: string): void;\n  x = 1;\n  m(a: any): void {}\n}")).toEqual([
+      `2:3 (1) ${missing}`,
+    ]);
+    expect(reported("class C {\n  m(a: string): void;\n  ;\n  m(a: any): void {}\n}")).toEqual([
+      `2:3 (1) ${missing}`,
+    ]);
+    // a class expression holds one just the same
+    expect(reported("const C = class {\n  m(a: string): void;\n};")).toEqual([`2:3 (1) ${missing}`]);
+  });
+
+  test("each container reports its own declarations", () => {
+    const namespaces = [
+      "namespace A {",
+      "  function f(a: string): void;",
+      "}",
+      "namespace B {",
+      "  function f(a: string): void;",
+      "}",
+    ].join("\n");
+    expect(reported(namespaces)).toEqual([`2:12 (1) ${missing}`, `5:12 (1) ${missing}`]);
+
+    // a body, a block, and a static block hold their own declarations
+    expect(reported("function outer() {\n  function f(a: string): void;\n  function f(a: number): void;\n}")).toEqual([
+      `3:12 (1) ${missing}`,
+    ]);
+    expect(reported("{\n  function f(a: string): void;\n  function f(a: number): void;\n}")).toEqual([
+      `3:12 (1) ${missing}`,
+    ]);
+    expect(reported("class C {\n  static {\n    function f(a: string): void;\n    function f(a: number): void;\n  }\n}")).toEqual([
+      `4:14 (1) ${missing}`,
+    ]);
+
+    // a nested container is no neighbour of the enclosing one
+    expect(reported("function f(a: string): void;\n{\n  function f(a: any): void {}\n}")).toEqual([
+      `1:10 (1) ${missing}`,
+    ]);
+  });
+
+  test("a switch holds its clauses' declarations in one scope", () => {
+    const oneClause = [
+      "switch (x) {",
+      "  case 1:",
+      "    function f(a: string): void;",
+      "    function f(a: number): void;",
+      "}",
+    ].join("\n");
+    expect(reported(oneClause)).toEqual([`4:14 (1) ${missing}`]);
+
+    // the clauses share the name, so an implementation in a later clause answers it,
+    // while adjacency still holds inside a clause alone
+    const twoClauses = [
+      "switch (x) {",
+      "  case 1:",
+      "    function f(a: string): void;",
+      "    break;",
+      "  case 2:",
+      "    function f(a: any): void {}",
+      "}",
+    ].join("\n");
+    expect(reported(twoClauses)).toEqual([]);
+  });
+
+  test("a declaration tsc expects no implementation after stays silent", () => {
+    // the declared signature and the plain method share one class body, so both reach the
+    // same scan: the parser reports the misplaced modifier, the ambient signature is no
+    // implementation expected, and the plain one is reported
+    expect(reported("class C {\n  declare d(a: string): void;\n  m(a: string): void;\n}")).toEqual([
+      "2:11 (1) 'declare' modifier can only appear on a property declaration",
+      `3:3 (1) ${missing}`,
+    ]);
+    // an abstract method, and an optional one
+    expect(reported("abstract class C {\n  abstract a(x: string): void;\n  m(x: string): void;\n}")).toEqual([
+      `3:3 (1) ${missing}`,
+    ]);
+    expect(reported("class C {\n  o?(x: string): void;\n  m(x: string): void;\n}")).toEqual([
+      `3:3 (1) ${missing}`,
+    ]);
+    // an ambient program, whose plain neighbour in another namespace still reports
+    const ambient = [
+      "declare function d(a: string): void;",
+      "declare function d(a: number): void;",
+      "declare namespace A {",
+      "  function f(a: string): void;",
+      "}",
+      "namespace B {",
+      "  function f(a: string): void;",
+      "}",
+    ].join("\n");
+    expect(reported(ambient)).toEqual([`7:12 (1) ${missing}`]);
+  });
+
+  test("a rule of its own code stays silent here", () => {
+    // a pair that already has its implementation, a body-less constructor (TS2390), and
+    // two implementations (TS2393) leave the plain neighbour as the only report
+    expect(reported("class C {\n  m(x: string): void;\n  m(x: any): void {}\n  n(x: string): void;\n}")).toEqual([
+      `4:3 (1) ${missing}`,
+    ]);
+    expect(reported("class C {\n  constructor(x: string);\n  m(x: string): void;\n}")).toEqual([
+      `3:3 (1) ${missing}`,
+    ]);
+    expect(reported("function f(a: any): void {}\nfunction f(a: any): void {}\nfunction g(a: string): void;")).toEqual([
+      `3:10 (1) ${missing}`,
+    ]);
+    // a computed key names nothing this pass resolves, so the pair says nothing
+    expect(reported("class C {\n  [k](x: string): void;\n  [k](x: any): void {}\n  m(x: string): void;\n}")).toEqual([
+      `4:3 (1) ${missing}`,
+    ]);
+  });
+});
+
 describe("diagnostics", () => {
   test("a lexical diagnostic points at the cursor", () => {
     expect(firstSpan("let x = 0x_ab")).toEqual([10, 11]);

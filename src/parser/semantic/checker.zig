@@ -427,6 +427,11 @@ pub const Checker = struct {
         }
     }
 
+    /// Whether the source carries the early errors TypeScript's own rules add.
+    fn tsRulesOn(self: *const Self, ctx: *const Ctx) bool {
+        return self.ts_rules == .on or (self.ts_rules == .auto and ctx.tree.isTs());
+    }
+
     pub fn enter_object_expression(
         self: *Self,
         obj: ast.ObjectExpression,
@@ -435,9 +440,7 @@ pub const Checker = struct {
     ) Error!void {
         try self.checkProtoProperties(obj, ctx);
         // the duplicate name rules belong to tsc; `.auto` follows the language
-        if (self.ts_rules == .on or (self.ts_rules == .auto and ctx.tree.isTs())) {
-            try ts_rules.checkDuplicateProperties(self.tree, self.allocator, obj);
-        }
+        if (self.tsRulesOn(ctx)) try ts_rules.checkDuplicateProperties(self.tree, self.allocator, obj);
     }
 
     /// https://tc39.es/ecma262/#sec-__proto__-property-names-in-object-initializers
@@ -751,6 +754,8 @@ pub const Checker = struct {
         _: NodeIndex,
         ctx: *Ctx,
     ) Error!void {
+        if (self.tsRulesOn(ctx)) try ts_rules.checkSwitchOverloads(self.tree, self.allocator, ctx, stmt);
+
         var first_default: ?NodeIndex = null;
         for (ctx.tree.extra(stmt.cases)) |child| {
             if (ctx.tree.data(child).switch_case.@"test" != .null) continue;
@@ -815,6 +820,8 @@ pub const Checker = struct {
                 break;
             }
         }
+
+        if (self.tsRulesOn(ctx)) try ts_rules.checkOverloads(self.tree, self.allocator, ctx, children);
     }
 
     const PrivateElementKind = enum { field, method, signature, getter, setter };
@@ -874,6 +881,29 @@ pub const Checker = struct {
         }
         const message = "Private field '#{s}' must be declared in an enclosing class";
         try self.report(node, try self.fmt(message, .{name}), .{});
+    }
+
+    // The overload rules are TypeScript's own, so they live in their own layer; a
+    // container hands it the children that share one scope.
+
+    pub fn enter_program(self: *Self, program: ast.Program, _: NodeIndex, ctx: *Ctx) Error!void {
+        if (self.tsRulesOn(ctx)) try ts_rules.checkOverloads(self.tree, self.allocator, ctx, ctx.tree.extra(program.body));
+    }
+
+    pub fn enter_function_body(self: *Self, body: ast.FunctionBody, _: NodeIndex, ctx: *Ctx) Error!void {
+        if (self.tsRulesOn(ctx)) try ts_rules.checkOverloads(self.tree, self.allocator, ctx, ctx.tree.extra(body.body));
+    }
+
+    pub fn enter_block_statement(self: *Self, block: ast.BlockStatement, _: NodeIndex, ctx: *Ctx) Error!void {
+        if (self.tsRulesOn(ctx)) try ts_rules.checkOverloads(self.tree, self.allocator, ctx, ctx.tree.extra(block.body));
+    }
+
+    pub fn enter_static_block(self: *Self, block: ast.StaticBlock, _: NodeIndex, ctx: *Ctx) Error!void {
+        if (self.tsRulesOn(ctx)) try ts_rules.checkOverloads(self.tree, self.allocator, ctx, ctx.tree.extra(block.body));
+    }
+
+    pub fn enter_ts_module_block(self: *Self, block: ast.TSModuleBlock, _: NodeIndex, ctx: *Ctx) Error!void {
+        if (self.tsRulesOn(ctx)) try ts_rules.checkOverloads(self.tree, self.allocator, ctx, ctx.tree.extra(block.body));
     }
 
     fn checkStrictReserved(

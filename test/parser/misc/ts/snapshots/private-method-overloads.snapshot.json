@@ -811,6 +811,15 @@
         }
       ],
       "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Function implementation is missing or not immediately following the declaration.",
+      "path": null,
+      "start": 249,
+      "end": 251,
+      "labels": [],
+      "help": null
     }
   ]
 }

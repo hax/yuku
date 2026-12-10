@@ -433,6 +433,15 @@
       "end": 268,
       "labels": [],
       "help": "Remove 'readonly'"
+    },
+    {
+      "severity": "error",
+      "message": "Function implementation is missing or not immediately following the declaration.",
+      "path": null,
+      "start": 169,
+      "end": 177,
+      "labels": [],
+      "help": null
     }
   ]
 }
