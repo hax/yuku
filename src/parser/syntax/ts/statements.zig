@@ -218,6 +218,8 @@ const global_nesting = "Augmentations for the global scope can only be directly 
     " external modules or ambient module declarations";
 const global_declare = "Augmentations for the global scope should have 'declare' modifier" ++
     " unless they appear in already ambient context";
+const exported_ambient_module = "'export' modifier cannot be applied to ambient modules" ++
+    " and module augmentations since they are always visible";
 const dts_top_level_declaration = "Top-level declarations in .d.ts files must start with" ++
     " either a 'declare' or 'export' modifier";
 
@@ -302,6 +304,11 @@ pub fn afterStatement(
                 });
             }
         },
+        .export_named_declaration => |named| try reportExportedAmbientModule(
+            parser,
+            named.declaration,
+            head_span,
+        ),
         .variable_declaration => |declaration| {
             // tsc allows a const initializer in an ambient context, and reports
             // TS1254 on a non-literal one; that code is left to the checker
@@ -322,6 +329,25 @@ pub fn afterStatement(
     }
 
     return node;
+}
+
+/// TS2668: an ambient module declaration or augmentation is visible without
+/// `export`, so the modifier is an error on the `export` token. tsc's binder
+/// reports it wherever the declaration sits, not only in a module block.
+fn reportExportedAmbientModule(
+    parser: *Parser,
+    declaration: ast.NodeIndex,
+    span: ast.Span,
+) Error!void {
+    if (declaration == .null) return;
+    const ambient_module = switch (parser.tree.data(declaration)) {
+        .ts_module_declaration => |module| module.kind == .module and
+            module.id != .null and parser.tree.data(module.id) == .string_literal,
+        .ts_global_declaration => true,
+        else => false,
+    };
+    if (!ambient_module) return;
+    try parser.report(span, exported_ambient_module, .{});
 }
 
 /// TS1234 for an ambient module declaration and TS1184 for the other modifiers,

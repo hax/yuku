@@ -737,6 +737,15 @@
     },
     {
       "severity": "error",
+      "message": "'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible",
+      "path": null,
+      "start": 1141,
+      "end": 1147,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
       "message": "A 'declare' modifier cannot be used in an already ambient context",
       "path": null,
       "start": 1311,
