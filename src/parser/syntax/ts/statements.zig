@@ -301,24 +301,15 @@ pub fn afterStatement(
     if (body != .single) try reportAmbientStatement(parser, data, head_span);
 
     switch (data) {
-        .ts_global_declaration => |global| {
-            // TS2669 and TS2670 anchor on the name. A module block decides both
-            // for its own statements: only the declaration around it knows whether
-            // it is an ambient module.
-            const name = parser.tree.span(global.id);
-            if (placement == .file and !parser.tree.isModule()) {
-                try parser.report(name, global_nesting, .{});
-            }
-            if (placement != .module_block and !global.declare and !parser.ts_context.ambient) {
-                try parser.report(name, global_declare, .{
-                    .help = "Add 'declare' before the declaration",
-                });
-            }
+        .ts_global_declaration => try reportGlobalPlacement(parser, node, placement),
+        .export_named_declaration => |named| {
+            try reportExportedAmbientModule(parser, named.declaration, head_span);
+            try reportGlobalPlacement(parser, named.declaration, placement);
         },
-        .export_named_declaration => |named| try reportExportedAmbientModule(
+        .export_default_declaration => |default| try reportGlobalPlacement(
             parser,
-            named.declaration,
-            head_span,
+            default.declaration,
+            placement,
         ),
         .variable_declaration => |declaration| {
             // tsc allows a const initializer in an ambient context, and reports
@@ -398,6 +389,29 @@ fn reportExportedAmbientModule(
     try parser.report(span, exported_ambient_module, .{});
 }
 
+/// TS2669 and TS2670 anchor on the name. A module block decides both for its own
+/// statements: only the declaration around it knows whether it is an ambient
+/// module. An `export` modifier wraps the declaration without moving it.
+fn reportGlobalPlacement(
+    parser: *Parser,
+    declaration: ast.NodeIndex,
+    placement: Placement,
+) Error!void {
+    if (declaration == .null) return;
+    const data = parser.tree.data(declaration);
+    if (data != .ts_global_declaration) return;
+    const global = data.ts_global_declaration;
+    const name = parser.tree.span(global.id);
+    if (placement == .file and !parser.tree.isModule()) {
+        try parser.report(name, global_nesting, .{});
+    }
+    if (placement != .module_block and !global.declare and !parser.ts_context.ambient) {
+        try parser.report(name, global_declare, .{
+            .help = "Add 'declare' before the declaration",
+        });
+    }
+}
+
 /// The placement rules of a declaration in a statement position, all anchored on
 /// the first token of the statement: TS1234 for an ambient module declaration,
 /// TS1235 for a namespace, and TS1232 for an import alias. tsc places the
@@ -440,8 +454,14 @@ fn checkModuleBlockGlobals(
     const ambient = parser.ts_context.ambient;
     for (parser.tree.extra(parser.tree.data(block).ts_module_block.body)) |statement| {
         const data = parser.tree.data(statement);
-        if (data != .ts_global_declaration) continue;
-        const global = data.ts_global_declaration;
+        const declaration = switch (exportedDeclaration(parser, data)) {
+            .null => statement,
+            else => |exported| exported,
+        };
+        if (declaration == .null) continue;
+        const declared = parser.tree.data(declaration);
+        if (declared != .ts_global_declaration) continue;
+        const global = declared.ts_global_declaration;
         const name = parser.tree.span(global.id);
         if (!ambient_external_module) try parser.report(name, global_nesting, .{});
         if (!global.declare and !ambient) try parser.report(name, global_declare, .{

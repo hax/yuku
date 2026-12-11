@@ -1,0 +1,256 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 477,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSModuleDeclaration",
+        "start": 213,
+        "end": 383,
+        "id": {
+          "type": "Identifier",
+          "start": 223,
+          "end": 233,
+          "name": "NonAmbient",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 234,
+          "end": 383,
+          "body": [
+            {
+              "type": "ExportNamedDeclaration",
+              "start": 238,
+              "end": 263,
+              "declaration": {
+                "type": "TSModuleDeclaration",
+                "start": 245,
+                "end": 263,
+                "id": {
+                  "type": "Identifier",
+                  "start": 253,
+                  "end": 259,
+                  "name": "global",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "body": {
+                  "type": "TSModuleBlock",
+                  "start": 260,
+                  "end": 263,
+                  "body": []
+                },
+                "kind": "global",
+                "declare": true,
+                "global": true
+              },
+              "specifiers": [],
+              "source": null,
+              "attributes": [],
+              "exportKind": "type"
+            },
+            {
+              "type": "ExportNamedDeclaration",
+              "start": 307,
+              "end": 324,
+              "declaration": {
+                "type": "TSModuleDeclaration",
+                "start": 314,
+                "end": 324,
+                "id": {
+                  "type": "Identifier",
+                  "start": 314,
+                  "end": 320,
+                  "name": "global",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "body": {
+                  "type": "TSModuleBlock",
+                  "start": 321,
+                  "end": 324,
+                  "body": []
+                },
+                "kind": "global",
+                "declare": false,
+                "global": true
+              },
+              "specifiers": [],
+              "source": null,
+              "attributes": [],
+              "exportKind": "value"
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 385,
+        "end": 476,
+        "id": {
+          "type": "Literal",
+          "start": 400,
+          "end": 403,
+          "value": "m",
+          "raw": "\"m\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 404,
+          "end": 476,
+          "body": [
+            {
+              "type": "ExportNamedDeclaration",
+              "start": 408,
+              "end": 433,
+              "declaration": {
+                "type": "TSModuleDeclaration",
+                "start": 415,
+                "end": 433,
+                "id": {
+                  "type": "Identifier",
+                  "start": 423,
+                  "end": 429,
+                  "name": "global",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "body": {
+                  "type": "TSModuleBlock",
+                  "start": 430,
+                  "end": 433,
+                  "body": []
+                },
+                "kind": "global",
+                "declare": true,
+                "global": true
+              },
+              "specifiers": [],
+              "source": null,
+              "attributes": [],
+              "exportKind": "type"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " A script file's top level is not an external module, so an exported `global`",
+      "start": 0,
+      "end": 79
+    },
+    {
+      "type": "Line",
+      "value": " augmentation in a namespace is TS2669, while an ambient module declaration is",
+      "start": 80,
+      "end": 160
+    },
+    {
+      "type": "Line",
+      "value": " one of the two places that may hold it directly.",
+      "start": 161,
+      "end": 212
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS2668 and TS2669",
+      "start": 279,
+      "end": 304
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS2668, TS2669 and TS2670",
+      "start": 348,
+      "end": 381
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS2668 and TS1038",
+      "start": 449,
+      "end": 474
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible",
+      "path": null,
+      "start": 238,
+      "end": 244,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible",
+      "path": null,
+      "start": 307,
+      "end": 313,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Augmentations for the global scope can only be directly nested in external modules or ambient module declarations",
+      "path": null,
+      "start": 253,
+      "end": 259,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Augmentations for the global scope can only be directly nested in external modules or ambient module declarations",
+      "path": null,
+      "start": 314,
+      "end": 320,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Augmentations for the global scope should have 'declare' modifier unless they appear in already ambient context",
+      "path": null,
+      "start": 314,
+      "end": 320,
+      "labels": [],
+      "help": "Add 'declare' before the declaration"
+    },
+    {
+      "severity": "error",
+      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "path": null,
+      "start": 415,
+      "end": 422,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible",
+      "path": null,
+      "start": 408,
+      "end": 414,
+      "labels": [],
+      "help": null
+    }
+  ]
+}
