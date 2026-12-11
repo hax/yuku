@@ -214,6 +214,8 @@ const ambient_module_placement =
     "An ambient module declaration is only allowed at the top level in a file";
 const ambient_module_nesting =
     "Ambient modules cannot be nested in other modules or namespaces";
+const namespace_nesting =
+    "A namespace declaration is only allowed at the top level of a namespace or module";
 const statements_in_ambient = "Statements are not allowed in ambient contexts";
 const global_nesting = "Augmentations for the global scope can only be directly nested in" ++
     " external modules or ambient module declarations";
@@ -377,9 +379,9 @@ fn reportExportedAmbientModule(
     try parser.report(span, exported_ambient_module, .{});
 }
 
-/// TS1234 for an ambient module declaration and TS1184 for the other modifiers,
-/// both anchored on the first token of the statement. An exported declaration is
-/// reported on the `export` itself, as tsc does.
+/// TS1234 for an ambient module declaration, TS1235 for a namespace, and TS1184
+/// for the other modifiers, all anchored on the first token of the statement. An
+/// exported declaration is reported on the `export` itself, as tsc does.
 fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex, head_span: ast.Span) Error!void {
     // a modifier in a JS file is TypeScript-only and already reported as TS8009
     if (!fileIsTs(parser)) return;
@@ -393,11 +395,15 @@ fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex, head_span: ast.Sp
     const declared = parser.tree.data(declaration);
     switch (declared) {
         .ts_global_declaration => try parser.report(head_span, ambient_module_placement, .{}),
-        // a nested `namespace` is TS1235, which is another rule
         .ts_module_declaration => |module| {
-            if (module.kind == .module and parser.tree.data(module.id) == .string_literal) {
-                try parser.report(head_span, ambient_module_placement, .{});
-            }
+            try parser.report(
+                head_span,
+                if (module.kind == .module and parser.tree.data(module.id) == .string_literal)
+                    ambient_module_placement
+                else
+                    namespace_nesting,
+                .{},
+            );
         },
         else => if (hasDeclareModifier(declared)) try parser.report(
             head_span,
