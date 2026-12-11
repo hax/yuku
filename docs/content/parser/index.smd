@@ -68,12 +68,19 @@ pub const Diagnostic = struct {
     help: ?[]const u8 = null,
     labels: []const Label = &.{},   // .{ .span, .message } pointing at related code
     layer: Layer = .syntax,         // which layer of the language's rules it breaks
+    code: u16 = 0,                  // the TypeScript code of that rule, or 0
 };
 ```
 
 A diagnostic names the layer of the language's rules it breaks: a lexical rule, a grammar
 rule, a semantic rule, or a rule about the text the printer emits. The layer says what a
 reader has to reason about, not which part of Yuku reported the diagnostic.
+
+`code` is the number TypeScript gives the rule a diagnostic breaks, so a reader looks up the
+rule instead of matching the message: a duplicate identifier is `2300`. The early errors that
+`.ts_rules` reports are the rules TypeScript states as codes, so they set it, while a
+diagnostic from the parser or from any other check keeps 0. It stays in the Zig API, and
+[JavaScript](/javascript/parse/#diagnostics) reports the same diagnostics as before.
 
 ```zig
 for (tree.diagnostics.items) |d| {
