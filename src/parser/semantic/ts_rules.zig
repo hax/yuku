@@ -539,7 +539,7 @@ fn queueImplementationExpected(
                 } else return;
                 if (following.has_body) {
                     const message = try allocator.print(
-                        "Function implementation name must be '{s}'.",
+                        "Function implementation name must be '{s}'",
                         .{overloadNameText(tree, declaration.key)},
                     );
                     try reports.append(allocator, .{
@@ -557,7 +557,7 @@ fn queueImplementationExpected(
     try reports.append(allocator, .{
         .key = declaration.key,
         .start = tree.span(declaration.key).start,
-        .message = "Function implementation is missing or not immediately following the declaration.",
+        .message = "Function implementation is missing or not immediately following the declaration",
     });
 }
 

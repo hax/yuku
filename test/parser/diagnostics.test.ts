@@ -80,7 +80,7 @@ describe("tsRules", () => {
 describe("overloads", () => {
   const ts: ParseOptions = { lang: "ts", semanticErrors: true };
   const missing =
-    "Function implementation is missing or not immediately following the declaration.";
+    "Function implementation is missing or not immediately following the declaration";
 
   /** Each report as the line and column of its span, its width, and its message. */
   function reported(source: string, options: ParseOptions = ts) {
@@ -123,7 +123,7 @@ describe("overloads", () => {
 
   test("an implementation must repeat its signature's name", () => {
     expect(reported("function f(a: string): void;\nfunction g(a: any): void {}")).toEqual([
-      "2:10 (1) Function implementation name must be 'f'.",
+      "2:10 (1) Function implementation name must be 'f'",
     ]);
   });
 
@@ -147,7 +147,7 @@ describe("overloads", () => {
   test("a class body holds the declarations of its own overload sets", () => {
     expect(reported("class C {\n  m(a: string): void;\n}")).toEqual([`2:3 (1) ${missing}`]);
     expect(reported("class C {\n  m(a: string): void;\n  n(a: any): void {}\n}")).toEqual([
-      "3:3 (1) Function implementation name must be 'm'.",
+      "3:3 (1) Function implementation name must be 'm'",
     ]);
     // a field, and a stray ';', both stand between the pair
     expect(reported("class C {\n  m(a: string): void;\n  x = 1;\n  m(a: any): void {}\n}")).toEqual([
