@@ -216,6 +216,7 @@ const ambient_module_nesting =
     "Ambient modules cannot be nested in other modules or namespaces";
 const namespace_nesting =
     "A namespace declaration is only allowed at the top level of a namespace or module";
+const quoted_module_name = "Only ambient modules can use quoted names";
 const statements_in_ambient = "Statements are not allowed in ambient contexts";
 const global_nesting = "Augmentations for the global scope can only be directly nested in" ++
     " external modules or ambient module declarations";
@@ -835,6 +836,16 @@ fn parseModuleDeclaration(
         const head = try literals.parseBindingIdentifier(parser) orelse return null;
         break :name try types.extendQualifiedName(parser, head) orelse return null;
     };
+    // TS1035: a quoted name says the declaration is an ambient module, so only an
+    // ambient one may use it. tsc stops at a placement error, which the rule below
+    // reports as TS1234 for a nested statement.
+    if (kind == .module and parser.tree.data(id) == .string_literal and
+        !parser.ts_context.ambient and placement != .nested)
+    {
+        try parser.report(parser.tree.span(id), quoted_module_name, .{
+            .help = "Add 'declare' before the declaration, or name it with an identifier",
+        });
+    }
     // TS2435: an ambient module declaration belongs at the top level of a file, and
     // a string-named module inside a module block breaks that whether or not the
     // block is ambient. The module name is the anchor, since `module` also names

@@ -1,0 +1,169 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 399,
+    "sourceType": "module",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 154,
+        "end": 165,
+        "declaration": null,
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 167,
+        "end": 195,
+        "id": {
+          "type": "Literal",
+          "start": 174,
+          "end": 192,
+          "value": "InExternalModule",
+          "raw": "\"InExternalModule\""
+        },
+        "kind": "module",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 193,
+          "end": 195,
+          "body": []
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 224,
+        "end": 312,
+        "id": {
+          "type": "Identifier",
+          "start": 234,
+          "end": 239,
+          "name": "Plain",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 240,
+          "end": 312,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 244,
+              "end": 267,
+              "id": {
+                "type": "Literal",
+                "start": 251,
+                "end": 264,
+                "value": "InNamespace",
+                "raw": "\"InNamespace\""
+              },
+              "kind": "module",
+              "declare": false,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 265,
+                "end": 267,
+                "body": []
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 313,
+        "end": 342,
+        "id": {
+          "type": "Literal",
+          "start": 328,
+          "end": 339,
+          "value": "Augmented",
+          "raw": "\"Augmented\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 340,
+          "end": 342,
+          "body": []
+        }
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " A quoted name outside an ambient declaration is TS1035 in an external module",
+      "start": 0,
+      "end": 79
+    },
+    {
+      "type": "Line",
+      "value": " too, where the name is a module augmentation rather than a new module.",
+      "start": 80,
+      "end": 153
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1035",
+      "start": 209,
+      "end": 223
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1035 and TS2435",
+      "start": 285,
+      "end": 310
+    },
+    {
+      "type": "Line",
+      "value": " legal, and tsc checks the name (TS2664)",
+      "start": 356,
+      "end": 398
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Only ambient modules can use quoted names",
+      "path": null,
+      "start": 174,
+      "end": 192,
+      "labels": [],
+      "help": "Add 'declare' before the declaration, or name it with an identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Only ambient modules can use quoted names",
+      "path": null,
+      "start": 251,
+      "end": 264,
+      "labels": [],
+      "help": "Add 'declare' before the declaration, or name it with an identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "path": null,
+      "start": 251,
+      "end": 264,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

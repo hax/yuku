@@ -1,0 +1,332 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 630,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSModuleDeclaration",
+        "start": 203,
+        "end": 220,
+        "id": {
+          "type": "Literal",
+          "start": 210,
+          "end": 217,
+          "value": "AtTop",
+          "raw": "\"AtTop\""
+        },
+        "kind": "module",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 218,
+          "end": 220,
+          "body": []
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 261,
+        "end": 349,
+        "id": {
+          "type": "Identifier",
+          "start": 271,
+          "end": 276,
+          "name": "Plain",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 277,
+          "end": 349,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 281,
+              "end": 304,
+              "id": {
+                "type": "Literal",
+                "start": 288,
+                "end": 301,
+                "value": "InNamespace",
+                "raw": "\"InNamespace\""
+              },
+              "kind": "module",
+              "declare": false,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 302,
+                "end": 304,
+                "body": []
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 350,
+        "end": 437,
+        "id": {
+          "type": "Identifier",
+          "start": 368,
+          "end": 375,
+          "name": "Ambient",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 376,
+          "end": 437,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 380,
+              "end": 401,
+              "id": {
+                "type": "Literal",
+                "start": 387,
+                "end": 398,
+                "value": "InAmbient",
+                "raw": "\"InAmbient\""
+              },
+              "kind": "module",
+              "declare": false,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 399,
+                "end": 401,
+                "body": []
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "BlockStatement",
+        "start": 438,
+        "end": 461,
+        "body": [
+          {
+            "type": "TSModuleDeclaration",
+            "start": 440,
+            "end": 459,
+            "id": {
+              "type": "Literal",
+              "start": 447,
+              "end": 456,
+              "value": "InBlock",
+              "raw": "\"InBlock\""
+            },
+            "kind": "module",
+            "declare": false,
+            "global": false,
+            "body": {
+              "type": "TSModuleBlock",
+              "start": 457,
+              "end": 459,
+              "body": []
+            }
+          }
+        ]
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 501,
+        "end": 549,
+        "id": {
+          "type": "Identifier",
+          "start": 510,
+          "end": 520,
+          "name": "inFunction",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 523,
+          "end": 549,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 525,
+              "end": 547,
+              "id": {
+                "type": "Literal",
+                "start": 532,
+                "end": 544,
+                "value": "InFunction",
+                "raw": "\"InFunction\""
+              },
+              "kind": "module",
+              "declare": false,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 545,
+                "end": 547,
+                "body": []
+              }
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 578,
+        "end": 606,
+        "id": {
+          "type": "Literal",
+          "start": 593,
+          "end": 603,
+          "value": "Declared",
+          "raw": "\"Declared\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 604,
+          "end": 606,
+          "body": []
+        }
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " TS1035: a quoted module name says the declaration is an ambient module, so only",
+      "start": 0,
+      "end": 82
+    },
+    {
+      "type": "Line",
+      "value": " an ambient declaration may use one. tsc anchors it on the name, and a statement",
+      "start": 83,
+      "end": 165
+    },
+    {
+      "type": "Line",
+      "value": " it already placed is only TS1234.",
+      "start": 166,
+      "end": 202
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1035",
+      "start": 246,
+      "end": 260
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1035 and TS2435",
+      "start": 322,
+      "end": 347
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS2435",
+      "start": 421,
+      "end": 435
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1234 only",
+      "start": 481,
+      "end": 500
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1234 only",
+      "start": 558,
+      "end": 577
+    },
+    {
+      "type": "Line",
+      "value": " legal",
+      "start": 621,
+      "end": 629
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Only ambient modules can use quoted names",
+      "path": null,
+      "start": 210,
+      "end": 217,
+      "labels": [],
+      "help": "Add 'declare' before the declaration, or name it with an identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Only ambient modules can use quoted names",
+      "path": null,
+      "start": 288,
+      "end": 301,
+      "labels": [],
+      "help": "Add 'declare' before the declaration, or name it with an identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "path": null,
+      "start": 288,
+      "end": 301,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "path": null,
+      "start": 387,
+      "end": 398,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "An ambient module declaration is only allowed at the top level in a file",
+      "path": null,
+      "start": 440,
+      "end": 446,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "An ambient module declaration is only allowed at the top level in a file",
+      "path": null,
+      "start": 525,
+      "end": 531,
+      "labels": [],
+      "help": null
+    }
+  ]
+}
