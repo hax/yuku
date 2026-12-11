@@ -881,15 +881,6 @@
     },
     {
       "severity": "error",
-      "message": "An export declaration can only be used at the top level of a module",
-      "path": null,
-      "start": 679,
-      "end": 708,
-      "labels": [],
-      "help": null
-    },
-    {
-      "severity": "error",
       "message": "Modifiers cannot appear here",
       "path": null,
       "start": 679,

@@ -230,7 +230,7 @@
       "message": "An import declaration can only be used at the top level of a module",
       "path": null,
       "start": 39,
-      "end": 50,
+      "end": 45,
       "labels": [],
       "help": null
     },
@@ -239,16 +239,16 @@
       "message": "A default export must be at the top level of a file or module declaration",
       "path": null,
       "start": 70,
-      "end": 87,
+      "end": 76,
       "labels": [],
       "help": null
     },
     {
       "severity": "error",
-      "message": "An 'export *' declaration can only be used at the top level of a module",
+      "message": "An export declaration can only be used at the top level of a module",
       "path": null,
       "start": 99,
-      "end": 117,
+      "end": 105,
       "labels": [],
       "help": null
     },
@@ -257,18 +257,18 @@
       "message": "An export declaration can only be used at the top level of a module",
       "path": null,
       "start": 125,
-      "end": 151,
+      "end": 131,
       "labels": [],
       "help": null
     },
     {
       "severity": "error",
-      "message": "An export declaration can only be used at the top level of a module",
+      "message": "Modifiers cannot appear here",
       "path": null,
-      "start": 161,
-      "end": 178,
+      "start": 156,
+      "end": 157,
       "labels": [],
-      "help": null
+      "help": "Remove the modifier"
     }
   ]
 }

@@ -214,6 +214,9 @@ const ambient_module_placement =
     "An ambient module declaration is only allowed at the top level in a file";
 const ambient_module_nesting =
     "Ambient modules cannot be nested in other modules or namespaces";
+const import_nesting =
+    "An import declaration can only be used at the top level of a namespace or module";
+const modifiers_here = "Modifiers cannot appear here";
 const namespace_nesting =
     "A namespace declaration is only allowed at the top level of a namespace or module";
 const quoted_module_name = "Only ambient modules can use quoted names";
@@ -269,9 +272,10 @@ fn reportNonTsModifiers(
 
 /// The statement rules tsc checks in place, once the declaration is parsed: a
 /// top-level declaration in a `.d.ts` file needs `declare` or `export` (TS1046),
-/// a module or global augmentation in a statement position is TS1234, modifiers
-/// only belong on module elements (TS1184), a statement in an ambient context is
-/// TS1036, and an ambient variable cannot have an initializer (TS1039).
+/// a module or global augmentation in a statement position is TS1234, a namespace
+/// one is TS1235, modifiers only belong on module elements (TS1184), a statement
+/// in an ambient context is TS1036, and an ambient variable cannot have an
+/// initializer (TS1039).
 pub fn afterStatement(
     parser: *Parser,
     statement: ?ast.NodeIndex,
@@ -361,6 +365,20 @@ fn declaresSomething(data: ast.NodeData) bool {
         data == .ts_namespace_export_declaration;
 }
 
+/// The declaration an `export` modifier wraps, or `.null` when the statement
+/// carries no declaration of its own: `export {}`, `export *`, and a default
+/// export of an expression.
+pub fn exportedDeclaration(parser: *const Parser, data: ast.NodeData) ast.NodeIndex {
+    return switch (data) {
+        .export_named_declaration => |named| named.declaration,
+        .export_default_declaration => |default| if (parser.tree.data(default.declaration).isExpression())
+            .null
+        else
+            default.declaration,
+        else => .null,
+    };
+}
+
 /// TS2668: an ambient module declaration or augmentation is visible without
 /// `export`, so the modifier is an error on the `export` token. tsc's binder
 /// reports it wherever the declaration sits, not only in a module block.
@@ -380,38 +398,34 @@ fn reportExportedAmbientModule(
     try parser.report(span, exported_ambient_module, .{});
 }
 
-/// TS1234 for an ambient module declaration, TS1235 for a namespace, and TS1184
-/// for the other modifiers, all anchored on the first token of the statement. An
-/// exported declaration is reported on the `export` itself, as tsc does.
+/// The placement rules of a declaration in a statement position, all anchored on
+/// the first token of the statement: TS1234 for an ambient module declaration,
+/// TS1235 for a namespace, and TS1232 for an import alias. tsc places the
+/// declaration first and stops there, so one it already placed does not report its
+/// modifier as well; every other declaration reports TS1184, and an `export` is a
+/// modifier of the declaration it wraps.
 fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex, head_span: ast.Span) Error!void {
-    // a modifier in a JS file is TypeScript-only and already reported as TS8009
-    if (!fileIsTs(parser)) return;
     const data = parser.tree.data(node);
-    const declaration = switch (data) {
-        .export_named_declaration => |named| named.declaration,
-        .export_default_declaration => |default| default.declaration,
-        else => node,
-    };
-    if (declaration == .null) return;
+    const exported = exportedDeclaration(parser, data);
+    const declaration = if (exported == .null) node else exported;
     const declared = parser.tree.data(declaration);
     switch (declared) {
-        .ts_global_declaration => try parser.report(head_span, ambient_module_placement, .{}),
-        .ts_module_declaration => |module| {
-            try parser.report(
-                head_span,
-                if (module.kind == .module and parser.tree.data(module.id) == .string_literal)
-                    ambient_module_placement
-                else
-                    namespace_nesting,
-                .{},
-            );
-        },
-        else => if (hasDeclareModifier(declared)) try parser.report(
+        .ts_global_declaration => return parser.report(head_span, ambient_module_placement, .{}),
+        .ts_module_declaration => |module| return parser.report(
             head_span,
-            "Modifiers cannot appear here",
-            .{ .help = "Remove the modifier" },
+            if (module.kind == .module and parser.tree.data(module.id) == .string_literal)
+                ambient_module_placement
+            else
+                namespace_nesting,
+            .{},
         ),
+        .ts_import_equals_declaration => return parser.report(head_span, import_nesting, .{}),
+        else => {},
     }
+    // a modifier in a JS file is TypeScript-only and already reported as TS8009
+    const misplaced = exported != .null or (fileIsTs(parser) and hasDeclareModifier(declared));
+    if (!misplaced) return;
+    try parser.report(head_span, modifiers_here, .{ .help = "Remove the modifier" });
 }
 
 /// `global` augmentations may only be nested directly in a file or in an ambient

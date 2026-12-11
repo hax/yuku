@@ -422,15 +422,6 @@
     },
     {
       "severity": "error",
-      "message": "An export declaration can only be used at the top level of a module",
-      "path": null,
-      "start": 683,
-      "end": 718,
-      "labels": [],
-      "help": null
-    },
-    {
-      "severity": "error",
       "message": "An ambient module declaration is only allowed at the top level in a file",
       "path": null,
       "start": 683,

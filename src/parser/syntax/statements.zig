@@ -33,12 +33,12 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
     if (parser.at(.identifier)) return parseExpressionOrLabeledStatementOrDirective(parser);
 
     const statement = switch (parser.current_token.tag) {
-        .at => checkImportExportPosition(parser, try parseDecoratedStatement(parser), body),
+        .at => checkImportExportPosition(parser, try parseDecoratedStatement(parser), body, head_span),
         .await => parseAwaitUsingOrExpression(parser),
         .import => checkImportExportPosition(parser, switch (parser.peekAhead().tag) {
             .left_paren, .dot => try parseExpressionStatement(parser),
             else => try modules.parseImportDeclaration(parser, null),
-        }, body),
+        }, body, head_span),
         .async => parseAsyncFunctionOrExpression(parser),
         .@"var" => variables.parseVariableDeclaration(parser, .{}, null),
         .@"const" => if (parser.tree.isTs() and ts_decl.isConstEnumHead(parser.peekAhead()))
@@ -65,6 +65,7 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
             parser,
             try modules.parseExportDeclaration(parser, body),
             body,
+            head_span,
         ),
         .@"if" => parseIfStatement(parser),
         .@"switch" => parseSwitchStatement(parser),
@@ -159,29 +160,38 @@ fn parseParenthesizedHead(
     return expression;
 }
 
+/// tsc reports a misplaced import or export declaration on the keyword, and its
+/// wording depends on the file: a TypeScript file allows a namespace or module
+/// (TS1232 and TS1233) and a JavaScript one only a module (TS1473 and TS1474).
+fn nestedImportExportMessage(parser: *const Parser, data: ast.NodeData) ?[]const u8 {
+    const ts = ts_decl.fileIsTs(parser);
+    return switch (data) {
+        .import_declaration => if (ts)
+            "An import declaration can only be used at the top level of a namespace or module"
+        else
+            "An import declaration can only be used at the top level of a module",
+        .export_named_declaration, .export_all_declaration => if (ts)
+            "An export declaration can only be used at the top level of a namespace or module"
+        else
+            "An export declaration can only be used at the top level of a module",
+        .export_default_declaration => "A default export must be at the top level of a file or module declaration",
+        else => null,
+    };
+}
+
 fn checkImportExportPosition(
     parser: *Parser,
     statement: ?ast.NodeIndex,
     body: Parser.BodyKind,
+    head_span: ast.Span,
 ) Error!?ast.NodeIndex {
     const node = statement orelse return null;
-    const outside_module: []const u8, const nested: []const u8 = switch (parser.tree.data(node)) {
-        .import_declaration => .{
-            "Cannot use an import declaration outside a module",
-            "An import declaration can only be used at the top level of a module",
-        },
-        .export_named_declaration => .{
-            "Cannot use an export declaration outside a module",
-            "An export declaration can only be used at the top level of a module",
-        },
-        .export_default_declaration => .{
-            "Cannot use 'export default' outside a module",
-            "A default export must be at the top level of a file or module declaration",
-        },
-        .export_all_declaration => .{
-            "Cannot use 'export *' outside a module",
-            "An 'export *' declaration can only be used at the top level of a module",
-        },
+    const data = parser.tree.data(node);
+    const outside_module = switch (data) {
+        .import_declaration => "Cannot use an import declaration outside a module",
+        .export_named_declaration => "Cannot use an export declaration outside a module",
+        .export_default_declaration => "Cannot use 'export default' outside a module",
+        .export_all_declaration => "Cannot use 'export *' outside a module",
         else => return node,
     };
     const span = parser.tree.span(node);
@@ -191,7 +201,14 @@ fn checkImportExportPosition(
     switch (body) {
         .program => if (!parser.tree.isModule()) try parser.report(span, outside_module, .{}),
         .module_block => {},
-        .function, .other, .single => try parser.report(span, nested, .{}),
+        .function, .other, .single => {
+            // `export` on a declaration is a modifier of it, so the declaration
+            // rules report TS1184 instead of the export declaration rules
+            if (ts_decl.exportedDeclaration(parser, data) != .null) return node;
+            if (nestedImportExportMessage(parser, data)) |message| {
+                try parser.report(head_span, message, .{});
+            }
+        },
     }
     return node;
 }
