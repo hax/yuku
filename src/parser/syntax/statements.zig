@@ -103,7 +103,7 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
 }
 
 pub fn parseSingleStatement(parser: *Parser) Error!?ast.NodeIndex {
-    const statement = try parseStatement(parser, .other) orelse return null;
+    const statement = try parseStatement(parser, .single) orelse return null;
     const data = parser.tree.data(statement);
     // a `declare` modifier is already reported as misplaced, and tsc does not also
     // complain about the statement position; an `abstract` class is accepted there,
@@ -191,7 +191,7 @@ fn checkImportExportPosition(
     switch (body) {
         .program => if (!parser.tree.isModule()) try parser.report(span, outside_module, .{}),
         .module_block => {},
-        .function, .other => try parser.report(span, nested, .{}),
+        .function, .other, .single => try parser.report(span, nested, .{}),
     }
     return node;
 }
@@ -336,7 +336,7 @@ fn parseSwitchCase(parser: *Parser) Error!?ast.NodeIndex {
     while (!parser.at(.case) and !parser.at(.default) and !parser.at(.right_brace) and
         !parser.at(.eof))
     {
-        const statement = try parseStatement(parser, .other) orelse break;
+        const statement = try parseStatement(parser, .single) orelse break;
         end = parser.tree.span(statement).end;
 
         const data = parser.tree.data(statement);

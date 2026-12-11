@@ -54,6 +54,9 @@ pub const TsContext = packed struct {
     /// tsc reads a module declaration directly inside the top level ambient module
     /// declaration of a script file as an external module augmentation.
     augmentation_block: bool = false,
+    /// tsc reports TS1036 once per statement container, so the container being
+    /// parsed records that it already reported it.
+    statement_reported: bool = false,
 };
 
 const ParserState = struct {
@@ -150,11 +153,30 @@ pub const Parser = struct {
         }
     }
 
-    pub const BodyKind = enum { program, function, module_block, other };
+    pub const BodyKind = enum {
+        /// The top level of a file.
+        program,
+        /// The body of a function.
+        function,
+        /// The body of a `namespace`, `module`, or `global` declaration.
+        module_block,
+        /// The statement list of a block, a class static block, or a class body.
+        other,
+        /// The body of `if`, `for`, `while`, `do`, `with`, or a label, and the
+        /// statements of a `switch` case: a statement position whose node is not
+        /// a block, a module block, or a file.
+        single,
+    };
 
     pub fn parseBody(self: *Parser, terminator: ?TokenTag, kind: BodyKind) Error!ast.IndexRange {
         self.context.directive_prologue = kind != .other;
         defer self.context.directive_prologue = false;
+
+        const saved_statement_reported = self.ts_context.statement_reported;
+        defer self.ts_context.statement_reported = saved_statement_reported;
+        // tsc spends a function body's one TS1036 report on TS1183, which anchors
+        // on the body itself, so nothing directly inside one reports TS1036.
+        self.ts_context.statement_reported = self.ts_context.ambient and kind == .function;
 
         const body = self.list();
         defer body.deinit();

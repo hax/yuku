@@ -1,0 +1,271 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 524,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExpressionStatement",
+        "start": 106,
+        "end": 112,
+        "expression": {
+          "type": "BinaryExpression",
+          "start": 106,
+          "end": 111,
+          "left": {
+            "type": "Literal",
+            "start": 106,
+            "end": 107,
+            "value": 1,
+            "raw": "1"
+          },
+          "right": {
+            "type": "Literal",
+            "start": 110,
+            "end": 111,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "+"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 163,
+        "end": 169,
+        "expression": {
+          "type": "BinaryExpression",
+          "start": 163,
+          "end": 168,
+          "left": {
+            "type": "Literal",
+            "start": 163,
+            "end": 164,
+            "value": 2,
+            "raw": "2"
+          },
+          "right": {
+            "type": "Literal",
+            "start": 167,
+            "end": 168,
+            "value": 2,
+            "raw": "2"
+          },
+          "operator": "+"
+        },
+        "directive": null
+      },
+      {
+        "type": "BlockStatement",
+        "start": 242,
+        "end": 252,
+        "body": [
+          {
+            "type": "ExpressionStatement",
+            "start": 244,
+            "end": 250,
+            "expression": {
+              "type": "BinaryExpression",
+              "start": 244,
+              "end": 249,
+              "left": {
+                "type": "Literal",
+                "start": 244,
+                "end": 245,
+                "value": 3,
+                "raw": "3"
+              },
+              "right": {
+                "type": "Literal",
+                "start": 248,
+                "end": 249,
+                "value": 3,
+                "raw": "3"
+              },
+              "operator": "+"
+            },
+            "directive": null
+          }
+        ]
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 328,
+        "end": 442,
+        "id": {
+          "type": "Identifier",
+          "start": 346,
+          "end": 353,
+          "name": "Ambient",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 354,
+          "end": 442,
+          "body": [
+            {
+              "type": "BlockStatement",
+              "start": 358,
+              "end": 368,
+              "body": [
+                {
+                  "type": "ExpressionStatement",
+                  "start": 360,
+                  "end": 366,
+                  "expression": {
+                    "type": "BinaryExpression",
+                    "start": 360,
+                    "end": 365,
+                    "left": {
+                      "type": "Literal",
+                      "start": 360,
+                      "end": 361,
+                      "value": 4,
+                      "raw": "4"
+                    },
+                    "right": {
+                      "type": "Literal",
+                      "start": 364,
+                      "end": 365,
+                      "value": 4,
+                      "raw": "4"
+                    },
+                    "operator": "+"
+                  },
+                  "directive": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 444,
+        "end": 523,
+        "id": {
+          "type": "Literal",
+          "start": 459,
+          "end": 462,
+          "value": "m",
+          "raw": "\"m\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 463,
+          "end": 523,
+          "body": [
+            {
+              "type": "EmptyStatement",
+              "start": 467,
+              "end": 468
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " A declaration file is an ambient context of its own, so its top level is a",
+      "start": 0,
+      "end": 77
+    },
+    {
+      "type": "Line",
+      "value": " statement container too.",
+      "start": 78,
+      "end": 105
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1036",
+      "start": 148,
+      "end": 162
+    },
+    {
+      "type": "Line",
+      "value": " silent: the file already reported",
+      "start": 205,
+      "end": 241
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1036 on the inner statement only",
+      "start": 284,
+      "end": 326
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1036 on the inner statement only",
+      "start": 398,
+      "end": 440
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1036",
+      "start": 507,
+      "end": 521
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Statements are not allowed in ambient contexts",
+      "path": null,
+      "start": 106,
+      "end": 107,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Statements are not allowed in ambient contexts",
+      "path": null,
+      "start": 244,
+      "end": 245,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Statements are not allowed in ambient contexts",
+      "path": null,
+      "start": 360,
+      "end": 361,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Statements are not allowed in ambient contexts",
+      "path": null,
+      "start": 358,
+      "end": 359,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Statements are not allowed in ambient contexts",
+      "path": null,
+      "start": 467,
+      "end": 468,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

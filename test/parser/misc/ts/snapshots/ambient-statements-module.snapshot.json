@@ -1,0 +1,286 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 585,
+    "sourceType": "module",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 148,
+        "end": 159,
+        "declaration": null,
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 161,
+        "end": 408,
+        "id": {
+          "type": "Identifier",
+          "start": 169,
+          "end": 175,
+          "name": "global",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 176,
+          "end": 408,
+          "body": [
+            {
+              "type": "ExpressionStatement",
+              "start": 180,
+              "end": 186,
+              "expression": {
+                "type": "BinaryExpression",
+                "start": 180,
+                "end": 185,
+                "left": {
+                  "type": "Literal",
+                  "start": 180,
+                  "end": 181,
+                  "value": 1,
+                  "raw": "1"
+                },
+                "right": {
+                  "type": "Literal",
+                  "start": 184,
+                  "end": 185,
+                  "value": 1,
+                  "raw": "1"
+                },
+                "operator": "+"
+              },
+              "directive": null
+            },
+            {
+              "type": "ExpressionStatement",
+              "start": 237,
+              "end": 243,
+              "expression": {
+                "type": "BinaryExpression",
+                "start": 237,
+                "end": 242,
+                "left": {
+                  "type": "Literal",
+                  "start": 237,
+                  "end": 238,
+                  "value": 2,
+                  "raw": "2"
+                },
+                "right": {
+                  "type": "Literal",
+                  "start": 241,
+                  "end": 242,
+                  "value": 2,
+                  "raw": "2"
+                },
+                "operator": "+"
+              },
+              "directive": null
+            },
+            {
+              "type": "BlockStatement",
+              "start": 324,
+              "end": 334,
+              "body": [
+                {
+                  "type": "ExpressionStatement",
+                  "start": 326,
+                  "end": 332,
+                  "expression": {
+                    "type": "BinaryExpression",
+                    "start": 326,
+                    "end": 331,
+                    "left": {
+                      "type": "Literal",
+                      "start": 326,
+                      "end": 327,
+                      "value": 3,
+                      "raw": "3"
+                    },
+                    "right": {
+                      "type": "Literal",
+                      "start": 330,
+                      "end": 331,
+                      "value": 3,
+                      "raw": "3"
+                    },
+                    "operator": "+"
+                  },
+                  "directive": null
+                }
+              ]
+            }
+          ]
+        },
+        "kind": "global",
+        "declare": true,
+        "global": true
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 410,
+        "end": 496,
+        "id": {
+          "type": "Identifier",
+          "start": 428,
+          "end": 435,
+          "name": "Ambient",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 436,
+          "end": 496,
+          "body": [
+            {
+              "type": "EmptyStatement",
+              "start": 440,
+              "end": 441
+            }
+          ]
+        }
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 498,
+        "end": 534,
+        "id": {
+          "type": "Identifier",
+          "start": 507,
+          "end": 521,
+          "name": "implementation",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 524,
+          "end": 534,
+          "body": [
+            {
+              "type": "ExpressionStatement",
+              "start": 526,
+              "end": 532,
+              "expression": {
+                "type": "BinaryExpression",
+                "start": 526,
+                "end": 531,
+                "left": {
+                  "type": "Literal",
+                  "start": 526,
+                  "end": 527,
+                  "value": 4,
+                  "raw": "4"
+                },
+                "right": {
+                  "type": "Literal",
+                  "start": 530,
+                  "end": 531,
+                  "value": 4,
+                  "raw": "4"
+                },
+                "operator": "+"
+              },
+              "directive": null
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " The same container accounting inside an external module, where a `declare",
+      "start": 0,
+      "end": 76
+    },
+    {
+      "type": "Line",
+      "value": " global` block is the ambient container a script file does not have.",
+      "start": 77,
+      "end": 147
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1036",
+      "start": 220,
+      "end": 234
+    },
+    {
+      "type": "Line",
+      "value": " silent: the module block already reported",
+      "start": 277,
+      "end": 321
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1036 on the inner statement only",
+      "start": 364,
+      "end": 406
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1036",
+      "start": 480,
+      "end": 494
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1183, and nothing directly inside",
+      "start": 541,
+      "end": 584
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Statements are not allowed in ambient contexts",
+      "path": null,
+      "start": 180,
+      "end": 181,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Statements are not allowed in ambient contexts",
+      "path": null,
+      "start": 326,
+      "end": 327,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Statements are not allowed in ambient contexts",
+      "path": null,
+      "start": 440,
+      "end": 441,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

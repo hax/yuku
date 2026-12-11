@@ -34,7 +34,7 @@ pub inline fn placementOf(body: Parser.BodyKind) Placement {
     return switch (body) {
         .program => .file,
         .module_block => .module_block,
-        .function, .other => .nested,
+        .function, .other, .single => .nested,
     };
 }
 
@@ -214,6 +214,7 @@ const ambient_module_placement =
     "An ambient module declaration is only allowed at the top level in a file";
 const ambient_module_nesting =
     "Ambient modules cannot be nested in other modules or namespaces";
+const statements_in_ambient = "Statements are not allowed in ambient contexts";
 const global_nesting = "Augmentations for the global scope can only be directly nested in" ++
     " external modules or ambient module declarations";
 const global_declare = "Augmentations for the global scope should have 'declare' modifier" ++
@@ -266,8 +267,8 @@ fn reportNonTsModifiers(
 /// The statement rules tsc checks in place, once the declaration is parsed: a
 /// top-level declaration in a `.d.ts` file needs `declare` or `export` (TS1046),
 /// a module or global augmentation in a statement position is TS1234, modifiers
-/// only belong on module elements (TS1184), and an ambient variable cannot have an
-/// initializer (TS1039).
+/// only belong on module elements (TS1184), a statement in an ambient context is
+/// TS1036, and an ambient variable cannot have an initializer (TS1039).
 pub fn afterStatement(
     parser: *Parser,
     statement: ?ast.NodeIndex,
@@ -288,6 +289,9 @@ pub fn afterStatement(
     }
 
     if (nested) try reportNestedPlacement(parser, node, head_span);
+    // a `switch` case and a single statement body hold their statements without
+    // being a block, so tsc has no container to charge the report to
+    if (body != .single) try reportAmbientStatement(parser, data, head_span);
 
     switch (data) {
         .ts_global_declaration => |global| {
@@ -329,6 +333,29 @@ pub fn afterStatement(
     }
 
     return node;
+}
+
+/// TS1036. tsc charges the report to the container, so only the first statement
+/// of a block, a module block, or a declaration file reports it, and only when the
+/// statement declares nothing: a declaration reports its own placement instead.
+fn reportAmbientStatement(
+    parser: *Parser,
+    data: ast.NodeData,
+    head_span: ast.Span,
+) Error!void {
+    if (!parser.ts_context.ambient) return;
+    if (declaresSomething(data)) return;
+    if (parser.ts_context.statement_reported) return;
+    parser.ts_context.statement_reported = true;
+    try parser.report(head_span, statements_in_ambient, .{});
+}
+
+/// tsc counts a statement that declares a name as a declaration, its import and
+/// export statements and export assignment included.
+fn declaresSomething(data: ast.NodeData) bool {
+    return data.isDeclaration() or
+        data == .ts_export_assignment or
+        data == .ts_namespace_export_declaration;
 }
 
 /// TS2668: an ambient module declaration or augmentation is visible without

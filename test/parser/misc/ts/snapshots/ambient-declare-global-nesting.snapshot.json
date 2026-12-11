@@ -317,6 +317,15 @@
     },
     {
       "severity": "error",
+      "message": "Statements are not allowed in ambient contexts",
+      "path": null,
+      "start": 240,
+      "end": 241,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
       "message": "An implementation cannot be declared in ambient contexts",
       "path": null,
       "start": 336,
@@ -357,6 +366,15 @@
       "path": null,
       "start": 513,
       "end": 520,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Statements are not allowed in ambient contexts",
+      "path": null,
+      "start": 511,
+      "end": 512,
       "labels": [],
       "help": null
     }

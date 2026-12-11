@@ -322,6 +322,15 @@
     },
     {
       "severity": "error",
+      "message": "Statements are not allowed in ambient contexts",
+      "path": null,
+      "start": 351,
+      "end": 352,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
       "message": "Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier",
       "path": null,
       "start": 263,
