@@ -1,0 +1,364 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 579,
+    "sourceType": "module",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 151,
+        "end": 162,
+        "declaration": null,
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 164,
+        "end": 411,
+        "id": {
+          "type": "Identifier",
+          "start": 172,
+          "end": 178,
+          "name": "global",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 179,
+          "end": 411,
+          "body": [
+            {
+              "type": "VariableDeclaration",
+              "start": 183,
+              "end": 216,
+              "kind": "var",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 195,
+                  "end": 215,
+                  "id": {
+                    "type": "Identifier",
+                    "start": 195,
+                    "end": 215,
+                    "name": "directGlobal",
+                    "decorators": [],
+                    "typeAnnotation": {
+                      "type": "TSTypeAnnotation",
+                      "start": 207,
+                      "end": 215,
+                      "typeAnnotation": {
+                        "type": "TSNumberKeyword",
+                        "start": 209,
+                        "end": 215
+                      }
+                    },
+                    "optional": false
+                  },
+                  "init": null,
+                  "definite": false
+                }
+              ],
+              "declare": true
+            },
+            {
+              "type": "BlockStatement",
+              "start": 240,
+              "end": 278,
+              "body": [
+                {
+                  "type": "VariableDeclaration",
+                  "start": 242,
+                  "end": 276,
+                  "kind": "var",
+                  "declarations": [
+                    {
+                      "type": "VariableDeclarator",
+                      "start": 254,
+                      "end": 275,
+                      "id": {
+                        "type": "Identifier",
+                        "start": 254,
+                        "end": 275,
+                        "name": "inGlobalBlock",
+                        "decorators": [],
+                        "typeAnnotation": {
+                          "type": "TSTypeAnnotation",
+                          "start": 267,
+                          "end": 275,
+                          "typeAnnotation": {
+                            "type": "TSNumberKeyword",
+                            "start": 269,
+                            "end": 275
+                          }
+                        },
+                        "optional": false
+                      },
+                      "init": null,
+                      "definite": false
+                    }
+                  ],
+                  "declare": true
+                }
+              ]
+            },
+            {
+              "type": "FunctionDeclaration",
+              "start": 308,
+              "end": 409,
+              "id": {
+                "type": "Identifier",
+                "start": 317,
+                "end": 333,
+                "name": "inGlobalFunction",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "generator": false,
+              "async": false,
+              "params": [],
+              "body": {
+                "type": "BlockStatement",
+                "start": 336,
+                "end": 409,
+                "body": [
+                  {
+                    "type": "VariableDeclaration",
+                    "start": 342,
+                    "end": 373,
+                    "kind": "var",
+                    "declarations": [
+                      {
+                        "type": "VariableDeclarator",
+                        "start": 354,
+                        "end": 372,
+                        "id": {
+                          "type": "Identifier",
+                          "start": 354,
+                          "end": 372,
+                          "name": "inFunction",
+                          "decorators": [],
+                          "typeAnnotation": {
+                            "type": "TSTypeAnnotation",
+                            "start": 364,
+                            "end": 372,
+                            "typeAnnotation": {
+                              "type": "TSNumberKeyword",
+                              "start": 366,
+                              "end": 372
+                            }
+                          },
+                          "optional": false
+                        },
+                        "init": null,
+                        "definite": false
+                      }
+                    ],
+                    "declare": true
+                  }
+                ]
+              },
+              "expression": false,
+              "typeParameters": null,
+              "returnType": null,
+              "declare": false
+            }
+          ]
+        },
+        "kind": "global",
+        "declare": true,
+        "global": true
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 413,
+        "end": 578,
+        "id": {
+          "type": "Identifier",
+          "start": 431,
+          "end": 438,
+          "name": "Ambient",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 439,
+          "end": 578,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 443,
+              "end": 470,
+              "id": {
+                "type": "Literal",
+                "start": 458,
+                "end": 466,
+                "value": "direct",
+                "raw": "\"direct\""
+              },
+              "kind": "module",
+              "declare": true,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 467,
+                "end": 470,
+                "body": []
+              }
+            },
+            {
+              "type": "BlockStatement",
+              "start": 511,
+              "end": 543,
+              "body": [
+                {
+                  "type": "TSModuleDeclaration",
+                  "start": 513,
+                  "end": 541,
+                  "id": {
+                    "type": "Literal",
+                    "start": 528,
+                    "end": 537,
+                    "value": "inBlock",
+                    "raw": "\"inBlock\""
+                  },
+                  "kind": "module",
+                  "declare": true,
+                  "global": false,
+                  "body": {
+                    "type": "TSModuleBlock",
+                    "start": 538,
+                    "end": 541,
+                    "body": []
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " The same placement rule inside an external module, where `declare global` is",
+      "start": 0,
+      "end": 79
+    },
+    {
+      "type": "Line",
+      "value": " the ambient container instead of a script-level module declaration.",
+      "start": 80,
+      "end": 150
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1038",
+      "start": 223,
+      "end": 237
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1036 and TS1184",
+      "start": 280,
+      "end": 305
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1183 and TS1184",
+      "start": 380,
+      "end": 405
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1038 and TS2435",
+      "start": 483,
+      "end": 508
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1036 and TS1234",
+      "start": 551,
+      "end": 576
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "path": null,
+      "start": 183,
+      "end": 190,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Modifiers cannot appear here",
+      "path": null,
+      "start": 242,
+      "end": 249,
+      "labels": [],
+      "help": "Remove the modifier"
+    },
+    {
+      "severity": "error",
+      "message": "An implementation cannot be declared in ambient contexts",
+      "path": null,
+      "start": 336,
+      "end": 337,
+      "labels": [],
+      "help": "Remove the function body, or the surrounding 'declare' modifier"
+    },
+    {
+      "severity": "error",
+      "message": "Modifiers cannot appear here",
+      "path": null,
+      "start": 342,
+      "end": 349,
+      "labels": [],
+      "help": "Remove the modifier"
+    },
+    {
+      "severity": "error",
+      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "path": null,
+      "start": 443,
+      "end": 450,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "path": null,
+      "start": 458,
+      "end": 466,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "An ambient module declaration is only allowed at the top level in a file",
+      "path": null,
+      "start": 513,
+      "end": 520,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

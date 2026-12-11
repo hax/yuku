@@ -231,11 +231,12 @@ fn reportedAlready(parser: *const Parser, message: []const u8) bool {
 }
 
 /// TS1038: a `declare` modifier repeats what an ambient declaration already says.
-/// The top level of a `.d.ts` file is exempt: tsc's file-level flag is not a
-/// declaration context, so `declare var x` there is how a global is declared.
+/// tsc reports it only on a statement inside an ambient module block: the top level
+/// of a `.d.ts` file is not a declaration context, and a block, function body, or
+/// class body keeps the ambient flag without being one, so the placement decides.
 fn reportRedundantDeclare(parser: *Parser, placement: Placement, span: ast.Span) Error!void {
+    if (placement != .module_block) return;
     if (!parser.ts_context.ambient) return;
-    if (placement == .file and parser.tree.lang == .dts) return;
     try parser.report(span, "A 'declare' modifier cannot be used in an already ambient context", .{});
 }
 

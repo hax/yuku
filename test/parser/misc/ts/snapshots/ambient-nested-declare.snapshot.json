@@ -1,0 +1,571 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 959,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSModuleDeclaration",
+        "start": 285,
+        "end": 825,
+        "id": {
+          "type": "Identifier",
+          "start": 303,
+          "end": 310,
+          "name": "Ambient",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 311,
+          "end": 825,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 315,
+              "end": 342,
+              "id": {
+                "type": "Literal",
+                "start": 330,
+                "end": 338,
+                "value": "direct",
+                "raw": "\"direct\""
+              },
+              "kind": "module",
+              "declare": true,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 339,
+                "end": 342,
+                "body": []
+              }
+            },
+            {
+              "type": "BlockStatement",
+              "start": 382,
+              "end": 414,
+              "body": [
+                {
+                  "type": "TSModuleDeclaration",
+                  "start": 384,
+                  "end": 412,
+                  "id": {
+                    "type": "Literal",
+                    "start": 399,
+                    "end": 408,
+                    "value": "inBlock",
+                    "raw": "\"inBlock\""
+                  },
+                  "kind": "module",
+                  "declare": true,
+                  "global": false,
+                  "body": {
+                    "type": "TSModuleBlock",
+                    "start": 409,
+                    "end": 412,
+                    "body": []
+                  }
+                }
+              ]
+            },
+            {
+              "type": "FunctionDeclaration",
+              "start": 449,
+              "end": 601,
+              "id": {
+                "type": "Identifier",
+                "start": 458,
+                "end": 468,
+                "name": "inFunction",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "generator": false,
+              "async": false,
+              "params": [],
+              "body": {
+                "type": "BlockStatement",
+                "start": 471,
+                "end": 601,
+                "body": [
+                  {
+                    "type": "TSModuleDeclaration",
+                    "start": 477,
+                    "end": 508,
+                    "id": {
+                      "type": "Literal",
+                      "start": 492,
+                      "end": 504,
+                      "value": "inFunction",
+                      "raw": "\"inFunction\""
+                    },
+                    "kind": "module",
+                    "declare": true,
+                    "global": false,
+                    "body": {
+                      "type": "TSModuleBlock",
+                      "start": 505,
+                      "end": 508,
+                      "body": []
+                    }
+                  },
+                  {
+                    "type": "BlockStatement",
+                    "start": 544,
+                    "end": 582,
+                    "body": [
+                      {
+                        "type": "TSModuleDeclaration",
+                        "start": 546,
+                        "end": 580,
+                        "id": {
+                          "type": "Literal",
+                          "start": 561,
+                          "end": 576,
+                          "value": "inNestedBlock",
+                          "raw": "\"inNestedBlock\""
+                        },
+                        "kind": "module",
+                        "declare": true,
+                        "global": false,
+                        "body": {
+                          "type": "TSModuleBlock",
+                          "start": 577,
+                          "end": 580,
+                          "body": []
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "expression": false,
+              "typeParameters": null,
+              "returnType": null,
+              "declare": false
+            },
+            {
+              "type": "ClassDeclaration",
+              "start": 604,
+              "end": 711,
+              "decorators": [],
+              "id": {
+                "type": "Identifier",
+                "start": 610,
+                "end": 617,
+                "name": "InClass",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "superClass": null,
+              "body": {
+                "type": "ClassBody",
+                "start": 618,
+                "end": 711,
+                "body": [
+                  {
+                    "type": "MethodDefinition",
+                    "start": 624,
+                    "end": 707,
+                    "decorators": [],
+                    "key": {
+                      "type": "Identifier",
+                      "start": 624,
+                      "end": 630,
+                      "name": "method",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    },
+                    "value": {
+                      "type": "FunctionExpression",
+                      "start": 630,
+                      "end": 707,
+                      "id": null,
+                      "generator": false,
+                      "async": false,
+                      "params": [],
+                      "body": {
+                        "type": "BlockStatement",
+                        "start": 633,
+                        "end": 707,
+                        "body": [
+                          {
+                            "type": "TSModuleDeclaration",
+                            "start": 641,
+                            "end": 670,
+                            "id": {
+                              "type": "Literal",
+                              "start": 656,
+                              "end": 666,
+                              "value": "inMethod",
+                              "raw": "\"inMethod\""
+                            },
+                            "kind": "module",
+                            "declare": true,
+                            "global": false,
+                            "body": {
+                              "type": "TSModuleBlock",
+                              "start": 667,
+                              "end": 670,
+                              "body": []
+                            }
+                          }
+                        ]
+                      },
+                      "expression": false,
+                      "typeParameters": null,
+                      "returnType": null,
+                      "declare": false
+                    },
+                    "kind": "method",
+                    "computed": false,
+                    "static": false,
+                    "override": false,
+                    "optional": false,
+                    "accessibility": null
+                  }
+                ]
+              },
+              "typeParameters": null,
+              "superTypeArguments": null,
+              "implements": [],
+              "abstract": false,
+              "declare": false
+            },
+            {
+              "type": "VariableDeclaration",
+              "start": 714,
+              "end": 741,
+              "kind": "var",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 726,
+                  "end": 740,
+                  "id": {
+                    "type": "Identifier",
+                    "start": 726,
+                    "end": 740,
+                    "name": "direct",
+                    "decorators": [],
+                    "typeAnnotation": {
+                      "type": "TSTypeAnnotation",
+                      "start": 732,
+                      "end": 740,
+                      "typeAnnotation": {
+                        "type": "TSNumberKeyword",
+                        "start": 734,
+                        "end": 740
+                      }
+                    },
+                    "optional": false
+                  },
+                  "init": null,
+                  "definite": false
+                }
+              ],
+              "declare": true
+            },
+            {
+              "type": "TSModuleDeclaration",
+              "start": 770,
+              "end": 807,
+              "id": {
+                "type": "Identifier",
+                "start": 788,
+                "end": 803,
+                "name": "DirectNamespace",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "kind": "namespace",
+              "declare": true,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 804,
+                "end": 807,
+                "body": []
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 827,
+        "end": 958,
+        "id": {
+          "type": "Identifier",
+          "start": 837,
+          "end": 842,
+          "name": "Plain",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 843,
+          "end": 958,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 847,
+              "end": 879,
+              "id": {
+                "type": "Literal",
+                "start": 862,
+                "end": 875,
+                "value": "inNamespace",
+                "raw": "\"inNamespace\""
+              },
+              "kind": "module",
+              "declare": true,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 876,
+                "end": 879,
+                "body": []
+              }
+            },
+            {
+              "type": "BlockStatement",
+              "start": 903,
+              "end": 940,
+              "body": [
+                {
+                  "type": "TSModuleDeclaration",
+                  "start": 905,
+                  "end": 938,
+                  "id": {
+                    "type": "Literal",
+                    "start": 920,
+                    "end": 934,
+                    "value": "inPlainBlock",
+                    "raw": "\"inPlainBlock\""
+                  },
+                  "kind": "module",
+                  "declare": true,
+                  "global": false,
+                  "body": {
+                    "type": "TSModuleBlock",
+                    "start": 935,
+                    "end": 938,
+                    "body": []
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " TS1038 reports a `declare` modifier only on a statement directly inside an",
+      "start": 0,
+      "end": 77
+    },
+    {
+      "type": "Line",
+      "value": " ambient module block. A block, a function body, and a class body inherit the",
+      "start": 78,
+      "end": 157
+    },
+    {
+      "type": "Line",
+      "value": " ambient flag without being one, so a `declare` there reports TS1234 (plus",
+      "start": 158,
+      "end": 234
+    },
+    {
+      "type": "Line",
+      "value": " TS1036 or TS1183) and nothing on the modifier.",
+      "start": 235,
+      "end": 284
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1038 and TS2435",
+      "start": 354,
+      "end": 379
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1036 and TS1234",
+      "start": 421,
+      "end": 446
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1183 and TS1234",
+      "start": 514,
+      "end": 539
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1234",
+      "start": 583,
+      "end": 597
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1183 and TS1234",
+      "start": 676,
+      "end": 701
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1038",
+      "start": 753,
+      "end": 767
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1038",
+      "start": 809,
+      "end": 823
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS2435",
+      "start": 886,
+      "end": 900
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1234",
+      "start": 942,
+      "end": 956
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "path": null,
+      "start": 315,
+      "end": 322,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "path": null,
+      "start": 330,
+      "end": 338,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "An ambient module declaration is only allowed at the top level in a file",
+      "path": null,
+      "start": 384,
+      "end": 391,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "An implementation cannot be declared in ambient contexts",
+      "path": null,
+      "start": 471,
+      "end": 472,
+      "labels": [],
+      "help": "Remove the function body, or the surrounding 'declare' modifier"
+    },
+    {
+      "severity": "error",
+      "message": "An ambient module declaration is only allowed at the top level in a file",
+      "path": null,
+      "start": 477,
+      "end": 484,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "An ambient module declaration is only allowed at the top level in a file",
+      "path": null,
+      "start": 546,
+      "end": 553,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "An ambient module declaration is only allowed at the top level in a file",
+      "path": null,
+      "start": 641,
+      "end": 648,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "An implementation cannot be declared in ambient contexts",
+      "path": null,
+      "start": 633,
+      "end": 634,
+      "labels": [],
+      "help": "Remove the body, or the surrounding 'declare' modifier"
+    },
+    {
+      "severity": "error",
+      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "path": null,
+      "start": 714,
+      "end": 721,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "path": null,
+      "start": 770,
+      "end": 777,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "path": null,
+      "start": 862,
+      "end": 875,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "An ambient module declaration is only allowed at the top level in a file",
+      "path": null,
+      "start": 905,
+      "end": 912,
+      "labels": [],
+      "help": null
+    }
+  ]
+}
