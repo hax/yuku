@@ -1,0 +1,766 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 1477,
+    "sourceType": "module",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 295,
+        "end": 305,
+        "declaration": null,
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 333,
+        "end": 388,
+        "id": {
+          "type": "Literal",
+          "start": 348,
+          "end": 356,
+          "value": "outerZ",
+          "raw": "\"outerZ\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 357,
+          "end": 388,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 361,
+              "end": 386,
+              "id": {
+                "type": "Literal",
+                "start": 376,
+                "end": 382,
+                "value": "ambZ",
+                "raw": "\"ambZ\""
+              },
+              "kind": "module",
+              "declare": true,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 383,
+                "end": 386,
+                "body": []
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 416,
+        "end": 469,
+        "id": {
+          "type": "Identifier",
+          "start": 434,
+          "end": 437,
+          "name": "NSX",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 438,
+          "end": 469,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 442,
+              "end": 467,
+              "id": {
+                "type": "Literal",
+                "start": 457,
+                "end": 463,
+                "value": "ambN",
+                "raw": "\"ambN\""
+              },
+              "kind": "module",
+              "declare": true,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 464,
+                "end": 467,
+                "body": []
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 497,
+        "end": 543,
+        "id": {
+          "type": "Identifier",
+          "start": 505,
+          "end": 511,
+          "name": "global",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 512,
+          "end": 543,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 516,
+              "end": 541,
+              "id": {
+                "type": "Literal",
+                "start": 531,
+                "end": 537,
+                "value": "ambG",
+                "raw": "\"ambG\""
+              },
+              "kind": "module",
+              "declare": true,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 538,
+                "end": 541,
+                "body": []
+              }
+            }
+          ]
+        },
+        "kind": "global",
+        "declare": true,
+        "global": true
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 603,
+        "end": 643,
+        "id": {
+          "type": "Identifier",
+          "start": 613,
+          "end": 614,
+          "name": "N",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 615,
+          "end": 643,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 619,
+              "end": 641,
+              "id": {
+                "type": "Literal",
+                "start": 634,
+                "end": 637,
+                "value": "m",
+                "raw": "\"m\""
+              },
+              "kind": "module",
+              "declare": true,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 638,
+                "end": 641,
+                "body": []
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 783,
+        "end": 875,
+        "id": {
+          "type": "Literal",
+          "start": 798,
+          "end": 805,
+          "value": "chain",
+          "raw": "\"chain\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 806,
+          "end": 875,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 810,
+              "end": 873,
+              "id": {
+                "type": "Literal",
+                "start": 825,
+                "end": 832,
+                "value": "inner",
+                "raw": "\"inner\""
+              },
+              "kind": "module",
+              "declare": true,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 833,
+                "end": 873,
+                "body": [
+                  {
+                    "type": "TSModuleDeclaration",
+                    "start": 839,
+                    "end": 869,
+                    "id": {
+                      "type": "Literal",
+                      "start": 854,
+                      "end": 865,
+                      "value": "innermost",
+                      "raw": "\"innermost\""
+                    },
+                    "kind": "module",
+                    "declare": true,
+                    "global": false,
+                    "body": {
+                      "type": "TSModuleBlock",
+                      "start": 866,
+                      "end": 869,
+                      "body": []
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 950,
+        "end": 1028,
+        "id": {
+          "type": "Identifier",
+          "start": 968,
+          "end": 969,
+          "name": "A",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 970,
+          "end": 1028,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 974,
+              "end": 1026,
+              "id": {
+                "type": "Identifier",
+                "start": 992,
+                "end": 993,
+                "name": "B",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "kind": "namespace",
+              "declare": true,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 994,
+                "end": 1026,
+                "body": [
+                  {
+                    "type": "TSModuleDeclaration",
+                    "start": 1000,
+                    "end": 1022,
+                    "id": {
+                      "type": "Literal",
+                      "start": 1015,
+                      "end": 1018,
+                      "value": "c",
+                      "raw": "\"c\""
+                    },
+                    "kind": "module",
+                    "declare": true,
+                    "global": false,
+                    "body": {
+                      "type": "TSModuleBlock",
+                      "start": 1019,
+                      "end": 1022,
+                      "body": []
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 1112,
+        "end": 1179,
+        "id": {
+          "type": "Literal",
+          "start": 1127,
+          "end": 1136,
+          "value": "wrapped",
+          "raw": "\"wrapped\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 1137,
+          "end": 1179,
+          "body": [
+            {
+              "type": "ExportNamedDeclaration",
+              "start": 1141,
+              "end": 1177,
+              "declaration": {
+                "type": "TSModuleDeclaration",
+                "start": 1148,
+                "end": 1177,
+                "id": {
+                  "type": "Literal",
+                  "start": 1163,
+                  "end": 1173,
+                  "value": "exported",
+                  "raw": "\"exported\""
+                },
+                "kind": "module",
+                "declare": true,
+                "global": false,
+                "body": {
+                  "type": "TSModuleBlock",
+                  "start": 1174,
+                  "end": 1177,
+                  "body": []
+                }
+              },
+              "specifiers": [],
+              "source": null,
+              "attributes": [],
+              "exportKind": "type"
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 1264,
+        "end": 1342,
+        "id": {
+          "type": "Literal",
+          "start": 1279,
+          "end": 1286,
+          "value": "outer",
+          "raw": "\"outer\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 1287,
+          "end": 1342,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 1291,
+              "end": 1340,
+              "id": {
+                "type": "Identifier",
+                "start": 1301,
+                "end": 1304,
+                "name": "Mid",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "kind": "namespace",
+              "declare": false,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 1305,
+                "end": 1340,
+                "body": [
+                  {
+                    "type": "TSModuleDeclaration",
+                    "start": 1311,
+                    "end": 1336,
+                    "id": {
+                      "type": "Literal",
+                      "start": 1326,
+                      "end": 1332,
+                      "value": "deep",
+                      "raw": "\"deep\""
+                    },
+                    "kind": "module",
+                    "declare": true,
+                    "global": false,
+                    "body": {
+                      "type": "TSModuleBlock",
+                      "start": 1333,
+                      "end": 1336,
+                      "body": []
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 1423,
+        "end": 1476,
+        "id": {
+          "type": "Identifier",
+          "start": 1432,
+          "end": 1436,
+          "name": "body",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 1439,
+          "end": 1476,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 1443,
+              "end": 1474,
+              "id": {
+                "type": "Literal",
+                "start": 1458,
+                "end": 1470,
+                "value": "inFunction",
+                "raw": "\"inFunction\""
+              },
+              "kind": "module",
+              "declare": true,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 1471,
+                "end": 1474,
+                "body": []
+              }
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " An ambient module declaration belongs at the top level of a file, and a module",
+      "start": 0,
+      "end": 81
+    },
+    {
+      "type": "Line",
+      "value": " block below it reports TS2435 on the quoted name.",
+      "start": 82,
+      "end": 134
+    },
+    {
+      "type": "Line",
+      "value": "",
+      "start": 135,
+      "end": 137
+    },
+    {
+      "type": "Line",
+      "value": " tsc also reports TS2664 on the top level declarations here, which needs the",
+      "start": 138,
+      "end": 216
+    },
+    {
+      "type": "Line",
+      "value": " program to tell whether the module exists, so these cases do not carry it.",
+      "start": 217,
+      "end": 294
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1038 and TS2435",
+      "start": 307,
+      "end": 332
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1038 and TS2435",
+      "start": 390,
+      "end": 415
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1038 and TS2435",
+      "start": 471,
+      "end": 496
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS2435 -- the enclosing block need not be ambient",
+      "start": 545,
+      "end": 602
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS2664 and TS1038 and TS2435 and TS1038 and TS2435 -- every block below the",
+      "start": 645,
+      "end": 728
+    },
+    {
+      "type": "Line",
+      "value": " top level reports its own, the innermost name last",
+      "start": 729,
+      "end": 782
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1038 and TS1038 and TS2435 -- the innermost name is the anchor",
+      "start": 877,
+      "end": 949
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS2664 and TS2668 and TS1038 and TS2435 -- `export` keeps it in the block",
+      "start": 1030,
+      "end": 1111
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS2664 and TS2435 -- a namespace between the blocks does not lift the rule",
+      "start": 1181,
+      "end": 1263
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1234 -- a function body is not a module block, so this is not TS2435",
+      "start": 1344,
+      "end": 1422
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "path": null,
+      "start": 361,
+      "end": 368,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "path": null,
+      "start": 376,
+      "end": 382,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "path": null,
+      "start": 442,
+      "end": 449,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "path": null,
+      "start": 457,
+      "end": 463,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "path": null,
+      "start": 516,
+      "end": 523,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "path": null,
+      "start": 531,
+      "end": 537,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "path": null,
+      "start": 634,
+      "end": 637,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "path": null,
+      "start": 810,
+      "end": 817,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "path": null,
+      "start": 825,
+      "end": 832,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "path": null,
+      "start": 839,
+      "end": 846,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "path": null,
+      "start": 854,
+      "end": 865,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "path": null,
+      "start": 974,
+      "end": 981,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "path": null,
+      "start": 1000,
+      "end": 1007,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "path": null,
+      "start": 1015,
+      "end": 1018,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "path": null,
+      "start": 1148,
+      "end": 1155,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "path": null,
+      "start": 1163,
+      "end": 1173,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "path": null,
+      "start": 1311,
+      "end": 1318,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "path": null,
+      "start": 1326,
+      "end": 1332,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "An ambient module declaration is only allowed at the top level in a file",
+      "path": null,
+      "start": 1443,
+      "end": 1450,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

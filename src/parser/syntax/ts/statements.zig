@@ -181,8 +181,8 @@ pub fn parseTsDeclaration(parser: *Parser, placement: Placement) Error!?ast.Node
         .type => parseTypeAliasDeclaration(parser, modifiers, start),
         .interface => parseInterfaceDeclaration(parser, modifiers, start),
         .@"enum" => parseEnumDeclaration(parser, modifiers, start),
-        .namespace, .module => parseModuleDeclaration(parser, modifiers, start),
-        .global => parseGlobalDeclaration(parser, modifiers, start),
+        .namespace, .module => parseModuleDeclaration(parser, modifiers, start, placement),
+        .global => parseGlobalDeclaration(parser, modifiers, start, placement),
         .@"var", .let, .@"const" => variables.parseVariableDeclaration(
             parser,
             .{ .is_declare = modifiers.declare },
@@ -212,6 +212,8 @@ pub fn parseTsDeclaration(parser: *Parser, placement: Placement) Error!?ast.Node
 
 const ambient_module_placement =
     "An ambient module declaration is only allowed at the top level in a file";
+const ambient_module_nesting =
+    "Ambient modules cannot be nested in other modules or namespaces";
 const global_nesting = "Augmentations for the global scope can only be directly nested in" ++
     " external modules or ambient module declarations";
 const global_declare = "Augmentations for the global scope should have 'declare' modifier" ++
@@ -260,9 +262,9 @@ fn reportNonTsModifiers(
 
 /// The statement rules tsc checks in place, once the declaration is parsed: a
 /// top-level declaration in a `.d.ts` file needs `declare` or `export` (TS1046),
-/// modules and global augmentations only belong in a file or a module block
-/// (TS1234), modifiers only on module elements (TS1184), and an ambient variable
-/// cannot have an initializer (TS1039).
+/// a module or global augmentation in a statement position is TS1234, modifiers
+/// only belong on module elements (TS1184), and an ambient variable cannot have an
+/// initializer (TS1039).
 pub fn afterStatement(
     parser: *Parser,
     statement: ?ast.NodeIndex,
@@ -762,6 +764,7 @@ fn parseModuleDeclaration(
     parser: *Parser,
     modifiers: Modifiers,
     start: u32,
+    placement: Placement,
 ) Error!?ast.NodeIndex {
     const kind: ast.TSModuleDeclarationKind = if (parser.at(.module)) .module else .namespace;
     try parser.advance() orelse return null;
@@ -772,8 +775,23 @@ fn parseModuleDeclaration(
         const head = try literals.parseBindingIdentifier(parser) orelse return null;
         break :name try types.extendQualifiedName(parser, head) orelse return null;
     };
+    // TS2435: an ambient module declaration belongs at the top level of a file, and
+    // a string-named module inside a module block breaks that whether or not the
+    // block is ambient. The module name is the anchor, since `module` also names
+    // the namespaces that may nest.
+    //
+    // tsc reads a module declaration directly inside the top level ambient module
+    // declaration of a script file as a module augmentation, and an augmentation
+    // may nest.
+    if (placement == .module_block and !parser.ts_context.augmentation_block and
+        kind == .module and parser.tree.data(id) == .string_literal)
+    {
+        try parser.report(parser.tree.span(id), ambient_module_nesting, .{});
+    }
+    const augmentation_block = placement == .file and !parser.tree.isModule() and
+        kind == .module and parser.tree.data(id) == .string_literal;
     const body: ast.NodeIndex = if (parser.at(.left_brace))
-        try parseModuleBlock(parser) orelse return null
+        try parseModuleBlock(parser, augmentation_block) orelse return null
     else
         .null;
 
@@ -804,16 +822,29 @@ fn parseModuleDeclaration(
     return parser.finishStatement(start, data);
 }
 
-fn parseGlobalDeclaration(parser: *Parser, modifiers: Modifiers, start: u32) Error!?ast.NodeIndex {
+fn parseGlobalDeclaration(
+    parser: *Parser,
+    modifiers: Modifiers,
+    start: u32,
+    placement: Placement,
+) Error!?ast.NodeIndex {
     const id = try literals.parseIdentifierName(parser) orelse return null;
-    const body = try parseModuleBlock(parser) orelse return null;
+    // a global augmentation is an ambient module declaration too, so its block
+    // exempts a nested module declaration the same way at the top level of a script
+    const body = try parseModuleBlock(
+        parser,
+        placement == .file and !parser.tree.isModule(),
+    ) orelse return null;
     return try parser.finish(start, .{
         .ts_global_declaration = .{ .id = id, .body = body, .declare = modifiers.declare },
     });
 }
 
-fn parseModuleBlock(parser: *Parser) Error!?ast.NodeIndex {
+fn parseModuleBlock(parser: *Parser, augmentation_block: bool) Error!?ast.NodeIndex {
     const start = try parser.take(.left_brace) orelse return null;
+    const saved_augmentation = parser.ts_context.augmentation_block;
+    defer parser.ts_context.augmentation_block = saved_augmentation;
+    parser.ts_context.augmentation_block = augmentation_block;
     const body = try parser.parseBody(.right_brace, .module_block);
     if (!try parser.expect(
         .right_brace,

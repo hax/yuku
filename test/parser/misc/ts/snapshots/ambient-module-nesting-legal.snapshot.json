@@ -1,0 +1,220 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 736,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSModuleDeclaration",
+        "start": 187,
+        "end": 236,
+        "id": {
+          "type": "Identifier",
+          "start": 205,
+          "end": 210,
+          "name": "Legal",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 211,
+          "end": 236,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 215,
+              "end": 234,
+              "id": {
+                "type": "Identifier",
+                "start": 225,
+                "end": 230,
+                "name": "Inner",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "kind": "namespace",
+              "declare": false,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 231,
+                "end": 234,
+                "body": []
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 359,
+        "end": 406,
+        "id": {
+          "type": "Identifier",
+          "start": 377,
+          "end": 382,
+          "name": "Named",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 383,
+          "end": 406,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 387,
+              "end": 404,
+              "id": {
+                "type": "Identifier",
+                "start": 394,
+                "end": 400,
+                "name": "Named2",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "kind": "module",
+              "declare": false,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 401,
+                "end": 404,
+                "body": []
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 492,
+        "end": 522,
+        "id": {
+          "type": "Literal",
+          "start": 507,
+          "end": 518,
+          "value": "top-level",
+          "raw": "\"top-level\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 519,
+          "end": 522,
+          "body": []
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 688,
+        "end": 735,
+        "id": {
+          "type": "Literal",
+          "start": 703,
+          "end": 710,
+          "value": "outer",
+          "raw": "\"outer\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 711,
+          "end": 735,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 715,
+              "end": 733,
+              "id": {
+                "type": "Literal",
+                "start": 722,
+                "end": 729,
+                "value": "inner",
+                "raw": "\"inner\""
+              },
+              "kind": "module",
+              "declare": false,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 730,
+                "end": 733,
+                "body": []
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " Every declaration here is legal for tsc, so the statements that reach the",
+      "start": 0,
+      "end": 76
+    },
+    {
+      "type": "Line",
+      "value": " TS2435 rule below the top level stay silent.",
+      "start": 77,
+      "end": 124
+    },
+    {
+      "type": "Line",
+      "value": " tsc: no diagnostic -- a namespace may nest in a namespace",
+      "start": 126,
+      "end": 186
+    },
+    {
+      "type": "Line",
+      "value": " tsc: no diagnostic from this rule -- a module declaration with an identifier",
+      "start": 238,
+      "end": 317
+    },
+    {
+      "type": "Line",
+      "value": " name is TS1540, which is another rule",
+      "start": 318,
+      "end": 358
+    },
+    {
+      "type": "Line",
+      "value": " tsc: no diagnostic -- the top level of a file is where an ambient module belongs",
+      "start": 408,
+      "end": 491
+    },
+    {
+      "type": "Line",
+      "value": " tsc: no diagnostic -- in a script tsc reads a module directly inside the top",
+      "start": 524,
+      "end": 603
+    },
+    {
+      "type": "Line",
+      "value": " level ambient module declaration as a module augmentation, and that one may nest",
+      "start": 604,
+      "end": 687
+    }
+  ],
+  "diagnostics": []
+}

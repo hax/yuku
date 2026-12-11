@@ -51,6 +51,9 @@ pub const Context = packed struct {
 pub const TsContext = packed struct {
     ambient: bool = false,
     disallow_conditional_types: bool = false,
+    /// tsc reads a module declaration directly inside the top level ambient module
+    /// declaration of a script file as an external module augmentation.
+    augmentation_block: bool = false,
 };
 
 const ParserState = struct {
