@@ -20,6 +20,17 @@ const NodeIndex = ast.NodeIndex;
 
 const Error = Allocator.Error;
 
+/// The TypeScript diagnostic codes of these rules, as tsc 7.1.0-beta reports them.
+/// The code belongs to the rule, not to the message, so each rule names its own.
+const code = struct {
+    const duplicate_property: u16 = 1117;
+    const duplicate_accessor: u16 = 1118;
+    const property_and_accessor: u16 = 1119;
+    const duplicate_identifier: u16 = 2300;
+    const implementation_name: u16 = 2389;
+    const implementation_missing: u16 = 2391;
+};
+
 /// The name a member contributes, as tsc's effective name: a number names its value, so
 /// `1e3` and `1000` are one name, and a private name shares with no property name. A
 /// computed name is named by the value of its expression, which this pass does not
@@ -185,6 +196,7 @@ pub fn checkDuplicateProperties(
             try pending.append(allocator, .{
                 .key = prop.key,
                 .message = "An object literal cannot have multiple properties with the same name",
+                .code = code.duplicate_property,
                 .grammar = true,
             });
         } else if (group.seen & accessors != 0 and bit & accessors != 0) {
@@ -194,6 +206,7 @@ pub fn checkDuplicateProperties(
                 try pending.append(allocator, .{
                     .key = prop.key,
                     .message = "An object literal cannot have multiple get/set accessors with the same name",
+                    .code = code.duplicate_accessor,
                     .grammar = true,
                 });
                 stopped = true;
@@ -202,6 +215,7 @@ pub fn checkDuplicateProperties(
             try pending.append(allocator, .{
                 .key = prop.key,
                 .message = "An object literal cannot have property and accessor with the same name",
+                .code = code.property_and_accessor,
                 .grammar = true,
             });
             stopped = true;
@@ -209,7 +223,7 @@ pub fn checkDuplicateProperties(
     }
 
     std.mem.sort(Pending, pending.items, PendingOrder{ .tree = tree }, PendingOrder.lessThan);
-    for (pending.items) |item| try report(tree, item.key, item.message);
+    for (pending.items) |item| try report(tree, item.key, item.message, item.code);
 }
 
 /// Queues the duplicate identifier tsc reports at a member's name, once per name
@@ -226,6 +240,7 @@ fn queueDuplicate(
     try pending.append(allocator, .{
         .key = key,
         .message = try duplicateIdentifier(tree, allocator, key),
+        .code = code.duplicate_identifier,
         .grammar = false,
     });
 }
@@ -244,6 +259,7 @@ const PendingOrder = struct {
 const Pending = struct {
     key: NodeIndex,
     message: []const u8,
+    code: u16,
     /// A grammar message comes before a duplicate identifier at the same name,
     /// the order tsc sorts them in by code.
     grammar: bool,
@@ -334,6 +350,7 @@ const OverloadReport = struct {
     key: NodeIndex,
     start: u32,
     message: []const u8,
+    code: u16,
 
     fn lessThan(_: void, a: OverloadReport, b: OverloadReport) bool {
         return a.start < b.start;
@@ -457,7 +474,7 @@ fn checkContainer(
     }
 
     std.mem.sort(OverloadReport, reports.items, {}, OverloadReport.lessThan);
-    for (reports.items) |entry| try report(tree, entry.key, entry.message);
+    for (reports.items) |entry| try report(tree, entry.key, entry.message, entry.code);
 }
 
 /// The declaration a container child contributes to its overload sets, or `null`.
@@ -546,6 +563,7 @@ fn queueImplementationExpected(
                         .key = following.key,
                         .start = tree.span(following.key).start,
                         .message = message,
+                        .code = code.implementation_name,
                     });
                     return;
                 }
@@ -558,6 +576,7 @@ fn queueImplementationExpected(
         .key = declaration.key,
         .start = tree.span(declaration.key).start,
         .message = "Function implementation is missing or not immediately following the declaration",
+        .code = code.implementation_missing,
     });
 }
 
@@ -640,10 +659,12 @@ fn ambientContext(ctx: *const Ctx) bool {
     return false;
 }
 
-fn report(tree: *ast.Tree, key: NodeIndex, message: []const u8) Error!void {
+fn report(tree: *ast.Tree, key: NodeIndex, message: []const u8, diagnostic_code: u16) Error!void {
+    std.debug.assert(diagnostic_code != 0);
     try tree.addDiagnostic(.{
         .message = message,
         .span = tree.span(key),
         .layer = .semantic,
+        .code = diagnostic_code,
     });
 }

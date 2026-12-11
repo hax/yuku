@@ -47,6 +47,9 @@ pub const Diagnostic = struct {
     /// The layer of language rules this breaks, so a reader knows which layer to
     /// reason about rather than which module produced the diagnostic.
     layer: Layer = .syntax,
+    /// The TypeScript diagnostic code of the rule this reports, or 0 for a
+    /// diagnostic whose rule carries no code of its own.
+    code: u16 = 0,
 };
 
 /// Source type of a JavaScript or TypeScript file.
