@@ -351,7 +351,11 @@ fn parseFormalParameter(
     );
 }
 
+/// class 与对象字面量共用的访问器参数个数规则；`with` 的 body 里两条都不报，
+/// 成员照常建树（返回 true 的那个分支）。
 pub fn checkAccessorArity(parser: *Parser, kind: anytype, params: ast.NodeIndex) Error!bool {
+    if (ts_decl.skipsEarlyErrors(parser)) return true;
+
     const arity_expected: u32, const message: []const u8, const help: []const u8 = switch (kind) {
         .get => .{ 0, "A 'get' accessor cannot have parameters", "Remove the parameters" },
         .set => .{

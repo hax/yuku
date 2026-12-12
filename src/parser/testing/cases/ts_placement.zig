@@ -2015,3 +2015,199 @@ test "the definite assignment rules outside the with body" {
         }},
     );
 }
+
+// 访问器的参数个数也住在 class 与对象字面量共用的 helper 里：`with` 的 body 里
+// 一侧沉默，另一侧不再连带掉成员，两边行为一致。
+test "the with body drops the accessor arity rules" {
+    const cases = [_][]const u8{
+        "with ({}) { class C { get a(x: number) { return 1 } } }\n",
+        "with ({}) { class C { set b() {} } }\n",
+        "with ({}) { class C { set c(x: number, y: number) {} } }\n",
+        "with ({}) { const o = { get a(x: number) { return 1 } }; }\n",
+        "with ({}) { const o = { set b() {} }; }\n",
+        "with ({}) { const o = { set c(x: number, y: number) {} }; }\n",
+    };
+    for (cases) |source| {
+        var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+        defer tree.deinit();
+        _ = try parser.semantic.analyze(&tree, .{ .check = true });
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
+        try testing.expect(std.mem.endsWith(
+            u8,
+            tree.diagnostics.items[0].message,
+            "not allowed in strict mode",
+        ));
+    }
+}
+
+// 沉默来自 helper 里的闸门：对象字面量的成员照常建树（否则解析会连成员一起丢掉并
+// 补一条 parse 错误），class 侧的形参、返回类型与函数体也都在。
+test "the with body still builds the accessors it silences" {
+    var tree = try parser.parse(
+        testing.allocator,
+        "with ({}) { class C { get a(v: number): number { return v } }" ++
+            " const o = { get b(v: number) { return v }, set c() {} }; }\n",
+        .{ .lang = .ts },
+    );
+    defer tree.deinit();
+    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expect(std.mem.endsWith(
+        u8,
+        tree.diagnostics.items[0].message,
+        "not allowed in strict mode",
+    ));
+
+    var class_accessors: usize = 0;
+    var object_accessors: usize = 0;
+    var i: u32 = 0;
+    while (i < tree.nodes.len) : (i += 1) {
+        const node: ast.NodeIndex = @fromBackingInt(i);
+        switch (tree.data(node)) {
+            .class => |class| {
+                const members = tree.extra(tree.data(class.body).class_body.body);
+                try testing.expectEqual(@as(usize, 1), members.len);
+                const member = tree.data(members[0]).method_definition;
+                try testing.expectEqual(ast.MethodDefinitionKind.get, member.kind);
+                const function = tree.data(member.value).function;
+                try testing.expect(function.return_type != .null);
+                try testing.expect(function.body != .null);
+                try testing.expectEqual(
+                    @as(usize, 1),
+                    tree.data(function.params).formal_parameters.items.len,
+                );
+                class_accessors += 1;
+            },
+            .object_property => |property| {
+                const function = tree.data(property.value).function;
+                try testing.expect(function.body != .null);
+                const params = tree.data(function.params).formal_parameters;
+                if (property.kind == .get) {
+                    try testing.expectEqual(@as(usize, 1), params.items.len);
+                } else {
+                    try testing.expectEqual(@as(usize, 0), params.items.len);
+                }
+                object_accessors += 1;
+            },
+            else => {},
+        }
+    }
+    try testing.expectEqual(@as(usize, 1), class_accessors);
+    try testing.expectEqual(@as(usize, 2), object_accessors);
+}
+
+// 正例：同一条 helper 在 with body 之外照报，class 与对象字面量一致
+test "the accessor arity rules outside the with body" {
+    try expectDiagnostics(
+        "class get accessor with a parameter",
+        "class C { get a(x: number) { return 1 } }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 15,
+            .end = 26,
+            .code = 0,
+            .message = "A 'get' accessor cannot have parameters",
+        }},
+    );
+    try expectDiagnostics(
+        "class set accessor without a parameter",
+        "class C { set b() {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 15,
+            .end = 17,
+            .code = 0,
+            .message = "A 'set' accessor must have exactly one parameter",
+        }},
+    );
+    try expectDiagnostics(
+        "class set accessor with two parameters",
+        "class C { set b(x: number, y: number) {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 15,
+            .end = 37,
+            .code = 0,
+            .message = "A 'set' accessor must have exactly one parameter",
+        }},
+    );
+    try expectDiagnostics(
+        "object literal get accessor with a parameter",
+        "const o = { get a(x: number) { return 1 } };\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 17,
+            .end = 28,
+            .code = 0,
+            .message = "A 'get' accessor cannot have parameters",
+        }},
+    );
+    try expectDiagnostics(
+        "object literal set accessor without a parameter",
+        "const o = { set b() {} };\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 17,
+            .end = 19,
+            .code = 0,
+            .message = "A 'set' accessor must have exactly one parameter",
+        }},
+    );
+    // 容器不是 with：函数体里的同一写法照报
+    try expectDiagnostics(
+        "class accessor in a function body",
+        "function f() { class C { get a(x: number) { return 1 } } }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 30,
+            .end = 41,
+            .code = 0,
+            .message = "A 'get' accessor cannot have parameters",
+        }},
+    );
+}
+
+// JS 文件里同一条参数个数判定也只在 body 之外报（tsc 不分语言）
+test "the with body drops the accessor arity rules in a javascript file" {
+    const cases = [_][]const u8{
+        "with ({}) { class C { get a(x) { return 1 } } }\n",
+        "with ({}) { class C { set b() {} } }\n",
+        "with ({}) { const o = { get a(x) { return 1 } }; }\n",
+        "with ({}) { const o = { set b() {} }; }\n",
+    };
+    for (cases) |source| {
+        var tree = try parser.parse(testing.allocator, source, .{ .lang = .js });
+        defer tree.deinit();
+        _ = try parser.semantic.analyze(&tree, .{ .check = true });
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        try testing.expect(std.mem.endsWith(
+            u8,
+            tree.diagnostics.items[0].message,
+            "not allowed in strict mode",
+        ));
+    }
+
+    try expectDiagnostics(
+        "class set accessor without a parameter in a javascript file",
+        "class C { set b() {} }\n",
+        .{ .lang = .js },
+        &.{.{
+            .start = 15,
+            .end = 17,
+            .code = 0,
+            .message = "A 'set' accessor must have exactly one parameter",
+        }},
+    );
+    try expectDiagnostics(
+        "object literal get accessor with a parameter in a javascript file",
+        "const o = { get a(x) { return 1 } };\n",
+        .{ .lang = .js },
+        &.{.{
+            .start = 17,
+            .end = 20,
+            .code = 0,
+            .message = "A 'get' accessor cannot have parameters",
+        }},
+    );
+}
