@@ -553,12 +553,15 @@ fn parsePropertyDefinition(
         end = parser.tree.span(value).end;
 
         // tsc allows a const-like or readonly initializer in an ambient context: a
-        // readonly property is a const, so its initializer must be a literal
-        // (TS1254); anything else is TS1039. JS 文件里的 `declare class` 不算 ambient。
+        // readonly property with no type annotation is a const, so its initializer
+        // must be a literal (TS1254); a written type annotation takes that exemption
+        // away and the initializer is TS1039 again. JS 文件里的 `declare class` 不算
+        // ambient。
         const ambient = ts_decl.fileIsTs(parser) and
             (modifiers.declare or parser.ts_context.ambient);
         if (ambient) {
-            if (!modifiers.readonly) {
+            // 写了类型注解，tsc 不再把 readonly 字段当 const-like，就连字面量初值也报 1039
+            if (!modifiers.readonly or type_annotation != .null) {
                 try parser.report(
                     parser.tree.span(value),
                     ts_decl.ambient_initializer,

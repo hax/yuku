@@ -197,6 +197,74 @@ const cases = [_]Case{
         .source = "declare module \"m\" {\n  export default function (): void;\n}\n",
         .expect = &.{},
     },
+    // ambient 类字段的初值：tsc 只豁免没有类型注解的 readonly 字段（const-like），
+    // 写了注解就回到 TS1039。规则在 syntax/class.zig，码与文案在这里钉住。
+    .{
+        .name = "an annotated readonly field in an ambient class",
+        .source = "declare class C { readonly p: number = 1; }\n",
+        .expect = &.{
+            .{
+                .message = "Initializers are not allowed in ambient contexts.",
+                .code = 1039,
+            },
+        },
+    },
+    // 注解写 `any` 也一样，取消豁免的是注解本身
+    .{
+        .name = "an annotated readonly field of type any in an ambient class",
+        .source = "declare class C { readonly p: any = 1; }\n",
+        .expect = &.{
+            .{
+                .message = "Initializers are not allowed in ambient contexts.",
+                .code = 1039,
+            },
+        },
+    },
+    .{
+        .name = "an annotated static readonly field in an ambient class",
+        .source = "declare class C { static readonly p: number = 1; }\n",
+        .expect = &.{
+            .{
+                .message = "Initializers are not allowed in ambient contexts.",
+                .code = 1039,
+            },
+        },
+    },
+    // 静默孪生：没有注解的 readonly 字段是 const-like，字面量初值放过
+    .{
+        .name = "a readonly field with a literal initializer in an ambient class",
+        .source = "declare class C { readonly p = 1; }\n",
+        .expect = &.{},
+    },
+    // 静默孪生：同一个字段不在 ambient 语境里就随便有初值
+    .{
+        .name = "a readonly field with an initializer in a class",
+        .source = "class C { readonly p: number = 1; }\n",
+        .expect = &.{},
+    },
+    // 没有注解的 readonly 字段仍走 const-like 的字面量判定
+    .{
+        .name = "a readonly field with a non-literal initializer in an ambient class",
+        .source = "declare class C { readonly p = foo(); }\n",
+        .expect = &.{
+            .{
+                .message = "A 'const' initializer in an ambient context must be a string or" ++
+                    " numeric literal or literal enum reference.",
+                .code = 1254,
+            },
+        },
+    },
+    // 同一个初值，注解在就换成 TS1039：报的是注解取消了豁免
+    .{
+        .name = "an annotated readonly field with a non-literal initializer",
+        .source = "declare class C { readonly p: number = foo(); }\n",
+        .expect = &.{
+            .{
+                .message = "Initializers are not allowed in ambient contexts.",
+                .code = 1039,
+            },
+        },
+    },
 };
 
 test "ts_rules diagnostics carry the tsc code of their rule" {
@@ -282,5 +350,54 @@ test "a default signature answers by the declaration that follows it" {
             if (diagnostic.code == 2391) reports += 1;
         }
         try testing.expectEqual(shape.reports, reports);
+    }
+}
+
+// ambient 类字段的初值报告同一段源码：`= foo()` 没有注解时是 TS1254，有注解时是
+// TS1039，只有字面量加没有注解才沉默。三条走的是同一次判定，注解就是那个分岔，
+// 所以沉默的那条不是漏跑。
+test "an ambient field initializer answers by its type annotation" {
+    const shapes = [_]struct {
+        source: []const u8,
+        code: u16,
+        start: u32,
+        end: u32,
+    }{
+        .{
+            .source = "declare class C { readonly p = foo(); }\n",
+            .code = 1254,
+            .start = 31,
+            .end = 36,
+        },
+        .{
+            .source = "declare class C { readonly p: number = foo(); }\n",
+            .code = 1039,
+            .start = 39,
+            .end = 44,
+        },
+        .{
+            .source = "declare class C { readonly p = 1; }\n",
+            .code = 0,
+            .start = 0,
+            .end = 0,
+        },
+        .{
+            .source = "declare class C { readonly p: number = 1; }\n",
+            .code = 1039,
+            .start = 39,
+            .end = 40,
+        },
+    };
+    for (shapes) |shape| {
+        var tree = try parser.parse(testing.allocator, shape.source, .{ .lang = .ts });
+        defer tree.deinit();
+        var found: ?u16 = null;
+        for (tree.diagnostics.items) |diagnostic| {
+            if (diagnostic.code != 1039 and diagnostic.code != 1254) continue;
+            try testing.expectEqual(shape.start, diagnostic.span.start);
+            try testing.expectEqual(shape.end, diagnostic.span.end);
+            found = diagnostic.code;
+        }
+        try testing.expectEqual(shape.code, found orelse 0);
     }
 }
