@@ -229,7 +229,9 @@ pub fn expressionToPattern(
             });
         },
 
-        .chain_expression => try parser.report(
+        // `with` 的 body 里 binder 不跑，TS2779 在那里不报（tsc 7.1.0-beta 实测：
+        // 链写、括号、断言、复合赋值、解构目标各形态都只剩 1101）
+        .chain_expression => if (!ts_statements.skipsEarlyErrors(parser)) try parser.report(
             parser.tree.span(expr),
             optionalChainWriteMessage(context),
             .{
@@ -258,6 +260,8 @@ pub fn expressionToPattern(
                 .{ .help = "Remove the assertion" },
             );
         } else if (!expressions.isSimpleAssignmentTarget(parser, expr)) {
+            // 断言的写位同样归 binder，`with` 的 body 里 2779 与 2364 都不报
+            if (ts_statements.skipsEarlyErrors(parser)) return;
             const chain = expressions.isOptionalChainOperand(parser, expr);
             try parser.report(
                 parser.tree.span(expr),
@@ -280,7 +284,9 @@ pub fn expressionToPattern(
             std.debug.assert(context == .assignable);
 
             if (!expressions.isSimpleAssignmentTarget(parser, paren.expression)) {
-                // 诊断覆盖整个写位目标，括号也算，tsc 的 2779 / 2364 都如此
+                // 诊断覆盖整个写位目标，括号也算，tsc 的 2779 / 2364 都如此；
+                // `with` 的 body 里两条都不报
+                if (ts_statements.skipsEarlyErrors(parser)) return;
                 const chain = expressions.isOptionalChainOperand(parser, paren.expression);
                 return parser.report(
                     parser.tree.span(expr),
@@ -339,7 +345,8 @@ pub fn expressionToPattern(
             try expressionToPattern(parser, rest.argument, context);
         },
 
-        else => try parser.report(
+        // 同一条赋值目标规则：`with` 的 body 里 binder 不跑，这里也不报
+        else => if (!ts_statements.skipsEarlyErrors(parser)) try parser.report(
             parser.tree.span(expr),
             if (context == .binding)
                 "Binding patterns can only contain identifiers and nested patterns"

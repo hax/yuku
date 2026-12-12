@@ -234,13 +234,17 @@ fn checkImportExportPosition(
     switch (body) {
         .program => if (!parser.tree.isModule()) try parser.report(span, outside_module, .{}),
         .module_block => {},
-        // 四条里只有 default export 这条的 tsc 码已核过，其余三条仍按上游留着无码
-        .function, .other, .single => try parser.report(span, nested, .{
-            .code = if (data == .export_default_declaration)
+        // 四条里只有 default export 这条的 tsc 码已核过，其余三条仍按上游留着无码。
+        // tsc 的 binder 不进入 `with` 的 body，这四条在那里一条都不报（tsc 7.1.0-beta
+        // 实测：default / named / `export *` / import 各形态都只剩 1101）
+        .function, .other, .single => if (!ts_decl.skipsEarlyErrors(parser)) try parser.report(
+            span,
+            nested,
+            .{ .code = if (data == .export_default_declaration)
                 ts_decl.codes.default_export_placement
             else
-                0,
-        }),
+                0 },
+        ),
     }
     return node;
 }

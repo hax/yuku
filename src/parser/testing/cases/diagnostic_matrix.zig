@@ -2070,6 +2070,8 @@ const optional_write = "The left-hand side of an assignment expression may not b
 const default_export = "A default export must be at the top level of a file or module" ++
     " declaration";
 
+const with_strict = "'with' statements are not allowed in strict mode";
+
 const ambient_statement = "Statements are not allowed in ambient contexts.";
 const dts_declaration = "Top-level declarations in .d.ts files must start with either a" ++
     " 'declare' or 'export' modifier.";
@@ -2295,6 +2297,54 @@ const parser_code_cases = [_]CodedCase{
         }},
     },
 
+    // `with` 的 body 里 binder 不跑：file 位置的 TS2670（reportGlobalPlacement）与
+    // module block 里的 TS2669 / TS2670（checkModuleBlockGlobals）都不报，只剩 1101。
+    .{
+        .name = "ts2670/with-body",
+        .source = "with (o) { global { } }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 23, .message = with_strict }},
+    },
+    .{
+        .name = "ts2670/with-body-single",
+        .source = "with (o) global { }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 19, .message = with_strict }},
+    },
+    .{
+        // namespace 的 module block 才是第二个报告点：2669 与 2670 在那里都不报
+        .name = "ts2670/with-body-module-block",
+        .source = "with (o) { namespace N { global { } } }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 39, .message = with_strict }},
+    },
+    .{
+        .name = "ts2670/with-body-ambient-module-block",
+        .source = "with (o) { declare namespace N { global { } } }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 47, .message = with_strict }},
+    },
+    .{
+        // 反面：body 里的 `global` 照样被解析，声明体上的 parse 错误照报
+        .name = "ts2670/with-body-parse-error",
+        .source = "with (o) { global { const x = ; } }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 30, .end = 31, .message = "Expected an expression, but found ';'" },
+            .{ .code = 0, .start = 0, .end = 35, .message = with_strict },
+        },
+    },
+    .{
+        // 反面：module block 的报告点走的是 namespace 体解析完之后的那次遍历
+        .name = "ts2670/with-body-module-block-parse-error",
+        .source = "with (o) { namespace N { global { } const y = ; } }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 46, .end = 47, .message = "Expected an expression, but found ';'" },
+            .{ .code = 0, .start = 0, .end = 51, .message = with_strict },
+        },
+    },
+
     // ---- TS18024：enum 成员不能用 private 名字 ----
     .{
         .name = "ts18024/enum-member",
@@ -2332,6 +2382,72 @@ const parser_code_cases = [_]CodedCase{
         .source = "enum E { p = 1 }\n",
         .expect = &.{},
     },
+    // `with` 的 body 里 binder 不跑，TS18024 在那里不报，enum 体照样解析
+    .{
+        .name = "ts18024/with-body",
+        .source = "with (o) { enum E { #p = 1 } }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 30, .message = with_strict }},
+    },
+    .{
+        // 反面：同一个成员名判定的下一个成员照报数字名字（parse 级规则），
+        // 证明 #p 确实进了那段 switch 而不是整个 enum 没被解析
+        .name = "ts18024/with-body-next-member",
+        .source = "with (o) { enum E { #p = 1, \"1\" = 2 } }\n",
+        .module = true,
+        .expect = &.{
+            .{
+                .code = 0,
+                .start = 28,
+                .end = 31,
+                .message = "An enum member cannot have a numeric name",
+            },
+            .{ .code = 0, .start = 0, .end = 39, .message = with_strict },
+        },
+    },
+    .{
+        .name = "ts18024/with-body-block",
+        .source = "with (o) { { enum E { #p = 1 } } }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 34, .message = with_strict }},
+    },
+    .{
+        .name = "ts18024/with-body-function",
+        .source = "with (o) { function f() { enum E { #p = 1 } } }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 47, .message = with_strict }},
+    },
+    .{
+        .name = "ts18024/with-body-namespace",
+        .source = "with (o) { namespace N { enum E { #p = 1 } } }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 46, .message = with_strict }},
+    },
+    .{
+        .name = "ts18024/with-body-nested",
+        .source = "with (o) { with (p) { enum E { #p = 1 } } }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 0, .end = 43, .message = with_strict },
+            .{ .code = 0, .start = 11, .end = 41, .message = with_strict },
+        },
+    },
+    .{
+        // `.js` 里 enum 本身就是 TS8006，18024 在 body 里同样不报
+        .name = "ts18024/with-body-js",
+        .source = "with (o) { enum E { #p = 1 } }\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{
+            .{
+                .code = 8006,
+                .start = 16,
+                .end = 17,
+                .message = "'enum' declarations can only be used in TypeScript files.",
+            },
+            .{ .code = 0, .start = 0, .end = 30, .message = with_strict },
+        },
+    },
     // ---- TS1258：default export 不在顶层 ----
     .{
         .name = "ts1258/function-body",
@@ -2359,6 +2475,50 @@ const parser_code_cases = [_]CodedCase{
         .source = "export default 1;\n",
         .module = true,
         .expect = &.{},
+    },
+    // tsc 的 binder 不进入 `with` 的 body，四条 export / import 位置规则在那里都不报，
+    // 只剩 with 自己那条；同一形状在 ts1258/function-body 与 ts1258/block 里照报。
+    .{
+        .name = "ts1258/with-body",
+        .source = "with (o) { export default 1; }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 30, .message = with_strict }},
+    },
+    .{
+        // nested block 与函数体在 body 里同样是 binder 不进的地方
+        .name = "ts1258/with-body-block",
+        .source = "with (o) { { export default 1; } }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 34, .message = with_strict }},
+    },
+    .{
+        .name = "ts1258/with-body-function",
+        .source = "with (o) { function f() { export default 1; } }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 47, .message = with_strict }},
+    },
+    .{
+        // 反面：body 里的 `export default` 照样被解析，表达式上的 parse 错误照报——
+        // 沉默的只是位置规则，不是整条语句没进 parser
+        .name = "ts1258/with-body-parse-error",
+        .source = "with (o) { export default (1; }\n",
+        .module = true,
+        .expect = &.{
+            .{
+                .code = 0,
+                .start = 28,
+                .end = 29,
+                .message = "Expected ',' or ')' in the parenthesized expression, but found ';'",
+            },
+            .{ .code = 0, .start = 0, .end = 31, .message = with_strict },
+        },
+    },
+    .{
+        .name = "ts1258/with-body-js",
+        .source = "with (o) { export default 1; }\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 30, .message = with_strict }},
     },
     // ---- TS2779：赋值位的可选链 ----
     .{
@@ -2418,6 +2578,90 @@ const parser_code_cases = [_]CodedCase{
         .name = "ts2779/read",
         .source = "a?.b;\n",
         .expect = &.{},
+    },
+    // `with` 的 body 里 binder 不跑，TS2779 在链写、括号、断言、复合赋值与解构目标上
+    // 都不报，只剩 1101；同一形状在 ts2779/assign 一类的正例里照报。
+    .{
+        .name = "ts2779/with-body",
+        .source = "with (o) { a?.b = 1; }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 22, .message = with_strict }},
+    },
+    .{
+        .name = "ts2779/with-body-parenthesized",
+        .source = "with (o) { (a?.b) = c; }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 24, .message = with_strict }},
+    },
+    .{
+        .name = "ts2779/with-body-non-null",
+        .source = "with (o) { (a?.b)! = c; }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 25, .message = with_strict }},
+    },
+    .{
+        .name = "ts2779/with-body-compound",
+        .source = "with (o) { a?.b += 1; }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 23, .message = with_strict }},
+    },
+    .{
+        .name = "ts2779/with-body-array-pattern",
+        .source = "with (o) { [a?.b] = c; }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 24, .message = with_strict }},
+    },
+    .{
+        .name = "ts2779/with-body-object-pattern",
+        .source = "with (o) { ({ x: a?.b } = c); }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 31, .message = with_strict }},
+    },
+    .{
+        // 嵌套的 with 仍是 body；两条 1101 的顺序是外层先报
+        .name = "ts2779/with-body-nested",
+        .source = "with (o) { with (p) { a?.b = 1; } }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 0, .end = 35, .message = with_strict },
+            .{ .code = 0, .start = 11, .end = 33, .message = with_strict },
+        },
+    },
+    .{
+        .name = "ts2779/with-body-function",
+        .source = "with (o) { function f() { a?.b = 1; } }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 39, .message = with_strict }},
+    },
+    .{
+        // 同一条赋值目标规则（2364）在 body 里也不报：tsc 对 `1 = 2` 与 `f() = 1`
+        // 都只剩 1101，两个写位走的是同一个判定
+        .name = "ts2779/with-body-assignment-target",
+        .source = "with (o) { f() = 1; }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 21, .message = with_strict }},
+    },
+    .{
+        // 反面：body 里的赋值照样被解析，右值上的 parse 错误照报
+        .name = "ts2779/with-body-parse-error",
+        .source = "with (o) { a?.b = (1; }\n",
+        .module = true,
+        .expect = &.{
+            .{
+                .code = 0,
+                .start = 20,
+                .end = 21,
+                .message = "Expected ',' or ')' in the parenthesized expression, but found ';'",
+            },
+            .{ .code = 0, .start = 0, .end = 23, .message = with_strict },
+        },
+    },
+    .{
+        .name = "ts2779/with-body-js",
+        .source = "with (o) { a?.b = 1; }\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 22, .message = with_strict }},
     },
 };
 

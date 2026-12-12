@@ -1214,6 +1214,9 @@ fn reportGlobalPlacement(
     declaration: ast.NodeIndex,
     placement: Placement,
 ) Error!void {
+    // `with` 的 body 里 binder 不跑，TS2670 在那里不报（tsc 7.1.0-beta 实测：body 里
+    // 只剩 1101，顶层与 block 里的同一条 `global` 照报）
+    if (skipsEarlyErrors(parser)) return;
     if (declaration == .null) return;
     const data = parser.tree.data(declaration);
     if (data != .ts_global_declaration) return;
@@ -1324,6 +1327,9 @@ fn checkModuleBlockGlobals(
     block: ast.NodeIndex,
     ambient_external_module: bool,
 ) Error!void {
+    // block 落在 `with` 的 body 里时 binder 不跑，TS2669 与 TS2670 都不报：tsc
+    // 7.1.0-beta 对 `with (o) { namespace N { global {} } }` 只剩 1101
+    if (skipsEarlyErrors(parser)) return;
     const ambient = parser.ts_context.ambient;
     for (parser.tree.extra(parser.tree.data(block).ts_module_block.body)) |statement| {
         const data = parser.tree.data(statement);
@@ -1964,9 +1970,11 @@ fn parseEnumMemberName(parser: *Parser) Error!?struct { ast.NodeIndex, bool } {
             }
             if (token.tag == .private_identifier) {
                 // tsc keeps the private name and reports TS18024, so the enum body and
-                // every later statement still parse (issue #9).
+                // every later statement still parse (issue #9). `with` 的 body 里
+                // binder 不跑，TS18024 在那里不报（tsc 7.1.0-beta 实测：script、
+                // module、嵌套 with、函数体、block 都只剩 1101）
                 const id = try literals.parsePrivateIdentifier(parser) orelse return null;
-                try parser.report(
+                if (!skipsEarlyErrors(parser)) try parser.report(
                     parser.tree.span(id),
                     "An enum member cannot be named with a private identifier.",
                     .{

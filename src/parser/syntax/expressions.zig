@@ -883,17 +883,20 @@ fn parseAssignmentExpression(
     } else {
         @branchHint(.unlikely);
 
-        const chain = isOptionalChainOperand(parser, left);
-        try parser.report(
-            left_span,
-            if (chain)
-                "The left-hand side of an assignment expression may not be an optional" ++
-                    " property access"
-            else
-                "The left-hand side of an assignment expression must be a variable or a" ++
-                    " property access",
-            .{ .code = if (chain) ts_statements.codes.optional_chain_write else 0 },
-        );
+        // `with` 的 body 里 binder 不跑，TS2779 与同一条赋值目标规则都不报
+        if (!ts_statements.skipsEarlyErrors(parser)) {
+            const chain = isOptionalChainOperand(parser, left);
+            try parser.report(
+                left_span,
+                if (chain)
+                    "The left-hand side of an assignment expression may not be an optional" ++
+                        " property access"
+                else
+                    "The left-hand side of an assignment expression must be a variable or a" ++
+                        " property access",
+                .{ .code = if (chain) ts_statements.codes.optional_chain_write else 0 },
+            );
+        }
     }
 
     try parser.advance() orelse return null;
