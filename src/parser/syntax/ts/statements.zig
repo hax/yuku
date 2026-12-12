@@ -357,8 +357,8 @@ pub fn parseTsDeclaration(
         return parseDefaultExportAssignment(parser, placement, start, declare_span, modifiers);
     }
     // tsc 在解析声明体之前就报这条，但语境自己报错时它让位（见
-    // `contextErrorSuppressesModifiers`）
-    if (misplaced_export) |span| if (fileIsTs(parser) and
+    // `contextErrorSuppressesModifiers`），`with` 的 body 里 binder 不跑也不报
+    if (misplaced_export) |span| if (fileIsTs(parser) and !skipsEarlyErrors(parser) and
         !contextErrorSuppressesModifiers(parent_ambient, placement, first_modifier))
         try parser.report(
             span,
@@ -469,8 +469,10 @@ pub fn parseTsDeclaration(
                 try parser.advance() orelse return null;
             }
             // TS 里 `declare` 只能用在 import 别名上报 TS1079；错位的 `export` 让 tsc
-            // 改报 TS1029，语境自己报错时也让位（实测 7.1.0-beta）
+            // 改报 TS1029，语境自己报错时也让位（实测 7.1.0-beta）。两条都是 binder
+            // 的规则，`with` 的 body 里一条都不报
             if (file_is_ts and modifiers.declare and misplaced_export == null and
+                !skipsEarlyErrors(parser) and
                 !contextErrorSuppressesModifiers(parent_ambient, placement, first_modifier))
             {
                 try parser.report(
@@ -2124,6 +2126,7 @@ fn parseModuleDeclaration(
     // declaration of a script file as a module augmentation, and an augmentation
     // may nest.
     if (placement == .module_block and !parser.ts_context.augmentation_block and
+        !skipsEarlyErrors(parser) and
         kind == .module and parser.tree.data(id) == .string_literal)
     {
         try parser.report(parser.tree.span(id), ambient_module_nesting, .{

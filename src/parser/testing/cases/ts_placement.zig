@@ -775,6 +775,12 @@ test "the with body keeps only the parser placement rules" {
         "with ({}) { declare var a = 1; }\n",
         // TS1392 也一样：`with` 的 body 里没有那条 import 别名的规则
         "with ({}) { import type x = y; }\n",
+        // TS1079 / TS1029 / TS2435 同属 binder：body 里的 namespace、错位的修饰符与
+        // 嵌套的带引号模块一条都不报
+        "with ({}) { namespace N { declare import x = y; } }\n",
+        "with ({}) { namespace N { declare export class C {} } }\n",
+        "with ({}) { namespace N { abstract export class C {} } }\n",
+        "with ({}) { namespace A { namespace B { declare module \"x\" {} } } }\n",
     };
     for (cases) |source| {
         var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
@@ -837,6 +843,83 @@ test "the with body keeps only the parser placement rules" {
                 .message = "A namespace declaration is only allowed at the top level of a namespace" ++
                     " or module.",
             },
+        },
+    );
+}
+
+// 闸门只跳过报告：body 里的声明体与 import 别名照常在树上，沉默因此来自闸门，
+// 而不是解析提前放弃。
+test "the with body still parses the declarations it silences" {
+    var tree = try parser.parse(
+        testing.allocator,
+        "with ({}) { namespace N { declare import x = y; } }\n",
+        .{ .lang = .ts },
+    );
+    defer tree.deinit();
+    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .ts_module_declaration));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .ts_import_equals_declaration));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .ts_module_block));
+
+    // 正例：同一批声明移出 `with` 各报自己那条码，负例确实走到了判定点
+    try expectDiagnostics(
+        "import alias with declare in a namespace",
+        "namespace N { declare import x = y; }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 14,
+            .end = 21,
+            .code = 1079,
+            .message = "A 'declare' modifier cannot be used with an import declaration.",
+        }},
+    );
+    try expectDiagnostics(
+        "misplaced export on a declare class in a namespace",
+        "namespace N { declare export class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 22,
+            .end = 28,
+            .code = 1029,
+            .message = "'export' modifier must precede 'declare' modifier.",
+        }},
+    );
+    try expectDiagnostics(
+        "ambient module nested in two namespaces",
+        "namespace A { namespace B { declare module \"x\" {} } }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 43,
+            .end = 46,
+            .code = 2435,
+            .message = "Ambient modules cannot be nested in other modules or namespaces.",
+        }},
+    );
+}
+
+// TS2668 不随 binder 一起让位：`with` 的 body 里 `export declare module "x"` 照报，
+// 闸门不能一刀切在 body 上
+test "the with body keeps the export on an ambient module" {
+    const exported_ambient_module = "'export' modifier cannot be applied to ambient modules" ++
+        " and module augmentations since they are always visible.";
+    const strict_mode = "'with' statements are not allowed in strict mode";
+    try expectCheckedDiagnostics(
+        "exported ambient module in a with body",
+        "with ({}) { export declare module \"x\" {} }\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 12, .end = 18, .code = 2668, .message = exported_ambient_module },
+            .{ .start = 0, .end = 42, .code = 0, .message = strict_mode },
+        },
+    );
+    try expectCheckedDiagnostics(
+        "exported ambient module in a namespace in a with body",
+        "with ({}) { namespace N { export declare module \"x\" {} } }\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 26, .end = 32, .code = 2668, .message = exported_ambient_module },
+            .{ .start = 0, .end = 58, .code = 0, .message = strict_mode },
         },
     );
 }
