@@ -260,7 +260,7 @@ describe("overloads", () => {
   });
 });
 
-describe("allowOptionalChainingWrite", () => {
+describe("allowOptionalChainingAssignment", () => {
   const writes = `a?.b = 1;\na?.b += 1;\na?.[k] = 1;\na?.b.c = 1;\na?.b++;\n--a?.b;\n(a?.b)++;\n`;
   const options: ParseOptions = { lang: "ts", sourceType: "script" };
 
@@ -280,7 +280,7 @@ describe("allowOptionalChainingWrite", () => {
   });
 
   test("accepts every write shape when on", () => {
-    const { diagnostics, program } = parse(writes, { ...options, allowOptionalChainingWrite: true });
+    const { diagnostics, program } = parse(writes, { ...options, allowOptionalChainingAssignment: true });
     expect(diagnostics).toEqual([]);
     expect(program.body).toHaveLength(7);
   });
@@ -292,7 +292,7 @@ describe("allowOptionalChainingWrite", () => {
     expect(off.map((d) => [d.message, d.start, d.end])).toEqual([
       ["The left-hand side of an assignment expression may not be an optional property access", 1, 5],
     ]);
-    expect(parse(source, { ...options, allowOptionalChainingWrite: true }).diagnostics).toEqual(off);
+    expect(parse(source, { ...options, allowOptionalChainingAssignment: true }).diagnostics).toEqual(off);
   });
 });
 

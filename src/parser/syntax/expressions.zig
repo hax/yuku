@@ -759,7 +759,7 @@ fn isAssertionWriteTarget(parser: *Parser, index: ast.NodeIndex) bool {
 /// parentheses and `!` do not change whether the target is an optional chain,
 /// so `a?.b as any = v` is the same write as `a?.b = v`.
 fn allowsOptionalChainWrite(parser: *Parser, index: ast.NodeIndex) bool {
-    return parser.options.allow_optional_chaining_write and isOptionalChainOperand(parser, index);
+    return parser.options.allow_optional_chaining_assignment and isOptionalChainOperand(parser, index);
 }
 
 fn parseBinaryExpression(

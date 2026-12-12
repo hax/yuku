@@ -114,16 +114,20 @@ The parser recovers from errors, so a file with diagnostics still has a program.
 
 ## Options
 
-| Option           | Default                                             | Description                                                           |
-| ---------------- | --------------------------------------------------- | --------------------------------------------------------------------- |
-| `path`           | none                                                | Names the file, and sets `lang` and `sourceType`                      |
-| `lang`           | from `path`, else `"js"`                            | `"js"`, `"jsx"`, `"ts"`, `"tsx"`, or `"dts"`                          |
-| `sourceType`     | `"commonjs"` for `.cjs` and `.cts`, else `"module"` | `"module"`, `"script"`, or `"commonjs"`                               |
-| `preserveParens` | `true`                                              | Keep `ParenthesizedExpression` nodes                                  |
-| `attachComments` | `false`                                             | Attach each comment to its node, see [Comments](#comments)            |
-| `tokens`         | `false`                                             | Collect `file.tokens`                                                 |
-| `analyze`        | `false`                                             | Build the [semantic model](https://yuku.fyi/javascript/semantic/)                     |
-| `semanticErrors` | `false`                                             | Also report the early errors that need scopes, such as redeclarations |
+| Option                            | Default                                             | Description                                                                                                                                                                                                                                  |
+| --------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `path`                            | none                                                | Names the file, and sets `lang` and `sourceType`                                                                                                                                                                                             |
+| `lang`                            | from `path`, else `"js"`                            | `"js"`, `"jsx"`, `"ts"`, `"tsx"`, or `"dts"`                                                                                                                                                                                                 |
+| `sourceType`                      | `"commonjs"` for `.cjs` and `.cts`, else `"module"` | `"module"`, `"script"`, or `"commonjs"`                                                                                                                                                                                                      |
+| `preserveParens`                  | `true`                                              | Keep `ParenthesizedExpression` nodes                                                                                                                                                                                                         |
+| `attachComments`                  | `false`                                             | Attach each comment to its node, see [Comments](#comments)                                                                                                                                                                                   |
+| `tokens`                          | `false`                                             | Collect `file.tokens`                                                                                                                                                                                                                        |
+| `analyze`                         | `false`                                             | Build the [semantic model](https://yuku.fyi/javascript/semantic/)                                                                                                                                                                                            |
+| `semanticErrors`                  | `false`                                             | Also report the early errors that need scopes, such as redeclarations                                                                                                                                                                        |
+| `tsRules`                         | `"auto"`                                            | Report TypeScript's own early errors, such as a duplicate object key; `"auto"` follows `lang`                                                                                                                                                |
+| `allowOptionalChainingAssignment` | `false`                                             | Accept an optional chain in a write position — an assignment operator, an update operand, or a `for...in` / `for...of` head — which JavaScript rejects today                                                                                 |
+
+`as`, `satisfies`, parentheses and `!` do not change whether a target is an optional chain. The option follows the optional chaining assignment proposal, which Babel ships as the `optionalChainingAssign` parser plugin; Babel's plugin accepts only assignment operators, while this option also accepts an update operand and a `for...in` / `for...of` head.
 
 A file holds what it was parsed with, so reading `file.tokens` or the model of a file parsed without them throws, until [`reanalyze()`](https://yuku.fyi/javascript/semantic/#after-edits) builds the model.
 
@@ -584,14 +588,16 @@ The tree lives in one arena, which `tree.deinit()` frees, and borrows `source`, 
 
 ## Options
 
-| Field                           | Default    | Description                                                                                                       |
-| ------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------- |
-| `source_type`                   | `.module`  | `.script`, `.module`, or `.commonjs`, whose top level is a function body                                          |
-| `lang`                          | `.js`      | `.js`, `.ts`, `.jsx`, `.tsx`, or `.dts`                                                                           |
-| `preserve_parens`               | `true`     | Keep `parenthesized_expression` nodes                                                                             |
-| `allow_optional_chaining_write` | `false`    | Accept an optional chain as the target of a write, such as `a?.b = 1` or `a?.b++`, which JavaScript rejects today |
-| `comments`                      | `.collect` | `.none`, `.collect`, or `.attach`, see [Comments](https://yuku.fyi/parser/ast/#comments)                                          |
-| `tokens`                        | `false`    | Keep every token, see [Tokens](https://yuku.fyi/parser/ast/#tokens)                                                               |
+| Field                                | Default    | Description                                                                                                       |
+| ------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------- |
+| `source_type`                        | `.module`  | `.script`, `.module`, or `.commonjs`, whose top level is a function body                                          |
+| `lang`                               | `.js`      | `.js`, `.ts`, `.jsx`, `.tsx`, or `.dts`                                                                           |
+| `preserve_parens`                    | `true`     | Keep `parenthesized_expression` nodes                                                                             |
+| `allow_optional_chaining_assignment` | `false`    | Accept an optional chain as the target of a write, such as `a?.b = 1` or `a?.b++`, which JavaScript rejects today |
+| `comments`                           | `.collect` | `.none`, `.collect`, or `.attach`, see [Comments](https://yuku.fyi/parser/ast/#comments)                                          |
+| `tokens`                             | `false`    | Keep every token, see [Tokens](https://yuku.fyi/parser/ast/#tokens)                                                               |
+
+`as`, `satisfies`, parentheses and `!` do not change whether a target is an optional chain. The option accepts all three write positions — an assignment operator, an update operand, and a `for...in` / `for...of` head — while Babel's `optionalChainingAssign` parser plugin accepts only assignment operators.
 
 `ast.Lang.fromPath` and `ast.SourceType.fromPath` read them from a file name.
 

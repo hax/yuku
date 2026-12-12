@@ -24,7 +24,7 @@ pub const Options = struct {
     preserve_parens: bool = true,
     /// Whether an optional chain may be the target of a write, such as `a?.b = 1`
     /// or `a?.b++`, which JavaScript rejects today; a proposal would allow it.
-    allow_optional_chaining_write: bool = false,
+    allow_optional_chaining_assignment: bool = false,
     /// Whether comments are collected, and attached to their nodes.
     comments: CommentMode = .collect,
     /// Whether to keep every consumed token in `Tree.tokens`.

@@ -50,11 +50,13 @@ export interface FileOptions {
   /** Collect `tokens`. @default false */
   tokens?: boolean;
   /**
-   * Allow an optional chain as the target of a write, such as `a?.b = 1` or
-   * `a?.b++`, which JavaScript rejects today; the option follows the optional
-   * chaining assignment proposal. @default false
+   * Allow an optional chain in a write position — an assignment operator, an
+   * update operand, or a `for...in` / `for...of` head — which JavaScript rejects
+   * today; `as`, `satisfies`, parentheses and `!` do not change whether a target
+   * is an optional chain. Unlike Babel's `optionalChainingAssign` parser plugin,
+   * this option also accepts an update operand and a loop head. @default false
    */
-  allowOptionalChainingWrite?: boolean;
+  allowOptionalChainingAssignment?: boolean;
 }
 
 export interface ParseOptions extends FileOptions {

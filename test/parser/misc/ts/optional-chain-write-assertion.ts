@@ -1,6 +1,6 @@
 // A cast is not an assignment target. tsc rejects `x as T = v` in the grammar, at
 // the operator, before any optional chain is considered: it reports TS1005 "';'
-// expected." even for a plain `x`, and `allowOptionalChainingWrite` must not reach it.
+// expected." even for a plain `x`, and `allowOptionalChainingAssignment` must not reach it.
 
 declare let a: any;
 declare let v: any;

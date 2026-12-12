@@ -146,7 +146,7 @@ fn parseForWithExpression(parser: *Parser, start: u32, is_for_await: bool) Error
             // 的元素仍按赋值版报，所以这里只判 head 自己。诊断覆盖整个 head，套在外面的
             // 括号与 `as` / `!` 都算在内，tsc 的 span 即如此
             if (expressions.isOptionalChainOperand(parser, expr)) {
-                if (!parser.options.allow_optional_chaining_write) try parser.report(
+                if (!parser.options.allow_optional_chaining_assignment) try parser.report(
                     span,
                     "The left-hand side of a 'for..." ++ @tagName(tag) ++
                         "' statement may not be an optional property access",
