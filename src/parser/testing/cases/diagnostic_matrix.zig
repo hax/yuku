@@ -2064,6 +2064,9 @@ const coded_cases = [_]CodedCase{
     },
 };
 
+const optional_write = "The left-hand side of an assignment expression may not be an" ++
+    " optional property access";
+
 const default_export = "A default export must be at the top level of a file or module" ++
     " declaration";
 
@@ -2355,6 +2358,65 @@ const parser_code_cases = [_]CodedCase{
         .name = "ts1258/top-level",
         .source = "export default 1;\n",
         .module = true,
+        .expect = &.{},
+    },
+    // ---- TS2779：赋值位的可选链 ----
+    .{
+        .name = "ts2779/assign",
+        .source = "a?.b = 1;\n",
+        .expect = &.{.{ .code = 2779, .start = 0, .end = 4, .message = optional_write }},
+    },
+    .{
+        .name = "ts2779/parenthesized",
+        .source = "(a?.b) = c;\n",
+        .expect = &.{.{ .code = 2779, .start = 0, .end = 6, .message = optional_write }},
+    },
+    .{
+        .name = "ts2779/non-null",
+        .source = "(a?.b)! = c;\n",
+        .expect = &.{.{ .code = 2779, .start = 0, .end = 7, .message = optional_write }},
+    },
+    .{
+        .name = "ts2779/compound",
+        .source = "a?.b += 1;\n",
+        .expect = &.{.{ .code = 2779, .start = 0, .end = 4, .message = optional_write }},
+    },
+    .{
+        .name = "ts2779/array-pattern-element",
+        .source = "[a?.b] = c;\n",
+        .expect = &.{.{ .code = 2779, .start = 1, .end = 5, .message = optional_write }},
+    },
+    .{
+        .name = "ts2779/object-pattern-value",
+        .source = "({ x: a?.b } = c);\n",
+        .expect = &.{.{ .code = 2779, .start = 6, .end = 10, .message = optional_write }},
+    },
+    .{
+        // 反面：for 头有自己的 2780 / 2781 文案，同一条链在这两处不带 2779
+        .name = "ts2779/for-in-head",
+        .source = "for (a?.b in {}) {}\n",
+        .expect = &.{.{
+            .code = 0,
+            .start = 5,
+            .end = 9,
+            .message = "The left-hand side of a 'for...in' statement may not be an optional" ++
+                " property access",
+        }},
+    },
+    .{
+        .name = "ts2779/for-of-head",
+        .source = "for (a?.b of []) {}\n",
+        .expect = &.{.{
+            .code = 0,
+            .start = 5,
+            .end = 9,
+            .message = "The left-hand side of a 'for...of' statement may not be an optional" ++
+                " property access",
+        }},
+    },
+    .{
+        .name = "ts2779/read",
+        .source = "a?.b;\n",
         .expect = &.{},
     },
 };

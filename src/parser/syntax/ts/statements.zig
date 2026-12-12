@@ -568,10 +568,11 @@ const heritage_index_missing = "An element access expression should take an argu
 const export_assignment_modifiers = "An export assignment cannot have modifiers.";
 
 /// 这批规则的 tsc 码放一处：报告点引用名字，改码时只改这里。
-/// 导出是因为错位的 default export 在 `syntax/statements.zig` 上报同一条规则，
-/// 码值只在这里出现一次。
+/// 导出是因为错位的 default export（`syntax/statements.zig`）与可选链写位
+/// （`grammar.zig`、`syntax/expressions.zig`）报的是同一批规则，码值只在这里出现一次。
 pub const codes = struct {
     pub const default_export_placement: u16 = 1258;
+    pub const optional_chain_write: u16 = 2779;
 
     const statements_in_ambient: u16 = 1036;
     const dts_top_level_declaration: u16 = 1046;
