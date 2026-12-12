@@ -569,15 +569,39 @@ pub const Parser = struct {
         opts: ReportOptions,
     ) Error!void {
         @branchHint(.cold);
+        const diagnostic = try self.buildDiagnostic(span, message, opts);
+        try self.diagnostics.append(self.allocator(), diagnostic);
+    }
+
+    /// 报在 `index` 之前。tsc 的规则先报语句头、再报它包住的语句，而后者的诊断在
+    /// 解析时就已进列表：插到这个位置能保住两段各自的先后，排序会打乱同段内部的顺序。
+    pub fn reportBefore(
+        self: *Parser,
+        index: usize,
+        span: ast.Span,
+        message: []const u8,
+        opts: ReportOptions,
+    ) Error!void {
+        @branchHint(.cold);
+        const diagnostic = try self.buildDiagnostic(span, message, opts);
+        try self.diagnostics.insert(self.allocator(), index, diagnostic);
+    }
+
+    fn buildDiagnostic(
+        self: *Parser,
+        span: ast.Span,
+        message: []const u8,
+        opts: ReportOptions,
+    ) Error!ast.Diagnostic {
         const alloc = self.allocator();
-        try self.diagnostics.append(alloc, .{
+        return .{
             .message = message,
             .span = span,
             .help = opts.help,
             .labels = if (opts.label) |label| try alloc.dupe(ast.Label, &.{label}) else &.{},
             .code = opts.code,
             .layer = opts.layer,
-        });
+        };
     }
 
     pub fn reportExpected(self: *Parser, message: []const u8, opts: ReportOptions) Error!void {
