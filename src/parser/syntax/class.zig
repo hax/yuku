@@ -453,8 +453,11 @@ fn parseMethodDefinition(
             (modifiers.declare and kind == .method);
         if (element_ambient) try parser.report(
             body_start.span,
-            "An implementation cannot be declared in ambient contexts",
-            .{ .help = "Remove the body, or the surrounding 'declare' modifier" },
+            "An implementation cannot be declared in ambient contexts.",
+            .{
+                .code = 1183,
+                .help = "Remove the body, or the surrounding 'declare' modifier",
+            },
         );
         // an abstract constructor is already reported as a misplaced modifier
         if (modifiers.abstract and kind != .constructor) try parser.report(

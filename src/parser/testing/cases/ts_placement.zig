@@ -186,10 +186,19 @@ test "a misplaced export keeps declare ambient" {
         .{
             .start = 29,
             .end = 30,
-            .code = 0,
-            .message = "An implementation cannot be declared in ambient contexts",
+            .code = 1183,
+            .message = "An implementation cannot be declared in ambient contexts.",
         },
     });
+
+    // 负例与上面只差 `declare`：同一处判定，非 ambient 的 class 与只有签名的
+    // ambient class 都沉默
+    const silent =
+        \\class A { m() { return 1; } }
+        \\declare class B { m(): void; }
+        \\
+    ;
+    try expectDiagnostics("ambient implementations", silent, .{ .lang = .ts }, &.{});
 }
 
 test "the legal modifier orders stay silent" {
