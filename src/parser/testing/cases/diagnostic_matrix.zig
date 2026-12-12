@@ -2070,6 +2070,8 @@ const optional_write = "The left-hand side of an assignment expression may not b
 const default_export = "A default export must be at the top level of a file or module" ++
     " declaration";
 
+const with_strict = "'with' statements are not allowed in strict mode";
+
 const ambient_statement = "Statements are not allowed in ambient contexts.";
 const dts_declaration = "Top-level declarations in .d.ts files must start with either a" ++
     " 'declare' or 'export' modifier.";
@@ -2359,6 +2361,50 @@ const parser_code_cases = [_]CodedCase{
         .source = "export default 1;\n",
         .module = true,
         .expect = &.{},
+    },
+    // tsc 的 binder 不进入 `with` 的 body，四条 export / import 位置规则在那里都不报，
+    // 只剩 with 自己那条；同一形状在 ts1258/function-body 与 ts1258/block 里照报。
+    .{
+        .name = "ts1258/with-body",
+        .source = "with (o) { export default 1; }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 30, .message = with_strict }},
+    },
+    .{
+        // nested block 与函数体在 body 里同样是 binder 不进的地方
+        .name = "ts1258/with-body-block",
+        .source = "with (o) { { export default 1; } }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 34, .message = with_strict }},
+    },
+    .{
+        .name = "ts1258/with-body-function",
+        .source = "with (o) { function f() { export default 1; } }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 47, .message = with_strict }},
+    },
+    .{
+        // 反面：body 里的 `export default` 照样被解析，表达式上的 parse 错误照报——
+        // 沉默的只是位置规则，不是整条语句没进 parser
+        .name = "ts1258/with-body-parse-error",
+        .source = "with (o) { export default (1; }\n",
+        .module = true,
+        .expect = &.{
+            .{
+                .code = 0,
+                .start = 28,
+                .end = 29,
+                .message = "Expected ',' or ')' in the parenthesized expression, but found ';'",
+            },
+            .{ .code = 0, .start = 0, .end = 31, .message = with_strict },
+        },
+    },
+    .{
+        .name = "ts1258/with-body-js",
+        .source = "with (o) { export default 1; }\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 30, .message = with_strict }},
     },
     // ---- TS2779：赋值位的可选链 ----
     .{
