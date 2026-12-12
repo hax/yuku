@@ -10,6 +10,7 @@ const functions = @import("../functions.zig");
 const patterns = @import("../patterns.zig");
 const object = @import("../object.zig");
 const Speculation = @import("expressions.zig").Speculation;
+const ts_decl = @import("statements.zig");
 
 pub fn parseType(parser: *Parser) Error!?ast.NodeIndex {
     const saved = parser.ts_context.disallow_conditional_types;
@@ -1384,12 +1385,14 @@ pub fn applyDecoratorsToPattern(
     }
 }
 
+/// 类字段与变量声明共用的确定赋值断言规则（tsc 的 binder 负责，`with` 的 body 里不报）。
 pub fn checkDefiniteAssignment(
     parser: *Parser,
     span: ast.Span,
     has_type_annotation: bool,
     has_initializer: bool,
 ) Error!void {
+    if (ts_decl.skipsEarlyErrors(parser)) return;
     if (has_initializer) {
         try parser.report(
             span,
