@@ -2513,6 +2513,90 @@ const parser_code_cases = [_]CodedCase{
         .source = "a?.b;\n",
         .expect = &.{},
     },
+    // `with` 的 body 里 binder 不跑，TS2779 在链写、括号、断言、复合赋值与解构目标上
+    // 都不报，只剩 1101；同一形状在 ts2779/assign 一类的正例里照报。
+    .{
+        .name = "ts2779/with-body",
+        .source = "with (o) { a?.b = 1; }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 22, .message = with_strict }},
+    },
+    .{
+        .name = "ts2779/with-body-parenthesized",
+        .source = "with (o) { (a?.b) = c; }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 24, .message = with_strict }},
+    },
+    .{
+        .name = "ts2779/with-body-non-null",
+        .source = "with (o) { (a?.b)! = c; }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 25, .message = with_strict }},
+    },
+    .{
+        .name = "ts2779/with-body-compound",
+        .source = "with (o) { a?.b += 1; }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 23, .message = with_strict }},
+    },
+    .{
+        .name = "ts2779/with-body-array-pattern",
+        .source = "with (o) { [a?.b] = c; }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 24, .message = with_strict }},
+    },
+    .{
+        .name = "ts2779/with-body-object-pattern",
+        .source = "with (o) { ({ x: a?.b } = c); }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 31, .message = with_strict }},
+    },
+    .{
+        // 嵌套的 with 仍是 body；两条 1101 的顺序是外层先报
+        .name = "ts2779/with-body-nested",
+        .source = "with (o) { with (p) { a?.b = 1; } }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 0, .end = 35, .message = with_strict },
+            .{ .code = 0, .start = 11, .end = 33, .message = with_strict },
+        },
+    },
+    .{
+        .name = "ts2779/with-body-function",
+        .source = "with (o) { function f() { a?.b = 1; } }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 39, .message = with_strict }},
+    },
+    .{
+        // 同一条赋值目标规则（2364）在 body 里也不报：tsc 对 `1 = 2` 与 `f() = 1`
+        // 都只剩 1101，两个写位走的是同一个判定
+        .name = "ts2779/with-body-assignment-target",
+        .source = "with (o) { f() = 1; }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 21, .message = with_strict }},
+    },
+    .{
+        // 反面：body 里的赋值照样被解析，右值上的 parse 错误照报
+        .name = "ts2779/with-body-parse-error",
+        .source = "with (o) { a?.b = (1; }\n",
+        .module = true,
+        .expect = &.{
+            .{
+                .code = 0,
+                .start = 20,
+                .end = 21,
+                .message = "Expected ',' or ')' in the parenthesized expression, but found ';'",
+            },
+            .{ .code = 0, .start = 0, .end = 23, .message = with_strict },
+        },
+    },
+    .{
+        .name = "ts2779/with-body-js",
+        .source = "with (o) { a?.b = 1; }\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 22, .message = with_strict }},
+    },
 };
 
 test "the coded rules report the diagnostics tsc reports for them" {
