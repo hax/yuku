@@ -16,4 +16,6 @@ test {
     _ = ast;
     _ = lexical;
     _ = codegen;
+    // 内部模块，只有被引用时 inline test 才进测试构建
+    _ = @import("grammar.zig");
 }
