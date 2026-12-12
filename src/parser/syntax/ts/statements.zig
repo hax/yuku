@@ -264,6 +264,8 @@ const codes = struct {
     const module_keyword_name: u16 = 1540;
     const export_assignment_placement: u16 = 1231;
     const missing_implementation: u16 = 2391;
+    const ambient_module_nesting: u16 = 2435;
+    const global_nesting: u16 = 2669;
 };
 
 /// tsc stops at the first top-level declaration that needs the modifier, so a file
@@ -756,7 +758,7 @@ fn reportGlobalPlacement(
     const global = data.ts_global_declaration;
     const name = parser.tree.span(global.id);
     if (placement == .file and !parser.tree.isModule()) {
-        try parser.report(name, global_nesting, .{});
+        try parser.report(name, global_nesting, .{ .code = codes.global_nesting });
     }
     if (placement != .module_block and !global.declare and !parser.ts_context.ambient) {
         try parser.report(name, global_declare, .{
@@ -846,11 +848,79 @@ fn checkModuleBlockGlobals(
         if (declared != .ts_global_declaration) continue;
         const global = declared.ts_global_declaration;
         const name = parser.tree.span(global.id);
-        if (!ambient_external_module) try parser.report(name, global_nesting, .{});
+        if (!ambient_external_module) try parser.report(name, global_nesting, .{
+            .code = codes.global_nesting,
+        });
         if (!global.declare and !ambient) try parser.report(name, global_declare, .{
             .help = "Add 'declare' before the declaration",
         });
     }
+}
+
+/// 顶层 `declare module "x" { }` 在带 import / export 的文件里是模块增强，不是 ambient
+/// module 声明。tsc 因此对直接嵌在里面的 `global { }` 报 TS2669，对直接嵌在里面的
+/// `module "y" { }` 报 TS2435；文件是不是模块只有整份文件读完后才知道，事实由
+/// checker 提供（sourceType 只是解析目标，maat 对它一律传 module）。
+///
+/// 判定仍在这里：checker 只把事实交过来。
+pub fn checkFilePlacement(tree: *ast.Tree, module_syntax: bool) std.mem.Allocator.Error!void {
+    if (!module_syntax) return;
+    const program = tree.data(tree.root).program;
+    for (tree.extra(program.body)) |statement| {
+        const declaration = switch (tree.data(statement)) {
+            .export_named_declaration => |named| named.declaration,
+            .export_default_declaration => |default| default.declaration,
+            else => statement,
+        };
+        if (declaration == .null) continue;
+        const module = switch (tree.data(declaration)) {
+            .ts_module_declaration => |module| module,
+            else => continue,
+        };
+        if (module.kind != .module or module.id == .null or
+            tree.data(module.id) != .string_literal or module.body == .null) continue;
+        for (tree.extra(tree.data(module.body).ts_module_block.body)) |child| {
+            // `export declare module "inner" { }` 仍在 block 里，`export` 只是修饰符
+            const nested_declaration = switch (tree.data(child)) {
+                .export_named_declaration => |named| named.declaration,
+                else => child,
+            };
+            if (nested_declaration == .null) continue;
+            switch (tree.data(nested_declaration)) {
+                .ts_global_declaration => |global| try addDiagnostic(
+                    tree,
+                    tree.span(global.id),
+                    global_nesting,
+                    codes.global_nesting,
+                ),
+                .ts_module_declaration => |nested| {
+                    if (nested.kind != .module or nested.id == .null or
+                        tree.data(nested.id) != .string_literal) continue;
+                    try addDiagnostic(
+                        tree,
+                        tree.span(nested.id),
+                        ambient_module_nesting,
+                        codes.ambient_module_nesting,
+                    );
+                },
+                else => {},
+            }
+        }
+    }
+}
+
+fn addDiagnostic(
+    tree: *ast.Tree,
+    span: ast.Span,
+    message: []const u8,
+    code: u16,
+) std.mem.Allocator.Error!void {
+    try tree.addDiagnostic(.{
+        .message = message,
+        .span = span,
+        .layer = .semantic,
+        .code = code,
+    });
 }
 
 /// A `declare` modifier, which tsc only accepts on a module element and reports as
@@ -1269,9 +1339,13 @@ fn parseModuleDeclaration(
     if (placement == .module_block and !parser.ts_context.augmentation_block and
         kind == .module and parser.tree.data(id) == .string_literal)
     {
-        try parser.report(parser.tree.span(id), ambient_module_nesting, .{});
+        try parser.report(parser.tree.span(id), ambient_module_nesting, .{
+            .code = codes.ambient_module_nesting,
+        });
     }
-    const augmentation_block = placement == .file and !parser.tree.isModule() and
+    // 顶层的 `declare module "x"` 是 ambient module 声明还是模块增强，只有整份文件读完后
+    // 才知道（见 checkFilePlacement）：这里先按 ambient module 声明解析它的 block。
+    const augmentation_block = placement == .file and
         kind == .module and parser.tree.data(id) == .string_literal;
     const body: ast.NodeIndex = if (parser.at(.left_brace))
         try parseModuleBlock(parser, augmentation_block) orelse return null
@@ -1290,10 +1364,13 @@ fn parseModuleDeclaration(
             body,
             if (parser.tree.data(id) == .string_literal) .ambient_module else .namespace,
         );
+        // 只有「文件顶层、且确实是 ambient module 声明」的 block 才是 global augmentation
+        // 的合法容器；嵌套位置与模块增强都要报 TS2669（增强那半在 checkFilePlacement）。
         try checkModuleBlockGlobals(
             parser,
             body,
-            kind == .module and parser.tree.data(id) == .string_literal,
+            placement == .file and kind == .module and
+                parser.tree.data(id) == .string_literal,
         );
         return try parser.finish(start, data);
     }
