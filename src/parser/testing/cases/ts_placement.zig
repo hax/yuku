@@ -205,3 +205,53 @@ test "the legal modifier orders stay silent" {
     ;
     try expectDiagnostics("legal modifier orders", source, .{ .lang = .ts }, &.{});
 }
+// TS2714 在 ambient 文件顶层与 ambient 模块里是同一条规则，只是走不同的入口。
+test "an ambient file reports the export assignment expression" {
+    const Declare = "declare const A: number;\n";
+    const message =
+        "The expression of an export assignment must be an identifier or qualified name" ++
+        " in an ambient context.";
+
+    const paren_source = Declare ++ "export = (A);\n";
+    try expectDiagnostics(paren_source, paren_source, .{ .lang = .dts }, &.{.{
+        .start = 34,
+        .end = 37,
+        .code = 2714,
+        .message = message,
+    }});
+
+    const binary_source = Declare ++ "export = 1 + 1;\n";
+    try expectDiagnostics(binary_source, binary_source, .{ .lang = .dts }, &.{.{
+        .start = 34,
+        .end = 39,
+        .code = 2714,
+        .message = message,
+    }});
+
+    const default_source = Declare ++ "export default (A);\n";
+    try expectDiagnostics(default_source, default_source, .{ .lang = .dts }, &.{.{
+        .start = 40,
+        .end = 43,
+        .code = 2714,
+        .message = message,
+    }});
+
+    // 名字形态、非表达式的 default 导出保持沉默
+    const name_source = Declare ++ "export = A;\n";
+    try expectDiagnostics(name_source, name_source, .{ .lang = .dts }, &.{});
+    const qualified_source = Declare ++ "export = A.B;\n";
+    try expectDiagnostics(qualified_source, qualified_source, .{ .lang = .dts }, &.{});
+    const default_name_source = Declare ++ "export default A;\n";
+    try expectDiagnostics(default_name_source, default_name_source, .{ .lang = .dts }, &.{});
+    const default_class_source = "export default class C {}\n";
+    try expectDiagnostics(default_class_source, default_class_source, .{ .lang = .dts }, &.{});
+
+    // 模块 block 的那条不变，也不会被顶层规则重复报一次
+    const block_source = "declare module \"m\" { export = (A) }\n";
+    try expectDiagnostics(block_source, block_source, .{ .lang = .ts }, &.{.{
+        .start = 30,
+        .end = 33,
+        .code = 2714,
+        .message = message,
+    }});
+}

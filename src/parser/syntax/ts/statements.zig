@@ -464,11 +464,20 @@ fn afterDeclarationStatement(
             try reportExportedAmbientModule(parser, named.declaration, head_span);
             try reportGlobalPlacement(parser, named.declaration, placement);
         },
-        .export_default_declaration => |default| try reportGlobalPlacement(
-            parser,
-            default.declaration,
-            placement,
-        ),
+        .export_default_declaration => |default| {
+            try reportGlobalPlacement(parser, default.declaration, placement);
+            // 顶层 `export default <expression>` 与 `export =` 同一条规则
+            if (placement == .file and parser.ts_context.ambient and
+                parser.tree.data(default.declaration).isExpression())
+            {
+                try reportAmbientExportAssignment(parser, default.declaration);
+            }
+        },
+        .ts_export_assignment => |assignment| if (placement == .file and
+            parser.ts_context.ambient)
+        {
+            try reportAmbientExportAssignment(parser, assignment.expression);
+        },
         .variable_declaration => |declaration| {
             // tsc allows a const initializer in an ambient context, and reports
             // TS1254 on a non-literal one; that code is left to the checker
@@ -692,7 +701,9 @@ fn checkModuleBlockExports(
     }
 }
 
-/// TS2714：ambient 语境里 `export =` 与 `export default` 的表达式只能是名字。
+/// TS2714：ambient 语境里 `export =` 与 `export default` 的表达式只能是名字。文件
+/// 顶层与模块 block 是同一条规则，入口不同：block 由 `checkModuleBlockExports` 逐条
+/// 判，文件顶层由 `afterDeclarationStatement` 判，两边不会对同一语句都报。
 fn reportAmbientExportAssignment(parser: *Parser, expression: ast.NodeIndex) Error!void {
     if (isExportAssignmentName(parser, expression)) return;
     try parser.report(
