@@ -11,6 +11,9 @@ const ts = @import("ts/types.zig");
 const ts_decl = @import("ts/statements.zig");
 const dialect = @import("../dialect.zig");
 
+/// TS1183 的唯一来源：函数与 class 成员的 ambient 实现是同一条规则、同一条码。
+pub const ambient_implementation_code: u16 = 1183;
+
 const ParseFunctionOptions = struct {
     is_async: bool = false,
     is_expression: bool = false,
@@ -80,7 +83,7 @@ pub fn parseFunction(
         parser.current_token.span,
         "An implementation cannot be declared in ambient contexts",
         .{
-            .code = 1183,
+            .code = ambient_implementation_code,
             .help = "Remove the function body, or the surrounding 'declare' modifier",
         },
     );
