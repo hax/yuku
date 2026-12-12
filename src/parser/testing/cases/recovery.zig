@@ -403,6 +403,7 @@ test "an ambient function implementation keeps its braces" {
         const diagnostic = tree.diagnostics.items[0];
         try testing.expectEqual(shape.at, diagnostic.span.start);
         try testing.expectEqual(shape.at + 1, diagnostic.span.end);
+        try testing.expectEqual(@as(u16, 1183), diagnostic.code);
         try testing.expectEqualStrings(
             "An implementation cannot be declared in ambient contexts",
             diagnostic.message,
@@ -413,6 +414,21 @@ test "an ambient function implementation keeps its braces" {
         try testing.expectEqual(@as(usize, 1), countTag(&tree, .ts_module_block));
         try testing.expectEqual(@as(usize, 1), countTag(&tree, .variable_declaration));
     }
+}
+
+// 顶层的 `declare function` 自己就开了 ambient，不用包在 block 里：TS1183 锚在 `{`。
+test "a top-level declare function reports TS1183" {
+    var tree = try parseRecovering("declare function f(): void {}\n");
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    const diagnostic = tree.diagnostics.items[0];
+    try testing.expectEqual(@as(u32, 27), diagnostic.span.start);
+    try testing.expectEqual(@as(u32, 28), diagnostic.span.end);
+    try testing.expectEqual(@as(u16, 1183), diagnostic.code);
+    try testing.expectEqualStrings(
+        "An implementation cannot be declared in ambient contexts",
+        diagnostic.message,
+    );
 }
 
 // #19: two ambient implementations both stay declarations, the input maat's
