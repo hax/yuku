@@ -285,10 +285,17 @@ fn parseLabeledStatement(parser: *Parser, identifier: ast.NodeIndex) Error!?ast.
     const label = try parser.tree.addNode(.{ .label_identifier = .{ .name = name } }, span);
 
     _ = try parser.take(.colon) orelse return null;
+    const body_diagnostics = parser.diagnostics.items.len;
     const body = try parseSingleStatement(parser) orelse return null;
-    // tsc 报 TS1344（锚在 label 上）；上游的单语句位置规则照旧在 parseSingleStatement 里报
+    // tsc 报 TS1344（锚在 label 上），且排在 body 自己的诊断之前：label 在源码里
+    // 就在 body 前面。上游的单语句位置规则照旧在 parseSingleStatement 里报。
     if (ts_decl.declaresSomething(parser.tree.data(body))) {
-        try parser.report(span, "A label is not allowed here.", .{ .code = 1344 });
+        try parser.reportBefore(
+            body_diagnostics,
+            span,
+            "A label is not allowed here.",
+            .{ .code = 1344 },
+        );
     }
     return try parser.finishAt(span.start, body, .{
         .labeled_statement = .{ .label = label, .body = body },

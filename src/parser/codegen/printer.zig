@@ -1570,8 +1570,9 @@ const Printer = struct {
         self.printDecorators(m.decorators, .own_line);
         self.hoistKeyComments(m.key);
         defer self.skip_leading_of = .null;
-        self.print(.{ .{ access != .none, access.toString(), " " }, .{ m.static, "static " } });
-        self.print(.{ .{ m.abstract, "abstract " }, .{ m.override, "override " } });
+        self.print(.{ .{ m.declare, "declare " }, .{ access != .none, access.toString(), " " } });
+        self.print(.{ .{ m.static, "static " }, .{ m.abstract, "abstract " } });
+        self.print(.{.{ m.override, "override " }});
         self.printMethodKind(m.kind, function);
         self.printKey(m.key, m.computed, if (m.static) &.{"prototype"} else &.{"constructor"});
         self.print(.{.{ m.optional, "?" }});
