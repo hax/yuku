@@ -306,6 +306,8 @@ const codes = struct {
     const missing_implementation: u16 = 2391;
     const ambient_module_nesting: u16 = 2435;
     const global_nesting: u16 = 2669;
+    const heritage_expression: u16 = 2499;
+    const heritage_implements: u16 = 2500;
     const ambient_const_initializer: u16 = 1254;
     const type_annotation: u16 = 8010;
     const signature: u16 = 8017;
@@ -1239,13 +1241,31 @@ fn parseHeritage(
         try skipParenthesized(parser);
         misplaced = true;
     }
+    // `ns.A[0]`：tsc 照样把下标读进 heritage 表达式，再报 TS2499 / TS2500；
+    // 停在解析错误上会丢掉整段判定。
+    while (parser.at(.left_bracket)) {
+        try parser.advance() orelse return null;
+        _ = try expressions.parseAssignment(parser) orelse return null;
+        if (!try parser.expect(
+            .right_bracket,
+            "Expected ']' to close the index access",
+            "Check that every '[' in the heritage name has a matching ']'",
+        )) return null;
+        misplaced = true;
+    }
     if (misplaced) try parser.report(
         .{ .start = expression_start, .end = parser.prev_token_end },
         if (tag == .ts_interface_heritage)
             "An interface can only extend an identifier/qualified-name with optional type arguments."
         else
             "A class can only implement an identifier/qualified-name with optional type arguments.",
-        .{ .help = "Use a plain name, optionally qualified and with type arguments" },
+        .{
+            .code = if (tag == .ts_interface_heritage)
+                codes.heritage_expression
+            else
+                codes.heritage_implements,
+            .help = "Use a plain name, optionally qualified and with type arguments",
+        },
     );
     const type_arguments = try types.parseTypeArguments(parser);
     return try parser.finishAt(
