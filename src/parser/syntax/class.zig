@@ -82,7 +82,9 @@ pub fn parseClass(
     else
         .null;
 
-    if (id == .null and !options.is_expression and !options.is_default_export) {
+    if (id == .null and !options.is_expression and !options.is_default_export and
+        !ts_decl.skipsEarlyErrors(parser))
+    {
         return parser.fail(
             parser.current_token.span,
             "A class declaration without the 'default' modifier must have a name",
@@ -228,7 +230,7 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
     if (!computed) try detectConstructor(parser, key, &modifiers);
 
     if (parser.at(.left_paren) or (is_ts and parser.at(.less_than))) {
-        if (modifiers.accessor) return parser.fail(
+        if (modifiers.accessor and !ts_decl.skipsEarlyErrors(parser)) return parser.fail(
             parser.current_token.span,
             "'accessor' modifier can only appear on a property declaration",
             .{ .help = "Remove 'accessor', or remove the parameter list" },
@@ -244,11 +246,15 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
     if (modifiers.async or modifiers.generator) {
         return parser.failExpected("Expected '(' to start the method parameters", .{});
     }
-    if (modifiers.kind == .constructor) return parser.fail(
-        parser.tree.span(key),
-        "Classes may not have a field named 'constructor'",
-        .{ .help = "Rename the field" },
-    );
+    if (modifiers.kind == .constructor) {
+        if (reportsConstructorFieldName(parser, key)) return parser.fail(
+            parser.tree.span(key),
+            "Classes may not have a field named 'constructor'",
+            .{ .help = "Rename the field" },
+        );
+        // tsc 把字符串名字的这个成员当普通字段读，`with` 的 body 里按字段建树
+        modifiers.kind = .method;
+    }
     if (modifiers.kind != .method) {
         return parser.failExpected("Expected '(' to start the accessor parameters", .{});
     }
@@ -261,14 +267,15 @@ fn parseIndexSignatureElement(
     decorators: ast.IndexRange,
     modifiers: Modifiers,
 ) Error!?ast.NodeIndex {
-    if (decorators.len != 0) try parser.report(
+    if (decorators.len != 0 and !ts_decl.skipsEarlyErrors(parser)) try parser.report(
         parser.tree.span(parser.tree.extra(decorators)[0]),
         "Decorators cannot be applied to index signatures",
         .{ .help = "Remove the decorator" },
     );
 
-    if (modifiers.async or modifiers.generator or modifiers.accessor or
-        modifiers.kind != .method or modifiers.declare or modifiers.abstract or modifiers.override)
+    if ((modifiers.async or modifiers.generator or modifiers.accessor or
+        modifiers.kind != .method or modifiers.declare or modifiers.abstract or
+        modifiers.override) and !ts_decl.skipsEarlyErrors(parser))
     {
         try parser.report(
             .{ .start = start, .end = parser.current_token.span.end },
@@ -363,7 +370,7 @@ fn parseModifiers(parser: *Parser, modifiers: *Modifiers) Error!ast.NodeIndex {
 fn tryStaticBlock(parser: *Parser, decorators: ast.IndexRange) Error!?ast.NodeIndex {
     if (!parser.at(.static) or parser.peekAhead().tag != .left_brace) return null;
 
-    if (decorators.len != 0) try parser.report(
+    if (decorators.len != 0 and !ts_decl.skipsEarlyErrors(parser)) try parser.report(
         parser.tree.span(parser.tree.extra(decorators)[0]),
         "Decorators cannot be applied to static blocks",
         .{ .help = "Remove the decorator, or apply it to a method or field instead" },
@@ -421,11 +428,13 @@ fn parseMethodDefinition(
     const function_start = parser.current_token.span.start;
 
     const type_parameters: ast.NodeIndex = if (is_ts) try ts.parseTypeParameters(parser) else .null;
-    if (kind == .constructor and type_parameters != .null) try parser.report(
-        parser.tree.span(type_parameters),
-        "Type parameters cannot appear on a constructor declaration",
-        .{ .help = "Declare the type parameters on the class instead" },
-    );
+    if (kind == .constructor and type_parameters != .null and !ts_decl.skipsEarlyErrors(parser)) {
+        try parser.report(
+            parser.tree.span(type_parameters),
+            "Type parameters cannot appear on a constructor declaration",
+            .{ .help = "Declare the type parameters on the class instead" },
+        );
+    }
 
     const params = try functions.parseFormalParameters(
         parser,
@@ -451,7 +460,7 @@ fn parseMethodDefinition(
         // only from the class around it.
         const element_ambient = parser.ts_context.ambient or
             (modifiers.declare and kind == .method);
-        if (element_ambient) try parser.report(
+        if (element_ambient and !ts_decl.skipsEarlyErrors(parser)) try parser.report(
             body_start.span,
             "An implementation cannot be declared in ambient contexts.",
             .{
@@ -460,7 +469,8 @@ fn parseMethodDefinition(
             },
         );
         // an abstract constructor is already reported as a misplaced modifier
-        if (modifiers.abstract and kind != .constructor) try parser.report(
+        if (modifiers.abstract and kind != .constructor and
+            !ts_decl.skipsEarlyErrors(parser)) try parser.report(
             parser.tree.span(body),
             if (kind == .method)
                 try parser.fmt(
@@ -512,6 +522,7 @@ fn parseMethodDefinition(
 }
 
 fn reportParameterProperties(parser: *Parser, params: ast.NodeIndex) Error!void {
+    if (ts_decl.skipsEarlyErrors(parser)) return;
     for (parser.tree.extra(parser.tree.data(params).formal_parameters.items)) |parameter| {
         if (parser.tree.data(parameter) != .ts_parameter_property) continue;
         try parser.report(
@@ -557,7 +568,8 @@ fn parsePropertyDefinition(
         // must be a literal (TS1254); a written type annotation takes that exemption
         // away and the initializer is TS1039 again. JS 文件里的 `declare class` 不算
         // ambient。
-        const ambient = ts_decl.fileIsTs(parser) and
+        const ambient = !ts_decl.skipsEarlyErrors(parser) and
+            ts_decl.fileIsTs(parser) and
             (modifiers.declare or parser.ts_context.ambient);
         if (ambient) {
             // 写了类型注解，tsc 不再把 readonly 字段当 const-like，就连字面量初值也报 1039
@@ -576,7 +588,7 @@ fn parsePropertyDefinition(
             }
         }
 
-        if (modifiers.abstract) try parser.report(
+        if (modifiers.abstract and !ts_decl.skipsEarlyErrors(parser)) try parser.report(
             parser.tree.span(value),
             try parser.fmt(
                 "Property '{s}' cannot have an initializer because it is marked abstract",
@@ -586,7 +598,7 @@ fn parsePropertyDefinition(
         );
     }
 
-    if (modifiers.definite) try ts.checkDefiniteAssignment(
+    if (modifiers.definite and !ts_decl.skipsEarlyErrors(parser)) try ts.checkDefiniteAssignment(
         parser,
         parser.tree.span(key),
         type_annotation != .null,
@@ -635,7 +647,7 @@ fn detectConstructor(parser: *Parser, key: ast.NodeIndex, modifiers: *Modifiers)
 
     switch (modifiers.kind) {
         .method => modifiers.kind = .constructor,
-        .get, .set => try parser.report(
+        .get, .set => if (!ts_decl.skipsEarlyErrors(parser)) try parser.report(
             prop.span,
             "Class constructor may not be an accessor",
             .{ .help = "Remove the 'get' or 'set' keyword" },
@@ -647,47 +659,49 @@ fn detectConstructor(parser: *Parser, key: ast.NodeIndex, modifiers: *Modifiers)
 fn validateMethodModifiers(parser: *Parser, key: ast.NodeIndex, modifiers: Modifiers) Error!void {
     const is_constructor = modifiers.kind == .constructor;
     const is_generator = modifiers.generator;
-    // tsc anchors this one on the modifier, not on the key
-    if (modifiers.declare) try parser.report(
-        modifiers.declare_span.?,
-        "'declare' modifier cannot appear on class elements of this kind",
-        .{ .help = "Remove 'declare'" },
-    );
-    const checks = [_]struct { bool, []const u8, []const u8 }{
-        .{
-            modifiers.readonly,
-            "'readonly' modifier can only appear on a property declaration or index signature",
-            "Remove 'readonly'",
-        },
-        .{
-            is_constructor and modifiers.abstract,
-            "'abstract' modifier cannot appear on a constructor declaration",
-            "Remove 'abstract'",
-        },
-        .{
-            is_constructor and modifiers.async,
-            "'async' modifier cannot appear on a constructor declaration",
-            "Remove 'async'",
-        },
-        .{
-            is_constructor and is_generator,
-            "Class constructor may not be a generator",
-            "Remove the '*'",
-        },
-        .{
-            is_generator and modifiers.kind == .get,
-            "A 'get' accessor cannot be a generator",
-            "Remove the '*'",
-        },
-        .{
-            is_generator and modifiers.kind == .set,
-            "A 'set' accessor cannot be a generator",
-            "Remove the '*'",
-        },
-    };
-    for (checks) |check| {
-        if (check[0]) try parser.report(parser.tree.span(key), check[1], .{ .help = check[2] });
+    // 修饰符规则归 tsc 的 binder：`with` 的 body 里一条都不报
+    if (!ts_decl.skipsEarlyErrors(parser)) {
+        // tsc anchors this one on the modifier, not on the key
+        if (modifiers.declare) try parser.report(
+            modifiers.declare_span.?,
+            "'declare' modifier cannot appear on class elements of this kind",
+            .{ .help = "Remove 'declare'" },
+        );
+        const checks = [_]struct { bool, []const u8, []const u8 }{
+            .{
+                modifiers.readonly,
+                "'readonly' modifier can only appear on a property declaration or index signature",
+                "Remove 'readonly'",
+            },
+            .{
+                is_constructor and modifiers.abstract,
+                "'abstract' modifier cannot appear on a constructor declaration",
+                "Remove 'abstract'",
+            },
+            .{
+                is_constructor and modifiers.async,
+                "'async' modifier cannot appear on a constructor declaration",
+                "Remove 'async'",
+            },
+            .{
+                is_constructor and is_generator,
+                "Class constructor may not be a generator",
+                "Remove the '*'",
+            },
+        };
+        for (checks) |check| {
+            if (check[0]) try parser.report(parser.tree.span(key), check[1], .{ .help = check[2] });
+        }
     }
+    // `*get` / `*set` 不在上面这批：tsc 那边是 parse 错误，`with` 的 body 里照报
+    if (is_generator and (modifiers.kind == .get or modifiers.kind == .set)) try parser.report(
+        parser.tree.span(key),
+        if (modifiers.kind == .get)
+            "A 'get' accessor cannot be a generator"
+        else
+            "A 'set' accessor cannot be a generator",
+        .{ .help = "Remove the '*'" },
+    );
 }
 
 fn validateElementName(
@@ -698,12 +712,15 @@ fn validateElementName(
 ) Error!void {
     const prop = static_semantics.propName(&parser.tree, key) orelse return;
     if (is_static and prop.eql("prototype")) {
-        try parser.report(
+        // TS2699 也是 binder 那条，`with` 的 body 里不报
+        if (!ts_decl.skipsEarlyErrors(parser)) try parser.report(
             prop.span,
             "Classes may not have a static property named 'prototype'",
             .{ .help = "Rename the property, or remove 'static'" },
         );
-    } else if (kind == .field and prop.eql("constructor")) {
+    } else if (kind == .field and prop.eql("constructor") and
+        reportsConstructorFieldName(parser, key))
+    {
         try parser.report(
             prop.span,
             if (is_static)
@@ -713,4 +730,11 @@ fn validateElementName(
             .{ .help = "Rename the field" },
         );
     }
+}
+
+/// tsc 把裸标识符写法的 `constructor` 读成构造函数声明，缺 `(` 时报的是 parse 级的
+/// TS1005，那一条在 `with` 的 body 里照报；写成字符串名字才是 binder 的 TS18006，
+/// 随 `with` 的 body 一起沉默。
+fn reportsConstructorFieldName(parser: *const Parser, key: ast.NodeIndex) bool {
+    return !ts_decl.skipsEarlyErrors(parser) or parser.tree.data(key) != .string_literal;
 }

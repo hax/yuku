@@ -1252,3 +1252,603 @@ test "the new shapes reach the semantic model" {
         _ = try parser.semantic.analyze(&tree, .{ .check = true });
     }
 }
+
+test "the with body drops the class member rules" {
+    const cases = [_][]const u8{
+        // ambient：字段初值、方法实现、参数属性
+        "with ({}) { declare class C { p: number = 1 } }\n",
+        "with ({}) { declare class C { readonly p = foo() } }\n",
+        "with ({}) { declare class C { m() {} } }\n",
+        "with ({}) { declare class C { get x() { return 1 } } }\n",
+        "with ({}) { declare class C { constructor(private x: number); } }\n",
+        // abstract 成员的实现与初值
+        "with ({}) { abstract class C { abstract m() {} } }\n",
+        "with ({}) { abstract class C { abstract get x() { return 1 } } }\n",
+        "with ({}) { abstract class C { abstract p = 1 } }\n",
+        // 成员修饰符
+        "with ({}) { class C { constructor<T>() {} } }\n",
+        "with ({}) { class C { accessor m() {} } }\n",
+        "with ({}) { class C { declare m() {} } }\n",
+        "with ({}) { class C { readonly m() {} } }\n",
+        "with ({}) { class C { abstract constructor() {} } }\n",
+        "with ({}) { class C { async constructor() {} } }\n",
+        "with ({}) { class C { *constructor() {} } }\n",
+        "with ({}) { class C { get constructor() {} } }\n",
+        // 成员名字与确定赋值断言
+        "with ({}) { class C { static prototype } }\n",
+        "with ({}) { class C { static prototype() {} } }\n",
+        "with ({}) { class C { p! = 1 } }\n",
+        "with ({}) { class C { p! } }\n",
+        "with ({}) { declare class C { p!: number = 1 } }\n",
+        // 索引签名与 static block 的修饰符
+        "with ({}) { class C { declare public [x: string]: any } }\n",
+        "with ({}) { class C { @dec [x: string]: any } }\n",
+        "with ({}) { class C { @dec static {} } }\n",
+        // 类名与字符串名字的 constructor 字段
+        "with ({}) { class {} }\n",
+        "with ({}) { class extends B {} }\n",
+        "with ({}) { class C { \"constructor\" = 1 } }\n",
+        "with ({}) { class C { \"constructor\" } }\n",
+        "with ({}) { class C { \"constructor\"?: number } }\n",
+        "with ({}) { class C { static \"constructor\" = 1 } }\n",
+        "with ({}) { declare class C { \"constructor\" = 1 } }\n",
+        "with ({}) { class C { \"constructor\"(private x); } }\n",
+    };
+    for (cases) |source| {
+        var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+        defer tree.deinit();
+        _ = try parser.semantic.analyze(&tree, .{ .check = true });
+        // 只剩 with 自己那条
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
+        try testing.expect(std.mem.endsWith(
+            u8,
+            tree.diagnostics.items[0].message,
+            "not allowed in strict mode",
+        ));
+    }
+
+    // 嵌套的 with：里外两层都是同一个 body 语境
+    var nested = try parser.parse(
+        testing.allocator,
+        "with (a) { with (b) { declare class C { p = 1 } } }\n",
+        .{ .lang = .ts },
+    );
+    defer nested.deinit();
+    _ = try parser.semantic.analyze(&nested, .{ .check = true });
+    try testing.expectEqual(@as(usize, 2), nested.diagnostics.items.len);
+    for (nested.diagnostics.items) |diagnostic| {
+        try testing.expectEqual(@as(u16, 0), diagnostic.code);
+        try testing.expect(std.mem.endsWith(u8, diagnostic.message, "not allowed in strict mode"));
+    }
+}
+
+// 沉默必须来自闸门本身：同一个 body 里成员照常建树（初值、注解、函数体都在），
+// 说明解析走到了 report 所在的末尾，而不是中途放弃或提前返回。
+test "the with body still parses the members it silences" {
+    var tree = try parser.parse(
+        testing.allocator,
+        "with ({}) { declare class C { p: number = 1; readonly q = foo(); m() { return 1 } } }\n",
+        .{ .lang = .ts },
+    );
+    defer tree.deinit();
+    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+
+    var class_node: ast.NodeIndex = .null;
+    var i: u32 = 0;
+    while (i < tree.nodes.len) : (i += 1) {
+        const node: ast.NodeIndex = @fromBackingInt(i);
+        if (std.meta.activeTag(tree.data(node)) == .class) class_node = node;
+    }
+    try testing.expect(class_node != .null);
+    const members = tree.extra(tree.data(tree.data(class_node).class.body).class_body.body);
+    try testing.expectEqual(@as(usize, 3), members.len);
+    const field = tree.data(members[0]).property_definition;
+    try testing.expect(field.value != .null);
+    try testing.expect(field.type_annotation != .null);
+    const readonly = tree.data(members[1]).property_definition;
+    try testing.expect(readonly.readonly);
+    try testing.expect(readonly.value != .null);
+    const method = tree.data(members[2]).method_definition;
+    try testing.expect(tree.data(method.value).function.body != .null);
+
+    // 缺名的 class 也照常建树：闸门跳过的是那条 fail，不是整个语句
+    var nameless = try parser.parse(
+        testing.allocator,
+        "with ({}) { class {} }\n",
+        .{ .lang = .ts },
+    );
+    defer nameless.deinit();
+    _ = try parser.semantic.analyze(&nameless, .{ .check = true });
+    try testing.expectEqual(@as(usize, 1), nameless.diagnostics.items.len);
+    var found = false;
+    var index: u32 = 0;
+    while (index < nameless.nodes.len) : (index += 1) {
+        const node: ast.NodeIndex = @fromBackingInt(index);
+        if (std.meta.activeTag(nameless.data(node)) != .class) continue;
+        found = true;
+        try testing.expect(nameless.data(node).class.id == .null);
+    }
+    try testing.expect(found);
+}
+
+// 同一个 body 里按名字分流：字符串名字的 constructor 字段沉默（binder 的 TS18006），
+// 裸标识符照报（tsc 那边是 parse 错误）——闸门确实走到了判定点，不是整体静音。
+test "the with body still reports a constructor field spelled as an identifier" {
+    try expectCheckedDiagnostics(
+        "identifier constructor field beside a string one",
+        "with ({}) { class C { static constructor = 1; \"constructor\" = 2 } }\n",
+        .{ .lang = .ts },
+        &.{
+            .{
+                .start = 29,
+                .end = 40,
+                .code = 0,
+                .message = "Classes may not have a static field named 'constructor'",
+            },
+            .{
+                .start = 0,
+                .end = 67,
+                .code = 0,
+                .message = "'with' statements are not allowed in strict mode",
+            },
+        },
+    );
+}
+
+// 正例：同一条规则搬到 with body 之外照报——同一批判定，差别只在容器
+test "the class member rules outside the with body" {
+    const cases = [_]struct { label: []const u8, source: []const u8, expect: []const Diag }{
+        .{
+            .label = "ambient field initializer",
+            .source = "declare class C { p: number = 1 }\n",
+            .expect = &.{.{
+                .start = 30,
+                .end = 31,
+                .code = 1039,
+                .message = "Initializers are not allowed in ambient contexts.",
+            }},
+        },
+        .{
+            .label = "ambient const-like field",
+            .source = "declare class C { readonly p = foo() }\n",
+            .expect = &.{.{
+                .start = 31,
+                .end = 36,
+                .code = 1254,
+                .message = "A 'const' initializer in an ambient context must be a string or" ++
+                    " numeric literal or literal enum reference.",
+            }},
+        },
+        .{
+            .label = "ambient method implementation",
+            .source = "declare class C { m() {} }\n",
+            .expect = &.{.{
+                .start = 22,
+                .end = 23,
+                .code = 1183,
+                .message = "An implementation cannot be declared in ambient contexts.",
+            }},
+        },
+        .{
+            .label = "ambient accessor implementation",
+            .source = "declare class C { get x() { return 1 } }\n",
+            .expect = &.{.{
+                .start = 26,
+                .end = 27,
+                .code = 1183,
+                .message = "An implementation cannot be declared in ambient contexts.",
+            }},
+        },
+        .{
+            .label = "ambient parameter property",
+            .source = "declare class C { constructor(private x: number); }\n",
+            .expect = &.{.{
+                .start = 30,
+                .end = 47,
+                .code = 0,
+                .message = "A parameter property is only allowed in a constructor implementation",
+            }},
+        },
+        .{
+            .label = "abstract method implementation",
+            .source = "abstract class C { abstract m() {} }\n",
+            .expect = &.{.{
+                .start = 32,
+                .end = 34,
+                .code = 0,
+                .message = "Method 'm' cannot have an implementation because it is marked abstract",
+            }},
+        },
+        .{
+            .label = "abstract accessor implementation",
+            .source = "abstract class C { abstract get x() { return 1 } }\n",
+            .expect = &.{.{
+                .start = 36,
+                .end = 48,
+                .code = 0,
+                .message = "An abstract accessor cannot have an implementation",
+            }},
+        },
+        .{
+            .label = "abstract field initializer",
+            .source = "abstract class C { abstract p = 1 }\n",
+            .expect = &.{.{
+                .start = 32,
+                .end = 33,
+                .code = 0,
+                .message = "Property 'p' cannot have an initializer because it is marked abstract",
+            }},
+        },
+        .{
+            .label = "constructor type parameters",
+            .source = "class C { constructor<T>() {} }\n",
+            .expect = &.{.{
+                .start = 21,
+                .end = 24,
+                .code = 0,
+                .message = "Type parameters cannot appear on a constructor declaration",
+            }},
+        },
+        .{
+            .label = "accessor modifier on a method",
+            .source = "class C { accessor m() {} }\n",
+            .expect = &.{.{
+                .start = 20,
+                .end = 21,
+                .code = 0,
+                .message = "'accessor' modifier can only appear on a property declaration",
+            }},
+        },
+        .{
+            .label = "declare modifier on a method",
+            .source = "class C { declare m() {} }\n",
+            .expect = &.{
+                .{
+                    .start = 10,
+                    .end = 17,
+                    .code = 0,
+                    .message = "'declare' modifier cannot appear on class elements of this kind",
+                },
+                .{
+                    .start = 22,
+                    .end = 23,
+                    .code = 1183,
+                    .message = "An implementation cannot be declared in ambient contexts.",
+                },
+            },
+        },
+        .{
+            .label = "readonly modifier on a method",
+            .source = "class C { readonly m() {} }\n",
+            .expect = &.{.{
+                .start = 19,
+                .end = 20,
+                .code = 0,
+                .message = "'readonly' modifier can only appear on a property declaration or" ++
+                    " index signature",
+            }},
+        },
+        .{
+            .label = "abstract modifier on a constructor",
+            .source = "class C { abstract constructor() {} }\n",
+            .expect = &.{.{
+                .start = 19,
+                .end = 30,
+                .code = 0,
+                .message = "'abstract' modifier cannot appear on a constructor declaration",
+            }},
+        },
+        .{
+            .label = "async modifier on a constructor",
+            .source = "class C { async constructor() {} }\n",
+            .expect = &.{.{
+                .start = 16,
+                .end = 27,
+                .code = 0,
+                .message = "'async' modifier cannot appear on a constructor declaration",
+            }},
+        },
+        .{
+            .label = "generator constructor",
+            .source = "class C { *constructor() {} }\n",
+            .expect = &.{.{
+                .start = 11,
+                .end = 22,
+                .code = 0,
+                .message = "Class constructor may not be a generator",
+            }},
+        },
+        .{
+            .label = "accessor constructor",
+            .source = "class C { get constructor() {} }\n",
+            .expect = &.{.{
+                .start = 14,
+                .end = 25,
+                .code = 0,
+                .message = "Class constructor may not be an accessor",
+            }},
+        },
+        .{
+            .label = "static prototype field",
+            .source = "class C { static prototype }\n",
+            .expect = &.{.{
+                .start = 17,
+                .end = 26,
+                .code = 0,
+                .message = "Classes may not have a static property named 'prototype'",
+            }},
+        },
+        .{
+            .label = "static prototype method",
+            .source = "class C { static prototype() {} }\n",
+            .expect = &.{.{
+                .start = 17,
+                .end = 26,
+                .code = 0,
+                .message = "Classes may not have a static property named 'prototype'",
+            }},
+        },
+        .{
+            .label = "index signature modifiers",
+            .source = "class C { declare public [x: string]: any }\n",
+            .expect = &.{.{
+                .start = 10,
+                .end = 26,
+                .code = 0,
+                .message = "Index signatures only accept 'readonly', 'static', and accessibility" ++
+                    " modifiers",
+            }},
+        },
+        .{
+            .label = "decorator on an index signature",
+            .source = "class C { @dec [x: string]: any }\n",
+            .expect = &.{.{
+                .start = 10,
+                .end = 14,
+                .code = 0,
+                .message = "Decorators cannot be applied to index signatures",
+            }},
+        },
+        .{
+            .label = "decorator on a static block",
+            .source = "class C { @dec static {} }\n",
+            .expect = &.{.{
+                .start = 10,
+                .end = 14,
+                .code = 0,
+                .message = "Decorators cannot be applied to static blocks",
+            }},
+        },
+        .{
+            .label = "definite assignment with an initializer",
+            .source = "class C { p! = 1 }\n",
+            .expect = &.{.{
+                .start = 10,
+                .end = 11,
+                .code = 0,
+                .message = "Declarations with initializers cannot also have definite assignment" ++
+                    " assertions",
+            }},
+        },
+        .{
+            .label = "definite assignment without a type annotation",
+            .source = "class C { p! }\n",
+            .expect = &.{.{
+                .start = 10,
+                .end = 11,
+                .code = 0,
+                .message = "Declarations with definite assignment assertions must also have type" ++
+                    " annotations",
+            }},
+        },
+        .{
+            .label = "class without a name",
+            .source = "class {}\n",
+            .expect = &.{.{
+                .start = 6,
+                .end = 7,
+                .code = 0,
+                .message = "A class declaration without the 'default' modifier must have a name",
+            }},
+        },
+        .{
+            .label = "class without a name before a heritage clause",
+            .source = "class extends B {}\n",
+            .expect = &.{.{
+                .start = 6,
+                .end = 13,
+                .code = 0,
+                .message = "A class declaration without the 'default' modifier must have a name",
+            }},
+        },
+        .{
+            .label = "string named constructor field",
+            .source = "class C { \"constructor\" = 1 }\n",
+            .expect = &.{.{
+                .start = 10,
+                .end = 23,
+                .code = 0,
+                .message = "Classes may not have a field named 'constructor'",
+            }},
+        },
+        .{
+            .label = "optional string named constructor field",
+            .source = "class C { \"constructor\"?: number }\n",
+            .expect = &.{.{
+                .start = 10,
+                .end = 23,
+                .code = 0,
+                .message = "Classes may not have a field named 'constructor'",
+            }},
+        },
+        .{
+            .label = "static string named constructor field",
+            .source = "class C { static \"constructor\" = 1 }\n",
+            .expect = &.{.{
+                .start = 17,
+                .end = 30,
+                .code = 0,
+                .message = "Classes may not have a static field named 'constructor'",
+            }},
+        },
+        // 容器不是 with：block 与函数体里的同一写法照报（位置规则与初值规则都在）
+        .{
+            .label = "ambient field in a block",
+            .source = "{ declare class C { p = 1 } }\n",
+            .expect = &.{
+                .{
+                    .start = 2,
+                    .end = 9,
+                    .code = 1184,
+                    .message = "Modifiers cannot appear here.",
+                },
+                .{
+                    .start = 24,
+                    .end = 25,
+                    .code = 1039,
+                    .message = "Initializers are not allowed in ambient contexts.",
+                },
+            },
+        },
+        .{
+            .label = "ambient field in a function body",
+            .source = "function f() { declare class C { p = 1 } }\n",
+            .expect = &.{
+                .{
+                    .start = 15,
+                    .end = 22,
+                    .code = 1184,
+                    .message = "Modifiers cannot appear here.",
+                },
+                .{
+                    .start = 37,
+                    .end = 38,
+                    .code = 1039,
+                    .message = "Initializers are not allowed in ambient contexts.",
+                },
+            },
+        },
+    };
+    for (cases) |case| {
+        try expectDiagnostics(case.label, case.source, .{ .lang = .ts }, case.expect);
+    }
+}
+
+// parse 级的那几条在 with body 里照报：tsc 的 parser 照样解析整个 body
+test "the with body keeps the class parse errors" {
+    try expectCheckedDiagnostics(
+        "private constructor name",
+        "with ({}) { class C { #constructor } }\n",
+        .{ .lang = .ts },
+        &.{
+            .{
+                .start = 22,
+                .end = 34,
+                .code = 0,
+                .message = "Classes may not have a private member named '#constructor'",
+            },
+            .{
+                .start = 0,
+                .end = 38,
+                .code = 0,
+                .message = "'with' statements are not allowed in strict mode",
+            },
+        },
+    );
+    try expectCheckedDiagnostics(
+        "definite assignment assertion on a method",
+        "with ({}) { class C { m!() {} } }\n",
+        .{ .lang = .ts },
+        &.{
+            .{
+                .start = 22,
+                .end = 23,
+                .code = 0,
+                .message = "A method cannot have a definite assignment assertion",
+            },
+            .{
+                .start = 0,
+                .end = 33,
+                .code = 0,
+                .message = "'with' statements are not allowed in strict mode",
+            },
+        },
+    );
+    try expectCheckedDiagnostics(
+        "static constructor field",
+        "with ({}) { class C { static constructor = 1 } }\n",
+        .{ .lang = .ts },
+        &.{
+            .{
+                .start = 29,
+                .end = 40,
+                .code = 0,
+                .message = "Classes may not have a static field named 'constructor'",
+            },
+            .{
+                .start = 0,
+                .end = 48,
+                .code = 0,
+                .message = "'with' statements are not allowed in strict mode",
+            },
+        },
+    );
+}
+
+// JS 文件里同一套判定，只有 parse 级的 TS8009 / TS8010 留在 body 里
+test "the with body drops the class member rules in a javascript file" {
+    const cases = [_][]const u8{
+        "with ({}) { class C { *constructor() {} } }\n",
+        "with ({}) { class C { get constructor() { return 1 } } }\n",
+        "with ({}) { class C { async constructor() {} } }\n",
+    };
+    for (cases) |source| {
+        var tree = try parser.parse(testing.allocator, source, .{ .lang = .js });
+        defer tree.deinit();
+        _ = try parser.semantic.analyze(&tree, .{ .check = true });
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        try testing.expect(std.mem.endsWith(
+            u8,
+            tree.diagnostics.items[0].message,
+            "not allowed in strict mode",
+        ));
+    }
+    try expectDiagnostics(
+        "generator constructor outside the with body",
+        "class C { *constructor() {} }\n",
+        .{ .lang = .js },
+        &.{.{
+            .start = 11,
+            .end = 22,
+            .code = 0,
+            .message = "Class constructor may not be a generator",
+        }},
+    );
+    try expectCheckedDiagnostics(
+        "js declaration in the with body",
+        "with ({}) { declare class C { p: number = 1 } }\n",
+        .{ .lang = .js },
+        &.{
+            .{
+                .start = 12,
+                .end = 19,
+                .code = 8009,
+                .message = "The 'declare' modifier can only be used in TypeScript files.",
+            },
+            .{
+                .start = 33,
+                .end = 39,
+                .code = 8010,
+                .message = "Type annotations can only be used in TypeScript files.",
+            },
+            .{
+                .start = 0,
+                .end = 47,
+                .code = 0,
+                .message = "'with' statements are not allowed in strict mode",
+            },
+        },
+    );
+}
