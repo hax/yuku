@@ -9,6 +9,7 @@ test {
     _ = @import("cases/codegen.zig");
     _ = @import("cases/diagnostic_matrix.zig");
     _ = @import("cases/ts_rules.zig");
+    _ = @import("cases/ts_rules_leftovers.zig");
     _ = @import("cases/recovery.zig");
     _ = @import("cases/await_identifier.zig");
 }

@@ -112,6 +112,8 @@ pub const Checker = struct {
             if (pending.conflicts(existing) and !(self.plain_functions.contains(node) and
                 self.plain_functions.contains(symbols.firstDeclOf(sym))))
             {
+                // const enum 与同名 namespace 的重名由 ts_rules 的 TS2567 报
+                if (self.tsRulesOn(ctx) and self.ts_merged.replacesRedeclaration(node)) return;
                 return self.reportRedeclaration(name, node, sym, ctx);
             }
 
