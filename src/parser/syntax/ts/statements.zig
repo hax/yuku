@@ -619,6 +619,13 @@ fn reportedAlready(parser: *const Parser, message: []const u8) bool {
     return false;
 }
 
+/// tsc 的 `parseErrorAtPosition` 在同一起点只留第一条错误，缺 `{` 这类级联期望因此
+/// 让位给下标的恢复；这里比对的是下标停下时记下的那个位置。
+fn chargedHere(end: HeritageIndexEnd, token: ast.Span) bool {
+    const charged = end.charged orelse return false;
+    return charged.start == token.start;
+}
+
 /// tsc 的修饰符诊断有优先级：语境自己报错时，同一条语句上的修饰符诊断让位。
 /// 两种语境错误——嵌套声明位置的 TS1232/TS1234/TS1235/TS1184，以及已 ambient 的
 /// 模块 block 里 `declare` 的 TS1038——都让 tsc 不再报 TS1029 / TS1079。
@@ -1657,15 +1664,26 @@ pub fn parseInterfaceDeclaration(
     const id = try literals.parseBindingIdentifier(parser) orelse return null;
     try reportNonTsDeclaration(parser, id, non_ts_interface, codes.non_ts_interface);
     const type_parameters = try types.parseTypeParameters(parser);
-    const extends = try parseHeritageClause(parser, .extends, .ts_interface_heritage) orelse
-        return null;
+    var heritage_end: HeritageIndexEnd = .{};
+    const extends = try parseHeritageClauseEnding(
+        parser,
+        .extends,
+        .ts_interface_heritage,
+        &heritage_end,
+    ) orelse return null;
 
-    if (!parser.at(.left_brace)) return parser.failExpected(
+    // tsc 的 `parseObjectTypeMembers` 不让声明消失：缺 body 时声明照样进树，只在挡路
+    // 的标记上报一条期望。那个位置已经解释过（`[}` 的下标恢复停在这里）时不再叠一条，
+    // 空 body 因此零宽。
+    var body_start = parser.prev_token_end;
+    var members = ast.IndexRange.empty;
+    if (parser.at(.left_brace)) {
+        body_start = parser.current_token.span.start;
+        members = try types.parseObjectTypeMembers(parser) orelse return null;
+    } else if (!chargedHere(heritage_end, parser.current_token.span)) try parser.reportExpected(
         "Expected '{' to start the interface body",
         .{ .help = "Write an interface body as '{ name: Type; }'" },
     );
-    const body_start = parser.current_token.span.start;
-    const members = try types.parseObjectTypeMembers(parser) orelse return null;
     const body = try parser.finish(body_start, .{ .ts_interface_body = .{ .body = members } });
 
     return try parser.finish(start, .{ .ts_interface_declaration = .{
@@ -1682,17 +1700,36 @@ pub fn parseHeritageClause(
     comptime keyword: TokenTag,
     comptime tag: std.meta.Tag(ast.NodeData),
 ) Error!?ast.IndexRange {
+    return parseHeritageClauseEnding(parser, keyword, tag, null);
+}
+
+/// 下标没能自己收尾时停在哪：`]` 的期望报在那个标记上（`}` / EOF 处是 TS1109），
+/// 缺 body 的期望据此让位。空表示下标正常收在 `]` 上。
+const HeritageIndexEnd = struct {
+    charged: ?ast.Span = null,
+};
+
+/// `end` 收下最后一段下标停下的位置；类那边只读子句本身。
+fn parseHeritageClauseEnding(
+    parser: *Parser,
+    comptime keyword: TokenTag,
+    comptime tag: std.meta.Tag(ast.NodeData),
+    end: ?*HeritageIndexEnd,
+) Error!?ast.IndexRange {
     if (!(try parser.eat(keyword) orelse return null)) return .empty;
 
+    var ending: HeritageIndexEnd = .{};
     const list = parser.list();
     defer list.deinit();
-    try list.parseSeparated(null, parseHeritage, .{tag}) orelse return null;
+    try list.parseSeparated(null, parseHeritage, .{ tag, &ending }) orelse return null;
+    if (end) |out| out.* = ending;
     return try list.finish();
 }
 
 fn parseHeritage(
     parser: *Parser,
     comptime tag: std.meta.Tag(ast.NodeData),
+    end: *HeritageIndexEnd,
 ) Error!?ast.NodeIndex {
     var misplaced = false;
     var expression = try parseHeritageExpression(parser, &misplaced) orelse return null;
@@ -1714,7 +1751,7 @@ fn parseHeritage(
             .optional_chaining => {
                 try parser.advance() orelse return null;
                 if (parser.at(.left_bracket)) {
-                    try parseHeritageIndex(parser);
+                    end.* = try parseHeritageIndex(parser);
                     misplaced = true;
                 } else if (parser.at(.left_paren)) {
                     try skipParenthesized(parser);
@@ -1734,7 +1771,7 @@ fn parseHeritage(
                 }
             },
             .left_bracket => {
-                try parseHeritageIndex(parser);
+                end.* = try parseHeritageIndex(parser);
                 misplaced = true;
             },
             .left_paren => {
@@ -1744,7 +1781,8 @@ fn parseHeritage(
             else => break,
         }
     }
-    if (misplaced) try parser.report(
+    // tsc 的 binder 不进入 `with` 的 body，接口与实现子句的判定在那里一条都不报
+    if (misplaced and !skipsEarlyErrors(parser)) try parser.report(
         .{ .start = expression_start, .end = parser.prev_token_end },
         if (tag == .ts_interface_heritage)
             "An interface can only extend an identifier/qualified-name with optional type arguments."
@@ -1774,11 +1812,16 @@ fn parseHeritage(
 /// 缺参数时 tsc 报自己的码并把 `]` 收进整段 heritage 表达式，好让 2499 / 2500 的
 /// span 盖住它：空下标（`ns.A[]`）是零宽的 TS1011，逗号两侧缺参数是 TS1109。解析器
 /// 自己那条通用错误在这里让位——同一个位置只能有一种说法。
-fn parseHeritageIndex(parser: *Parser) Error!void {
+///
+/// `[}` 与 `[` 后面直接 EOF 是另一回事：`}` 属于外层容器、EOF 后面没有标记可吃，tsc
+/// 在这两处都停在报错的标记上，`]` 的期望让位给它，后面的声明因此照常解析。只有能
+/// 当噪声丢掉的标记才吃掉继续找参数。
+fn parseHeritageIndex(parser: *Parser) Error!HeritageIndexEnd {
     std.debug.assert(parser.at(.left_bracket));
-    try parser.advance() orelse return;
+    try parser.advance() orelse return .{};
     var count: u32 = 0;
     var after_comma = false;
+    // 下标已经在下标内部收尾（`]` 自己出错、`}` 或 EOF 处停下）：外层不再期望 `]`
     var closed = false;
     while (true) {
         if (parser.at(.right_bracket)) {
@@ -1802,7 +1845,11 @@ fn parseHeritageIndex(parser: *Parser) Error!void {
             // 没解析出参数：锚在挡路的那个标记上，吃掉它继续
             const token = parser.current_token;
             try parser.report(token.span, expression_expected, .{ .code = codes.expression_expected });
-            try parser.advance() orelse return;
+            // `}` 与 EOF 都留给外层：再往下读只会把下一条声明当下标吃掉
+            if (token.tag == .right_brace or token.tag == .eof) {
+                return .{ .charged = token.span };
+            }
+            try parser.advance() orelse return .{};
             count += 1;
             // `]` 自己当了出错的那个标记，下标就到此为止
             if (token.tag == .right_bracket) {
@@ -1814,18 +1861,23 @@ fn parseHeritageIndex(parser: *Parser) Error!void {
             continue;
         }
         count += 1;
-        if (try parser.eat(.comma) orelse return) {
+        if (try parser.eat(.comma) orelse return .{}) {
             after_comma = true;
             continue;
         }
         break;
     }
-    if (closed) return;
-    if (!try parser.expect(
-        .right_bracket,
-        "Expected ']' to close the index access",
-        "Check that every '[' in the heritage name has a matching ']'",
-    )) return;
+    if (closed) return .{};
+    if (!parser.at(.right_bracket)) {
+        const span = parser.current_token.span;
+        try parser.reportExpected(
+            "Expected ']' to close the index access",
+            .{ .help = "Check that every '[' in the heritage name has a matching ']'" },
+        );
+        return .{ .charged = span };
+    }
+    _ = try parser.take(.right_bracket) orelse return .{};
+    return .{};
 }
 
 /// Consumes a parenthesized run (recovery for `extends color()`): the clause only
