@@ -2064,6 +2064,9 @@ const coded_cases = [_]CodedCase{
     },
 };
 
+const default_export = "A default export must be at the top level of a file or module" ++
+    " declaration";
+
 const ambient_statement = "Statements are not allowed in ambient contexts.";
 const dts_declaration = "Top-level declarations in .d.ts files must start with either a" ++
     " 'declare' or 'export' modifier.";
@@ -2324,6 +2327,34 @@ const parser_code_cases = [_]CodedCase{
     .{
         .name = "ts18024/identifier-name",
         .source = "enum E { p = 1 }\n",
+        .expect = &.{},
+    },
+    // ---- TS1258：default export 不在顶层 ----
+    .{
+        .name = "ts1258/function-body",
+        .source = "function f() { export default 1; }\n",
+        .expect = &.{.{ .code = 1258, .start = 15, .end = 32, .message = default_export }},
+    },
+    .{
+        .name = "ts1258/block",
+        .source = "{ export default 1; }\n",
+        .expect = &.{.{ .code = 1258, .start = 2, .end = 19, .message = default_export }},
+    },
+    .{
+        // 反面：namespace 里同一语句归 TS1319，不是 1258
+        .name = "ts1258/namespace",
+        .source = "namespace N {\n  export default 1;\n}\n",
+        .expect = &.{.{
+            .code = 1319,
+            .start = 16,
+            .end = 33,
+            .message = "A default export can only be used in an ECMAScript-style module.",
+        }},
+    },
+    .{
+        .name = "ts1258/top-level",
+        .source = "export default 1;\n",
+        .module = true,
         .expect = &.{},
     },
 };
