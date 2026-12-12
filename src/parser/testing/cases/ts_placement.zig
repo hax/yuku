@@ -623,6 +623,8 @@ test "a js import assignment reports TS8002" {
         .{ .source = "import x = y;\n", .end = 13 },
         .{ .source = "import type = require(\"m\");\n", .end = 27 },
         .{ .source = "import type x = require(\"m\");\n", .end = 29 },
+        // 本地实体的 `type` 别名在 .js 里也不叠加 TS1392，只有这一条
+        .{ .source = "import type x = y;\n", .end = 18 },
         // 带修饰符的三种写法从整条语句起点发射，和 tsc 一样
         .{ .source = "declare import type x = y;\n", .end = 26 },
         .{ .source = "declare import x\n= y;\n", .end = 21 },
@@ -705,6 +707,48 @@ test "declare on an import alias reports TS1079" {
             .code = 1029,
             .message = "'export' modifier must precede 'declare' modifier.",
         }},
+    );
+}
+
+// 别名的 `type` 只能用在 `import type x from "m"`：tsc 在整条语句上报 TS1392，
+// span 含分号。`import type x = require("m")` 是合法的，不报。
+test "a type-only import alias reports TS1392" {
+    const message = "An import alias cannot use 'import type'";
+    try expectDiagnostics(
+        "type-only alias",
+        "import type x = y;\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 0, .end = 18, .code = 1392, .message = message }},
+    );
+    try expectDiagnostics(
+        "type-only qualified alias",
+        "import type x = N.y;\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 0, .end = 20, .code = 1392, .message = message }},
+    );
+    // 分号是 span 的一部分，ASI 收尾时它不在
+    try expectDiagnostics(
+        "type-only alias without a semicolon",
+        "import type x = y\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 0, .end = 17, .code = 1392, .message = message }},
+    );
+    // 修饰符各自一条：`declare` 的 TS1079 在前
+    try expectDiagnostics(
+        "declare type-only alias",
+        "declare import type x = y;\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 0, .end = 7, .code = 1079, .message = "A 'declare' modifier cannot be used with an import declaration." },
+            .{ .start = 0, .end = 26, .code = 1392, .message = message },
+        },
+    );
+    // 负例：外部的 require 别名带 `type` 是合法的
+    try expectDiagnostics(
+        "type-only require alias",
+        "import type x = require(\"m\");\n",
+        .{ .lang = .ts },
+        &.{},
     );
 }
 
