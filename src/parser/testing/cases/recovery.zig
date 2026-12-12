@@ -252,6 +252,44 @@ test "named imports after defer keep the import" {
     try testing.expect(countTag(&tree, .binding_identifier) >= 1);
 }
 
+/// 整段 `defer <clause>` 的相位，也证明语句真的走了 defer 分支。
+fn deferPhaseOf(tree: *const ast.Tree) ast.ImportPhase {
+    var i: u32 = 0;
+    while (i < tree.nodes.len) : (i += 1) {
+        const data = tree.data(@fromBackingInt(i));
+        if (std.meta.activeTag(data) == .import_declaration) {
+            return data.import_declaration.phase orelse unreachable;
+        }
+    }
+    unreachable;
+}
+
+// tsc 圈整段 `defer <clause>`（TS18059 / TS18058），从 `defer` 起到 clause 末尾。
+test "a deferred import reports the clause span" {
+    const cases = [_]struct { source: []const u8, end: u32, code: u16 }{
+        .{ .source = "import defer { foo } from \"m\";\n", .end = 20, .code = 18059 },
+        .{ .source = "import defer foo from \"m\";\n", .end = 16, .code = 18058 },
+        .{ .source = "import defer foo, { a } from \"m\";\n", .end = 23, .code = 18058 },
+    };
+    for (cases) |case| {
+        var tree = try parseRecovering(case.source);
+        defer tree.deinit();
+        // 语句确实带着 defer 相位，诊断是同一条判定给的
+        try testing.expectEqual(ast.ImportPhase.@"defer", deferPhaseOf(&tree));
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        const diagnostic = tree.diagnostics.items[0];
+        try testing.expectEqual(@as(u32, 7), diagnostic.span.start);
+        try testing.expectEqual(case.end, diagnostic.span.end);
+        try testing.expectEqual(case.code, diagnostic.code);
+    }
+
+    // 负例：同一分支里的 namespace 形态，因 clause 是 `*` 而沉默
+    var silent = try parseRecovering("import defer * as ns from \"m\";\n");
+    defer silent.deinit();
+    try testing.expectEqual(ast.ImportPhase.@"defer", deferPhaseOf(&silent));
+    try testing.expectEqual(@as(usize, 0), silent.diagnostics.items.len);
+}
+
 test "legal heritage and imports stay silent" {
     var tree = try parseRecovering(
         \\interface Foo {}
