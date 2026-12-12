@@ -467,6 +467,72 @@ test "an async default export keeps the export wrapper" {
     try testing.expect(function.async);
 }
 
+// 修饰符诊断按语言与源码顺序发射：`.js` 里先报的是「只有 TypeScript 才有」那条码，
+// 修饰符顺序与位置规则让位；TS 里顺序错误照报。同一条声明的位置错误排在声明体自己的
+// 诊断之前（tsc 在解析声明体之前就报它）。
+test "modifier diagnostics follow the language and the source order" {
+    const modifiers_here = "Modifiers cannot appear here.";
+    const import_equals = "'import ... =' can only be used in TypeScript files.";
+    const order = "'export' modifier must precede 'declare' modifier.";
+    const declare_modifier = "The 'declare' modifier can only be used in TypeScript files.";
+    // `.js`：整条语句已经报了 TS8002 / TS8009，顺序错误与位置错误不再叠加
+    try expectDiagnostics(
+        "js misplaced export on an alias",
+        "declare export import x = y;\n",
+        .{ .lang = .js },
+        &.{.{ .start = 0, .end = 28, .code = 8002, .message = import_equals }},
+    );
+    try expectDiagnostics(
+        "js nested declare",
+        "{ declare class C {} }\n",
+        .{ .lang = .js },
+        &.{.{ .start = 2, .end = 9, .code = 8009, .message = declare_modifier }},
+    );
+    // 负例：同一写法在 TS 里报的是顺序错误本身；`.js` 里没有 8xxx 可报时位置错误照报
+    try expectDiagnostics(
+        "ts misplaced export on an alias",
+        "declare export import x = y;\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 8, .end = 14, .code = 1029, .message = order }},
+    );
+    try expectDiagnostics(
+        "js nested export",
+        "{ export class C {} }\n",
+        .{ .lang = .js },
+        &.{
+            .{
+                .start = 2,
+                .end = 19,
+                .code = 0,
+                .message = "An export declaration can only be used at the top level of a module",
+            },
+            .{ .start = 2, .end = 8, .code = 1184, .message = modifiers_here },
+        },
+    );
+    // 位置错误排在声明体之前：`declare class C { m() {} }` 里 TS1184 在 TS1183 之前
+    try expectDiagnostics(
+        "nested declare class",
+        "{ declare class C { m() {} } }\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 2, .end = 9, .code = 1184, .message = modifiers_here },
+            .{
+                .start = 24,
+                .end = 25,
+                .code = 1183,
+                .message = "An implementation cannot be declared in ambient contexts.",
+            },
+        },
+    );
+    // 负例：没有声明体的那条只报一次 TS1184（两条路径不重复）
+    try expectDiagnostics(
+        "nested declared const",
+        "{ declare const x: number; }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 2, .end = 9, .code = 1184, .message = modifiers_here }},
+    );
+}
+
 // 装饰器不是修饰符：语句以装饰器开头时 TS1184 锚 `export` 关键字。装饰器分列
 // export 两侧时后置装饰器也在 class 的装饰器列表里，关键字不能从列表末尾推断。
 test "a decorated export anchors the modifiers error at export" {
@@ -692,6 +758,9 @@ test "the with body keeps only the parser placement rules" {
         "with ({}) { import x = M.x; declare global {} }\n",
         "with ({}) { declare const x: number; }\n",
         "with ({}) { namespace N {} }\n",
+        // TS1038 与 ambient 初值规则同样来自 binder，body 里一条都不报
+        "with ({}) { declare namespace N { declare const a = foo(); } }\n",
+        "with ({}) { declare var a = 1; }\n",
     };
     for (cases) |source| {
         var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
@@ -707,6 +776,27 @@ test "the with body keeps only the parser placement rules" {
         ));
     }
 
+    // 正例：同一条 1038 与初值规则在没有 `with` 时照报——同一批判定，差别只在容器
+    try expectCheckedDiagnostics(
+        "ambient declare outside the with body",
+        "declare namespace N { declare const a = foo(); }\n",
+        .{ .lang = .ts },
+        &.{
+            .{
+                .start = 22,
+                .end = 29,
+                .code = 1038,
+                .message = "A 'declare' modifier cannot be used in an already ambient context.",
+            },
+            .{
+                .start = 40,
+                .end = 45,
+                .code = 1254,
+                .message = "A 'const' initializer in an ambient context must be a string or numeric" ++
+                    " literal or literal enum reference.",
+            },
+        },
+    );
     // 正例：把同样的声明搬进普通 block，位置规则照报——同一批判定，差别只在容器
     try expectDiagnostics(
         "outside the with body",

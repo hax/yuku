@@ -284,11 +284,13 @@ fn parseDefaultExportAssignment(
 }
 
 /// `statement_start` 是整条语句从哪个字节起：`export` / `declare` 包在外面的写法
-/// 里声明节点自己不包含它们，而 tsc 报 TS8002 时锚整条语句。
+/// 里声明节点自己不包含它们，而 tsc 报 TS8002 时锚整条语句。`head` 是语句的第一个
+/// 标记，位置错误（TS1184）锚在它上面。
 pub fn parseTsDeclaration(
     parser: *Parser,
     placement: Placement,
     statement_start: u32,
+    head: ast.Span,
 ) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
     // 这条语句所在的语境是不是已经 ambient：下面的 `declare` 会改 ambient 标志，
@@ -353,15 +355,13 @@ pub fn parseTsDeclaration(
     }
     // tsc 在解析声明体之前就报这条，但语境自己报错时它让位（见
     // `contextErrorSuppressesModifiers`）
-    if (misplaced_export) |span| if (!contextErrorSuppressesModifiers(
-        parent_ambient,
-        placement,
-        first_modifier,
-    )) try parser.report(
-        span,
-        try parser.fmt(modifier_order, .{preceding_modifier}),
-        .{ .code = codes.modifier_order },
-    );
+    if (misplaced_export) |span| if (fileIsTs(parser) and
+        !contextErrorSuppressesModifiers(parent_ambient, placement, first_modifier))
+        try parser.report(
+            span,
+            try parser.fmt(modifier_order, .{preceding_modifier}),
+            .{ .code = codes.modifier_order },
+        );
     if (parser.at(.@"const") and isConstEnumHead(parser.peekAhead())) {
         modifiers.is_const = true;
         try parser.advance() orelse return null;
@@ -388,6 +388,23 @@ pub fn parseTsDeclaration(
             abstract_span,
         );
         parser.tree.lang = .ts;
+    }
+
+    // tsc 把修饰符位置错误报在声明体之前：`declare class C { m() {} }` 里 TS1184
+    // 排在 TS1183 之前。只有 `export` 语句那条路径（`export class C {}`）留到
+    // afterStatement 报——它的声明体不报别的码，顺序无从错开。
+    if (placement == .nested and first_modifier != .abstract and fileIsTs(parser) and
+        !skipsEarlyErrors(parser) and (export_span != null or modifiers.declare))
+    {
+        switch (parser.current_token.tag) {
+            .@"var", .let, .@"const", .function, .async, .class, .type, .interface, .@"enum" => try parser.report(
+                head,
+                modifiers_here,
+                .{ .code = 1184, .help = "Remove the modifier" },
+            ),
+            // 模块、global 与 import 别名各有自己的位置码，不报 TS1184
+            else => {},
+        }
     }
 
     const saved_ambient = parser.ts_context.ambient;
@@ -521,6 +538,8 @@ pub const ambient_const_initializer = "A 'const' initializer in an ambient conte
     " string or numeric literal or literal enum reference.";
 pub const ambient_initializer = "Initializers are not allowed in ambient contexts.";
 const redundant_declare = "A 'declare' modifier cannot be used in an already ambient context.";
+const non_ts_declare = "The 'declare' modifier can only be used in TypeScript files.";
+const non_ts_abstract = "The 'abstract' modifier can only be used in TypeScript files.";
 const non_ts_type_annotation = "Type annotations can only be used in TypeScript files.";
 const non_ts_signature = "Signature declarations can only be used in TypeScript files.";
 const non_ts_parameter_modifier = "Parameter modifiers can only be used in TypeScript files.";
@@ -553,6 +572,7 @@ const codes = struct {
     const ambient_initializer: u16 = 1039;
     const redundant_declare: u16 = 1038;
     const type_annotation: u16 = 8010;
+    const non_ts_declare: u16 = 8009;
     const signature: u16 = 8017;
     const parameter_modifier: u16 = 8012;
     const non_ts_interface: u16 = 8006;
@@ -594,6 +614,7 @@ fn contextErrorSuppressesModifiers(
 /// of a `.d.ts` file is not a declaration context, and a block, function body, or
 /// class body keeps the ambient flag without being one, so the placement decides.
 fn reportRedundantDeclare(parser: *Parser, placement: Placement, span: ast.Span) Error!void {
+    if (skipsEarlyErrors(parser)) return;
     if (placement != .module_block) return;
     if (!parser.ts_context.ambient) return;
     try parser.report(
@@ -614,13 +635,13 @@ fn reportNonTsModifiers(
 ) Error!void {
     if (modifiers.declare) try parser.report(
         declare_span,
-        "The 'declare' modifier can only be used in TypeScript files.",
-        .{},
+        non_ts_declare,
+        .{ .code = codes.non_ts_declare },
     );
     if (modifiers.abstract) try parser.report(
         abstract_span,
-        "The 'abstract' modifier can only be used in TypeScript files.",
-        .{},
+        non_ts_abstract,
+        .{ .code = codes.non_ts_declare },
     );
 }
 
@@ -714,6 +735,7 @@ fn afterDeclarationStatement(
 /// 时也不许（TS1039）；没有注解的 `const` 只接受字面量（TS1254）。JS 里的 `declare`
 /// 只对声明本身算 ambient，初值规则不跟过去。
 fn reportAmbientInitializers(parser: *Parser, declaration: ast.VariableDeclaration) Error!void {
+    if (skipsEarlyErrors(parser)) return;
     const ambient = parser.ts_context.ambient or
         (declaration.declare and fileIsTs(parser));
     if (!ambient) return;
@@ -1172,6 +1194,30 @@ fn reportGlobalPlacement(
     }
 }
 
+/// `.js` 里这条语句已经报过「只有 TypeScript 才有」的语法码：TS8002 / TS8006 / TS8009 /
+/// TS8017。tsc 对一条语句只留一条这类错误，同一条语句上的修饰符与位置规则不再报。
+fn reportedNonTsSyntax(parser: *const Parser, statement: ast.Span) bool {
+    for (parser.diagnostics.items) |diagnostic| {
+        switch (diagnostic.code) {
+            8002, 8006, 8009, 8017 => {},
+            else => continue,
+        }
+        if (diagnostic.span.start >= statement.start and
+            diagnostic.span.end <= statement.end) return true;
+    }
+    return false;
+}
+
+/// 同一处位置的 TS1184 已经报过：声明形态的修饰符位置错误在解析声明体之前就报，
+/// 这里查一下好让两条路径不重复。
+fn reportedModifiers(parser: *const Parser, head: ast.Span) bool {
+    for (parser.diagnostics.items) |diagnostic| {
+        if (diagnostic.code == 1184 and diagnostic.span.start == head.start and
+            diagnostic.span.end == head.end) return true;
+    }
+    return false;
+}
+
 /// The placement rules of a declaration in a statement position, all anchored on
 /// the first token of the statement: TS1234 for an ambient module declaration,
 /// TS1235 for a namespace, and TS1232 for an import alias. tsc places the
@@ -1181,6 +1227,9 @@ fn reportGlobalPlacement(
 fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex, head_span: ast.Span) Error!void {
     // tsc 的 binder 不进入 `with` 的 body，这里每条都是 binder 规则
     if (skipsEarlyErrors(parser)) return;
+    // `.js` 里这条语句已经报了「只有 TypeScript 才有」那条码，修饰符与位置规则让位：
+    // tsc 对一条语句只报一条语法错误
+    if (!fileIsTs(parser) and reportedNonTsSyntax(parser, parser.tree.span(node))) return;
     const data = parser.tree.data(node);
     const exported = exportedDeclaration(parser, data);
     const declaration = if (exported == .null) node else exported;
@@ -1225,6 +1274,8 @@ fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex, head_span: ast.Sp
     // tsc 让首修饰符是 `abstract` 的 class 通过：`abstract class` 不分位置报，连
     // 后面跟着的 `declare` 也不补 TS1184（`declare abstract class` 才报）
     if (std.mem.eql(u8, parser.source[head_span.start..head_span.end], "abstract")) return;
+    // 声明形态的那批已经在解析声明体之前报过（tsc 的顺序），这里只补 export 语句
+    if (reportedModifiers(parser, head)) return;
     try parser.report(head, modifiers_here, .{
         .code = 1184,
         .help = "Remove the modifier",

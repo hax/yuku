@@ -474,8 +474,11 @@ fn parseExportWithDeclaration(
     const missing_declaration = "Expected a declaration after 'export'";
 
     if (ts.isStartOfDeclaration(parser)) {
-        const declaration = try ts.parseTsDeclaration(parser, ts.placementOf(body), start) orelse
-            return null;
+        // 这条路径上语句的第一个标记是 `export`，位置错误锚在它上面
+        const declaration = try ts.parseTsDeclaration(parser, ts.placementOf(body), start, .{
+            .start = start,
+            .end = start + @as(u32, "export".len),
+        }) orelse return null;
         const export_kind = exportKindForDeclaration(parser, declaration);
         return try addExportNamedDeclaration(parser, start, declaration, export_kind);
     }
