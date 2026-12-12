@@ -330,6 +330,59 @@ test "an ambient file reports the export assignment expression" {
         .message = message,
     }});
 }
+// ambient 语境里的初值：`var` / `let` 与带注解的 `const` 报 TS1039，没有注解的
+// `const` 只收字面量（TS1254）。`export` 包在外面不改声明本身。
+test "ambient initializers report through the export wrapper" {
+    const not_allowed = "Initializers are not allowed in ambient contexts.";
+    const const_literal =
+        "A 'const' initializer in an ambient context must be a string or numeric literal or" ++
+        " literal enum reference.";
+    const cases = [_]struct { label: []const u8, source: []const u8, diag: Diag }{
+        .{
+            .label = "exported const call",
+            .source = "export declare const x = foo();\n",
+            .diag = .{ .start = 25, .end = 30, .code = 1254, .message = const_literal },
+        },
+        .{
+            .label = "exported const in an ambient namespace",
+            .source = "declare namespace N { export const x = foo(); }\n",
+            .diag = .{ .start = 39, .end = 44, .code = 1254, .message = const_literal },
+        },
+        .{
+            .label = "negative boolean",
+            .source = "declare const x = -true;\n",
+            .diag = .{ .start = 18, .end = 23, .code = 1254, .message = const_literal },
+        },
+        .{
+            .label = "annotated const",
+            .source = "declare const x: number = 1;\n",
+            .diag = .{ .start = 26, .end = 27, .code = 1039, .message = not_allowed },
+        },
+        .{
+            .label = "exported var",
+            .source = "export declare var x = 1;\n",
+            .diag = .{ .start = 23, .end = 24, .code = 1039, .message = not_allowed },
+        },
+    };
+    for (cases) |case| try expectDiagnostics(
+        case.label,
+        case.source,
+        .{ .lang = .ts },
+        &.{case.diag},
+    );
+
+    // 负例：同一处判定放过字面量与负号数字；正例里 `foo()` 与 `-true` 被同一条批判掉
+    const silent =
+        \\declare const literal = 1;
+        \\declare const text = "s";
+        \\declare const negative = -1;
+        \\declare const big = -1n;
+        \\declare class C { readonly p = 1; }
+        \\
+    ;
+    try expectDiagnostics("ambient literal initializers", silent, .{ .lang = .ts }, &.{});
+}
+
 // `with` 的 body 里 tsc 的 binder 不跑，TS1232 / TS1234 / TS1235 / TS1184 都不报，
 // 只剩 parser 自己的规则（TS1316 与 with 本身）。
 test "the with body keeps only the parser placement rules" {

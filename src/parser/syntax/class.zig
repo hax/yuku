@@ -561,8 +561,8 @@ fn parsePropertyDefinition(
             if (!modifiers.readonly) {
                 try parser.report(
                     parser.tree.span(value),
-                    "Initializers are not allowed in ambient contexts",
-                    .{},
+                    ts_decl.ambient_initializer,
+                    .{ .code = 1039 },
                 );
             } else if (!ts_decl.isAmbientConstInitializer(&parser.tree, value)) {
                 try parser.report(

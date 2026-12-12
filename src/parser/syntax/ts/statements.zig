@@ -411,6 +411,7 @@ pub const global_export_outside_module =
     "Global module exports may only appear at top level.";
 pub const ambient_const_initializer = "A 'const' initializer in an ambient context must be a" ++
     " string or numeric literal or literal enum reference.";
+pub const ambient_initializer = "Initializers are not allowed in ambient contexts.";
 const non_ts_type_annotation = "Type annotations can only be used in TypeScript files.";
 const non_ts_signature = "Signature declarations can only be used in TypeScript files.";
 const non_ts_parameter_modifier = "Parameter modifiers can only be used in TypeScript files.";
@@ -437,6 +438,7 @@ const codes = struct {
     const heritage_expression: u16 = 2499;
     const heritage_implements: u16 = 2500;
     const ambient_const_initializer: u16 = 1254;
+    const ambient_initializer: u16 = 1039;
     const type_annotation: u16 = 8010;
     const signature: u16 = 8017;
     const parameter_modifier: u16 = 8012;
@@ -556,6 +558,15 @@ fn afterDeclarationStatement(
         .export_named_declaration => |named| {
             try reportExportedAmbientModule(parser, named.declaration, head_span);
             try reportGlobalPlacement(parser, named.declaration, placement);
+            // `export declare const x = foo()` 的包装不改声明本身，初值规则照跑
+            if (named.declaration != .null and
+                parser.tree.data(named.declaration) == .variable_declaration)
+            {
+                try reportAmbientInitializers(
+                    parser,
+                    parser.tree.data(named.declaration).variable_declaration,
+                );
+            }
         },
         .export_default_declaration => |default| {
             try reportGlobalPlacement(parser, default.declaration, placement);
@@ -571,36 +582,47 @@ fn afterDeclarationStatement(
         {
             try reportAmbientExportAssignment(parser, assignment.expression);
         },
-        .variable_declaration => |declaration| {
-            // tsc allows a const initializer in an ambient context, and reports
-            // TS1254 on a non-literal one; that code is left to the checker
-            const ambient = parser.ts_context.ambient or
-                (declaration.declare and fileIsTs(parser));
-            for (parser.tree.extra(declaration.declarators)) |declarator| {
-                const init = parser.tree.data(declarator).variable_declarator.init;
-                if (init == .null) continue;
-                if (declaration.kind != .@"const") {
-                    if (ambient) try parser.report(
-                        parser.tree.span(init),
-                        "Initializers are not allowed in ambient contexts.",
-                        .{},
-                    );
-                } else if (ambient and fileIsTs(parser) and
-                    !isAmbientConstInitializer(&parser.tree, init))
-                {
-                    // JS 里 `declare const c = foo()` 只有 TS8009，没有这一条
-                    try parser.report(
-                        parser.tree.span(init),
-                        ambient_const_initializer,
-                        .{ .code = codes.ambient_const_initializer },
-                    );
-                }
-            }
-        },
+        .variable_declaration => |declaration| try reportAmbientInitializers(parser, declaration),
         else => {},
     }
 
     return node;
+}
+
+/// ambient 语境里的初值：`var` / `let` 一律不许有初值（TS1039），`const` 带类型注解
+/// 时也不许（TS1039）；没有注解的 `const` 只接受字面量（TS1254）。JS 里的 `declare`
+/// 只对声明本身算 ambient，初值规则不跟过去。
+fn reportAmbientInitializers(parser: *Parser, declaration: ast.VariableDeclaration) Error!void {
+    const ambient = parser.ts_context.ambient or
+        (declaration.declare and fileIsTs(parser));
+    if (!ambient) return;
+    for (parser.tree.extra(declaration.declarators)) |declarator| {
+        const declared = parser.tree.data(declarator).variable_declarator;
+        if (declared.init == .null) continue;
+        if (declaration.kind != .@"const") {
+            try parser.report(
+                parser.tree.span(declared.init),
+                ambient_initializer,
+                .{ .code = codes.ambient_initializer },
+            );
+            continue;
+        }
+        if (!fileIsTs(parser)) continue;
+        if (patternTypeAnnotation(parser.tree.data(declared.id)) != .null) {
+            // 带注解的 const 在 ambient 语境里连字面量初值都不许
+            try parser.report(
+                parser.tree.span(declared.init),
+                ambient_initializer,
+                .{ .code = codes.ambient_initializer },
+            );
+        } else if (!isAmbientConstInitializer(&parser.tree, declared.init)) {
+            try parser.report(
+                parser.tree.span(declared.init),
+                ambient_const_initializer,
+                .{ .code = codes.ambient_const_initializer },
+            );
+        }
+    }
 }
 
 /// TS1036. tsc charges the report to the container, so only the first statement
@@ -1190,9 +1212,14 @@ pub fn isAmbientConstInitializer(tree: *const ast.Tree, expression: ast.NodeInde
             }
             current = member.object;
         },
+        // 负号只放过数字字面量：`-1` / `-1n` 是字面量，`-true`、`-"a"`、`+1`、`-E.A`
+        // 都被 tsc 判成 TS1254（实测 7.1.0-beta）。不必解析枚举引用就能收窄。
         .unary_expression => |unary| {
             if (unary.operator != .negate) return false;
-            current = unary.argument;
+            return switch (tree.data(unary.argument)) {
+                .numeric_literal, .bigint_literal => true,
+                else => false,
+            };
         },
         else => return false,
     };
