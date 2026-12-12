@@ -32,12 +32,28 @@ fn expectDiagnostics(
 ) !void {
     var tree = try parser.parse(testing.allocator, source, options);
     defer tree.deinit();
+    try expectTreeDiagnostics(label, &tree, expect);
+}
 
+/// 同一条规则的整份文件判定（`checkFilePlacement`）要等语义阶段，所以这里跑一遍。
+fn expectCheckedDiagnostics(
+    label: []const u8,
+    source: []const u8,
+    options: parser.Options,
+    expect: []const Diag,
+) !void {
+    var tree = try parser.parse(testing.allocator, source, options);
+    defer tree.deinit();
+    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+    try expectTreeDiagnostics(label, &tree, expect);
+}
+
+fn expectTreeDiagnostics(label: []const u8, tree: *const ast.Tree, expect: []const Diag) !void {
     if (tree.diagnostics.items.len != expect.len) {
         std.debug.print("{s}: {d} diagnostics, expected {d}\n", .{
             label, tree.diagnostics.items.len, expect.len,
         });
-        printDiagnostics(&tree);
+        printDiagnostics(tree);
         return error.UnexpectedDiagnosticCount;
     }
     for (tree.diagnostics.items, expect) |d, e| {
@@ -330,6 +346,56 @@ test "an ambient file reports the export assignment expression" {
         .message = message,
     }});
 }
+// 文件是不是模块只有整份文件读完才知道：`import.meta` 也算模块语法，脚本里的
+// 顶层 `declare global` 报 TS2669，global 块再检查直接嵌套的 global 与带引号模块。
+test "the file level module fact decides the global placement" {
+    const global_nesting =
+        "Augmentations for the global scope can only be directly nested in external modules or" ++
+        " ambient module declarations.";
+    // 脚本：没有模块语法，连 `import.meta` 都没有
+    try expectCheckedDiagnostics(
+        "script global augmentation",
+        "declare global {}\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 8, .end = 14, .code = 2669, .message = global_nesting }},
+    );
+    // `import.meta` 在第 0 行就让文件成为模块：`declare module "m"` 成了增强
+    try expectCheckedDiagnostics(
+        "import meta makes the file a module",
+        "import.meta;\ndeclare module \"m\" { global {} module \"z\" {} }\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 34, .end = 40, .code = 2669, .message = global_nesting },
+            .{
+                .start = 51,
+                .end = 54,
+                .code = 2435,
+                .message = "Ambient modules cannot be nested in other modules or namespaces.",
+            },
+        },
+    );
+    // global 块直接嵌套 global 块即使在外层合法时也不合法
+    try expectCheckedDiagnostics(
+        "global inside a global augmentation",
+        "export {};\ndeclare global { global {} }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 28, .end = 34, .code = 2669, .message = global_nesting }},
+    );
+    // 负例：同一个顶层 global 在模块文件里合法，名字形态的侧效 import 也算模块
+    try expectCheckedDiagnostics(
+        "global augmentation in a module",
+        "import \"m\";\ndeclare global {}\n",
+        .{ .lang = .ts },
+        &.{},
+    );
+    try expectCheckedDiagnostics(
+        "module declaration in a script stays an ambient module",
+        "declare module \"m\" { global {} }\n",
+        .{ .lang = .ts },
+        &.{},
+    );
+}
+
 // ambient 语境里的初值：`var` / `let` 与带注解的 `const` 报 TS1039，没有注解的
 // `const` 只收字面量（TS1254）。`export` 包在外面不改声明本身。
 test "ambient initializers report through the export wrapper" {

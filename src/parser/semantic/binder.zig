@@ -1921,6 +1921,17 @@ pub fn hasModuleSyntax(tree: *const ast.Tree, statements: []const NodeIndex) boo
         },
         else => {},
     };
+    // `import.meta` 出现在文件任何位置（含函数体）都让文件成为模块；动态
+    // `import(...)` 不算。这是整棵树的事实，所以扫一遍节点而不是只看顶层语句。
+    var i: u32 = 0;
+    while (i < tree.nodes.len) : (i += 1) {
+        const data = tree.data(@fromBackingInt(i));
+        if (std.meta.activeTag(data) != .meta_property) continue;
+        const meta = data.meta_property.meta;
+        if (meta == .null or tree.data(meta) != .identifier_name) continue;
+        const name = tree.string(tree.data(meta).identifier_name.name);
+        if (std.mem.eql(u8, name, "import")) return true;
+    }
     return false;
 }
 

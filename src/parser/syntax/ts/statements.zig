@@ -1002,9 +1002,6 @@ fn reportGlobalPlacement(
     if (data != .ts_global_declaration) return;
     const global = data.ts_global_declaration;
     const name = parser.tree.span(global.id);
-    if (placement == .file and !parser.tree.isModule()) {
-        try parser.report(name, global_nesting, .{ .code = codes.global_nesting });
-    }
     if (placement != .module_block and !global.declare and !parser.ts_context.ambient) {
         try parser.report(name, global_declare, .{
             .help = "Add 'declare' before the declaration",
@@ -1108,7 +1105,6 @@ fn checkModuleBlockGlobals(
 ///
 /// 判定仍在这里：checker 只把事实交过来。
 pub fn checkFilePlacement(tree: *ast.Tree, module_syntax: bool) std.mem.Allocator.Error!void {
-    if (!module_syntax) return;
     const program = tree.data(tree.root).program;
     for (tree.extra(program.body)) |statement| {
         const declaration = switch (tree.data(statement)) {
@@ -1117,6 +1113,35 @@ pub fn checkFilePlacement(tree: *ast.Tree, module_syntax: bool) std.mem.Allocato
             else => statement,
         };
         if (declaration == .null) continue;
+        switch (tree.data(declaration)) {
+            // 顶层 `global` 块：脚本里没有外部模块可以增强（TS2669）；模块文件里它
+            // 就是 augmentation，直接嵌在里面的带引号模块报 TS2435。
+            .ts_global_declaration => |global| {
+                if (!module_syntax) {
+                    try addDiagnostic(tree, tree.span(global.id), global_nesting, codes.global_nesting);
+                    continue;
+                }
+                if (global.body == .null) continue;
+                for (tree.extra(tree.data(global.body).ts_module_block.body)) |child| {
+                    const nested = switch (tree.data(child)) {
+                        .export_named_declaration => |named| named.declaration,
+                        else => child,
+                    };
+                    if (nested == .null or tree.data(nested) != .ts_module_declaration) continue;
+                    const module = tree.data(nested).ts_module_declaration;
+                    if (module.kind != .module or module.id == .null or
+                        tree.data(module.id) != .string_literal) continue;
+                    try addDiagnostic(
+                        tree,
+                        tree.span(module.id),
+                        ambient_module_nesting,
+                        codes.ambient_module_nesting,
+                    );
+                }
+            },
+            else => {},
+        }
+        if (!module_syntax) continue;
         const module = switch (tree.data(declaration)) {
             .ts_module_declaration => |module| module,
             else => continue,
@@ -1799,11 +1824,12 @@ fn parseGlobalDeclaration(
     const id = try literals.parseIdentifierName(parser) orelse return null;
     // a global augmentation is an ambient module declaration too, so its block
     // exempts a nested module declaration the same way at the top level of a script
-    const body = try parseModuleBlock(
-        parser,
-        placement == .file and !parser.tree.isModule(),
-    ) orelse return null;
+    // 顶层 global 块在解析阶段按 ambient module 的形状读：文件是不是模块只有整份文件
+    // 读完才知道，嵌套的带引号模块那条由 checkFilePlacement 补。
+    const body = try parseModuleBlock(parser, placement == .file) orelse return null;
     try checkModuleBlockExports(parser, body, .augmentation);
+    // 直接嵌套的 global 块不合法（TS2669），与其父块是不是相同的形状无关
+    try checkModuleBlockGlobals(parser, body, false);
     return try parser.finish(start, .{
         .ts_global_declaration = .{ .id = id, .body = body, .declare = modifiers.declare },
     });
