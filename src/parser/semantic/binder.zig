@@ -833,6 +833,9 @@ pub const SymbolTracker = struct {
 
     const DeclPair = struct { symbol: SymbolId, node: NodeIndex };
 
+    /// 点分名的一段，连同它声明进的作用域。
+    const Level = struct { part: NodeIndex, target: ScopeId };
+
     const StatementList = struct { items: []const NodeIndex, outer: u32 };
     const no_list = std.math.maxInt(u32);
     const in_path: u32 = 1 << 31;
@@ -1236,21 +1239,28 @@ pub const SymbolTracker = struct {
     ) Allocator.Error!void {
         const export_state = self.export_state;
         defer self.export_state = export_state;
-        var depth: u32 = 0;
+        // 名字链与作用域链都是一次走完、按层取用：每层重走一遍是 O(段数²)，
+        // 输入决定段数，50 万段就得跑几十分钟
+        var levels: std.ArrayList(Level) = .empty;
+        defer levels.deinit(self.allocator);
+
         var head = decl.id;
-        while (self.tree.data(head) == .ts_qualified_name) : (depth += 1) {
+        var target = scope.current;
+        while (self.tree.data(head) == .ts_qualified_name) {
+            try levels.append(self.allocator, .{ .part = head, .target = target });
             head = self.tree.data(head).ts_qualified_name.left;
+            target = scope.get(target).parent;
+            // 作用域跟踪器按段压入，链先到头说明树与作用域不匹配
+            std.debug.assert(target != .none);
         }
+        try levels.append(self.allocator, .{ .part = head, .target = target });
+
         var owner: SymbolId = .none;
-        var level: u32 = 0;
-        while (level <= depth) : (level += 1) {
-            var part = decl.id;
-            var target = scope.current;
-            var steps = depth - level;
-            while (steps > 0) : (steps -= 1) {
-                part = self.tree.data(part).ts_qualified_name.left;
-                target = scope.get(target).parent;
-            }
+        var level = levels.items.len;
+        while (level > 0) : (level -= 1) {
+            // 栈里最上面是最后一段，倒着走才是源码顺序
+            const at = levels.items[level - 1].target;
+            const part = levels.items[level - 1].part;
             const name, const node = switch (self.tree.data(part)) {
                 .ts_qualified_name => |q| .{
                     self.tree.data(q.right).identifier_name.name,
@@ -1259,9 +1269,9 @@ pub const SymbolTracker = struct {
                 .binding_identifier => |id| .{ id.name, part },
                 else => return,
             };
-            if (owner != .none) try self.addBody(try self.lastBodyOf(owner), target);
+            if (owner != .none) try self.addBody(try self.lastBodyOf(owner), at);
             self.export_state = if (owner == .none) export_state else .named;
-            self.pending.scope = target;
+            self.pending.scope = at;
             owner = try self.declare(name, node, scope.scopes.items);
         }
         self.body_owner = owner;
