@@ -1043,7 +1043,7 @@ const specials = [_]Special{
     \\  ? { type: @abstract ? "TSAbstractMethodDefinition" : "MethodDefinition", start, end,
     \\      decorators: @decorators, key: node($key), value: node($value), kind: @kind,
     \\      computed: @computed, static: @static, override: @override, optional: @optional,
-    \\      accessibility: @accessibility }
+    \\      accessibility: @accessibility, declare: @declare }
     \\  : { type: "MethodDefinition", start, end, decorators: @decorators, key: node($key),
     \\      value: node($value), kind: @kind, computed: @computed, static: @static };
     , .encode = .{ .fields = &.{

@@ -748,6 +748,7 @@ interface MethodDefinitionBase extends BaseNode {
   override?: boolean;
   optional?: boolean;
   accessibility?: TSAccessibility | null;
+  declare?: boolean;
 }
 
 export interface MethodDefinition extends MethodDefinitionBase {
