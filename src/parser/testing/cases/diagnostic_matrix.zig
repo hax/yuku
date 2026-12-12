@@ -2297,6 +2297,54 @@ const parser_code_cases = [_]CodedCase{
         }},
     },
 
+    // `with` 的 body 里 binder 不跑：file 位置的 TS2670（reportGlobalPlacement）与
+    // module block 里的 TS2669 / TS2670（checkModuleBlockGlobals）都不报，只剩 1101。
+    .{
+        .name = "ts2670/with-body",
+        .source = "with (o) { global { } }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 23, .message = with_strict }},
+    },
+    .{
+        .name = "ts2670/with-body-single",
+        .source = "with (o) global { }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 19, .message = with_strict }},
+    },
+    .{
+        // namespace 的 module block 才是第二个报告点：2669 与 2670 在那里都不报
+        .name = "ts2670/with-body-module-block",
+        .source = "with (o) { namespace N { global { } } }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 39, .message = with_strict }},
+    },
+    .{
+        .name = "ts2670/with-body-ambient-module-block",
+        .source = "with (o) { declare namespace N { global { } } }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 47, .message = with_strict }},
+    },
+    .{
+        // 反面：body 里的 `global` 照样被解析，声明体上的 parse 错误照报
+        .name = "ts2670/with-body-parse-error",
+        .source = "with (o) { global { const x = ; } }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 30, .end = 31, .message = "Expected an expression, but found ';'" },
+            .{ .code = 0, .start = 0, .end = 35, .message = with_strict },
+        },
+    },
+    .{
+        // 反面：module block 的报告点走的是 namespace 体解析完之后的那次遍历
+        .name = "ts2670/with-body-module-block-parse-error",
+        .source = "with (o) { namespace N { global { } const y = ; } }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 46, .end = 47, .message = "Expected an expression, but found ';'" },
+            .{ .code = 0, .start = 0, .end = 51, .message = with_strict },
+        },
+    },
+
     // ---- TS18024：enum 成员不能用 private 名字 ----
     .{
         .name = "ts18024/enum-member",
