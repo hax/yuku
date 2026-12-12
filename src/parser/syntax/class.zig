@@ -549,14 +549,25 @@ fn parsePropertyDefinition(
         value = try expressions.parseAssignment(parser) orelse return null;
         end = parser.tree.span(value).end;
 
-        // tsc allows a const-like or readonly initializer in an ambient context and
-        // reports TS1254 on the rest, which this parser leaves to the checker.
-        if (!modifiers.readonly and (modifiers.declare or parser.ts_context.ambient)) {
-            try parser.report(
-                parser.tree.span(value),
-                "Initializers are not allowed in ambient contexts",
-                .{},
-            );
+        // tsc allows a const-like or readonly initializer in an ambient context: a
+        // readonly property is a const, so its initializer must be a literal
+        // (TS1254); anything else is TS1039. JS 文件里的 `declare class` 不算 ambient。
+        const ambient = ts_decl.fileIsTs(parser) and
+            (modifiers.declare or parser.ts_context.ambient);
+        if (ambient) {
+            if (!modifiers.readonly) {
+                try parser.report(
+                    parser.tree.span(value),
+                    "Initializers are not allowed in ambient contexts",
+                    .{},
+                );
+            } else if (!ts_decl.isAmbientConstInitializer(&parser.tree, value)) {
+                try parser.report(
+                    parser.tree.span(value),
+                    ts_decl.ambient_const_initializer,
+                    .{ .code = 1254 },
+                );
+            }
         }
 
         if (modifiers.abstract) try parser.report(

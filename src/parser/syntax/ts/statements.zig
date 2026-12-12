@@ -283,6 +283,8 @@ const module_keyword_name = "A 'namespace' declaration should not be declared us
 /// block 的 export 检查，好让同一 block 的诊断保持源码顺序。
 pub const global_export_outside_module =
     "Global module exports may only appear at top level.";
+pub const ambient_const_initializer = "A 'const' initializer in an ambient context must be a" ++
+    " string or numeric literal or literal enum reference.";
 const non_ts_type_annotation = "Type annotations can only be used in TypeScript files.";
 const non_ts_signature = "Signature declarations can only be used in TypeScript files.";
 const non_ts_parameter_modifier = "Parameter modifiers can only be used in TypeScript files.";
@@ -304,6 +306,7 @@ const codes = struct {
     const missing_implementation: u16 = 2391;
     const ambient_module_nesting: u16 = 2435;
     const global_nesting: u16 = 2669;
+    const ambient_const_initializer: u16 = 1254;
     const type_annotation: u16 = 8010;
     const signature: u16 = 8017;
     const parameter_modifier: u16 = 8012;
@@ -417,13 +420,23 @@ fn afterDeclarationStatement(
             // TS1254 on a non-literal one; that code is left to the checker
             const ambient = parser.ts_context.ambient or
                 (declaration.declare and fileIsTs(parser));
-            if (ambient and declaration.kind != .@"const") {
-                for (parser.tree.extra(declaration.declarators)) |declarator| {
-                    const init = parser.tree.data(declarator).variable_declarator.init;
-                    if (init != .null) try parser.report(
+            for (parser.tree.extra(declaration.declarators)) |declarator| {
+                const init = parser.tree.data(declarator).variable_declarator.init;
+                if (init == .null) continue;
+                if (declaration.kind != .@"const") {
+                    if (ambient) try parser.report(
                         parser.tree.span(init),
                         "Initializers are not allowed in ambient contexts.",
                         .{},
+                    );
+                } else if (ambient and fileIsTs(parser) and
+                    !isAmbientConstInitializer(&parser.tree, init))
+                {
+                    // JS 里 `declare const c = foo()` 只有 TS8009，没有这一条
+                    try parser.report(
+                        parser.tree.span(init),
+                        ambient_const_initializer,
+                        .{ .code = codes.ambient_const_initializer },
                     );
                 }
             }
@@ -992,6 +1005,30 @@ fn needsDeclareInDts(data: ast.NodeData) bool {
         .ts_module_declaration => |declaration| !declaration.declare,
         .ts_global_declaration => |declaration| !declaration.declare,
         else => false,
+    };
+}
+
+/// TS1254 只判初值的形态：字面量，以及可能是字面量枚举引用的名字链。类型不在 parser
+/// 的视野里，所以名字一律放行——漏报比拿残缺类型误报可靠。
+pub fn isAmbientConstInitializer(tree: *const ast.Tree, expression: ast.NodeIndex) bool {
+    // 点分名与负号的层数由输入决定（可以到几十万层），所以走循环而不是递归
+    var current = expression;
+    while (true) switch (tree.data(current)) {
+        .numeric_literal, .string_literal, .bigint_literal, .boolean_literal => return true,
+        .template_literal => |literal| return literal.expressions.len == 0,
+        .identifier_reference => return true,
+        // 点分名才算名字；`E["A"]` 与 `this.x` 都被 tsc 判定过
+        .member_expression => |member| {
+            if (member.computed or tree.data(member.property) == .private_identifier) {
+                return false;
+            }
+            current = member.object;
+        },
+        .unary_expression => |unary| {
+            if (unary.operator != .negate) return false;
+            current = unary.argument;
+        },
+        else => return false,
     };
 }
 
