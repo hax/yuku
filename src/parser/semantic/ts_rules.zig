@@ -504,33 +504,13 @@ fn overloadOf(tree: *const ast.Tree, node: NodeIndex) ?Overload {
                 .key = method.key,
                 .name = if (method.computed) null else nameOfKey(tree, method.key),
                 .has_body = func.body != .null,
-                .ambient = declaredMember(tree, method, node),
+                .ambient = method.declare,
                 .abstract = method.abstract,
                 .optional = method.optional,
             };
         },
         else => null,
     };
-}
-
-/// Whether the member was written with `declare`, which makes tsc read it as ambient and
-/// expect no implementation after it. The parser reports the modifier as misplaced on a
-/// method and keeps nothing else of it, so the member's own tokens are the record.
-fn declaredMember(tree: *const ast.Tree, method: ast.MethodDefinition, node: NodeIndex) bool {
-    const key_start: usize = tree.span(method.key).start;
-    var from: usize = tree.span(node).start;
-    const decorators = tree.extra(method.decorators);
-    if (decorators.len > 0) from = tree.span(decorators[decorators.len - 1]).end;
-    var cursor = from;
-    const modifier_region = tree.source[0..key_start];
-    while (std.mem.indexOfPos(u8, modifier_region, cursor, "declare")) |at| {
-        cursor = at + 1;
-        if (at > from and isIdentifierByte(modifier_region[at - 1])) continue;
-        if (at + "declare".len < key_start and
-            isIdentifierByte(modifier_region[at + "declare".len])) continue;
-        return true;
-    }
-    return false;
 }
 
 /// Queues what tsc reports for a declaration it expects an implementation after.
@@ -634,11 +614,6 @@ fn overloadNameText(tree: *const ast.Tree, key: NodeIndex) []const u8 {
             break :blk tree.source[span.start..span.end];
         },
     };
-}
-
-/// Whether `byte` can stand inside a name, which decides where a modifier word ends.
-fn isIdentifierByte(byte: u8) bool {
-    return std.ascii.isAlphanumeric(byte) or byte == '_' or byte == '$' or byte >= 0x80;
 }
 
 /// Whether the container being entered stands in an ambient context, where tsc expects no
