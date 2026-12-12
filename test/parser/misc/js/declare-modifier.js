@@ -1,5 +1,5 @@
-// tsc: TS8009 -- the modifier is TypeScript only. The shapes below also make tsc
-// report TS8010 and TS8017 for the TypeScript-only syntax, which are not modelled.
+// tsc: TS8009 -- the modifier is TypeScript only. A body-less function declaration
+// also reports TS8017 over the whole signature.
 declare var x;
 declare let y, z;
 declare const w = 1;

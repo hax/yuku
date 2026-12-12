@@ -7,6 +7,7 @@ const binder = @import("binder.zig");
 const scope = @import("scope.zig");
 const ts_rules = @import("ts_rules.zig");
 const dialect = @import("../dialect.zig");
+const ts_syntax = @import("../syntax/ts/statements.zig");
 
 const Allocator = std.mem.Allocator;
 const static_semantics = spec.static_semantics;
@@ -1239,6 +1240,17 @@ pub const Checker = struct {
     }
 
     pub fn checkExports(self: *Self, symbols: *const binder.SymbolTracker) Error!void {
+        // 文件级事实：顶层有 import / export 才是外部模块，顶层 `declare module "x"`
+        // 因此是模块增强而不是 ambient module 声明。这个事实只有整份文件读完后成立，
+        // 解析目标（sourceType）不是它——maat 对所有 `.ts` 都传 `.module`。判定本身
+        // 留在 syntax/ts，这里只把事实交过去。
+        if (self.tree.isTs()) {
+            const body = self.tree.extra(self.tree.data(self.tree.root).program.body);
+            try ts_syntax.checkFilePlacement(
+                self.tree,
+                binder.hasModuleSyntax(self.tree, body),
+            );
+        }
         // 合并体在脚本里同样成立，先于模块判定
         if (self.tree.isTs()) try self.ts_merged.check(self.tree, self.allocator);
         if (!self.tree.isModule()) return;

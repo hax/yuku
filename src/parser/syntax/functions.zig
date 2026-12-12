@@ -8,6 +8,7 @@ const patterns = @import("patterns.zig");
 const expressions = @import("expressions.zig");
 const class = @import("class.zig");
 const ts = @import("ts/types.zig");
+const ts_decl = @import("ts/statements.zig");
 const dialect = @import("../dialect.zig");
 
 const ParseFunctionOptions = struct {
@@ -67,6 +68,7 @@ pub fn parseFunction(
     var return_type: ast.NodeIndex = .null;
     var return_type_end: u32 = params_end;
     if (is_ts and parser.at(.colon)) {
+        // 返回类型不是 TS8010：tsc 在 JS 里不报它
         return_type = try ts.parseReturnTypeAnnotation(parser) orelse return null;
         return_type_end = parser.tree.span(return_type).end;
     }
@@ -94,6 +96,12 @@ pub fn parseFunction(
         .ts_declare_function
     else
         .function_declaration;
+
+    // TS8017 锚整条签名声明（tsc 从 `declare` 起算到分号）
+    if (function_type == .ts_declare_function) try ts_decl.reportNonTsSignature(
+        parser,
+        .{ .start = start, .end = end },
+    );
 
     return try parser.tree.addNode(.{ .function = .{
         .type = function_type,
@@ -244,11 +252,13 @@ fn parseFormalParameter(
     // reports TS2369 and keeps checking the parameter) instead of failing the whole
     // parameter list; the modifier tokens themselves do not join the AST.
     const modifier_start = parser.current_token.span.start;
+    var modifier_end = modifier_start;
     var is_property = false;
     var accessibility: ast.Accessibility = .none;
     var readonly = false;
     var override = false;
-    if (is_ts) while (isParameterPropertyModifierStart(parser)) {
+    // tsc 在 JS 文件里同样把这段修饰符读进来，只报 TS8012，参数仍是普通参数
+    while (isParameterPropertyModifierStart(parser)) {
         const token = parser.current_token;
         try parser.advanceWithoutEscapeCheck() orelse return null;
         try parser.reportIfEscapedKeyword(token);
@@ -260,8 +270,17 @@ fn parseFormalParameter(
             .override => override = true,
             else => unreachable,
         }
+        modifier_end = token.span.end;
         is_property = true;
-    };
+    }
+    const file_is_ts = ts_decl.fileIsTs(parser);
+    if (is_property and !file_is_ts) {
+        try ts_decl.reportNonTsParameterModifier(
+            parser,
+            .{ .start = modifier_start, .end = modifier_end },
+        );
+        is_property = false;
+    }
 
     var pattern = if (is_ts and parser.current_token.tag == .private_identifier) blk: {
         // tsc recovers a private name used as a parameter name (TS18009): keep the
@@ -287,6 +306,10 @@ fn parseFormalParameter(
         }
         if (parser.at(.colon)) {
             pattern = try ts.parsePatternTypeAnnotation(parser, pattern) orelse return null;
+            try ts_decl.reportNonTsTypeAnnotation(
+                parser,
+                ts_decl.patternTypeAnnotation(parser.tree.data(pattern)),
+            );
         }
     }
 
@@ -355,6 +378,7 @@ fn parseThisParameter(parser: *Parser) Error!?ast.NodeIndex {
     var type_annotation: ast.NodeIndex = .null;
     if (parser.at(.colon)) {
         type_annotation = try ts.parseTypeAnnotation(parser) orelse return null;
+        try ts_decl.reportNonTsTypeAnnotation(parser, type_annotation);
         end = parser.tree.span(type_annotation).end;
     }
 

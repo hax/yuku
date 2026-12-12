@@ -61,13 +61,32 @@ pub fn isStartOfTsDeclaration(parser: *Parser) bool {
 
 /// tsc parses a `declare`-modified declaration in every language and reports the
 /// modifier afterwards (TS8009), so a JS file enters this path for those shapes.
-/// The other shapes report a code of their own (TS8006, TS8008, TS8002) or nothing,
-/// and stay on the plain JS path.
+/// A declaration that only TypeScript has enters it too and reports TS8006 /
+/// TS8008; an ambient module declaration is legal there and reports nothing.
 pub fn isStartOfDeclaration(parser: *Parser) bool {
     if (parser.tree.isTs()) return isStartOfDeclarationHead(parser);
-    if (!parser.at(.declare)) return false;
+    // tsc 在 JS 里照样解析这些声明，只把「只有 TypeScript 才有」报成 TS8006 / TS8008；
+    // 这里按同一形态放行，好让诊断落在码上而不是解析错误上。
+    if (!parser.at(.declare)) {
+        return switch (parser.current_token.tag) {
+            .type, .interface, .@"enum", .namespace, .module => isStartOfDeclarationHead(parser),
+            else => false,
+        };
+    }
     return switch (parser.peekAhead().tag) {
-        .@"var", .let, .@"const", .function, .async, .class, .abstract => isStartOfDeclarationHead(parser),
+        .@"var",
+        .let,
+        .@"const",
+        .function,
+        .async,
+        .class,
+        .abstract,
+        .type,
+        .interface,
+        .@"enum",
+        .namespace,
+        .module,
+        => isStartOfDeclarationHead(parser),
         else => false,
     };
 }
@@ -163,13 +182,24 @@ pub fn parseTsDeclaration(parser: *Parser, placement: Placement) Error!?ast.Node
 
     if (modifiers.declare) try reportRedundantDeclare(parser, placement, declare_span);
     const file_is_ts = fileIsTs(parser);
+    // tsc 给 interface / type / enum / namespace / module 报的是声明形态那条
+    // （TS8006 / TS8008），不再补 `declare` 的 TS8009
+    const declaration_only_in_ts = switch (parser.current_token.tag) {
+        .type, .interface, .@"enum", .namespace, .module => true,
+        else => false,
+    };
     // tsc parses the declaration itself as TypeScript in a JS file too, and reports
     // the modifiers instead of a syntax error on every type annotation. The modifier
     // does not make the declaration ambient there.
     const saved_lang = parser.tree.lang;
     defer parser.tree.lang = saved_lang;
     if (!file_is_ts) {
-        try reportNonTsModifiers(parser, modifiers, declare_span, abstract_span);
+        if (!declaration_only_in_ts) try reportNonTsModifiers(
+            parser,
+            modifiers,
+            declare_span,
+            abstract_span,
+        );
         parser.tree.lang = .ts;
     }
 
@@ -253,6 +283,16 @@ const module_keyword_name = "A 'namespace' declaration should not be declared us
 /// block 的 export 检查，好让同一 block 的诊断保持源码顺序。
 pub const global_export_outside_module =
     "Global module exports may only appear at top level.";
+pub const ambient_const_initializer = "A 'const' initializer in an ambient context must be a" ++
+    " string or numeric literal or literal enum reference.";
+const non_ts_type_annotation = "Type annotations can only be used in TypeScript files.";
+const non_ts_signature = "Signature declarations can only be used in TypeScript files.";
+const non_ts_parameter_modifier = "Parameter modifiers can only be used in TypeScript files.";
+const non_ts_interface = "'interface' declarations can only be used in TypeScript files.";
+const non_ts_type_alias = "Type aliases can only be used in TypeScript files.";
+const non_ts_enum = "'enum' declarations can only be used in TypeScript files.";
+const non_ts_namespace = "'namespace' declarations can only be used in TypeScript files.";
+const non_ts_module = "'module' declarations can only be used in TypeScript files.";
 
 /// 这批规则的 tsc 码放一处：报告点引用名字，改码时只改这里。
 const codes = struct {
@@ -264,6 +304,16 @@ const codes = struct {
     const module_keyword_name: u16 = 1540;
     const export_assignment_placement: u16 = 1231;
     const missing_implementation: u16 = 2391;
+    const ambient_module_nesting: u16 = 2435;
+    const global_nesting: u16 = 2669;
+    const heritage_expression: u16 = 2499;
+    const heritage_implements: u16 = 2500;
+    const ambient_const_initializer: u16 = 1254;
+    const type_annotation: u16 = 8010;
+    const signature: u16 = 8017;
+    const parameter_modifier: u16 = 8012;
+    const non_ts_interface: u16 = 8006;
+    const non_ts_type_alias: u16 = 8008;
 };
 
 /// tsc stops at the first top-level declaration that needs the modifier, so a file
@@ -372,13 +422,23 @@ fn afterDeclarationStatement(
             // TS1254 on a non-literal one; that code is left to the checker
             const ambient = parser.ts_context.ambient or
                 (declaration.declare and fileIsTs(parser));
-            if (ambient and declaration.kind != .@"const") {
-                for (parser.tree.extra(declaration.declarators)) |declarator| {
-                    const init = parser.tree.data(declarator).variable_declarator.init;
-                    if (init != .null) try parser.report(
+            for (parser.tree.extra(declaration.declarators)) |declarator| {
+                const init = parser.tree.data(declarator).variable_declarator.init;
+                if (init == .null) continue;
+                if (declaration.kind != .@"const") {
+                    if (ambient) try parser.report(
                         parser.tree.span(init),
                         "Initializers are not allowed in ambient contexts.",
                         .{},
+                    );
+                } else if (ambient and fileIsTs(parser) and
+                    !isAmbientConstInitializer(&parser.tree, init))
+                {
+                    // JS 里 `declare const c = foo()` 只有 TS8009，没有这一条
+                    try parser.report(
+                        parser.tree.span(init),
+                        ambient_const_initializer,
+                        .{ .code = codes.ambient_const_initializer },
                     );
                 }
             }
@@ -756,7 +816,7 @@ fn reportGlobalPlacement(
     const global = data.ts_global_declaration;
     const name = parser.tree.span(global.id);
     if (placement == .file and !parser.tree.isModule()) {
-        try parser.report(name, global_nesting, .{});
+        try parser.report(name, global_nesting, .{ .code = codes.global_nesting });
     }
     if (placement != .module_block and !global.declare and !parser.ts_context.ambient) {
         try parser.report(name, global_declare, .{
@@ -846,11 +906,79 @@ fn checkModuleBlockGlobals(
         if (declared != .ts_global_declaration) continue;
         const global = declared.ts_global_declaration;
         const name = parser.tree.span(global.id);
-        if (!ambient_external_module) try parser.report(name, global_nesting, .{});
+        if (!ambient_external_module) try parser.report(name, global_nesting, .{
+            .code = codes.global_nesting,
+        });
         if (!global.declare and !ambient) try parser.report(name, global_declare, .{
             .help = "Add 'declare' before the declaration",
         });
     }
+}
+
+/// 顶层 `declare module "x" { }` 在带 import / export 的文件里是模块增强，不是 ambient
+/// module 声明。tsc 因此对直接嵌在里面的 `global { }` 报 TS2669，对直接嵌在里面的
+/// `module "y" { }` 报 TS2435；文件是不是模块只有整份文件读完后才知道，事实由
+/// checker 提供（sourceType 只是解析目标，maat 对它一律传 module）。
+///
+/// 判定仍在这里：checker 只把事实交过来。
+pub fn checkFilePlacement(tree: *ast.Tree, module_syntax: bool) std.mem.Allocator.Error!void {
+    if (!module_syntax) return;
+    const program = tree.data(tree.root).program;
+    for (tree.extra(program.body)) |statement| {
+        const declaration = switch (tree.data(statement)) {
+            .export_named_declaration => |named| named.declaration,
+            .export_default_declaration => |default| default.declaration,
+            else => statement,
+        };
+        if (declaration == .null) continue;
+        const module = switch (tree.data(declaration)) {
+            .ts_module_declaration => |module| module,
+            else => continue,
+        };
+        if (module.kind != .module or module.id == .null or
+            tree.data(module.id) != .string_literal or module.body == .null) continue;
+        for (tree.extra(tree.data(module.body).ts_module_block.body)) |child| {
+            // `export declare module "inner" { }` 仍在 block 里，`export` 只是修饰符
+            const nested_declaration = switch (tree.data(child)) {
+                .export_named_declaration => |named| named.declaration,
+                else => child,
+            };
+            if (nested_declaration == .null) continue;
+            switch (tree.data(nested_declaration)) {
+                .ts_global_declaration => |global| try addDiagnostic(
+                    tree,
+                    tree.span(global.id),
+                    global_nesting,
+                    codes.global_nesting,
+                ),
+                .ts_module_declaration => |nested| {
+                    if (nested.kind != .module or nested.id == .null or
+                        tree.data(nested.id) != .string_literal) continue;
+                    try addDiagnostic(
+                        tree,
+                        tree.span(nested.id),
+                        ambient_module_nesting,
+                        codes.ambient_module_nesting,
+                    );
+                },
+                else => {},
+            }
+        }
+    }
+}
+
+fn addDiagnostic(
+    tree: *ast.Tree,
+    span: ast.Span,
+    message: []const u8,
+    code: u16,
+) std.mem.Allocator.Error!void {
+    try tree.addDiagnostic(.{
+        .message = message,
+        .span = span,
+        .layer = .semantic,
+        .code = code,
+    });
 }
 
 /// A `declare` modifier, which tsc only accepts on a module element and reports as
@@ -880,6 +1008,93 @@ fn needsDeclareInDts(data: ast.NodeData) bool {
         .ts_global_declaration => |declaration| !declaration.declare,
         else => false,
     };
+}
+
+/// TS1254 只判初值的形态：字面量，以及可能是字面量枚举引用的名字链。类型不在 parser
+/// 的视野里，所以名字一律放行——漏报比拿残缺类型误报可靠。
+pub fn isAmbientConstInitializer(tree: *const ast.Tree, expression: ast.NodeIndex) bool {
+    // 点分名与负号的层数由输入决定（可以到几十万层），所以走循环而不是递归
+    var current = expression;
+    while (true) switch (tree.data(current)) {
+        .numeric_literal, .string_literal, .bigint_literal, .boolean_literal => return true,
+        .template_literal => |literal| return literal.expressions.len == 0,
+        .identifier_reference => return true,
+        // 点分名才算名字；`E["A"]` 与 `this.x` 都被 tsc 判定过
+        .member_expression => |member| {
+            if (member.computed or tree.data(member.property) == .private_identifier) {
+                return false;
+            }
+            current = member.object;
+        },
+        .unary_expression => |unary| {
+            if (unary.operator != .negate) return false;
+            current = unary.argument;
+        },
+        else => return false,
+    };
+}
+
+/// 参数、变量或属性的类型注解从模式节点上取，`parsePatternTypeAnnotation` 把它挂在
+/// 模式里面而不是包一层。
+pub fn patternTypeAnnotation(data: ast.NodeData) ast.NodeIndex {
+    return switch (data) {
+        .binding_identifier => |id| id.type_annotation,
+        .object_pattern => |pattern| pattern.type_annotation,
+        .array_pattern => |pattern| pattern.type_annotation,
+        .assignment_pattern => |pattern| pattern.type_annotation,
+        else => .null,
+    };
+}
+
+/// TS8010：tsc 在 JS 文件里也解析类型注解，再把「只有 TypeScript 才有」报在注解的
+/// 类型部分上（不含冒号）。
+pub fn reportNonTsTypeAnnotation(parser: *Parser, annotation: ast.NodeIndex) Error!void {
+    if (annotation == .null or fileIsTs(parser)) return;
+    const inner = switch (parser.tree.data(annotation)) {
+        .ts_type_annotation => |value| value.type_annotation,
+        else => annotation,
+    };
+    try parser.report(
+        parser.tree.span(inner),
+        non_ts_type_annotation,
+        .{ .code = codes.type_annotation },
+    );
+}
+
+/// TS8017：只有 TypeScript 才允许没有 body 的签名声明。`span` 覆盖整条签名（方法到
+/// 分号，函数声明从 `declare` 起）。
+pub fn reportNonTsSignature(parser: *Parser, span: ast.Span) Error!void {
+    if (fileIsTs(parser)) return;
+    try parser.report(span, non_ts_signature, .{ .code = codes.signature });
+}
+
+/// TS8012：JS 里参数位置上的修饰符只有这一个码，整段修饰符报一条。
+pub fn reportNonTsParameterModifier(parser: *Parser, span: ast.Span) Error!void {
+    if (fileIsTs(parser)) return;
+    try parser.report(span, non_ts_parameter_modifier, .{ .code = codes.parameter_modifier });
+}
+
+/// TS8006 / TS8008：声明形态只有 TypeScript 才有，码随种类；限定名每一段各一条。
+fn reportNonTsDeclaration(
+    parser: *Parser,
+    id: ast.NodeIndex,
+    message: []const u8,
+    code: u16,
+) Error!void {
+    if (fileIsTs(parser)) return;
+    const stack = parser.list();
+    defer stack.deinit();
+    var current = id;
+    while (parser.tree.data(current) == .ts_qualified_name) {
+        const name = parser.tree.data(current).ts_qualified_name;
+        try stack.append(name.right);
+        current = name.left;
+    }
+    try parser.report(parser.tree.span(current), message, .{ .code = code });
+    var index = stack.items().len;
+    while (index > 0) : (index -= 1) {
+        try parser.report(parser.tree.span(stack.items()[index - 1]), message, .{ .code = code });
+    }
 }
 
 // caller already consumed `import`
@@ -938,6 +1153,7 @@ fn parseTypeAliasDeclaration(
 ) Error!?ast.NodeIndex {
     _ = try parser.take(.type) orelse return null;
     const id = try literals.parseBindingIdentifier(parser) orelse return null;
+    try reportNonTsDeclaration(parser, id, non_ts_type_alias, codes.non_ts_type_alias);
     const type_parameters = try types.parseTypeParameters(parser);
     if (!try parser.expect(
         .assign,
@@ -962,6 +1178,7 @@ pub fn parseInterfaceDeclaration(
 ) Error!?ast.NodeIndex {
     _ = try parser.take(.interface) orelse return null;
     const id = try literals.parseBindingIdentifier(parser) orelse return null;
+    try reportNonTsDeclaration(parser, id, non_ts_interface, codes.non_ts_interface);
     const type_parameters = try types.parseTypeParameters(parser);
     const extends = try parseHeritageClause(parser, .extends, .ts_interface_heritage) orelse
         return null;
@@ -1024,13 +1241,31 @@ fn parseHeritage(
         try skipParenthesized(parser);
         misplaced = true;
     }
+    // `ns.A[0]`：tsc 照样把下标读进 heritage 表达式，再报 TS2499 / TS2500；
+    // 停在解析错误上会丢掉整段判定。
+    while (parser.at(.left_bracket)) {
+        try parser.advance() orelse return null;
+        _ = try expressions.parseAssignment(parser) orelse return null;
+        if (!try parser.expect(
+            .right_bracket,
+            "Expected ']' to close the index access",
+            "Check that every '[' in the heritage name has a matching ']'",
+        )) return null;
+        misplaced = true;
+    }
     if (misplaced) try parser.report(
         .{ .start = expression_start, .end = parser.prev_token_end },
         if (tag == .ts_interface_heritage)
             "An interface can only extend an identifier/qualified-name with optional type arguments."
         else
             "A class can only implement an identifier/qualified-name with optional type arguments.",
-        .{ .help = "Use a plain name, optionally qualified and with type arguments" },
+        .{
+            .code = if (tag == .ts_interface_heritage)
+                codes.heritage_expression
+            else
+                codes.heritage_implements,
+            .help = "Use a plain name, optionally qualified and with type arguments",
+        },
     );
     const type_arguments = try types.parseTypeArguments(parser);
     return try parser.finishAt(
@@ -1093,6 +1328,7 @@ fn parseHeritageExpression(parser: *Parser, misplaced: *bool) Error!?ast.NodeInd
 fn parseEnumDeclaration(parser: *Parser, modifiers: Modifiers, start: u32) Error!?ast.NodeIndex {
     _ = try parser.take(.@"enum") orelse return null;
     const id = try literals.parseBindingIdentifier(parser) orelse return null;
+    try reportNonTsDeclaration(parser, id, non_ts_enum, codes.non_ts_interface);
 
     const body_start = parser.current_token.span.start;
     if (!try parser.expect(
@@ -1244,15 +1480,26 @@ fn parseModuleDeclaration(
         const head = try literals.parseBindingIdentifier(parser) orelse return null;
         break :name try types.extendQualifiedName(parser, head) orelse return null;
     };
-    // tsc 停在这条声明的位置错误上，错位的 `module` 不再报 TS1540
-    if (kind == .module and parser.tree.data(id) != .string_literal and placement != .nested) {
+    if (parser.tree.data(id) != .string_literal) {
+        try reportNonTsDeclaration(
+            parser,
+            id,
+            if (kind == .module) non_ts_module else non_ts_namespace,
+            codes.non_ts_interface,
+        );
+    }
+    // tsc 停在这条声明的位置错误上，错位的 `module` 不再报 TS1540；JS 文件里 tsc 只报
+    // TS8006，没有这条建议
+    if (kind == .module and parser.tree.data(id) != .string_literal and
+        placement != .nested and fileIsTs(parser))
+    {
         try reportModuleKeywordName(parser, id);
     }
     // TS1035: a quoted name says the declaration is an ambient module, so only an
     // ambient one may use it. tsc stops at a placement error, which the rule below
     // reports as TS1234 for a nested statement.
     if (kind == .module and parser.tree.data(id) == .string_literal and
-        !parser.ts_context.ambient and placement != .nested)
+        !parser.ts_context.ambient and placement != .nested and fileIsTs(parser))
     {
         try parser.report(parser.tree.span(id), quoted_module_name, .{
             .help = "Add 'declare' before the declaration, or name it with an identifier",
@@ -1269,9 +1516,13 @@ fn parseModuleDeclaration(
     if (placement == .module_block and !parser.ts_context.augmentation_block and
         kind == .module and parser.tree.data(id) == .string_literal)
     {
-        try parser.report(parser.tree.span(id), ambient_module_nesting, .{});
+        try parser.report(parser.tree.span(id), ambient_module_nesting, .{
+            .code = codes.ambient_module_nesting,
+        });
     }
-    const augmentation_block = placement == .file and !parser.tree.isModule() and
+    // 顶层的 `declare module "x"` 是 ambient module 声明还是模块增强，只有整份文件读完后
+    // 才知道（见 checkFilePlacement）：这里先按 ambient module 声明解析它的 block。
+    const augmentation_block = placement == .file and
         kind == .module and parser.tree.data(id) == .string_literal;
     const body: ast.NodeIndex = if (parser.at(.left_brace))
         try parseModuleBlock(parser, augmentation_block) orelse return null
@@ -1290,10 +1541,13 @@ fn parseModuleDeclaration(
             body,
             if (parser.tree.data(id) == .string_literal) .ambient_module else .namespace,
         );
+        // 只有「文件顶层、且确实是 ambient module 声明」的 block 才是 global augmentation
+        // 的合法容器；嵌套位置与模块增强都要报 TS2669（增强那半在 checkFilePlacement）。
         try checkModuleBlockGlobals(
             parser,
             body,
-            kind == .module and parser.tree.data(id) == .string_literal,
+            placement == .file and kind == .module and
+                parser.tree.data(id) == .string_literal,
         );
         return try parser.finish(start, data);
     }

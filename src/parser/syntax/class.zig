@@ -437,6 +437,7 @@ fn parseMethodDefinition(
     var end = parser.tree.span(params).end;
     var return_type: ast.NodeIndex = .null;
     if (is_ts and parser.at(.colon)) {
+        // 返回类型不是 TS8010：tsc 在 JS 里不报它
         return_type = try ts.parseReturnTypeAnnotation(parser) orelse return null;
         end = parser.tree.span(return_type).end;
     }
@@ -469,9 +470,14 @@ fn parseMethodDefinition(
         );
     } else if (is_ts) {
         // a parameter property declares a field, which only a constructor
-        // implementation can do (TS2369)
-        if (kind == .constructor) try reportParameterProperties(parser, params);
+        // implementation can do (TS2369). tsc 在 JS 文件里只报 TS8012（修饰符那条），
+        // 不再补 TS2369。
+        if (kind == .constructor and ts_decl.fileIsTs(parser)) {
+            try reportParameterProperties(parser, params);
+        }
         end = try parser.eatSemicolon(end) orelse return null;
+        // TS8017：没有 body 的成员签名只有 TypeScript 才有，锚整条成员（到分号）
+        try ts_decl.reportNonTsSignature(parser, .{ .start = start, .end = end });
     } else {
         return parser.failExpected("Expected '{' to start the method body", .{});
     }
@@ -528,6 +534,7 @@ fn parsePropertyDefinition(
     var type_annotation: ast.NodeIndex = .null;
     if (parser.tree.isTs() and parser.at(.colon)) {
         type_annotation = try ts.parseTypeAnnotation(parser) orelse return null;
+        try ts_decl.reportNonTsTypeAnnotation(parser, type_annotation);
         end = parser.tree.span(type_annotation).end;
     }
 
@@ -542,14 +549,25 @@ fn parsePropertyDefinition(
         value = try expressions.parseAssignment(parser) orelse return null;
         end = parser.tree.span(value).end;
 
-        // tsc allows a const-like or readonly initializer in an ambient context and
-        // reports TS1254 on the rest, which this parser leaves to the checker.
-        if (!modifiers.readonly and (modifiers.declare or parser.ts_context.ambient)) {
-            try parser.report(
-                parser.tree.span(value),
-                "Initializers are not allowed in ambient contexts",
-                .{},
-            );
+        // tsc allows a const-like or readonly initializer in an ambient context: a
+        // readonly property is a const, so its initializer must be a literal
+        // (TS1254); anything else is TS1039. JS 文件里的 `declare class` 不算 ambient。
+        const ambient = ts_decl.fileIsTs(parser) and
+            (modifiers.declare or parser.ts_context.ambient);
+        if (ambient) {
+            if (!modifiers.readonly) {
+                try parser.report(
+                    parser.tree.span(value),
+                    "Initializers are not allowed in ambient contexts",
+                    .{},
+                );
+            } else if (!ts_decl.isAmbientConstInitializer(&parser.tree, value)) {
+                try parser.report(
+                    parser.tree.span(value),
+                    ts_decl.ambient_const_initializer,
+                    .{ .code = 1254 },
+                );
+            }
         }
 
         if (modifiers.abstract) try parser.report(
