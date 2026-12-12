@@ -40,12 +40,12 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
     }
 
     const statement = switch (parser.current_token.tag) {
-        .at => checkImportExportPosition(parser, try parseDecoratedStatement(parser), body, head_span),
+        .at => checkImportExportPosition(parser, try parseDecoratedStatement(parser), body),
         .await => parseAwaitUsingOrExpression(parser),
         .import => checkImportExportPosition(parser, switch (parser.peekAhead().tag) {
             .left_paren, .dot => try parseExpressionStatement(parser),
             else => try modules.parseImportDeclaration(parser, null),
-        }, body, head_span),
+        }, body),
         .async => parseAsyncFunctionOrExpression(parser),
         .@"var" => variables.parseVariableDeclaration(parser, .{}, null),
         .@"const" => if (parser.tree.isTs() and ts_decl.isConstEnumHead(parser.peekAhead()))
@@ -72,7 +72,6 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
             parser,
             try modules.parseExportDeclaration(parser, body),
             body,
-            head_span,
         ),
         .@"if" => parseIfStatement(parser),
         .@"switch" => parseSwitchStatement(parser),
@@ -94,7 +93,7 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
                     parser.current_token.span,
                     "Declaration or statement expected. This '=' follows a block of statements, so" ++
                         " if you intended to write a destructuring assignment, you might need to" ++
-                        " wrap the whole assignment in parentheses",
+                        " wrap the whole assignment in parentheses.",
                     .{ .help = "Wrap the assignment in parentheses: '({ a, b } = value)'" },
                 );
                 try parser.advance() orelse break :blk block;
@@ -112,21 +111,36 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
 
 pub fn parseSingleStatement(parser: *Parser) Error!?ast.NodeIndex {
     const statement = try parseStatement(parser, .single) orelse return null;
-    // `with` 的 body 不报这些位置错误：tsc 的 binder 不进入那里
-    if (ts_decl.skipsEarlyErrors(parser)) return statement;
-    const data = parser.tree.data(statement);
-    // a `declare` modifier is already reported as misplaced, and tsc does not also
-    // complain about the statement position
-    if (ts_decl.hasDeclareModifier(data)) return statement;
+    // 单语句位置不是列表，重载集合由 ts_rules 管的那些容器看不到它，TS2391 在这里补
     try ts_decl.reportMissingImplementation(parser, statement);
+    // 旧实现在这里对 `declare` 放行，那会吞掉上游的位置诊断；上游照报，tsc 多报的部分
+    // 由消费方筛掉
+
     const tree = &parser.tree;
     const span = tree.span(statement);
 
-    const end: u32, const message: []const u8 = switch (tree.data(statement)) {
-        // tsc 不在函数与类的单语句位置报位置错误，只有 let/const 声明报
+    const code: u16, const end: u32, const message: []const u8 = switch (tree.data(statement)) {
+        .function => |function| .{
+            0,
+            tree.span(function.params).end,
+            if (function.async and function.generator)
+                "Async generators can only be declared at the top level or inside a block"
+            else if (function.async)
+                "Async functions can only be declared at the top level or inside a block"
+            else if (function.generator)
+                "Generators can only be declared at the top level or inside a block"
+            else
+                return statement,
+        },
+        .class => |declaration| .{
+            0,
+            if (declaration.id != .null) tree.span(declaration.id).end else span.end,
+            "Classes can only be declared at the top level or inside a block",
+        },
         .variable_declaration => |declaration| switch (declaration.kind) {
             .@"var" => return statement,
             else => |kind| .{
+                1156,
                 span.end,
                 try parser.fmt("'{s}' declarations can only be declared inside a block", .{
                     kind.toString(),
@@ -139,7 +153,7 @@ pub fn parseSingleStatement(parser: *Parser) Error!?ast.NodeIndex {
     try parser.report(
         .{ .start = span.start, .end = end },
         message,
-        .{ .code = 1156, .help = "Wrap the declaration in a block" },
+        .{ .code = code, .help = "Wrap the declaration in a block" },
     );
     return statement;
 }
@@ -155,30 +169,12 @@ fn parseParenthesizedHead(
     return expression;
 }
 
-/// tsc reports a misplaced import or export declaration on the keyword, and its
-/// wording depends on the file: a TypeScript file allows a namespace or module
-/// (TS1232 and TS1233) and a JavaScript one only a module (TS1473 and TS1474).
-fn nestedImportExportMessage(parser: *const Parser, data: ast.NodeData) ?[]const u8 {
-    const ts = ts_decl.fileIsTs(parser);
-    return switch (data) {
-        .import_declaration => if (ts)
-            "An import declaration can only be used at the top level of a namespace or module"
-        else
-            "An import declaration can only be used at the top level of a module",
-        .export_named_declaration, .export_all_declaration => if (ts)
-            "An export declaration can only be used at the top level of a namespace or module"
-        else
-            "An export declaration can only be used at the top level of a module",
-        .export_default_declaration => "A default export must be at the top level of a file or module declaration",
-        else => null,
-    };
-}
-
+/// A misplaced import or export declaration. 文案与锚点（整条语句）都是上游的，
+/// 不随文件语言分流：JS 与 TS 用同一句 `top level of a module`。
 fn checkImportExportPosition(
     parser: *Parser,
     statement: ?ast.NodeIndex,
     body: Parser.BodyKind,
-    head_span: ast.Span,
 ) Error!?ast.NodeIndex {
     const node = statement orelse return null;
     const data = parser.tree.data(node);
@@ -204,19 +200,20 @@ fn checkImportExportPosition(
     };
     if (body == .module_block) std.debug.assert(parser.tree.isTs());
 
+    // 上游的文案与锚点（整条语句）在这里逐字节保留：`export const x = 1` 也照报，
+    // 即便声明规则会为同一个 `export` 修饰符另报一条
+    const nested = switch (data) {
+        .import_declaration => "An import declaration can only be used at the top level of a module",
+        .export_named_declaration => "An export declaration can only be used at the top level of a module",
+        .export_default_declaration => "A default export must be at the top level of a file or module declaration",
+        .export_all_declaration => "An 'export *' declaration can only be used at the top level of a module",
+        else => return node,
+    };
+
     switch (body) {
         .program => if (!parser.tree.isModule()) try parser.report(span, outside_module, .{}),
         .module_block => {},
-        .function, .other, .single => {
-            // tsc 的 binder 不进入 with 的 body，那里的嵌套 import/export 不报
-            if (ts_decl.skipsEarlyErrors(parser)) return node;
-            // `export` on a declaration is a modifier of it, so the declaration
-            // rules report TS1184 instead of the export declaration rules
-            if (ts_decl.exportedDeclaration(parser, data) != .null) return node;
-            if (nestedImportExportMessage(parser, data)) |message| {
-                try parser.report(head_span, message, .{});
-            }
-        },
+        .function, .other, .single => try parser.report(span, nested, .{}),
     }
     return node;
 }
@@ -288,13 +285,11 @@ fn parseLabeledStatement(parser: *Parser, identifier: ast.NodeIndex) Error!?ast.
     const label = try parser.tree.addNode(.{ .label_identifier = .{ .name = name } }, span);
 
     _ = try parser.take(.colon) orelse return null;
-    // 一条声明语句不能做 label 的 item：tsc 报 TS1344 并把该语句自身的位置检查
-    // 让给这条规则，所以这里不用单语句的检查（`label: const x = 1` 不再报 TS1156）。
-    const body = try parseStatement(parser, .single) orelse return null;
+    const body = try parseSingleStatement(parser) orelse return null;
+    // tsc 报 TS1344（锚在 label 上）；上游的单语句位置规则照旧在 parseSingleStatement 里报
     if (ts_decl.declaresSomething(parser.tree.data(body))) {
-        try parser.report(span, "A label is not allowed here", .{ .code = 1344 });
+        try parser.report(span, "A label is not allowed here.", .{ .code = 1344 });
     }
-    try ts_decl.reportMissingImplementation(parser, body);
     return try parser.finishAt(span.start, body, .{
         .labeled_statement = .{ .label = label, .body = body },
     });
