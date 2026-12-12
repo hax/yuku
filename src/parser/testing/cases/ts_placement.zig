@@ -1090,6 +1090,27 @@ test "a js declaration carries the typescript only code" {
                 .message = "'enum' declarations can only be used in TypeScript files.",
             },
         },
+        // 上下文关键字也是合法的变量名：`type` / `of` / `async` 后面跟注解照样报 TS8010
+        .{
+            .source = "let type: number;\n",
+            .diag = .{ .start = 10, .end = 16, .code = 8010, .message = annotation },
+        },
+        .{
+            .source = "var type: number;\n",
+            .diag = .{ .start = 10, .end = 16, .code = 8010, .message = annotation },
+        },
+        .{
+            .source = "const type: number = 1;\n",
+            .diag = .{ .start = 12, .end = 18, .code = 8010, .message = annotation },
+        },
+        .{
+            .source = "let of: number;\n",
+            .diag = .{ .start = 8, .end = 14, .code = 8010, .message = annotation },
+        },
+        .{
+            .source = "let async: number;\n",
+            .diag = .{ .start = 11, .end = 17, .code = 8010, .message = annotation },
+        },
     };
     for (cases) |case| try expectDiagnostics(case.source, case.source, .{ .lang = .js }, &.{
         case.diag,
@@ -1103,6 +1124,21 @@ test "a js declaration carries the typescript only code" {
         \\
     ;
     try expectDiagnostics("js declarations", silent, .{ .lang = .js }, &.{});
+    // 负例：同一个上下文关键字当名字时也只在有注解时报——没有注解的 `let type`
+    // 在 `.js` 里两种语言都没有诊断
+    const contextual =
+        \\let type;
+        \\let type = 1;
+        \\
+    ;
+    try expectDiagnostics("js contextual names", contextual, .{ .lang = .js }, &.{});
+    // 负例：同一个头在 TS 里不报，证明发射面由语言决定
+    try expectDiagnostics(
+        "ts contextual name",
+        "let type: number;\n",
+        .{ .lang = .ts },
+        &.{},
+    );
 }
 
 test "js import forms that are not assignments stay silent" {

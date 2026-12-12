@@ -99,13 +99,15 @@ pub fn isStartOfDeclaration(parser: *Parser) bool {
 }
 
 /// `.js` 里的变量声明带类型注解时按 TS 声明读：注解本身报 TS8010（由变量解析器
-/// 报在类型上）。只认标识符名字加冒号：解构模式与确定赋值断言都不在这个头里判，
-/// 它们没有注解时仍是原来的解析错误。
+/// 报在类型上）。名字按绑定标识符认——`type`、`of`、`let`、`await` 这些上下文关键字
+/// 也是合法的变量名，只认 `.identifier` 会把它们漏成解析错误。解构模式与确定赋值
+/// 断言不在这个头里判，它们没有注解时仍是原来的解析错误。
 pub fn isJsAnnotatedVariableHead(parser: *Parser) bool {
     var peek = parser.beginPeek();
     defer peek.end();
     const name = peek.next();
-    if (name.tag != .identifier) return false;
+    // 无条件保留字（`enum`、`class` …）不是名字：tsc 那边那是别的声明
+    if (!name.tag.isIdentifierLike() or name.tag.isUnconditionallyReserved()) return false;
     return peek.next().tag == .colon;
 }
 
