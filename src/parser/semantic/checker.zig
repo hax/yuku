@@ -40,6 +40,9 @@ pub const Checker = struct {
         last: NodeIndex,
         flags: Symbol.Flags = .{},
         alias: bool = false,
+        /// 前面的同名导出是否占用值空间。合并后的 flags 分不出「前面只有 interface」，
+        /// 而这个事实决定 tsc 会不会报重名
+        value: bool = false,
         // a conflict the order of the exports decides
         conflict: bool = false,
     };
@@ -1187,18 +1190,25 @@ pub const Checker = struct {
             .alias => {
                 exported.conflict = exported.conflict or exported.alias;
                 exported.alias = true;
+                exported.value = true;
             },
             .default_expression => {
                 exported.conflict = exported.conflict or gop.found_existing;
+                exported.value = true;
             },
             .declaration => |declaration| {
-                exported.flags = exported.flags.merge(declaration.flags);
+                // 合并之后的 flags 会把前一个声明的形态抹掉（class 也带上 function 位），
+                // 所以「两个都是函数」和值空间都要看合并之前的事实
+                const previous = exported.flags;
+                const previous_value = exported.value;
+                exported.flags = previous.merge(declaration.flags);
+                exported.value = previous_value or declaration.flags.intersects(Symbol.value_space);
                 // a second `export default` repeats the exported name unless the two merge:
                 // overloaded default functions do, an interface is type-only, and tsc reports
                 // the rest as duplicate default exports
                 if (gop.found_existing and eql(u8, name, "default") and
-                    !(exported.flags.function and declaration.flags.function) and
-                    exported.flags.intersects(Symbol.value_space) and
+                    previous_value and
+                    !(previous.function and declaration.flags.function) and
                     declaration.flags.intersects(Symbol.value_space))
                 {
                     exported.conflict = true;
