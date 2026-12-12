@@ -1025,6 +1025,48 @@ test "a type-only import alias reports TS1392" {
         .{ .lang = .ts },
         &.{.{ .start = 0, .end = 20, .code = 1392, .message = message }},
     );
+    // `export` 包在外面的写法也锚整条语句：别名节点自己从 `import` 起
+    try expectDiagnostics(
+        "exported type-only alias",
+        "export import type x = y;\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 0, .end = 25, .code = 1392, .message = message }},
+    );
+    try expectDiagnostics(
+        "exported type-only qualified alias",
+        "export import type x = a.b;\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 0, .end = 27, .code = 1392, .message = message }},
+    );
+    // 不带分号时 span 停在 ASI 处，`export` 仍在里面
+    try expectDiagnostics(
+        "exported type-only alias without a semicolon",
+        "export import type x = y\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 0, .end = 24, .code = 1392, .message = message }},
+    );
+    // 旧式修饰符写法：语句从 `export` 起，这里的 span 也一样
+    try expectDiagnostics(
+        "exported legacy modifier alias",
+        "export public import type x = y;\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 0, .end = 32, .code = 1392, .message = message }},
+    );
+    // `export` 与 `declare` 都在时，TS1079 锚 `declare`，TS1392 锚整条语句
+    try expectDiagnostics(
+        "exported declared type-only alias",
+        "export declare import type x = y;\n",
+        .{ .lang = .ts },
+        &.{
+            .{
+                .start = 7,
+                .end = 14,
+                .code = 1079,
+                .message = "A 'declare' modifier cannot be used with an import declaration.",
+            },
+            .{ .start = 0, .end = 33, .code = 1392, .message = message },
+        },
+    );
     // 分号是 span 的一部分，ASI 收尾时它不在
     try expectDiagnostics(
         "type-only alias without a semicolon",
@@ -1042,10 +1084,16 @@ test "a type-only import alias reports TS1392" {
             .{ .start = 0, .end = 26, .code = 1392, .message = message },
         },
     );
-    // 负例：外部的 require 别名带 `type` 是合法的
+    // 负例：外部的 require 别名带 `type` 是合法的，`export` 包在外面的同一条也沉默
     try expectDiagnostics(
         "type-only require alias",
         "import type x = require(\"m\");\n",
+        .{ .lang = .ts },
+        &.{},
+    );
+    try expectDiagnostics(
+        "exported type-only require alias",
+        "export import type x = require(\"m\");\n",
         .{ .lang = .ts },
         &.{},
     );

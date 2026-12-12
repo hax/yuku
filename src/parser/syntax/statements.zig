@@ -48,7 +48,7 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
             try ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span)
         else switch (parser.peekAhead().tag) {
             .left_paren, .dot => try parseExpressionStatement(parser),
-            else => try modules.parseImportDeclaration(parser, null),
+            else => try modules.parseImportDeclaration(parser, null, null),
         }, body),
         .async => parseAsyncFunctionOrExpression(parser),
         // `.js` 里带注解的变量声明按 TS 声明读，好让 TS8010 落在码上

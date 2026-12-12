@@ -473,7 +473,12 @@ pub fn parseTsDeclaration(
                     .{ .code = codes.declare_with_import },
                 );
             }
-            const import_equals = try parseImportEqualsBody(parser, start, import_kind);
+            const import_equals = try parseImportEqualsBody(
+                parser,
+                start,
+                statement_start,
+                import_kind,
+            );
             if (!file_is_ts) if (import_equals) |declaration| try parser.report(
                 .{ .start = statement_start, .end = parser.tree.span(declaration).end },
                 non_ts_import_equals,
@@ -1530,9 +1535,13 @@ fn reportNonTsDeclaration(
 }
 
 // caller already consumed `import`
+//
+// `statement_start` 是整条语句的起点：`export import type x = y` 里别名节点从 `import`
+// 起，tsc 的 TS1392 却锚整条语句（`export` 也算）。
 pub fn parseImportEqualsBody(
     parser: *Parser,
     start: u32,
+    statement_start: u32,
     import_kind: ast.ImportOrExportKind,
 ) Error!?ast.NodeIndex {
     const id = try literals.parseBindingIdentifier(parser) orelse return null;
@@ -1551,7 +1560,7 @@ pub fn parseImportEqualsBody(
         parser.tree.data(module_reference) != .ts_external_module_reference)
     {
         try parser.report(
-            .{ .start = start, .end = end },
+            .{ .start = statement_start, .end = end },
             "An import alias cannot use 'import type'",
             .{ .code = 1392, .help = "Remove 'type', or use 'import type x from \"m\"'" },
         );

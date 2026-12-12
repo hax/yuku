@@ -13,8 +13,14 @@ const variables = @import("variables.zig");
 const ts = @import("ts/statements.zig");
 const dialect = @import("../dialect.zig");
 
-// `start_from_param` lets `export public import x =` span from the legacy modifier
-pub fn parseImportDeclaration(parser: *Parser, start_from_param: ?u32) Error!?ast.NodeIndex {
+// `start_from_param` lets `export public import x =` span from the legacy modifier;
+// `statement_start` is where the whole statement begins (`export` included), which is
+// what the statement-level rules anchor on.
+pub fn parseImportDeclaration(
+    parser: *Parser,
+    start_from_param: ?u32,
+    statement_start: ?u32,
+) Error!?ast.NodeIndex {
     const is_ts = parser.tree.isTs();
     const keyword_start = try parser.take(.import) orelse return null;
     const start = start_from_param orelse keyword_start;
@@ -31,7 +37,12 @@ pub fn parseImportDeclaration(parser: *Parser, start_from_param: ?u32) Error!?as
     // before the phase forms so `import source = require("m")` binds `source`
     if (is_ts and parser.current_token.tag.isIdentifierLike()) {
         if (parser.peekAhead().tag == .assign) {
-            return ts.parseImportEqualsBody(parser, start, import_kind);
+            return ts.parseImportEqualsBody(
+                parser,
+                start,
+                statement_start orelse start,
+                import_kind,
+            );
         }
     }
 
@@ -493,7 +504,7 @@ fn parseExportWithDeclaration(
         .class => class.parseClass(parser, .{}, null),
         .at => class.parseDecoratedClass(parser, .{}),
         .import => if (is_ts)
-            parseImportDeclaration(parser, null)
+            parseImportDeclaration(parser, null, start)
         else
             return parser.failExpected(missing_declaration, .{}),
         // `export public import x =`, the legacy modifier is noise but starts the span
@@ -504,7 +515,7 @@ fn parseExportWithDeclaration(
             }
             const modifier_start = parser.current_token.span.start;
             try parser.advance() orelse return null;
-            break :blk parseImportDeclaration(parser, modifier_start);
+            break :blk parseImportDeclaration(parser, modifier_start, start);
         },
         else => return parser.failExpected(missing_declaration, .{}),
     } orelse return null;
