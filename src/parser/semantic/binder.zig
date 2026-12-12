@@ -365,6 +365,10 @@ pub const Semantic = struct {
     use_ranges: []const Range,
     scope_maps: []const ScopeMap,
     scope_names: []const u64,
+    /// Per scope, the `scope_names` bits a resolution from it could find: the scope
+    /// itself, its ancestors, and the bodies those merge with.
+    /// 一个名字在整条链上都没绑定时，逐层走一遍也找不到，这里一次判断就跳过。
+    reachable_names: []const u64,
     hoisting_variables: []const ScopeMap,
     /// Per scope, the next body of the same namespace or enum in a cycle, or `.none`.
     next_bodies: []const ScopeId,
@@ -513,6 +517,9 @@ pub const Semantic = struct {
         if ((space == .value or space == .typeof) and lexical.isArguments(name)) {
             return self.resolveFrom(scope, name, space, at) orelse .none;
         }
+        // 引用数乘以链深就是逐层查的成本，链由输入的点分层数决定；整条链都没有这个名字时
+        // 提前收工，代价与链深无关
+        if (self.reachable_names[@backingInt(scope)] & bit == 0) return .none;
         while (scope != .none) : (scope = named_above[@backingInt(scope)]) {
             const index = @backingInt(scope);
             if (self.scope_names[index] & bit == 0) continue;
@@ -534,6 +541,8 @@ pub const Semantic = struct {
         position: ?Position,
     ) ?SymbolId {
         const hash: NameHash = .of(name);
+        // 链上没有任何一层绑定这个名字时，逐层走一遍只会得到 null，代价却随链深增长
+        if (start == .none or self.reachable_names[@backingInt(start)] & hash.bit() == 0) return null;
         const members = self.bodies();
         // an implicit arguments object hides outer bindings but not its own scope's (10.2.11)
         const arguments_barrier = position != null and
@@ -1737,6 +1746,21 @@ pub const SymbolTracker = struct {
         }
 
         const scope_names = self.scope_names.items;
+        // 引用解析只看链上每层自己的绑定，和命名空间合并时兄弟体里的绑定；这处的名字位并集
+        // 只跟作用域树有关，算一次就够，整条链都没有这个名字时不必逐层走一遍点分层作用域。
+        // 用体合并之前的真实位：下面把体作用域改成满位是给单层判断用的，不是名字事实。
+        const reachable_names = try allocator.alloc(u64, scopes.list.len);
+        for (scopes.list, 0..) |scope, index| {
+            const id: ScopeId = @fromBackingInt(@intCast(index));
+            var names = scope_names[index];
+            var body = self.next_bodies.items[index];
+            while (body != .none and body != id) : (body = self.next_bodies.items[@backingInt(body)]) {
+                names |= scope_names[@backingInt(body)];
+            }
+            const parent = scope.parent;
+            reachable_names[index] = names |
+                if (parent == .none) 0 else reachable_names[@backingInt(parent)];
+        }
         if (self.shares_members) {
             for (self.next_bodies.items, scope_names) |next, *names| {
                 if (next != .none) names.* = std.math.maxInt(u64);
@@ -1765,6 +1789,7 @@ pub const SymbolTracker = struct {
             .use_ranges = use_ranges,
             .scope_maps = self.scope_maps.items,
             .scope_names = scope_names,
+            .reachable_names = reachable_names,
             .hoisting_variables = self.hoisting_variables.items,
             .next_bodies = self.next_bodies.items,
             .owner_bodies = self.last_bodies,
