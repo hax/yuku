@@ -28,20 +28,18 @@ pub const Checker = struct {
     ts_rules: TsRules = .auto,
 
     exported_names: std.array_hash_map.String(ExportedName) = .empty,
-    local_kinds: std.StringHashMapUnmanaged(Symbol.Flags) = .empty,
     export_specifiers: std.ArrayList(ExportSpecifierInfo) = .empty,
     plain_functions: std.AutoHashMapUnmanaged(NodeIndex, void) = .empty,
     /// 导出表里每个名字对 tsc 的形态，判定归 ts_rules
     ts_exports: ts_rules.Exports = .{},
+    /// 同容器同名字的 class / enum / namespace / function，合并规则归 ts_rules
+    ts_merged: ts_rules.Merged = .{},
 
     const ExportedName = struct {
         first: NodeIndex,
         last: NodeIndex,
-        // every export but interfaces and overload signatures, as tsc counts
-        counted: u32 = 0,
         flags: Symbol.Flags = .{},
         alias: bool = false,
-        local: ?[]const u8 = null,
         // a conflict the order of the exports decides
         conflict: bool = false,
     };
@@ -50,7 +48,7 @@ pub const Checker = struct {
         alias: ?[]const u8,
         // an `export default` expression merges with no earlier export
         default_expression,
-        declaration: struct { flags: Symbol.Flags, counted: bool },
+        declaration: struct { flags: Symbol.Flags, counted: bool, reportable: bool },
     };
 
     const ExportSpecifierInfo = struct { local_name: []const u8, node: NodeIndex };
@@ -83,10 +81,12 @@ pub const Checker = struct {
         }
 
         try self.checkRedeclaration(node, name, flags, ctx);
+        // TS2481 另有一条：`var` 与同可见范围的块级声明同名时 tsc 报在 `var` 上
+        if (self.tsRulesOn(ctx)) try ts_rules.checkHoistingVar(self.tree, ctx, node, name, flags);
 
         switch (ctx.symbols.export_state) {
             .named => try self.recordExportedName(name, node, ctx, exportForm(flags, ctx)),
-            .none => try self.recordLocalKinds(name, flags, ctx),
+            .none => {},
             .default => {},
         }
     }
@@ -291,6 +291,7 @@ pub const Checker = struct {
         node: NodeIndex,
         ctx: *Ctx,
     ) Error!void {
+        if (self.tsRulesOn(ctx)) try self.ts_merged.declare(self.tree, self.allocator, ctx, node, .function);
         if (func.id != .null and !func.async and !func.generator) {
             if (!ctx.scope.get(ctx.symbols.pending.scope).flags.strict) {
                 try self.plain_functions.put(self.allocator, func.id, {});
@@ -773,6 +774,31 @@ pub const Checker = struct {
         }
     }
 
+    /// 一个可能与同名 namespace 合并的 class 声明，成员表的判定归 ts_rules
+    pub fn enter_class(self: *Self, _: ast.Class, node: NodeIndex, ctx: *Ctx) Error!void {
+        if (self.tsRulesOn(ctx)) try self.ts_merged.declare(self.tree, self.allocator, ctx, node, .class);
+    }
+
+    /// 一个可能与同名 namespace 合并的 enum 声明，成员表的判定归 ts_rules
+    pub fn enter_ts_enum_declaration(
+        self: *Self,
+        _: ast.TSEnumDeclaration,
+        node: NodeIndex,
+        ctx: *Ctx,
+    ) Error!void {
+        if (self.tsRulesOn(ctx)) try self.ts_merged.declare(self.tree, self.allocator, ctx, node, .enumeration);
+    }
+
+    /// 一个可能与同名 class / enum / function 合并的 namespace 声明
+    pub fn enter_ts_module_declaration(
+        self: *Self,
+        _: ast.TSModuleDeclaration,
+        node: NodeIndex,
+        ctx: *Ctx,
+    ) Error!void {
+        if (self.tsRulesOn(ctx)) try self.ts_merged.declare(self.tree, self.allocator, ctx, node, .namespace);
+    }
+
     /// https://tc39.es/ecma262/#sec-class-definitions-static-semantics-early-errors
     pub fn enter_class_body(
         self: *Self,
@@ -1096,14 +1122,22 @@ pub const Checker = struct {
         if (flags.intersects(Symbol.any_import)) return .{ .alias = null };
         const declaration = ctx.tree.data(ctx.path.parent().?);
         const signature = declaration == .function and declaration.function.body == .null;
-        return .{ .declaration = .{ .flags = flags, .counted = !flags.interface and !signature } };
+        return .{ .declaration = .{
+            .flags = flags,
+            .counted = !flags.interface and !signature,
+            .reportable = !signature,
+        } };
     }
 
     fn defaultExportForm(tree: *const ast.Tree, declaration: NodeIndex) ExportForm {
         return .{ .declaration = switch (tree.data(declaration)) {
-            .ts_interface_declaration => .{ .flags = .{ .interface = true }, .counted = false },
-            .function => |func| .{ .flags = .{ .function = true }, .counted = func.body != .null },
-            .class => .{ .flags = .{ .class = true }, .counted = true },
+            .ts_interface_declaration => .{ .flags = .{ .interface = true }, .counted = false, .reportable = true },
+            .function => |func| .{
+                .flags = .{ .function = true },
+                .counted = func.body != .null,
+                .reportable = func.body != .null,
+            },
+            .class => .{ .flags = .{ .class = true }, .counted = true, .reportable = true },
             else => return .default_expression,
         } };
     }
@@ -1150,19 +1184,25 @@ pub const Checker = struct {
 
         exported.last = node;
         switch (form) {
-            .alias => |local| {
+            .alias => {
                 exported.conflict = exported.conflict or exported.alias;
                 exported.alias = true;
-                exported.local = local orelse exported.local;
-                exported.counted += 1;
             },
             .default_expression => {
                 exported.conflict = exported.conflict or gop.found_existing;
-                exported.counted += 1;
             },
             .declaration => |declaration| {
                 exported.flags = exported.flags.merge(declaration.flags);
-                exported.counted += @intFromBool(declaration.counted);
+                // a second `export default` repeats the exported name unless the two merge:
+                // overloaded default functions do, an interface is type-only, and tsc reports
+                // the rest as duplicate default exports
+                if (gop.found_existing and eql(u8, name, "default") and
+                    !(exported.flags.function and declaration.flags.function) and
+                    exported.flags.intersects(Symbol.value_space) and
+                    declaration.flags.intersects(Symbol.value_space))
+                {
+                    exported.conflict = true;
+                }
             },
         }
         // tsc 的导出表另有 TS 专属的形态，判定归 ts_rules
@@ -1171,24 +1211,26 @@ pub const Checker = struct {
             .default_expression => .default_expression,
             .declaration => .declaration,
         };
-        if (self.tsRulesOn(ctx)) try self.ts_exports.record(self.allocator, ctx, name, node, kind);
-    }
-
-    fn recordLocalKinds(
-        self: *Self,
-        name: []const u8,
-        flags: Symbol.Flags,
-        ctx: *Ctx,
-    ) Error!void {
-        if (!ctx.tree.isTs()) return;
-        if (ctx.scope.get(ctx.symbols.pending.scope).kind != .module) return;
-        // an import aliases kinds one file cannot know
-        if (flags.intersects(Symbol.any_import)) return;
-        const gop = try self.local_kinds.getOrPut(self.allocator, name);
-        gop.value_ptr.* = if (gop.found_existing) gop.value_ptr.merge(flags) else flags;
+        const decl: ts_rules.Exports.ExportDecl = switch (form) {
+            .declaration => |declaration| .{
+                .counted = declaration.counted,
+                .reportable = declaration.reportable,
+            },
+            else => .{},
+        };
+        if (self.tsRulesOn(ctx)) try self.ts_exports.record(
+            self.allocator,
+            ctx,
+            name,
+            node,
+            kind,
+            decl,
+        );
     }
 
     pub fn checkExports(self: *Self, symbols: *const binder.SymbolTracker) Error!void {
+        // 合并体在脚本里同样成立，先于模块判定
+        if (self.tree.isTs()) try self.ts_merged.check(self.tree, self.allocator);
         if (!self.tree.isModule()) return;
         for (self.export_specifiers.items) |specifier| {
             const name = specifier.local_name;
@@ -1198,10 +1240,11 @@ pub const Checker = struct {
             try self.report(specifier.node, try self.fmt(message, .{name}), .{});
         }
         if (!self.tree.isTs()) return;
+        // 导出表的重声明规则要等整份文件读完才判得完
+        try self.ts_exports.checkRedeclaredExports(self.tree, self.allocator);
         for (self.exported_names.keys(), self.exported_names.values()) |name, *exported| {
-            if (self.tsExportsConflict(exported)) {
-                try self.reportDuplicateExport(name, exported.first, exported.last);
-            }
+            if (!exported.conflict) continue;
+            try self.reportDuplicateExport(name, exported.first, exported.last);
         }
 
         // 说明符导出的冲突要拿整个模块的导出表来判，导出表归 ts_rules
@@ -1213,20 +1256,6 @@ pub const Checker = struct {
             exported.appendAssumeCapacity(.{ .name = name, .flags = entry.flags });
         }
         try self.ts_exports.checkSpecifiers(self.tree, self.allocator, symbols, exported.items);
-    }
-
-    fn tsExportsConflict(self: *const Self, exported: *const ExportedName) bool {
-        if (exported.conflict) return true;
-        // a namespace or an enum merges with the rest, a type alias with one more
-        const merges = exported.flags.intersects(Symbol.namespace_space);
-        const allowed: u32 = if (exported.flags.type_alias) 2 else 1;
-        if (!merges and exported.counted > allowed) return true;
-        // a local `export { x }` cannot share a kind with an exported declaration
-        const local = self.local_kinds.get(exported.local orelse return false) orelse return false;
-        inline for (.{ Symbol.value_space, Symbol.type_space, Symbol.namespace_space }) |space| {
-            if (exported.flags.intersects(space) and local.intersects(space)) return true;
-        }
-        return false;
     }
 
     fn reportDuplicateExport(
