@@ -52,6 +52,9 @@ const Name = union(enum) {
     text: []const u8,
     number: f64,
     private_name: []const u8,
+    /// tsc 的 `default` 符号：每条 `export default` 声明都并进它，匿名函数声明只进它。
+    /// 保留字 `default` 写不成声明名，不会是任何一条声明的名字。
+    default_export,
 };
 
 const NameContext = struct {
@@ -70,6 +73,7 @@ const NameContext = struct {
                 hasher.update("private");
                 hasher.update(text);
             },
+            .default_export => hasher.update("default"),
         }
         return hasher.final();
     }
@@ -88,6 +92,7 @@ const NameContext = struct {
                 .private_name => |b_text| std.mem.eql(u8, a_text, b_text),
                 else => false,
             },
+            .default_export => b == .default_export,
         };
     }
 };
@@ -330,7 +335,8 @@ fn duplicateIdentifier(
 
 /// A function declaration or method tsc counts as one declaration of an overload set.
 const Overload = struct {
-    /// The name node a report points at: a function's `id` or a method's `key`.
+    /// The name node a report points at: a function's `id`, a method's `key`, or the
+    /// `export default` declaration of a function that has no name.
     key: NodeIndex,
     /// The name tsc groups the declarations of a container by, or `null` when a
     /// computed key names nothing here.
@@ -341,6 +347,10 @@ const Overload = struct {
     ambient: bool,
     /// 声明写了 `export`
     exported: bool = false,
+    /// 声明是 `export default`，tsc 把它也并进 `default` 符号
+    default_exported: bool = false,
+    /// 函数声明没有名字，只有 `export default` 能写出这种声明
+    anonymous: bool = false,
     /// 方法是 `static`
     static: bool = false,
     accessibility: ast.Accessibility = .none,
@@ -463,45 +473,58 @@ fn checkContainer(
     }
     var reports: std.ArrayList(OverloadReport) = .empty;
     defer reports.deinit(allocator);
-    // 匿名默认导出没有名字，进不了按名字分的组，单独判
-    if (!ambient) try queueAnonymousDefaultSignatures(tree, allocator, lists, &reports);
 
     for (lists, 0..) |list, list_index| {
         for (list.children, 0..) |child, item_index| {
             var declaration = overloadOf(tree, child) orelse continue;
             declaration.ambient = declaration.ambient or ambient;
             declaration.exported = isExportedChild(tree, child);
-            const name = declaration.name orelse continue;
 
-            const entry = try groups.getOrPut(allocator, name);
-            if (!entry.found_existing) entry.value_ptr.* = .{};
-            const group = entry.value_ptr;
-            const position: OverloadPosition = .{
-                .list = @intCast(list_index),
-                .item = @intCast(item_index),
-                .declaration = declaration,
-            };
-
-            // 实现位是修饰符比对的基准；没有实现时第一条声明当基准
-            if (group.reference == null or declaration.has_body) group.reference = position;
-            try group.compared.append(allocator, position);
-
-            // an ambient declaration leaves the overload list, so nothing has to follow it
-            if (declaration.ambient) group.previous = null;
-            if (declaration.has_body and group.body_seen) {
-                // a duplicate implementation, which tsc reports with its own code
-            } else if (group.previous) |previous| {
-                if (previous.list == position.list and !consecutive(
-                    tree,
-                    list.children[previous.item],
-                    child,
-                )) {
-                    try queueImplementationExpected(tree, allocator, &reports, lists, previous);
-                }
+            // `export default` 的声明 tsc 记在 `default` 符号上；具名的一条同时进它自己的符号
+            var names: [2]Name = undefined;
+            var name_count: usize = 0;
+            if (declaration.name) |name| {
+                names[0] = name;
+                name_count = 1;
             }
-            if (declaration.has_body) group.body_seen = true;
-            group.previous = position;
-            if (!declaration.ambient) group.last_non_ambient = position;
+            if (declaration.default_exported) {
+                names[name_count] = .default_export;
+                name_count += 1;
+            }
+            // 计算键的成员名字未建模，不进任何组
+            if (name_count == 0) continue;
+
+            for (names[0..name_count]) |name| {
+                const entry = try groups.getOrPut(allocator, name);
+                if (!entry.found_existing) entry.value_ptr.* = .{};
+                const group = entry.value_ptr;
+                const position: OverloadPosition = .{
+                    .list = @intCast(list_index),
+                    .item = @intCast(item_index),
+                    .declaration = declaration,
+                };
+
+                // 实现位是修饰符比对的基准；没有实现时第一条声明当基准
+                if (group.reference == null or declaration.has_body) group.reference = position;
+                try group.compared.append(allocator, position);
+
+                // an ambient declaration leaves the overload list, so nothing has to follow it
+                if (declaration.ambient) group.previous = null;
+                if (declaration.has_body and group.body_seen) {
+                    // a duplicate implementation, which tsc reports with its own code
+                } else if (group.previous) |previous| {
+                    if (previous.list == position.list and !consecutive(
+                        tree,
+                        list.children[previous.item],
+                        child,
+                    )) {
+                        try queueImplementationExpected(tree, allocator, &reports, lists, previous);
+                    }
+                }
+                if (declaration.has_body) group.body_seen = true;
+                group.previous = position;
+                if (!declaration.ambient) group.last_non_ambient = position;
+            }
         }
     }
 
@@ -515,49 +538,35 @@ fn checkContainer(
     }
 
     std.mem.sort(OverloadReport, reports.items, {}, OverloadReport.lessThan);
-    for (reports.items) |entry| try reportSpan(
-        tree,
-        .{ .start = entry.start, .end = entry.end },
-        entry.message,
-        entry.code,
-    );
+    for (reports.items, 0..) |entry, index| {
+        // 一条 `export default` 声明被 `default` 与它自己的符号各判一次，同一处同一码
+        // 同一句只留一条，与 tsc 的诊断集合一致
+        if (index > 0) {
+            const previous = reports.items[index - 1];
+            if (previous.start == entry.start and previous.end == entry.end and
+                previous.code == entry.code and
+                std.mem.eql(u8, previous.message, entry.message)) continue;
+        }
+        try reportSpan(
+            tree,
+            .{ .start = entry.start, .end = entry.end },
+            entry.message,
+            entry.code,
+        );
+    }
 }
 
-/// 匿名默认导出没有名字，tsc 把它的声明记在 `default` 符号上：容器里最后一条
-/// default 函数声明就是这个符号的当前声明，只有它还是没有 body 的签名时才报
-/// TS2391。后面跟实现、或者跟具名默认导出都算配对（实测 7.1.0-beta）。锚 `export`。
-fn queueAnonymousDefaultSignatures(
-    tree: *ast.Tree,
-    allocator: Allocator,
-    lists: []const DeclarationList,
-    reports: *std.ArrayList(OverloadReport),
-) Error!void {
-    const Candidate = struct { node: NodeIndex, function: ast.Function };
-    for (lists) |list| {
-        var last: ?Candidate = null;
-        for (list.children) |child| {
-            const exported = switch (tree.data(child)) {
-                .export_default_declaration => |decl| decl.declaration,
-                else => continue,
-            };
-            if (exported == .null) continue;
-            const function = switch (tree.data(exported)) {
-                .function => |function| function,
-                else => continue,
-            };
-            if (function.type == .function_expression or function.declare) continue;
-            last = .{ .node = child, .function = function };
-        }
-        const candidate = last orelse continue;
-        if (candidate.function.id != .null or candidate.function.body != .null) continue;
-        const start = tree.span(candidate.node).start;
-        try reports.append(allocator, .{
-            .start = start,
-            .end = start + @as(u32, "export".len),
-            .message = "Function implementation is missing or not immediately following the declaration.",
-            .code = code.implementation_missing,
-        });
-    }
+/// 报告锚：具名声明锚名字，匿名默认导出锚这条声明的 `export` 关键字。
+fn anchorOf(tree: *const ast.Tree, declaration: Overload) ast.Span {
+    const span = tree.span(declaration.key);
+    if (!declaration.anonymous) return span;
+    return .{ .start = span.start, .end = span.start + @as(u32, "export".len) };
+}
+
+/// 2389 打印的实现名：匿名默认导出的名字在 tsc 里是缺失的名字，它印成 `(Missing)`。
+fn expectedNameOf(tree: *const ast.Tree, declaration: Overload) []const u8 {
+    if (declaration.anonymous) return "(Missing)";
+    return overloadNameText(tree, declaration.key);
 }
 
 /// The declaration a container child contributes to its overload sets, or `null`.
@@ -573,13 +582,20 @@ fn overloadOf(tree: *const ast.Tree, node: NodeIndex) ?Overload {
                     null,
                 .has_body = func.body != .null,
                 .ambient = func.declare,
+                .anonymous = func.id == .null,
             };
         },
         .export_named_declaration => |decl| if (decl.declaration != .null)
             overloadOf(tree, decl.declaration)
         else
             null,
-        .export_default_declaration => |decl| overloadOf(tree, decl.declaration),
+        .export_default_declaration => |decl| blk: {
+            var overload = overloadOf(tree, decl.declaration) orelse break :blk null;
+            overload.default_exported = true;
+            // 匿名函数的声明里没有名字节点，报告锚这条声明的 `export` 关键字
+            if (overload.anonymous) overload.key = node;
+            break :blk overload;
+        },
         .method_definition => |method| blk: {
             if (method.kind != .method) break :blk null;
             const func = tree.data(method.value).function;
@@ -674,7 +690,7 @@ fn queueFlag(
     declaration: Overload,
     flag: OverloadFlag,
 ) Error!void {
-    const span = tree.span(declaration.key);
+    const span = anchorOf(tree, declaration);
     try reports.append(allocator, .{
         .start = span.start,
         .end = span.end,
@@ -704,17 +720,18 @@ fn queueImplementationExpected(
         const following_node = children[position.item + 1];
         if (overloadOf(tree, following_node)) |following| {
             if (consecutive(tree, children[position.item], following_node)) {
+                // 无名的实现只可能是匿名默认导出，它给出的名字与任何签名都不同
                 if (following.name) |following_name| {
                     if (declaration.name) |name| {
                         if (NameContext.eql(.{}, name, following_name)) return;
                     }
-                } else return;
+                }
                 if (following.has_body) {
                     const message = try allocator.print(
                         "Function implementation name must be '{s}'.",
-                        .{overloadNameText(tree, declaration.key)},
+                        .{expectedNameOf(tree, declaration)},
                     );
-                    const span = tree.span(following.key);
+                    const span = anchorOf(tree, following);
                     try reports.append(allocator, .{
                         .start = span.start,
                         .end = span.end,
@@ -728,7 +745,7 @@ fn queueImplementationExpected(
     }
     // a constructor (TS2390) and an abstract method (TS2516) carry their own message
     if (declaration.abstract) return;
-    const span = tree.span(declaration.key);
+    const span = anchorOf(tree, declaration);
     try reports.append(allocator, .{
         .start = span.start,
         .end = span.end,
