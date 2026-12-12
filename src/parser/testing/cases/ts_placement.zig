@@ -402,6 +402,18 @@ test "a default export without a declaration reports the expression" {
             .message = "'export' modifier must precede 'declare' modifier.",
         }},
     );
+    // 负例：装饰器后面跟的是 class，也还是声明
+    try expectDiagnostics(
+        "decorated class after a default modifier",
+        "declare export default @dec class C {}\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 8,
+            .end = 14,
+            .code = 1029,
+            .message = "'export' modifier must precede 'declare' modifier.",
+        }},
+    );
 }
 
 // `declare export default <expression>` 是带修饰符的 export assignment：tsc 在顶层报

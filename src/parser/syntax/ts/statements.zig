@@ -238,7 +238,8 @@ fn isDeclarationName(token: Token) bool {
 /// 都走默认导出的表达式那条路。
 fn isDefaultDeclarationHead(parser: *Parser) bool {
     return switch (parser.current_token.tag) {
-        .class, .function, .interface => true,
+        // 装饰器后面跟的是 class：tsc 也把它读成声明
+        .at, .class, .function, .interface => true,
         .async => blk: {
             const next = parser.peekAhead();
             break :blk next.tag == .function and !next.hasLineTerminatorBefore();
@@ -452,6 +453,11 @@ pub fn parseTsDeclaration(
             },
             start,
         ),
+        .at => class.parseDecoratedClass(parser, .{
+            .is_declare = modifiers.declare,
+            .is_abstract = modifiers.abstract,
+            .is_default_export = is_default,
+        }),
         .import => {
             try parser.advance() orelse return null;
             var import_kind: ast.ImportOrExportKind = .value;
