@@ -311,6 +311,162 @@ test "a misplaced export in front of a default declaration" {
     );
 }
 
+// 一条声明的修饰符错误只报一条：`export` 写错位置或 `declare` 重复之后，模块 block
+// 里的 TS1319 让位。负例与正例只差修饰符本身，证明让位的是「已经报了修饰符错误」
+// 这个事实，不是「带修饰符」。
+test "a default export in a namespace yields to a modifier error" {
+    const order = "'export' modifier must precede 'declare' modifier.";
+    try expectCheckedDiagnostics(
+        "redundant declare before a default export",
+        "declare namespace N { declare export default class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 22,
+            .end = 29,
+            .code = 1038,
+            .message = "A 'declare' modifier cannot be used in an already ambient context.",
+        }},
+    );
+    try expectCheckedDiagnostics(
+        "misplaced export before a default export",
+        "namespace N { declare export default class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 22, .end = 28, .code = 1029, .message = order }},
+    );
+    try expectCheckedDiagnostics(
+        "misplaced abstract export before a default export",
+        "namespace N { abstract export default class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 23,
+            .end = 29,
+            .code = 1029,
+            .message = "'export' modifier must precede 'abstract' modifier.",
+        }},
+    );
+    // 负例：修饰符合法时 TS1319 照报，`abstract` 在 `export` 之后也一样
+    try expectCheckedDiagnostics(
+        "default export of an abstract class in a namespace",
+        "namespace N { export default abstract class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 21,
+            .end = 28,
+            .code = 1319,
+            .message = "A default export can only be used in an ECMAScript-style module.",
+        }},
+    );
+    try expectCheckedDiagnostics(
+        "default export of a class in a namespace",
+        "namespace N { export default class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 21,
+            .end = 28,
+            .code = 1319,
+            .message = "A default export can only be used in an ECMAScript-style module.",
+        }},
+    );
+}
+
+// `declare export default` 后面 tsc 只把 class / function / interface 读成声明，其余
+// 是默认导出的表达式；保留字连表达式都起不了，报 TS1109 并停在语句边界。
+test "a default export without a declaration reports the expression" {
+    const expression_expected = "Expression expected.";
+    try expectDiagnostics(
+        "const after a default modifier",
+        "declare export default const\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 23, .end = 28, .code = 1109, .message = expression_expected }},
+    );
+    // 后面那条语句照常进树：恢复只吃默认导出那一条
+    const followed = "declare export default var x = 1;\nlet y = 2;\n";
+    var tree = try parser.parse(testing.allocator, followed, .{ .lang = .ts });
+    defer tree.deinit();
+    try expectTreeDiagnostics(followed, &tree, &.{.{
+        .start = 23,
+        .end = 26,
+        .code = 1109,
+        .message = expression_expected,
+    }});
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .variable_declaration));
+    // 负例：声明头的 `class` 走声明那条路，没有 TS1109
+    try expectDiagnostics(
+        "class after a default modifier",
+        "declare export default class C {}\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 8,
+            .end = 14,
+            .code = 1029,
+            .message = "'export' modifier must precede 'declare' modifier.",
+        }},
+    );
+}
+
+// `declare export default <expression>` 是带修饰符的 export assignment：tsc 在顶层报
+// TS1120，`.js` 里一条都不报；声明形态不带这条。
+test "a declared export assignment reports its modifiers" {
+    const modifiers_message = "An export assignment cannot have modifiers.";
+    try expectCheckedDiagnostics(
+        "declared default expression",
+        "declare export default foo;\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 0, .end = 7, .code = 1120, .message = modifiers_message }},
+    );
+    try expectCheckedDiagnostics(
+        "declared default class keeps the declaration rule",
+        "declare export default class C {}\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 8,
+            .end = 14,
+            .code = 1029,
+            .message = "'export' modifier must precede 'declare' modifier.",
+        }},
+    );
+    // 负例：没有修饰符的 export assignment 合法；`.js` 的同一形态两边都不报
+    try expectCheckedDiagnostics(
+        "plain default expression",
+        "export default foo;\n",
+        .{ .lang = .ts },
+        &.{},
+    );
+    try expectCheckedDiagnostics(
+        "declared default expression in js",
+        "declare export default foo;\n",
+        .{ .lang = .js },
+        &.{},
+    );
+}
+
+// async 声明也走统一的导出包装：`declare export default async function` 被 export
+// 包住之后，文件才算有模块语法，后面的 `declare global` 才不是 TS2669。
+test "an async default export keeps the export wrapper" {
+    const source = "declare export default async function f(): Promise<void>;\n" ++
+        "declare global {}\n";
+    try expectCheckedDiagnostics(
+        "async default export",
+        source,
+        .{ .lang = .ts },
+        &.{.{
+            .start = 8,
+            .end = 14,
+            .code = 1029,
+            .message = "'export' modifier must precede 'declare' modifier.",
+        }},
+    );
+    // 包装存在：语句是 default 导出，里面是声明形态的函数
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .export_default_declaration));
+    const statement = tree.extra(tree.data(tree.root).program.body)[0];
+    const declaration = tree.data(statement).export_default_declaration.declaration;
+    const function = tree.data(declaration).function;
+    try testing.expectEqual(ast.FunctionType.ts_declare_function, function.type);
+    try testing.expect(function.async);
+}
+
 // 装饰器不是修饰符：语句以装饰器开头时 TS1184 锚 `export` 关键字。装饰器分列
 // export 两侧时后置装饰器也在 class 的装饰器列表里，关键字不能从列表末尾推断。
 test "a decorated export anchors the modifiers error at export" {
