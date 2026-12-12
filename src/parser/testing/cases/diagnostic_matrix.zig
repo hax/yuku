@@ -2077,6 +2077,10 @@ const optional_for_in = "The left-hand side of a 'for...in' statement may not be
 const optional_for_of = "The left-hand side of a 'for...of' statement may not be an" ++
     " optional property access";
 
+const optional_binding_write = "Optional chaining is not allowed in binding patterns";
+const binding_only_identifier =
+    "Binding patterns can only contain identifiers and nested patterns";
+
 const default_export = "A default export must be at the top level of a file or module" ++
     " declaration";
 
@@ -2829,6 +2833,76 @@ const parser_code_cases = [_]CodedCase{
         },
     },
 
+    // ---- 绑定位置的写位：`with` 的 body 里照报 ----
+    // tsc 的 binder 不进 body，但它管的是赋值目标（TS2779）与同族的 for 头规则；
+    // 绑定位置的可选链是 parser 自己的报错，body 里照发（实测与 body 外同码同位置）。
+    .{
+        .name = "binding-write/with-body",
+        .source = "with (o) { ([a?.b]) => 1; ([1]) => 0; }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 13, .end = 17, .message = optional_binding_write },
+            .{ .code = 0, .start = 28, .end = 29, .message = binding_only_identifier },
+            .{ .code = 0, .start = 0, .end = 39, .message = with_strict },
+        },
+    },
+    .{
+        // 同一个 body、同一条链：绑定位置报，赋值位置沉默。差别只有 pattern 语境，
+        // 所以沉默来自闸门本身，不是判定没跑到。
+        .name = "binding-write/with-body-assignment-silent",
+        .source = "with (o) { a?.b = 1; ([a?.b]) => 1; }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 23, .end = 27, .message = optional_binding_write },
+            .{ .code = 0, .start = 0, .end = 37, .message = with_strict },
+        },
+    },
+    .{
+        // body 里的 block、函数体与普通语句是同一个 body 语境
+        .name = "binding-write/with-body-nested",
+        .source = "with (o) { { ([a?.b]) => 1; } function f() { ([1]) => 0; } }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 15, .end = 19, .message = optional_binding_write },
+            .{ .code = 0, .start = 47, .end = 48, .message = binding_only_identifier },
+            .{ .code = 0, .start = 0, .end = 60, .message = with_strict },
+        },
+    },
+    .{
+        // 反面：body 外与 namespace 里照报，条数与位置都与 body 内一致
+        .name = "binding-write/outside-nested",
+        .source = "([a?.b]) => 1;\n([1]) => 0;\nnamespace N { ([a?.b]) => 1; }\n",
+        .expect = &.{
+            .{ .code = 0, .start = 2, .end = 6, .message = optional_binding_write },
+            .{ .code = 0, .start = 17, .end = 18, .message = binding_only_identifier },
+            .{ .code = 0, .start = 43, .end = 47, .message = optional_binding_write },
+        },
+    },
+    .{
+        // `.js` 里同一个判定，body 内外的条数差与 `.ts` 一致
+        .name = "binding-write/with-body-js",
+        .source = "with (o) { ([a?.b]) => 1; }\n([a?.b]) => 1;\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 13, .end = 17, .message = optional_binding_write },
+            .{ .code = 0, .start = 30, .end = 34, .message = optional_binding_write },
+            .{ .code = 0, .start = 0, .end = 27, .message = with_strict },
+        },
+    },
+    .{
+        // `// @ts-check` 只改 strict/检查档，不改这条规则；span 随文件前移
+        .name = "binding-write/with-body-js-checked",
+        .source = "// @ts-check\nwith (o) { ([a?.b]) => 1; }\n([a?.b]) => 1;\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 26, .end = 30, .message = optional_binding_write },
+            .{ .code = 0, .start = 43, .end = 47, .message = optional_binding_write },
+            .{ .code = 0, .start = 13, .end = 40, .message = with_strict },
+        },
+    },
+
     // ---- TS2780 / TS2781：for 头的可选链写位 ----
     .{
         .name = "ts2780/statement",
@@ -2967,4 +3041,43 @@ test "a with body still builds the write positions it stays silent on" {
     try expectNodeTag(&tree, tree.data(update).update_expression.argument, .chain_expression);
 
     try expectNodeTag(&tree, tree.data(inner[1]).for_in_statement.left, .chain_expression);
+}
+
+// 沉默一侧的自证：`with` 的 body 里赋值写位照样解析成赋值表达式、左值是链节点，同一个
+// body 里绑定位置的同一条链照报 —— 闸门确实按 pattern 语境分岔，不是判定没跑到。
+test "a with body keeps the assignment write silent and the binding write loud" {
+    const source = "with (o) { a?.b = 1; ([a?.b]) => 1; }\n";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts, .source_type = .module });
+    defer tree.deinit();
+    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+
+    const statements = tree.extra(tree.data(tree.root).program.body);
+    try testing.expectEqual(@as(usize, 1), statements.len);
+    const body = tree.data(statements[0]).with_statement.body;
+    const inner = tree.extra(tree.data(body).block_statement.body);
+    try testing.expectEqual(@as(usize, 2), inner.len);
+
+    const assign = tree.data(inner[0]).expression_statement.expression;
+    try expectNodeTag(&tree, assign, .assignment_expression);
+    const left = tree.data(assign).assignment_expression.left;
+    try expectNodeTag(&tree, left, .chain_expression);
+
+    const arrow = tree.data(inner[1]).expression_statement.expression;
+    try expectNodeTag(&tree, arrow, .arrow_function_expression);
+    const params = tree.data(arrow).arrow_function_expression.params;
+    const parameter = tree.extra(tree.data(params).formal_parameters.items)[0];
+    try expectNodeTag(&tree, parameter, .formal_parameter);
+    const param = tree.data(parameter).formal_parameter.pattern;
+    try expectNodeTag(&tree, param, .array_pattern);
+    const element = tree.extra(tree.data(param).array_pattern.elements)[0];
+    try expectNodeTag(&tree, element, .chain_expression);
+
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
+    try testing.expect(std.mem.eql(u8, tree.diagnostics.items[0].message, optional_binding_write));
+    try testing.expect(std.mem.endsWith(
+        u8,
+        tree.diagnostics.items[1].message,
+        "not allowed in strict mode",
+    ));
 }
