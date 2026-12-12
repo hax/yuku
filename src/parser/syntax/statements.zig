@@ -30,7 +30,14 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
         if (try dialect.at(.statement, parser, .{})) |statement| return statement;
     }
 
-    if (parser.at(.identifier)) return parseExpressionOrLabeledStatementOrDirective(parser);
+    if (parser.at(.identifier)) {
+        return ts_decl.afterStatement(
+            parser,
+            try parseExpressionOrLabeledStatementOrDirective(parser),
+            body,
+            head_span,
+        );
+    }
 
     const statement = switch (parser.current_token.tag) {
         .at => checkImportExportPosition(parser, try parseDecoratedStatement(parser), body, head_span),

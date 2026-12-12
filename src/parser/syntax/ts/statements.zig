@@ -270,13 +270,14 @@ fn reportNonTsModifiers(
     );
 }
 
-/// The statement rules tsc checks in place, once the declaration is parsed: a
+/// The statement rules tsc checks in place, once the statement is parsed: a
 /// top-level declaration in a `.d.ts` file needs `declare` or `export` (TS1046),
 /// a module or global augmentation in a statement position is TS1234, a namespace
 /// one is TS1235, modifiers only belong on module elements (TS1184), a statement
 /// in an ambient context is TS1036, and an ambient variable cannot have an
-/// initializer (TS1039).
-pub fn afterStatement(
+/// initializer (TS1039). Of these only TS1036 applies to a statement that declares
+/// nothing.
+pub inline fn afterStatement(
     parser: *Parser,
     statement: ?ast.NodeIndex,
     body: Parser.BodyKind,
@@ -284,6 +285,22 @@ pub fn afterStatement(
 ) Error!?ast.NodeIndex {
     const node = statement orelse return null;
     const data = parser.tree.data(node);
+    // every other rule here belongs to a declaration, and an expression statement
+    // is the common case: keep it from paying for their checks
+    if (!declaresSomething(data)) {
+        if (body != .single) try reportAmbientStatement(parser, data, head_span);
+        return node;
+    }
+    return afterDeclarationStatement(parser, node, data, body, head_span);
+}
+
+fn afterDeclarationStatement(
+    parser: *Parser,
+    node: ast.NodeIndex,
+    data: ast.NodeData,
+    body: Parser.BodyKind,
+    head_span: ast.Span,
+) Error!?ast.NodeIndex {
     const placement = placementOf(body);
     const nested = placement == .nested;
 
