@@ -330,16 +330,45 @@ pub fn arrayToPattern(
     literal_span: ast.Span,
     comptime context: PatternContext,
 ) Error!ast.ArrayPattern {
-    for (parser.tree.extra(elements), 0..) |element, i| {
-        if (element == .null) continue;
-        if (parser.tree.data(element) != .spread_element) {
-            try expressionToPattern(parser, element, context);
+    // rest 之后的元素仍要转换进图案：tsc 保留它们并继续做类型检查，截断会让
+    // 那些位置的诊断无从发出。rest 只占一个字段，所以列表按源码顺序重建，rest
+    // 本身不进列表（否则同一节点会从两个字段各访问一次）。于是不变量是：
+    // elements 只含非 rest 元素且保持源码顺序，rest 在源里的位置看它的 span。
+    var rest: ast.NodeIndex = .null;
+    var rest_index: u32 = 0;
+    var kept = parser.list();
+    defer kept.deinit();
+
+    var i: u32 = 0;
+    while (i < elements.len) : (i += 1) {
+        // 转换可能给 pattern 分配 extra，逐次重取而不是持有切片
+        const element = parser.tree.extra(elements)[i];
+        if (element == .null) {
+            try kept.append(.null);
             continue;
         }
+        if (parser.tree.data(element) != .spread_element) {
+            try expressionToPattern(parser, element, context);
+            try kept.append(element);
+            continue;
+        }
+        if (rest != .null) {
+            // 第二个 rest 没有 rest 位可用，转换后留在列表里以保住绑定名
+            try expressionToPattern(parser, element, context);
+            try kept.append(element);
+            continue;
+        }
+        rest = element;
+        rest_index = i;
         try restToPattern(parser, literal_span, element, i == elements.len - 1, context);
-        return .{ .elements = .{ .start = elements.start, .len = @intCast(i) }, .rest = element };
     }
-    return .{ .elements = elements, .rest = .null };
+
+    if (rest == .null) return .{ .elements = elements, .rest = .null };
+    // rest 在末尾时保持既有形状：元素列表就是 rest 之前那一段
+    if (rest_index + 1 == elements.len) {
+        return .{ .elements = .{ .start = elements.start, .len = rest_index }, .rest = rest };
+    }
+    return .{ .elements = try kept.finish(), .rest = rest };
 }
 
 fn restToPattern(
@@ -371,10 +400,22 @@ pub fn objectToPattern(
     literal_span: ast.Span,
     comptime context: PatternContext,
 ) Error!ast.ObjectPattern {
-    for (parser.tree.extra(properties), 0..) |property, i| {
+    // 同 arrayToPattern：rest 之后的属性仍要转换进图案。rest 不进 properties
+    // （那里只收 binding_property），列表按源码顺序重建，rest 的位置看 span。
+    var rest: ast.NodeIndex = .null;
+    var rest_index: u32 = 0;
+    var kept = parser.list();
+    defer kept.deinit();
+
+    var i: u32 = 0;
+    while (i < properties.len) : (i += 1) {
+        const property = parser.tree.extra(properties)[i];
         const data = parser.tree.data(property);
 
         if (data == .spread_element) {
+            // 第二个 rest 在 properties 里没有位置可放，与既有行为一致丢弃
+            if (rest != .null) continue;
+
             try restToPattern(parser, literal_span, property, i == properties.len - 1, context);
 
             // BindingRestProperty only allows a BindingIdentifier
@@ -388,10 +429,9 @@ pub fn objectToPattern(
                 else => {},
             }
 
-            return .{
-                .properties = .{ .start = properties.start, .len = @intCast(i) },
-                .rest = property,
-            };
+            rest = property;
+            rest_index = i;
+            continue;
         }
 
         if (data != .object_property) {
@@ -428,7 +468,101 @@ pub fn objectToPattern(
             .shorthand = prop.shorthand,
             .computed = prop.computed,
         } });
+        try kept.append(property);
     }
 
-    return .{ .properties = properties, .rest = .null };
+    if (rest == .null) return .{ .properties = properties, .rest = .null };
+    // rest 在末尾时保持既有形状：属性列表就是 rest 之前那一段
+    if (rest_index + 1 == properties.len) {
+        return .{ .properties = .{ .start = properties.start, .len = rest_index }, .rest = rest };
+    }
+    return .{ .properties = try kept.finish(), .rest = rest };
+}
+
+/// 找到唯一的某类节点，多于一个视为测试写错。
+fn onlyNode(tree: *const ast.Tree, comptime tag: ast.NodeTag) !ast.NodeIndex {
+    var found: ?ast.NodeIndex = null;
+    var index: u32 = 0;
+    while (index < tree.nodes.len) : (index += 1) {
+        const node: ast.NodeIndex = @fromBackingInt(index);
+        if (std.meta.activeTag(tree.data(node)) != tag) continue;
+        if (found != null) return error.MoreThanOneNode;
+        found = node;
+    }
+    return found orelse error.NodeNotFound;
+}
+
+fn expectBinding(tree: *const ast.Tree, node: ast.NodeIndex, name: []const u8) !void {
+    switch (tree.data(node)) {
+        .binding_identifier => |id| try std.testing.expectEqualStrings(name, tree.string(id.name)),
+        else => return error.NotABindingIdentifier,
+    }
+}
+
+// #33：rest 不在末尾时，它之后的元素仍要进图案 —— tsc 保留它们并继续做
+// 类型检查（`TS2493` / `TS2339` 需要那些位置的绑定），截断会让诊断发不出来。
+test "a rest element before other elements keeps them in the array pattern" {
+    const testing = std.testing;
+    const source = "let [a, ...c, b] = [1, 2];\nexport {};\n";
+    var tree = try @import("parser.zig").parse(testing.allocator, source, .{ .lang = .ts });
+    defer tree.deinit();
+
+    const node = try onlyNode(&tree, .array_pattern);
+    const pattern = tree.data(node).array_pattern;
+
+    // 元素列表是 `a`, `b`；rest 只出现在 rest 字段，同一节点不从两处各走一次
+    try testing.expectEqual(@as(u32, 2), pattern.elements.len);
+    try expectBinding(&tree, tree.extra(pattern.elements)[0], "a");
+    try expectBinding(&tree, tree.extra(pattern.elements)[1], "b");
+    try testing.expect(pattern.rest != .null);
+    const rest = tree.data(pattern.rest).binding_rest_element;
+    try expectBinding(&tree, rest.argument, "c");
+
+    // TS2462 的文案与锚点（`...`）不变
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    const diagnostic = tree.diagnostics.items[0];
+    try testing.expectEqualStrings(
+        "A rest element must be last in a destructuring pattern",
+        diagnostic.message,
+    );
+    try testing.expectEqual(@as(u32, 8), diagnostic.span.start);
+    try testing.expectEqual(@as(u32, 12), diagnostic.span.end);
+}
+
+test "a rest property before other properties keeps them in the object pattern" {
+    const testing = std.testing;
+    const source = "let { p, ...rest, q } = { p: 1 };\nexport {};\n";
+    var tree = try @import("parser.zig").parse(testing.allocator, source, .{ .lang = .ts });
+    defer tree.deinit();
+
+    const node = try onlyNode(&tree, .object_pattern);
+    const pattern = tree.data(node).object_pattern;
+
+    // 属性列表是 `p`, `q`；rest 只出现在 rest 字段
+    try testing.expectEqual(@as(u32, 2), pattern.properties.len);
+    for ([_][]const u8{ "p", "q" }, 0..) |name, i| {
+        switch (tree.data(tree.extra(pattern.properties)[i])) {
+            .binding_property => |property| {
+                try expectBinding(&tree, property.value, name);
+                switch (tree.data(property.key)) {
+                    .identifier_name => |key| try testing.expectEqualStrings(name, tree.string(key.name)),
+                    else => return error.NotAName,
+                }
+            },
+            else => return error.NotABindingProperty,
+        }
+    }
+    try testing.expect(pattern.rest != .null);
+    const rest = tree.data(pattern.rest).binding_rest_element;
+    try expectBinding(&tree, rest.argument, "rest");
+
+    // TS2462 的文案与锚点（`...`）不变
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    const diagnostic = tree.diagnostics.items[0];
+    try testing.expectEqualStrings(
+        "A rest element must be last in a destructuring pattern",
+        diagnostic.message,
+    );
+    try testing.expectEqual(@as(u32, 9), diagnostic.span.start);
+    try testing.expectEqual(@as(u32, 16), diagnostic.span.end);
 }
