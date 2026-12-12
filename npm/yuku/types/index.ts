@@ -379,7 +379,7 @@ export type AssignmentTargetPattern = ArrayPattern | ObjectPattern;
 
 export type AssignmentTarget =
   | SimpleAssignmentTarget
-  // an optional chain stays a chain when `allowOptionalChainingWrite` accepts it, or
+  // an optional chain stays a chain when `allowOptionalChainingAssignment` accepts it, or
   // when the parser keeps the node to recover and report the write
   | ChainExpression
   | AssignmentTargetPattern;

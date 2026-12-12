@@ -14,7 +14,7 @@ const TOKENS = 1 << 8;
 const DIALECT = 1 << 10;
 const TS_RULES_SET = 1 << 11;
 const TS_RULES_VALUE = 1 << 12;
-const ALLOW_OPTIONAL_CHAINING_WRITE = 1 << 13;
+const ALLOW_OPTIONAL_CHAINING_ASSIGNMENT = 1 << 13;
 
 export const shippedCore: Core = new Core({ wasm: shipped, addons });
 const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
@@ -55,7 +55,7 @@ export function parseFlags(
   if (options.semanticErrors === true) flags |= SEMANTIC_ERRORS;
   if (options.attachComments === true) flags |= ATTACH_COMMENTS;
   if (options.tokens === true) flags |= TOKENS;
-  if (options.allowOptionalChainingWrite === true) flags |= ALLOW_OPTIONAL_CHAINING_WRITE;
+  if (options.allowOptionalChainingAssignment === true) flags |= ALLOW_OPTIONAL_CHAINING_ASSIGNMENT;
   if (options.tsRules === "on" || options.tsRules === "off") {
     flags |= TS_RULES_SET;
     if (options.tsRules === "on") flags |= TS_RULES_VALUE;
