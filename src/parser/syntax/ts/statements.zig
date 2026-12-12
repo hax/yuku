@@ -806,29 +806,27 @@ fn reportAmbientExportAssignment(parser: *Parser, expression: ast.NodeIndex) Err
     );
 }
 
-/// 带装饰器的语句从 `@` 起，而 tsc 的位置错误锚 `export` 关键字。关键字一定紧跟
-/// 在最后一个装饰器之后，所以从装饰器的结束位置起跳过 trivia 就得到它：装饰器内部
-/// 的 `.export`、正则字面量、模板字符串都不参与定位。
-fn exportKeywordAfter(
+/// 位置错误锚语句的第一个修饰符 token，装饰器不是修饰符：语句以装饰器开头时 tsc
+/// 锚 `export` 关键字。export 关键字正是 export 节点的起点（`@a export @b` 的
+/// 后置装饰器也留在 class 的装饰器列表里，不能从列表末尾推断），所以从节点起点取。
+fn placementAnchor(
     parser: *const Parser,
+    node: ast.NodeIndex,
     head_span: ast.Span,
     declaration: ast.NodeIndex,
+    exported: ast.NodeIndex,
 ) ast.Span {
-    const from = switch (parser.tree.data(declaration)) {
+    if (exported == .null) return head_span;
+    const decorated_from_head = switch (parser.tree.data(declaration)) {
         .class => |declaration_class| blk: {
             const decorators = parser.tree.extra(declaration_class.decorators);
-            if (decorators.len == 0) break :blk head_span.start;
-            break :blk parser.tree.span(decorators[decorators.len - 1]).end;
+            if (decorators.len == 0) break :blk false;
+            break :blk parser.tree.span(decorators[0]).start == head_span.start;
         },
-        else => head_span.start,
+        else => false,
     };
-    const declaration_start = parser.tree.span(declaration).start;
-    if (from >= declaration_start) return head_span;
-    const start = skipTrivia(parser.source, from, declaration_start);
-    const keyword = "export";
-    if (start + keyword.len > declaration_start) return head_span;
-    if (!std.mem.eql(u8, parser.source[start..][0..keyword.len], keyword)) return head_span;
-    return .{ .start = start, .end = start + @as(u32, keyword.len) };
+    if (!decorated_from_head) return head_span;
+    return exportKeywordSpan(parser.tree.span(node));
 }
 
 /// export 声明与 export assignment 的节点从 `export` 起，tsc 的 TS2666 只锚这个关键字。
@@ -992,11 +990,8 @@ fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex, head_span: ast.Sp
     const exported = exportedDeclaration(parser, data);
     const declaration = if (exported == .null) node else exported;
     const declared = parser.tree.data(declaration);
-    // 语句带装饰器时从 `@` 起，而 tsc 的每条位置错误都锚 `export` 关键字
-    const head = if (exported == .null)
-        head_span
-    else
-        exportKeywordAfter(parser, head_span, declaration);
+    // 语句带装饰器时从 `@` 起，而 tsc 的每条位置错误都锚第一个修饰符 token
+    const head = placementAnchor(parser, node, head_span, declaration, exported);
     switch (declared) {
         .ts_global_declaration => return parser.report(
             head,

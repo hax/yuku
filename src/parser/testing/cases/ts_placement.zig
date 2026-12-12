@@ -215,6 +215,72 @@ test "the legal modifier orders stay silent" {
     try expectDiagnostics("legal modifier orders", source, .{ .lang = .ts }, &.{});
 }
 // TS2714 在 ambient 文件顶层与 ambient 模块里是同一条规则，只是走不同的入口。
+// 装饰器不是修饰符：语句以装饰器开头时 TS1184 锚 `export` 关键字。装饰器分列
+// export 两侧时后置装饰器也在 class 的装饰器列表里，关键字不能从列表末尾推断。
+test "a decorated export anchors the modifiers error at export" {
+    const modifiers_here = "Modifiers cannot appear here.";
+    const top_level = "An export declaration can only be used at the top level of a module";
+    const after_export =
+        "Decorators may not appear after 'export' or 'export default' if they also appear before" ++
+        " 'export'";
+    const cases = [_]struct {
+        source: []const u8,
+        export_start: u32,
+        statement_end: u32,
+        /// `@b` 在 export 后面的那条，只有它存在时才多报
+        after_export_span: ?[2]u32,
+    }{
+        .{
+            .source = "{ @a export @b class C {} }\n",
+            .export_start = 5,
+            .statement_end = 25,
+            .after_export_span = .{ 12, 14 },
+        },
+        .{
+            .source = "{ @a @b export class C {} }\n",
+            .export_start = 8,
+            .statement_end = 25,
+            .after_export_span = null,
+        },
+        .{
+            .source = "{ @a /* export */ export class C {} }\n",
+            .export_start = 18,
+            .statement_end = 35,
+            .after_export_span = null,
+        },
+    };
+    for (cases) |case| {
+        const expected: []const Diag = if (case.after_export_span) |span| &.{
+            .{ .start = span[0], .end = span[1], .code = 0, .message = after_export },
+            .{ .start = case.export_start, .end = case.statement_end, .code = 0, .message = top_level },
+            .{
+                .start = case.export_start,
+                .end = case.export_start + 6,
+                .code = 1184,
+                .message = modifiers_here,
+            },
+        } else &.{
+            .{ .start = case.export_start, .end = case.statement_end, .code = 0, .message = top_level },
+            .{
+                .start = case.export_start,
+                .end = case.export_start + 6,
+                .code = 1184,
+                .message = modifiers_here,
+            },
+        };
+        try expectDiagnostics(case.source, case.source, .{ .lang = .ts }, expected);
+    }
+
+    // 负例：同一形态放到文件顶层就不报 TS1184（位置判定本身仍在跑）
+    const top = "@a export @b class C {}\n";
+    try expectDiagnostics("top level decorated export", top, .{ .lang = .ts }, &.{.{
+        .start = 10,
+        .end = 12,
+        .code = 0,
+        .message = after_export,
+    }});
+}
+
 test "an ambient file reports the export assignment expression" {
     const Declare = "declare const A: number;\n";
     const message =
