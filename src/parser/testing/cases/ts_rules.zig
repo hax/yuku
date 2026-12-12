@@ -27,7 +27,7 @@ const cases = [_]Case{
         .source = "const o = { a: 1, a: 2 };\n",
         .expect = &.{
             .{
-                .message = "An object literal cannot have multiple properties with the same name",
+                .message = "An object literal cannot have multiple properties with the same name.",
                 .code = 1117,
             },
         },
@@ -38,7 +38,7 @@ const cases = [_]Case{
         .expect = &.{
             .{ .message = "Duplicate identifier 'a'", .code = 2300 },
             .{
-                .message = "An object literal cannot have multiple get/set accessors with the same name",
+                .message = "An object literal cannot have multiple get/set accessors with the same name.",
                 .code = 1118,
             },
             .{ .message = "Duplicate identifier 'a'", .code = 2300 },
@@ -49,7 +49,7 @@ const cases = [_]Case{
         .source = "const o = { a: 1, get a() { return 1; } };\n",
         .expect = &.{
             .{
-                .message = "An object literal cannot have property and accessor with the same name",
+                .message = "An object literal cannot have property and accessor with the same name.",
                 .code = 1119,
             },
         },
@@ -66,7 +66,7 @@ const cases = [_]Case{
         .name = "overload implementation name",
         .source = "function f(): void;\nfunction g(): void {}\n",
         .expect = &.{
-            .{ .message = "Function implementation name must be 'f'", .code = 2389 },
+            .{ .message = "Function implementation name must be 'f'.", .code = 2389 },
         },
     },
     .{
@@ -74,7 +74,7 @@ const cases = [_]Case{
         .source = "function f(): void;\n",
         .expect = &.{
             .{
-                .message = "Function implementation is missing or not immediately following the declaration",
+                .message = "Function implementation is missing or not immediately following the declaration.",
                 .code = 2391,
             },
         },
