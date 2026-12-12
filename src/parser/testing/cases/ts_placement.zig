@@ -32,12 +32,28 @@ fn expectDiagnostics(
 ) !void {
     var tree = try parser.parse(testing.allocator, source, options);
     defer tree.deinit();
+    try expectTreeDiagnostics(label, &tree, expect);
+}
 
+/// 同一条规则的整份文件判定（`checkFilePlacement`）要等语义阶段，所以这里跑一遍。
+fn expectCheckedDiagnostics(
+    label: []const u8,
+    source: []const u8,
+    options: parser.Options,
+    expect: []const Diag,
+) !void {
+    var tree = try parser.parse(testing.allocator, source, options);
+    defer tree.deinit();
+    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+    try expectTreeDiagnostics(label, &tree, expect);
+}
+
+fn expectTreeDiagnostics(label: []const u8, tree: *const ast.Tree, expect: []const Diag) !void {
     if (tree.diagnostics.items.len != expect.len) {
         std.debug.print("{s}: {d} diagnostics, expected {d}\n", .{
             label, tree.diagnostics.items.len, expect.len,
         });
-        printDiagnostics(&tree);
+        printDiagnostics(tree);
         return error.UnexpectedDiagnosticCount;
     }
     for (tree.diagnostics.items, expect) |d, e| {
@@ -186,10 +202,19 @@ test "a misplaced export keeps declare ambient" {
         .{
             .start = 29,
             .end = 30,
-            .code = 0,
-            .message = "An implementation cannot be declared in ambient contexts",
+            .code = 1183,
+            .message = "An implementation cannot be declared in ambient contexts.",
         },
     });
+
+    // 负例与上面只差 `declare`：同一处判定，非 ambient 的 class 与只有签名的
+    // ambient class 都沉默
+    const silent =
+        \\class A { m() { return 1; } }
+        \\declare class B { m(): void; }
+        \\
+    ;
+    try expectDiagnostics("ambient implementations", silent, .{ .lang = .ts }, &.{});
 }
 
 test "the legal modifier orders stay silent" {
@@ -206,6 +231,152 @@ test "the legal modifier orders stay silent" {
     try expectDiagnostics("legal modifier orders", source, .{ .lang = .ts }, &.{});
 }
 // TS2714 在 ambient 文件顶层与 ambient 模块里是同一条规则，只是走不同的入口。
+// tsc 的修饰符诊断有优先级：语境自己报错（嵌套位置、已 ambient 的 `declare`）时，
+// 同一条语句上的 TS1029 让位；首修饰符是 `abstract` 的 class 不报位置错误，所以那时
+// 顺序错误照报。
+test "the modifier order error yields to the context error" {
+    const modifiers_here = "Modifiers cannot appear here.";
+    const order = "'export' modifier must precede 'declare' modifier.";
+    try expectCheckedDiagnostics(
+        "nested declare export",
+        "{ declare export class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 2, .end = 9, .code = 1184, .message = modifiers_here }},
+    );
+    try expectCheckedDiagnostics(
+        "declare export in an ambient block",
+        "declare namespace N { declare export class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 22,
+            .end = 29,
+            .code = 1038,
+            .message = "A 'declare' modifier cannot be used in an already ambient context.",
+        }},
+    );
+    // 非 ambient 的模块 block 里没有语境错误，顺序错误照报
+    try expectCheckedDiagnostics(
+        "declare export in a namespace",
+        "namespace N { declare export class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 22, .end = 28, .code = 1029, .message = order }},
+    );
+    // 首修饰符是 `abstract` 的 class 不报位置错误
+    try expectDiagnostics(
+        "abstract export in a block",
+        "{ abstract export class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 11,
+            .end = 17,
+            .code = 1029,
+            .message = "'export' modifier must precede 'abstract' modifier.",
+        }},
+    );
+}
+
+// misplaced-export 扫描要认出 `default`：`declare export default class` 在 `export`
+// 上报 TS1029，声明仍是 ambient 的 default 导出。
+test "a misplaced export in front of a default declaration" {
+    try expectCheckedDiagnostics(
+        "misplaced export before default class",
+        "declare export default class C { m() { return 1; } }\n",
+        .{ .lang = .ts },
+        &.{
+            .{
+                .start = 8,
+                .end = 14,
+                .code = 1029,
+                .message = "'export' modifier must precede 'declare' modifier.",
+            },
+            .{
+                .start = 37,
+                .end = 38,
+                .code = 1183,
+                .message = "An implementation cannot be declared in ambient contexts.",
+            },
+        },
+    );
+    // 负例：带 `declare` 的匿名 default 签名在 ambient 语境里没有 TS2391
+    try expectCheckedDiagnostics(
+        "declared default signature",
+        "declare export default function (): void;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 8,
+            .end = 14,
+            .code = 1029,
+            .message = "'export' modifier must precede 'declare' modifier.",
+        }},
+    );
+}
+
+// 装饰器不是修饰符：语句以装饰器开头时 TS1184 锚 `export` 关键字。装饰器分列
+// export 两侧时后置装饰器也在 class 的装饰器列表里，关键字不能从列表末尾推断。
+test "a decorated export anchors the modifiers error at export" {
+    const modifiers_here = "Modifiers cannot appear here.";
+    const top_level = "An export declaration can only be used at the top level of a module";
+    const after_export =
+        "Decorators may not appear after 'export' or 'export default' if they also appear before" ++
+        " 'export'";
+    const cases = [_]struct {
+        source: []const u8,
+        export_start: u32,
+        statement_end: u32,
+        /// `@b` 在 export 后面的那条，只有它存在时才多报
+        after_export_span: ?[2]u32,
+    }{
+        .{
+            .source = "{ @a export @b class C {} }\n",
+            .export_start = 5,
+            .statement_end = 25,
+            .after_export_span = .{ 12, 14 },
+        },
+        .{
+            .source = "{ @a @b export class C {} }\n",
+            .export_start = 8,
+            .statement_end = 25,
+            .after_export_span = null,
+        },
+        .{
+            .source = "{ @a /* export */ export class C {} }\n",
+            .export_start = 18,
+            .statement_end = 35,
+            .after_export_span = null,
+        },
+    };
+    for (cases) |case| {
+        const expected: []const Diag = if (case.after_export_span) |span| &.{
+            .{ .start = span[0], .end = span[1], .code = 0, .message = after_export },
+            .{ .start = case.export_start, .end = case.statement_end, .code = 0, .message = top_level },
+            .{
+                .start = case.export_start,
+                .end = case.export_start + 6,
+                .code = 1184,
+                .message = modifiers_here,
+            },
+        } else &.{
+            .{ .start = case.export_start, .end = case.statement_end, .code = 0, .message = top_level },
+            .{
+                .start = case.export_start,
+                .end = case.export_start + 6,
+                .code = 1184,
+                .message = modifiers_here,
+            },
+        };
+        try expectDiagnostics(case.source, case.source, .{ .lang = .ts }, expected);
+    }
+
+    // 负例：同一形态放到文件顶层就不报 TS1184（位置判定本身仍在跑）
+    const top = "@a export @b class C {}\n";
+    try expectDiagnostics("top level decorated export", top, .{ .lang = .ts }, &.{.{
+        .start = 10,
+        .end = 12,
+        .code = 0,
+        .message = after_export,
+    }});
+}
+
 test "an ambient file reports the export assignment expression" {
     const Declare = "declare const A: number;\n";
     const message =
@@ -255,7 +426,196 @@ test "an ambient file reports the export assignment expression" {
         .message = message,
     }});
 }
-// `.js` 里 tsc 照样解析 `import ... =`，只在整条语句上报 TS8002。
+// 文件是不是模块只有整份文件读完才知道：`import.meta` 也算模块语法，脚本里的
+// 顶层 `declare global` 报 TS2669，global 块再检查直接嵌套的 global 与带引号模块。
+test "the file level module fact decides the global placement" {
+    const global_nesting =
+        "Augmentations for the global scope can only be directly nested in external modules or" ++
+        " ambient module declarations.";
+    // 脚本：没有模块语法，连 `import.meta` 都没有
+    try expectCheckedDiagnostics(
+        "script global augmentation",
+        "declare global {}\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 8, .end = 14, .code = 2669, .message = global_nesting }},
+    );
+    // `import.meta` 在第 0 行就让文件成为模块：`declare module "m"` 成了增强
+    try expectCheckedDiagnostics(
+        "import meta makes the file a module",
+        "import.meta;\ndeclare module \"m\" { global {} module \"z\" {} }\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 34, .end = 40, .code = 2669, .message = global_nesting },
+            .{
+                .start = 51,
+                .end = 54,
+                .code = 2435,
+                .message = "Ambient modules cannot be nested in other modules or namespaces.",
+            },
+        },
+    );
+    // global 块直接嵌套 global 块即使在外层合法时也不合法
+    try expectCheckedDiagnostics(
+        "global inside a global augmentation",
+        "export {};\ndeclare global { global {} }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 28, .end = 34, .code = 2669, .message = global_nesting }},
+    );
+    // 负例：同一个顶层 global 在模块文件里合法，名字形态的侧效 import 也算模块
+    try expectCheckedDiagnostics(
+        "global augmentation in a module",
+        "import \"m\";\ndeclare global {}\n",
+        .{ .lang = .ts },
+        &.{},
+    );
+    try expectCheckedDiagnostics(
+        "module declaration in a script stays an ambient module",
+        "declare module \"m\" { global {} }\n",
+        .{ .lang = .ts },
+        &.{},
+    );
+}
+
+// ambient 语境里的初值：`var` / `let` 与带注解的 `const` 报 TS1039，没有注解的
+// `const` 只收字面量（TS1254）。`export` 包在外面不改声明本身。
+test "ambient initializers report through the export wrapper" {
+    const not_allowed = "Initializers are not allowed in ambient contexts.";
+    const const_literal =
+        "A 'const' initializer in an ambient context must be a string or numeric literal or" ++
+        " literal enum reference.";
+    const cases = [_]struct { label: []const u8, source: []const u8, diag: Diag }{
+        .{
+            .label = "exported const call",
+            .source = "export declare const x = foo();\n",
+            .diag = .{ .start = 25, .end = 30, .code = 1254, .message = const_literal },
+        },
+        .{
+            .label = "exported const in an ambient namespace",
+            .source = "declare namespace N { export const x = foo(); }\n",
+            .diag = .{ .start = 39, .end = 44, .code = 1254, .message = const_literal },
+        },
+        .{
+            .label = "negative boolean",
+            .source = "declare const x = -true;\n",
+            .diag = .{ .start = 18, .end = 23, .code = 1254, .message = const_literal },
+        },
+        .{
+            .label = "annotated const",
+            .source = "declare const x: number = 1;\n",
+            .diag = .{ .start = 26, .end = 27, .code = 1039, .message = not_allowed },
+        },
+        .{
+            .label = "exported var",
+            .source = "export declare var x = 1;\n",
+            .diag = .{ .start = 23, .end = 24, .code = 1039, .message = not_allowed },
+        },
+    };
+    for (cases) |case| try expectDiagnostics(
+        case.label,
+        case.source,
+        .{ .lang = .ts },
+        &.{case.diag},
+    );
+
+    // 负例：同一处判定放过字面量与负号数字；正例里 `foo()` 与 `-true` 被同一条批判掉
+    const silent =
+        \\declare const literal = 1;
+        \\declare const text = "s";
+        \\declare const negative = -1;
+        \\declare const big = -1n;
+        \\declare class C { readonly p = 1; }
+        \\
+    ;
+    try expectDiagnostics("ambient literal initializers", silent, .{ .lang = .ts }, &.{});
+}
+
+// `with` 的 body 里 tsc 的 binder 不跑，TS1232 / TS1234 / TS1235 / TS1184 都不报，
+// 只剩 parser 自己的规则（TS1316 与 with 本身）。
+test "the with body keeps only the parser placement rules" {
+    const cases = [_][]const u8{
+        "with ({}) { import x = M.x; declare global {} }\n",
+        "with ({}) { declare const x: number; }\n",
+        "with ({}) { namespace N {} }\n",
+    };
+    for (cases) |source| {
+        var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+        defer tree.deinit();
+        _ = try parser.semantic.analyze(&tree, .{ .check = true });
+        // 只有 with 自己的那条；位置规则一条都没进来
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
+        try testing.expect(std.mem.endsWith(
+            u8,
+            tree.diagnostics.items[0].message,
+            "not allowed in strict mode",
+        ));
+    }
+
+    // 正例：把同样的声明搬进普通 block，位置规则照报——同一批判定，差别只在容器
+    try expectDiagnostics(
+        "outside the with body",
+        "{ import x = M.x; declare const x2: number; namespace N {} }\n",
+        .{ .lang = .ts },
+        &.{
+            .{
+                .start = 2,
+                .end = 8,
+                .code = 1232,
+                .message = "An import declaration can only be used at the top level of a namespace" ++
+                    " or module.",
+            },
+            .{
+                .start = 18,
+                .end = 25,
+                .code = 1184,
+                .message = "Modifiers cannot appear here.",
+            },
+            .{
+                .start = 44,
+                .end = 53,
+                .code = 1235,
+                .message = "A namespace declaration is only allowed at the top level of a namespace" ++
+                    " or module.",
+            },
+        },
+    );
+}
+
+// 带引号的模块名只有真的 ambient 上下文才是 ambient module 声明：非 ambient 的
+// `module "m"` 只报 TS1035，`.js` 的 ambient 块走 TS8003，两者都不跑 TS2714。
+test "only an ambient quoted module block checks its export assignment" {
+    const quoted = "Only ambient modules can use quoted names.";
+    // 负例：`module "m"`（没有 declare）只有 TS1035；同一条 export 检查在 ambient
+    // 块里仍然报（见下一个用例）
+    try expectDiagnostics(
+        "non ambient quoted module",
+        "module \"m\" { export = 1; }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 7, .end = 10, .code = 0, .message = quoted }},
+    );
+    try expectDiagnostics(
+        "ambient quoted module",
+        "declare module \"m\" { export = 1; }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 30,
+            .end = 31,
+            .code = 2714,
+            .message = "The expression of an export assignment must be an identifier or qualified" ++
+                " name in an ambient context.",
+        }},
+    );
+    // .js 里 tsc 只报 TS8003，ambient 块也不叠加 TS2714
+    try expectDiagnostics(
+        "js ambient quoted module",
+        "declare module \"m\" { export = 1; }\n",
+        .{ .lang = .js },
+        &.{},
+    );
+}
+
+// `.js` 里 tsc 照样解析 `import ... =`，只在整条语句上报 TS8002；别名自己的
+// `type` 规则是 TS 专属的，那里不再叠加。
 test "a js import assignment reports TS8002" {
     const message = "'import ... =' can only be used in TypeScript files.";
     const cases = [_]struct { source: []const u8, end: u32 }{
@@ -263,6 +623,12 @@ test "a js import assignment reports TS8002" {
         .{ .source = "import x = y;\n", .end = 13 },
         .{ .source = "import type = require(\"m\");\n", .end = 27 },
         .{ .source = "import type x = require(\"m\");\n", .end = 29 },
+        // 带修饰符的三种写法从整条语句起点发射，和 tsc 一样
+        .{ .source = "declare import type x = y;\n", .end = 26 },
+        .{ .source = "declare import x\n= y;\n", .end = 21 },
+        .{ .source = "export import x = y;\n", .end = 20 },
+        .{ .source = "export import type x = y;\n", .end = 25 },
+        .{ .source = "export declare import x = y;\n", .end = 28 },
     };
     for (cases) |case| try expectDiagnostics(
         case.source,
@@ -286,6 +652,114 @@ test "a js import assignment reports TS8002" {
     try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .ts_import_equals_declaration));
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .variable_declaration));
+}
+
+// TS 里 `declare` 用在 import 别名上报 TS1079；语境自己报错时它让位。
+test "declare on an import alias reports TS1079" {
+    const message = "A 'declare' modifier cannot be used with an import declaration.";
+    const cases = [_]struct { source: []const u8, start: u32, end: u32 }{
+        .{ .source = "declare import x = y;\n", .start = 0, .end = 7 },
+        .{ .source = "export declare import x = y;\n", .start = 7, .end = 14 },
+        // 换行不是别名的分号点
+        .{ .source = "declare import x\n= y;\n", .start = 0, .end = 7 },
+    };
+    for (cases) |case| try expectDiagnostics(
+        case.source,
+        case.source,
+        .{ .lang = .ts },
+        &.{.{ .start = case.start, .end = case.end, .code = 1079, .message = message }},
+    );
+
+    // 负例：同一条判定在两种语境里让位，各自只报语境那条——嵌套位置报 TS1232，
+    // 已 ambient 的模块 block 报 TS1038
+    try expectDiagnostics(
+        "nested declare import",
+        "function f() { declare import x = y; }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 15,
+            .end = 22,
+            .code = 1232,
+            .message = "An import declaration can only be used at the top level of a namespace or module.",
+        }},
+    );
+    try expectDiagnostics(
+        "ambient declare import",
+        "declare module \"m\" { declare import x = y; }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 21,
+            .end = 28,
+            .code = 1038,
+            .message = "A 'declare' modifier cannot be used in an already ambient context.",
+        }},
+    );
+    // 错位的 `export` 改报 TS1029，不再补 TS1079
+    try expectDiagnostics(
+        "misplaced export on an alias",
+        "declare export import x = y;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 8,
+            .end = 14,
+            .code = 1029,
+            .message = "'export' modifier must precede 'declare' modifier.",
+        }},
+    );
+}
+
+// `.js` 里 tsc 照样解析注解与 `const enum`，只把「只有 TypeScript 才有」报成
+// TS8010 / TS8006。
+test "a js declaration carries the typescript only code" {
+    const annotation = "Type annotations can only be used in TypeScript files.";
+    const cases = [_]struct { source: []const u8, diag: Diag }{
+        .{
+            .source = "const x: number = 1;\n",
+            .diag = .{ .start = 9, .end = 15, .code = 8010, .message = annotation },
+        },
+        .{
+            .source = "let x: number;\n",
+            .diag = .{ .start = 7, .end = 13, .code = 8010, .message = annotation },
+        },
+        .{
+            .source = "var x: number = 1;\n",
+            .diag = .{ .start = 7, .end = 13, .code = 8010, .message = annotation },
+        },
+        .{
+            .source = "export let x: number = 1;\n",
+            .diag = .{ .start = 14, .end = 20, .code = 8010, .message = annotation },
+        },
+        .{
+            .source = "const enum E { A }\n",
+            .diag = .{
+                .start = 11,
+                .end = 12,
+                .code = 8006,
+                .message = "'enum' declarations can only be used in TypeScript files.",
+            },
+        },
+        .{
+            .source = "export const enum E { A }\n",
+            .diag = .{
+                .start = 18,
+                .end = 19,
+                .code = 8006,
+                .message = "'enum' declarations can only be used in TypeScript files.",
+            },
+        },
+    };
+    for (cases) |case| try expectDiagnostics(case.source, case.source, .{ .lang = .js }, &.{
+        case.diag,
+    });
+
+    // 负例：同一个头对普通声明不成立，注解之外的一条都不多报
+    const silent =
+        \\const x = 1;
+        \\let y = 2;
+        \\var z = 3;
+        \\
+    ;
+    try expectDiagnostics("js declarations", silent, .{ .lang = .js }, &.{});
 }
 
 test "js import forms that are not assignments stay silent" {

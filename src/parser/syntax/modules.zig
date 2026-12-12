@@ -36,6 +36,7 @@ pub fn parseImportDeclaration(parser: *Parser, start_from_param: ?u32) Error!?as
     }
 
     var phase: ?ast.ImportPhase = null;
+    var misplaced_defer: ?struct { start: u32, named: bool } = null;
     if (import_kind == .value) {
         if (parser.at(.source) and isPhaseImportBinding(parser, next)) {
             phase = .source;
@@ -45,21 +46,29 @@ pub fn parseImportDeclaration(parser: *Parser, start_from_param: ?u32) Error!?as
         {
             // `import defer { a } from "m"`: named imports are not allowed in a
             // deferred import; keep the clause so the statement still parses and
-            // report the placement (TS18059) at the phase keyword, the span tsc uses.
-            if (next.tag != .star) try parser.report(
-                parser.current_token.span,
-                if (next.tag == .left_brace)
-                    "Named imports are not allowed in a deferred import"
-                else
-                    "Default imports are not allowed in a deferred import",
-                .{ .help = "Use a namespace import, such as 'import defer * as ns from \"m\"'" },
-            );
+            // report the placement (TS18059) once it is read, since tsc anchors the
+            // whole `defer <clause>` run.
+            if (next.tag != .star) misplaced_defer = .{
+                .start = parser.current_token.span.start,
+                .named = next.tag == .left_brace,
+            };
             phase = .@"defer";
             try parser.advance() orelse return null;
         }
     }
 
     const specifiers = try parseImportClause(parser, import_kind) orelse return null;
+    if (misplaced_defer) |misplaced| try parser.report(
+        .{ .start = misplaced.start, .end = parser.prev_token_end },
+        if (misplaced.named)
+            "Named imports are not allowed in a deferred import"
+        else
+            "Default imports are not allowed in a deferred import",
+        .{
+            .code = if (misplaced.named) 18059 else 18058,
+            .help = "Use a namespace import, such as 'import defer * as ns from \"m\"'",
+        },
+    );
 
     if (!try parser.expect(
         .from,
@@ -465,7 +474,7 @@ fn parseExportWithDeclaration(
     const missing_declaration = "Expected a declaration after 'export'";
 
     if (ts.isStartOfDeclaration(parser)) {
-        const declaration = try ts.parseTsDeclaration(parser, ts.placementOf(body)) orelse
+        const declaration = try ts.parseTsDeclaration(parser, ts.placementOf(body), start) orelse
             return null;
         const export_kind = exportKindForDeclaration(parser, declaration);
         return try addExportNamedDeclaration(parser, start, declaration, export_kind);

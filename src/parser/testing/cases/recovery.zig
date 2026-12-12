@@ -252,6 +252,44 @@ test "named imports after defer keep the import" {
     try testing.expect(countTag(&tree, .binding_identifier) >= 1);
 }
 
+/// 整段 `defer <clause>` 的相位，也证明语句真的走了 defer 分支。
+fn deferPhaseOf(tree: *const ast.Tree) ast.ImportPhase {
+    var i: u32 = 0;
+    while (i < tree.nodes.len) : (i += 1) {
+        const data = tree.data(@fromBackingInt(i));
+        if (std.meta.activeTag(data) == .import_declaration) {
+            return data.import_declaration.phase orelse unreachable;
+        }
+    }
+    unreachable;
+}
+
+// tsc 圈整段 `defer <clause>`（TS18059 / TS18058），从 `defer` 起到 clause 末尾。
+test "a deferred import reports the clause span" {
+    const cases = [_]struct { source: []const u8, end: u32, code: u16 }{
+        .{ .source = "import defer { foo } from \"m\";\n", .end = 20, .code = 18059 },
+        .{ .source = "import defer foo from \"m\";\n", .end = 16, .code = 18058 },
+        .{ .source = "import defer foo, { a } from \"m\";\n", .end = 23, .code = 18058 },
+    };
+    for (cases) |case| {
+        var tree = try parseRecovering(case.source);
+        defer tree.deinit();
+        // 语句确实带着 defer 相位，诊断是同一条判定给的
+        try testing.expectEqual(ast.ImportPhase.@"defer", deferPhaseOf(&tree));
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        const diagnostic = tree.diagnostics.items[0];
+        try testing.expectEqual(@as(u32, 7), diagnostic.span.start);
+        try testing.expectEqual(case.end, diagnostic.span.end);
+        try testing.expectEqual(case.code, diagnostic.code);
+    }
+
+    // 负例：同一分支里的 namespace 形态，因 clause 是 `*` 而沉默
+    var silent = try parseRecovering("import defer * as ns from \"m\";\n");
+    defer silent.deinit();
+    try testing.expectEqual(ast.ImportPhase.@"defer", deferPhaseOf(&silent));
+    try testing.expectEqual(@as(usize, 0), silent.diagnostics.items.len);
+}
+
 test "legal heritage and imports stay silent" {
     var tree = try parseRecovering(
         \\interface Foo {}
@@ -264,6 +302,32 @@ test "legal heritage and imports stay silent" {
     if (tree.hasErrors()) {
         for (tree.diagnostics.items) |diagnostic| std.debug.print("  {s}\n", .{diagnostic.message});
         return error.UnexpectedParseErrors;
+    }
+}
+
+// tsc 把整条 postfix 链读进 heritage 表达式，再整段报一次 TS2499 / TS2500：下标
+// 表达式里可以有逗号，链上还可以接 `.X`、调用与可选链。span 覆盖整段表达式。
+test "a heritage postfix chain reports once over the whole expression" {
+    const cases = [_]struct { source: []const u8, start: u32, end: u32, code: u16 }{
+        .{ .source = "interface I extends ns.A[0].X {}\n", .start = 20, .end = 29, .code = 2499 },
+        .{ .source = "class C implements ns.A[0].X {}\n", .start = 19, .end = 28, .code = 2500 },
+        .{ .source = "interface I extends ns.A?.[0] {}\n", .start = 20, .end = 29, .code = 2499 },
+        .{ .source = "interface I extends ns.A[0, 1] {}\n", .start = 20, .end = 30, .code = 2499 },
+        .{ .source = "interface I extends ns.A[0][1] {}\n", .start = 20, .end = 30, .code = 2499 },
+        .{ .source = "interface I extends ns.A[0] {}\n", .start = 20, .end = 27, .code = 2499 },
+        .{ .source = "interface I extends A?.B {}\n", .start = 20, .end = 24, .code = 2499 },
+    };
+    for (cases) |case| {
+        var tree = try parseRecovering(case.source);
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        const diagnostic = tree.diagnostics.items[0];
+        try testing.expectEqual(case.start, diagnostic.span.start);
+        try testing.expectEqual(case.end, diagnostic.span.end);
+        try testing.expectEqual(case.code, diagnostic.code);
+        // 链读完，接口体还在树上
+        try testing.expectEqual(@as(usize, 1), countTag(&tree, .ts_interface_body) +
+            countTag(&tree, .class_body));
     }
 }
 
