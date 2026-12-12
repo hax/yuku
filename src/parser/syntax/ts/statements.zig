@@ -1412,38 +1412,52 @@ fn parseHeritage(
     var misplaced = false;
     var expression = try parseHeritageExpression(parser, &misplaced) orelse return null;
     const expression_start = parser.tree.span(expression).start;
-    // tsc parses a full expression here and reports TS2499/TS2500 from its
-    // checker. An optional chain and a call used to leave the clause
-    // half-parsed and kill the body; consume them and report over the span.
-    while (parser.at(.optional_chaining)) {
-        try parser.advance() orelse return null;
-        const property = try literals.parseIdentifierName(parser) orelse return null;
-        expression = try parser.tree.addNode(
-            .{ .member_expression = .{
-                .object = expression,
-                .property = property,
-                .computed = false,
-                .optional = true,
-            } },
-            .{ .start = expression_start, .end = parser.tree.span(property).end },
-        );
-        misplaced = true;
-    }
-    if (parser.at(.left_paren)) {
-        try skipParenthesized(parser);
-        misplaced = true;
-    }
-    // `ns.A[0]`：tsc 照样把下标读进 heritage 表达式，再报 TS2499 / TS2500；
-    // 停在解析错误上会丢掉整段判定。
-    while (parser.at(.left_bracket)) {
-        try parser.advance() orelse return null;
-        _ = try expressions.parseAssignment(parser) orelse return null;
-        if (!try parser.expect(
-            .right_bracket,
-            "Expected ']' to close the index access",
-            "Check that every '[' in the heritage name has a matching ']'",
-        )) return null;
-        misplaced = true;
+    // tsc 把整条 postfix 链读进 heritage 表达式，再由 checker 报 TS2499 / TS2500：
+    // `ns.A[0].X`、`?.[0]`、`[0, 1]`、调用都算。停在半截会拿解析错误顶掉整段判定，
+    // 所以这里读完链，最后按整段表达式报一次。
+    while (true) {
+        switch (parser.current_token.tag) {
+            .dot => {
+                try parser.advance() orelse return null;
+                if (!parser.current_token.tag.isIdentifierLike()) return parser.failExpected(
+                    "Expected an identifier",
+                    .{ .help = "Identifiers start with a letter, '_', or '$'" },
+                );
+                _ = try literals.parseIdentifierName(parser) orelse return null;
+                misplaced = true;
+            },
+            .optional_chaining => {
+                try parser.advance() orelse return null;
+                if (parser.at(.left_bracket)) {
+                    try parseHeritageIndex(parser);
+                    misplaced = true;
+                } else if (parser.at(.left_paren)) {
+                    try skipParenthesized(parser);
+                    misplaced = true;
+                } else {
+                    const property = try literals.parseIdentifierName(parser) orelse return null;
+                    expression = try parser.tree.addNode(
+                        .{ .member_expression = .{
+                            .object = expression,
+                            .property = property,
+                            .computed = false,
+                            .optional = true,
+                        } },
+                        .{ .start = expression_start, .end = parser.tree.span(property).end },
+                    );
+                    misplaced = true;
+                }
+            },
+            .left_bracket => {
+                try parseHeritageIndex(parser);
+                misplaced = true;
+            },
+            .left_paren => {
+                try skipParenthesized(parser);
+                misplaced = true;
+            },
+            else => break,
+        }
     }
     if (misplaced) try parser.report(
         .{ .start = expression_start, .end = parser.prev_token_end },
@@ -1468,6 +1482,21 @@ fn parseHeritage(
             .type_arguments = type_arguments,
         }),
     );
+}
+
+/// `ns.A[0]` / `ns.A[0, 1]`：下标是完整表达式，逗号也是表达式的一部分。
+fn parseHeritageIndex(parser: *Parser) Error!void {
+    std.debug.assert(parser.at(.left_bracket));
+    try parser.advance() orelse return;
+    while (true) {
+        _ = try expressions.parseAssignment(parser) orelse return;
+        if (!(try parser.eat(.comma) orelse return)) break;
+    }
+    if (!try parser.expect(
+        .right_bracket,
+        "Expected ']' to close the index access",
+        "Check that every '[' in the heritage name has a matching ']'",
+    )) return;
 }
 
 /// Consumes a parenthesized run (recovery for `extends color()`): the clause only

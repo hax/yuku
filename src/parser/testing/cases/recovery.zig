@@ -305,6 +305,32 @@ test "legal heritage and imports stay silent" {
     }
 }
 
+// tsc 把整条 postfix 链读进 heritage 表达式，再整段报一次 TS2499 / TS2500：下标
+// 表达式里可以有逗号，链上还可以接 `.X`、调用与可选链。span 覆盖整段表达式。
+test "a heritage postfix chain reports once over the whole expression" {
+    const cases = [_]struct { source: []const u8, start: u32, end: u32, code: u16 }{
+        .{ .source = "interface I extends ns.A[0].X {}\n", .start = 20, .end = 29, .code = 2499 },
+        .{ .source = "class C implements ns.A[0].X {}\n", .start = 19, .end = 28, .code = 2500 },
+        .{ .source = "interface I extends ns.A?.[0] {}\n", .start = 20, .end = 29, .code = 2499 },
+        .{ .source = "interface I extends ns.A[0, 1] {}\n", .start = 20, .end = 30, .code = 2499 },
+        .{ .source = "interface I extends ns.A[0][1] {}\n", .start = 20, .end = 30, .code = 2499 },
+        .{ .source = "interface I extends ns.A[0] {}\n", .start = 20, .end = 27, .code = 2499 },
+        .{ .source = "interface I extends A?.B {}\n", .start = 20, .end = 24, .code = 2499 },
+    };
+    for (cases) |case| {
+        var tree = try parseRecovering(case.source);
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        const diagnostic = tree.diagnostics.items[0];
+        try testing.expectEqual(case.start, diagnostic.span.start);
+        try testing.expectEqual(case.end, diagnostic.span.end);
+        try testing.expectEqual(case.code, diagnostic.code);
+        // 链读完，接口体还在树上
+        try testing.expectEqual(@as(usize, 1), countTag(&tree, .ts_interface_body) +
+            countTag(&tree, .class_body));
+    }
+}
+
 // #11: a heritage expression, an object rest property name and a statement-level
 // destructuring assignment keep their declarations and the statements after them.
 test "a heritage call or optional chain keeps the declaration" {
