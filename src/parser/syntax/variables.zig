@@ -9,6 +9,7 @@ const expressions = @import("expressions.zig");
 const literals = @import("literals.zig");
 const patterns = @import("patterns.zig");
 const ts = @import("ts/types.zig");
+const ts_decl = @import("ts/statements.zig");
 
 pub const ParseVariableDeclarationOptions = struct {
     await_using: bool = false,
@@ -96,6 +97,11 @@ pub fn parseVariableDeclarator(
 
         if (parser.at(.colon)) {
             id = try ts.parsePatternTypeAnnotation(parser, id) orelse return null;
+            // JS 文件里 `declare` 声明按 TS 解析，注解本身报 TS8010
+            try ts_decl.reportNonTsTypeAnnotation(
+                parser,
+                ts_decl.patternTypeAnnotation(parser.tree.data(id)),
+            );
             annotated = true;
             end = parser.tree.span(id).end;
         }
