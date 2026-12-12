@@ -2067,6 +2067,16 @@ const coded_cases = [_]CodedCase{
 const optional_write = "The left-hand side of an assignment expression may not be an" ++
     " optional property access";
 
+const optional_update = "The operand of an increment or decrement operator may not be an" ++
+    " optional property access";
+const update_operand = "The operand of an increment or decrement operator must be a" ++
+    " variable or a property access";
+
+const optional_for_in = "The left-hand side of a 'for...in' statement may not be an" ++
+    " optional property access";
+const optional_for_of = "The left-hand side of a 'for...of' statement may not be an" ++
+    " optional property access";
+
 const default_export = "A default export must be at the top level of a file or module" ++
     " declaration";
 
@@ -2663,6 +2673,164 @@ const parser_code_cases = [_]CodedCase{
         .module = true,
         .expect = &.{.{ .code = 0, .start = 0, .end = 22, .message = with_strict }},
     },
+
+    // ---- TS2777：自增自减的操作数不能是可选链 ----
+    .{
+        .name = "ts2777/statement",
+        .source = "a?.b++;\n++a?.b;\na?.b--;\n--a?.b;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 0, .end = 4, .message = optional_update },
+            .{ .code = 0, .start = 10, .end = 14, .message = optional_update },
+            .{ .code = 0, .start = 16, .end = 20, .message = optional_update },
+            .{ .code = 0, .start = 26, .end = 30, .message = optional_update },
+        },
+    },
+    .{
+        .name = "ts2777/operand-rule",
+        .source = "f()++;\n1++;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 0, .end = 3, .message = update_operand },
+            .{ .code = 0, .start = 7, .end = 8, .message = update_operand },
+        },
+    },
+    .{
+        // `with` 的 body 里 binder 不跑，TS2777 与同一条操作数规则在那里都不报：
+        // 前后缀、自增自减、括号和 `as` 包着的目标都算同一个写位
+        .name = "ts2777/with-body",
+        .source = "with (o) { a?.b++; a?.b--; ++a?.b; --a?.b; (a?.b)++; (a?.b as any)++; }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 71, .message = with_strict }},
+    },
+    .{
+        .name = "ts2777/with-body-operand-rule",
+        .source = "with (o) { f()++; 1++; }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 24, .message = with_strict }},
+    },
+    .{
+        .name = "ts2777/with-body-block-function",
+        .source = "with (o) { { a?.b++; } function f() { a?.b++; } }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 49, .message = with_strict }},
+    },
+    .{
+        .name = "ts2777/with-body-nested",
+        .source = "with (o) { with (p) { a?.b++; } }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 0, .end = 33, .message = with_strict },
+            .{ .code = 0, .start = 11, .end = 31, .message = with_strict },
+        },
+    },
+    .{
+        // 反面：`with` 之外的同一写法照报，函数体、block 与 namespace 里都是
+        .name = "ts2777/outside-nested",
+        .source = "function g() { a?.b++; }\n{ a?.b++; }\nnamespace N { a?.b++; }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 15, .end = 19, .message = optional_update },
+            .{ .code = 0, .start = 27, .end = 31, .message = optional_update },
+            .{ .code = 0, .start = 51, .end = 55, .message = optional_update },
+        },
+    },
+    .{
+        // 反面：body 里的自增语句照样被解析，后面的 parse 错误照报
+        .name = "ts2777/with-body-parse-error",
+        .source = "with (o) { a?.b++; (1; }\n",
+        .module = true,
+        .expect = &.{
+            .{
+                .code = 0,
+                .start = 21,
+                .end = 22,
+                .message = "Expected ',' or ')' in the parenthesized expression, but found ';'",
+            },
+            .{ .code = 0, .start = 0, .end = 24, .message = with_strict },
+        },
+    },
+    .{
+        // 反面在同一个 `.js` 文件里：body 外的那条照报，body 里的那条沉默，所以沉默
+        // 来自 `with` 语境而不是语言
+        .name = "ts2777/with-body-js",
+        .source = "a?.b++;\nwith (o) { a?.b++; }\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 0, .end = 4, .message = optional_update },
+            .{ .code = 0, .start = 8, .end = 28, .message = with_strict },
+        },
+    },
+
+    // ---- TS2780 / TS2781：for 头的可选链写位 ----
+    .{
+        .name = "ts2780/statement",
+        .source = "for (a?.b in xs) {}\nfor (a?.b of xs) {}\n" ++
+            "for ((a?.b) in xs) {}\nfor (a?.b.c of xs) {}\n",
+        .expect = &.{
+            .{ .code = 0, .start = 5, .end = 9, .message = optional_for_in },
+            .{ .code = 0, .start = 25, .end = 29, .message = optional_for_of },
+            .{ .code = 0, .start = 45, .end = 51, .message = optional_for_in },
+            .{ .code = 0, .start = 67, .end = 73, .message = optional_for_of },
+        },
+    },
+    .{
+        // `with` 的 body 里 binder 不跑，两根 for 头规则在那里都不报
+        .name = "ts2780/with-body",
+        .source = "with (o) { for (a?.b in xs) {} for (a?.b of xs) {} }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 52, .message = with_strict }},
+    },
+    .{
+        .name = "ts2780/with-body-paren",
+        .source = "with (o) { for ((a?.b) in xs) {} for (a?.b.c of xs) {} }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 56, .message = with_strict }},
+    },
+    .{
+        // 解构头走 `expressionToPattern`，那条路早先已按同一语境让位
+        .name = "ts2780/with-body-destructuring",
+        .source = "with (o) { for ([a?.b] in xs) {} for ({x: a?.b} of xs) {} }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 59, .message = with_strict }},
+    },
+    .{
+        .name = "ts2781/with-body-block-function",
+        .source = "with (o) { { for (a?.b in xs) {} } function f() { for (a?.b of xs) {} } }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 73, .message = with_strict }},
+    },
+    .{
+        .name = "ts2781/with-body-nested",
+        .source = "with (o) { with (p) { for (a?.b of xs) {} } }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 0, .end = 45, .message = with_strict },
+            .{ .code = 0, .start = 11, .end = 43, .message = with_strict },
+        },
+    },
+    .{
+        // 反面：`with` 之外的同一写法照报，函数体、block 与 namespace 里都是
+        .name = "ts2780/outside-nested",
+        .source = "function g() { for (a?.b in xs) {} }\n{ for (a?.b of xs) {} }\n" ++
+            "namespace N { for (a?.b in xs) {} }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 20, .end = 24, .message = optional_for_in },
+            .{ .code = 0, .start = 44, .end = 48, .message = optional_for_of },
+            .{ .code = 0, .start = 80, .end = 84, .message = optional_for_in },
+        },
+    },
+    .{
+        // 反面在同一个 `.js` 文件里：body 外的 for 头照报，body 里的沉默
+        .name = "ts2780/with-body-js",
+        .source = "for (a?.b in xs) {}\nwith (o) { for (a?.b of xs) {} }\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 5, .end = 9, .message = optional_for_in },
+            .{ .code = 0, .start = 20, .end = 52, .message = with_strict },
+        },
+    },
 };
 
 test "the coded rules report the diagnostics tsc reports for them" {
@@ -2703,4 +2871,32 @@ test "the coded rules report the diagnostics tsc reports for them" {
             }
         }
     }
+}
+
+fn expectNodeTag(tree: *const ast.Tree, index: ast.NodeIndex, comptime tag: ast.NodeTag) !void {
+    switch (tree.data(index)) {
+        tag => {},
+        else => return error.UnexpectedNodeTag,
+    }
+}
+
+// 门只压诊断，不压解析：`with` 的 body 里那两个写位照样解析成链写节点，说明报告点确实
+// 走到了、判定看过 `with` 语境才沉默。只凭「零诊断」证明不了这一点——门之前的任何一次
+// 提前返回都会给出同样的沉默。
+test "a with body still builds the write positions it stays silent on" {
+    const source = "with (o) { a?.b++; for (a?.b in xs) {} }\n";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+    defer tree.deinit();
+
+    const statements = tree.extra(tree.data(tree.root).program.body);
+    try testing.expectEqual(@as(usize, 1), statements.len);
+    const body = tree.data(statements[0]).with_statement.body;
+    const inner = tree.extra(tree.data(body).block_statement.body);
+    try testing.expectEqual(@as(usize, 2), inner.len);
+
+    const update = tree.data(inner[0]).expression_statement.expression;
+    try expectNodeTag(&tree, update, .update_expression);
+    try expectNodeTag(&tree, tree.data(update).update_expression.argument, .chain_expression);
+
+    try expectNodeTag(&tree, tree.data(inner[1]).for_in_statement.left, .chain_expression);
 }

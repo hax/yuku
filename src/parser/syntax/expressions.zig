@@ -697,7 +697,12 @@ fn parseUpdateExpression(parser: *Parser, prefix: bool, left: ast.NodeIndex) Err
     const argument_span = parser.tree.span(argument);
     const unwrapped = static_semantics.unwrapParens(&parser.tree, argument);
 
-    if (!isSimpleAssignmentTarget(parser, unwrapped)) {
+    // `with` 的 body 里 binder 不跑，TS2777 与同一条操作数规则在那里都不报（tsc
+    // 7.1.0-beta 实测：前后缀自增自减、括号与断言包着的目标、body 里的函数与 block、
+    // 嵌套 `with` 都只剩 1101）
+    if (!ts_statements.skipsEarlyErrors(parser) and
+        !isSimpleAssignmentTarget(parser, unwrapped))
+    {
         const optional_chain = isOptionalChainOperand(parser, unwrapped);
         if (!allowsOptionalChainWrite(parser, unwrapped)) {
             try parser.report(

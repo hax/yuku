@@ -9,6 +9,7 @@ const expressions = @import("expressions.zig");
 const variables = @import("variables.zig");
 const grammar = @import("../grammar.zig");
 const statements = @import("statements.zig");
+const ts_statements = @import("ts/statements.zig");
 const static_semantics = @import("spec").static_semantics;
 
 /// https://tc39.es/ecma262/#sec-for-statement
@@ -144,9 +145,13 @@ fn parseForWithExpression(parser: *Parser, start: u32, is_for_await: bool) Error
             }
             // 可选链在 for 头是链写位，tsc 为此有 2780 / 2781 的专用文案；解构模式里
             // 的元素仍按赋值版报，所以这里只判 head 自己。诊断覆盖整个 head，套在外面的
-            // 括号与 `as` / `!` 都算在内，tsc 的 span 即如此
+            // 括号与 `as` / `!` 都算在内，tsc 的 span 即如此。`with` 的 body 里 binder
+            // 不跑，这两条在那里不报（tsc 7.1.0-beta 实测：body 里的 block、函数体与
+            // 嵌套 `with` 都只剩 1101；解构头走 `expressionToPattern`，那条路早先已按
+            // 同一语境让位）
             if (expressions.isOptionalChainOperand(parser, expr)) {
-                if (!parser.options.allow_optional_chaining_assignment) try parser.report(
+                if (!ts_statements.skipsEarlyErrors(parser) and
+                    !parser.options.allow_optional_chaining_assignment) try parser.report(
                     span,
                     "The left-hand side of a 'for..." ++ @tagName(tag) ++
                         "' statement may not be an optional property access",
