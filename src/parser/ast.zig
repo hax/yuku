@@ -468,6 +468,9 @@ pub const MethodDefinition = struct {
     optional: bool = false,
     abstract: bool = false,
     accessibility: Accessibility = .none,
+    /// 源码写了 `declare`，tsc 据此把成员当作 ambient。放在末尾，已有字段的 wire
+    /// 位偏移才不变，旧的 JS 解码器仍读到同样的值。
+    declare: bool = false,
 };
 
 /// A class field, or an auto-accessor declared with `accessor`.

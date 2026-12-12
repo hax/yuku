@@ -498,6 +498,7 @@ fn parseMethodDefinition(
         .optional = modifiers.optional,
         .abstract = modifiers.abstract,
         .accessibility = modifiers.accessibility,
+        .declare = modifiers.declare,
     } }, .{ .start = start, .end = end });
 }
 
