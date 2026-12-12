@@ -273,10 +273,10 @@ pub fn expressionToPattern(
             std.debug.assert(context == .assignable);
 
             if (!expressions.isSimpleAssignmentTarget(parser, paren.expression)) {
-                // 链的 span 覆盖整条 LHS（括号与断言都算），tsc 的 2779 如此
+                // 诊断覆盖整个写位目标，括号也算，tsc 的 2779 / 2364 都如此
                 const chain = expressions.isOptionalChainOperand(parser, paren.expression);
                 return parser.report(
-                    parser.tree.span(if (chain) expr else paren.expression),
+                    parser.tree.span(expr),
                     if (chain)
                         optionalChainWriteMessage(context)
                     else

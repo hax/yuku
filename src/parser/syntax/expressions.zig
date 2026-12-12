@@ -755,9 +755,9 @@ fn isAssertionWriteTarget(parser: *Parser, index: ast.NodeIndex) bool {
 }
 
 /// Whether the fork-only option accepts an optional chain in a write position,
-/// which JavaScript rejects today: `a?.b = v`, `a?.b++`. The option treats `as`,
-/// `satisfies` and `!` as if they were not there, so `a?.b as any = v` is the same
-/// write as `a?.b = v`.
+/// which JavaScript rejects today: `a?.b = v`, `a?.b++`. `as`, `satisfies`,
+/// parentheses and `!` do not change whether the target is an optional chain,
+/// so `a?.b as any = v` is the same write as `a?.b = v`.
 fn allowsOptionalChainWrite(parser: *Parser, index: ast.NodeIndex) bool {
     return parser.options.allow_optional_chaining_write and isOptionalChainOperand(parser, index);
 }
@@ -884,8 +884,7 @@ fn parseAssignmentExpression(
 
         try parser.report(
             left_span,
-            if (parser.tree.data(static_semantics.unwrapParens(&parser.tree, left)) ==
-                .chain_expression)
+            if (isOptionalChainOperand(parser, left))
                 "The left-hand side of an assignment expression may not be an optional" ++
                     " property access"
             else
