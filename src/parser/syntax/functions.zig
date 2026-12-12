@@ -77,7 +77,10 @@ pub fn parseFunction(
     if (is_ambient_declaration and parser.at(.left_brace)) try parser.report(
         parser.current_token.span,
         "An implementation cannot be declared in ambient contexts",
-        .{ .help = "Remove the function body, or the surrounding 'declare' modifier" },
+        .{
+            .code = 1183,
+            .help = "Remove the function body, or the surrounding 'declare' modifier",
+        },
     );
 
     // an implementation is still this function's body even where it is not allowed:

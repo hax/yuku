@@ -1376,18 +1376,19 @@ pub fn parseImportEqualsBody(
     )) return null;
 
     const module_reference = try parseModuleReference(parser) orelse return null;
+    const end = try parser.eatSemicolon(parser.tree.span(module_reference).end) orelse return null;
     // `import type x = require("m")` is legal, an alias of a local entity has nothing type-only.
-    // `.js` 里 tsc 只报 TS8002，不叠加这条 TS 专属规则
+    // `.js` 里 tsc 只报 TS8002，不叠加这条 TS 专属规则。tsc 的 span 一直追到分号，
+    // 缺分号时它连这条都不报（实测 7.1.0-beta），所以判定放在吃分号之后。
     if (fileIsTs(parser) and import_kind == .type and
         parser.tree.data(module_reference) != .ts_external_module_reference)
     {
         try parser.report(
-            .{ .start = start, .end = parser.tree.span(module_reference).end },
+            .{ .start = start, .end = end },
             "An import alias cannot use 'import type'",
-            .{ .help = "Remove 'type', or use 'import type x from \"m\"'" },
+            .{ .code = 1392, .help = "Remove 'type', or use 'import type x from \"m\"'" },
         );
     }
-    const end = try parser.eatSemicolon(parser.tree.span(module_reference).end) orelse return null;
     return try parser.tree.addNode(.{ .ts_import_equals_declaration = .{
         .id = id,
         .module_reference = module_reference,
