@@ -419,6 +419,8 @@ fn checkContainer(
     ctx: *const Ctx,
     lists: []const DeclarationList,
 ) Error!void {
+    // tsc 的 binder 不进入 `with` 的 body，那里的重载规则（TS2391）不报
+    if (insideWithBody(tree, ctx, lists)) return;
     // a container of no overload set, or of one implementation, reports nothing
     var declarations: u32 = 0;
     var bodyless = false;
@@ -562,6 +564,23 @@ fn queueImplementationExpected(
         .message = "Function implementation is missing or not immediately following the declaration",
         .code = code.implementation_missing,
     });
+}
+
+/// 容器是否落在某个 `with` 语句的 body 里：路径上每个 with 的 body 范围都用来判定，
+/// 这样 `with (o) { function f(): void; }` 的 TS2391 与 parser 侧一样被抑制。
+fn insideWithBody(tree: *const ast.Tree, ctx: *const Ctx, lists: []const DeclarationList) bool {
+    for (lists) |list| {
+        if (list.children.len == 0) continue;
+        const span = tree.span(list.children[0]);
+        var depth: usize = 0;
+        while (ctx.path.ancestor(depth)) |node| : (depth += 1) {
+            const data = tree.data(node);
+            if (data != .with_statement) continue;
+            const body = tree.span(data.with_statement.body);
+            if (span.start >= body.start and span.end <= body.end) return true;
+        }
+    }
+    return false;
 }
 
 /// Whether only trivia stands between two declarations, as the positions tsc compares
