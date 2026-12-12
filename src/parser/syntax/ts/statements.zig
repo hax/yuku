@@ -70,6 +70,7 @@ pub fn isStartOfDeclaration(parser: *Parser) bool {
     if (!parser.at(.declare)) {
         return switch (parser.current_token.tag) {
             .type, .interface, .@"enum", .namespace, .module => isStartOfDeclarationHead(parser),
+            .import => isImportEqualsHead(parser),
             else => false,
         };
     }
@@ -86,9 +87,28 @@ pub fn isStartOfDeclaration(parser: *Parser) bool {
         .@"enum",
         .namespace,
         .module,
+        .import,
         => isStartOfDeclarationHead(parser),
         else => false,
     };
+}
+
+/// `.js` 里 tsc 照样解析 `import x = ...` 并报 TS8002，所以这里也认这个头。
+/// `import type x = require("m")` 的 `type` 是修饰符；`import type = y` 里它是别名。
+pub fn isImportEqualsHead(parser: *Parser) bool {
+    std.debug.assert(parser.at(.import));
+    var peek = parser.beginPeek();
+    defer peek.end();
+
+    // 名字和 `declare import` 一样只收标识符：`import function = y` 在 tsc 那边不是
+    // import 别名，而是别的东西起头
+    const name = peek.next();
+    if (!name.tag.isIdentifierLike() or name.tag.isUnconditionallyReserved()) return false;
+    const next = peek.next();
+    if (next.tag == .assign) return true;
+    if (name.tag != .type or !next.tag.isIdentifierLike() or
+        next.tag.isUnconditionallyReserved()) return false;
+    return peek.next().tag == .assign;
 }
 
 fn isStartOfDeclarationHead(parser: *Parser) bool {
@@ -98,25 +118,35 @@ fn isStartOfDeclarationHead(parser: *Parser) bool {
     var token = parser.current_token;
     var has_declare = false;
     var has_abstract = false;
+    var has_export = false;
 
-    if (token.tag == .declare) {
-        token = peek.next();
-        if (token.hasLineTerminatorBefore()) return false;
-        has_declare = true;
-    }
-
-    if (token.tag == .abstract) {
-        token = peek.next();
-        if (token.hasLineTerminatorBefore()) return false;
-        // `abstract declare class` as well as `declare abstract class`
-        if (token.tag == .declare and !has_declare) {
-            token = peek.next();
-            if (token.hasLineTerminatorBefore()) return false;
-            has_declare = true;
+    // tsc 按出现顺序收集修饰符，写错顺序（`abstract export class`）照样解析成声明、
+    // 再报 TS1029，所以这里也按顺序扫过而不是要求固定次序。同一种修饰符重复出现
+    // 不是声明头；`export` 写在最前面则属于 export 语句那条路径。
+    while (true) {
+        switch (token.tag) {
+            .declare => {
+                if (has_declare) return false;
+                has_declare = true;
+            },
+            .abstract => {
+                if (has_abstract) return false;
+                has_abstract = true;
+            },
+            .@"export" => {
+                if (has_export or (!has_declare and !has_abstract)) return false;
+                has_export = true;
+            },
+            else => break,
         }
-        if (token.tag != .class) return false;
-        has_abstract = true;
+        // `declare` / `abstract` 必须和它修饰的东西同一行；`export` 后面换行则是
+        // 正常的 export 写法（`declare export\nclass A {}`）
+        const modifier = token.tag;
+        token = peek.next();
+        if (modifier != .@"export" and token.hasLineTerminatorBefore()) return false;
     }
+    // `abstract` 只出现在 class 上
+    if (has_abstract and token.tag != .class) return false;
 
     switch (token.tag) {
         .@"const" => return has_declare or isConstEnumHead(peek.next()),
@@ -149,6 +179,22 @@ pub fn isConstEnumHead(after_const: Token) bool {
     return after_const.tag == .@"enum";
 }
 
+/// `interface` 后面跟一个当不了名字的保留字：tsc 照样把它解析成 interface 声明，
+/// 只在名字上报 TS2427（由类型检查给出），所以声明要进树、后面的文件也要照常解析。
+/// `in` / `instanceof` 是运算符，tsc 不按声明恢复（实测 7.1.0-beta），这里同样不认。
+pub fn isInterfaceWithReservedName(parser: *Parser) bool {
+    if (!parser.tree.isTs()) return false;
+    if (parser.current_token.tag != .interface) return false;
+
+    var peek = parser.beginPeek();
+    defer peek.end();
+
+    const name = peek.next();
+    return name.tag.isUnconditionallyReserved() and
+        !name.tag.isBinaryOperator() and
+        !name.hasLineTerminatorBefore();
+}
+
 fn isDeclarationName(token: Token) bool {
     return token.tag.isIdentifierLike() and
         !token.tag.isUnconditionallyReserved() and
@@ -159,22 +205,51 @@ pub fn parseTsDeclaration(parser: *Parser, placement: Placement) Error!?ast.Node
     const start = parser.current_token.span.start;
     var modifiers: Modifiers = .{};
     var declare_span = parser.current_token.span;
-    if (parser.at(.declare)) {
-        declare_span = parser.current_token.span;
-        modifiers.declare = true;
-        try parser.advance() orelse return null;
-    }
     var abstract_span = parser.current_token.span;
-    if (parser.at(.abstract)) {
-        abstract_span = parser.current_token.span;
-        modifiers.abstract = true;
+    var export_span: ?ast.Span = null;
+    // `export` 写在别的修饰符后面时 tsc 仍按声明解析，只在 `export` 上报 TS1029，
+    // 文案里点名的是它前面那个「该在前」的修饰符：`declare` 比 `abstract` 靠前。
+    var misplaced_export: ?ast.Span = null;
+    var preceding_modifier: []const u8 = "";
+    var scanned_declare = false;
+    var scanned_abstract = false;
+
+    while (true) {
+        switch (parser.current_token.tag) {
+            // 重复的修饰符不是声明，和 isStartOfDeclarationHead 同一条判据；这里退出
+            // 是为了即使两个扫描不一致也不会掉进下面的 `unreachable`
+            .declare => {
+                if (scanned_declare) return null;
+                scanned_declare = true;
+                declare_span = parser.current_token.span;
+                modifiers.declare = true;
+            },
+            .abstract => {
+                if (scanned_abstract) return null;
+                scanned_abstract = true;
+                abstract_span = parser.current_token.span;
+                modifiers.abstract = true;
+            },
+            .@"export" => {
+                // 开头的 `export` 属于 export 语句那条路径，这里只收它后面的写法
+                if (export_span != null) return null;
+                if (!modifiers.declare and !modifiers.abstract) return null;
+                export_span = parser.current_token.span;
+                if (misplaced_export == null) {
+                    misplaced_export = export_span;
+                    preceding_modifier = if (modifiers.declare) "declare" else "abstract";
+                }
+            },
+            else => break,
+        }
         try parser.advance() orelse return null;
     }
-    if (modifiers.abstract and !modifiers.declare and parser.at(.declare)) {
-        declare_span = parser.current_token.span;
-        modifiers.declare = true;
-        try parser.advance() orelse return null;
-    }
+    // tsc 在解析声明体之前就报这条
+    if (misplaced_export) |span| try parser.report(
+        span,
+        try parser.fmt(modifier_order, .{preceding_modifier}),
+        .{ .code = codes.modifier_order },
+    );
     if (parser.at(.@"const") and isConstEnumHead(parser.peekAhead())) {
         modifiers.is_const = true;
         try parser.advance() orelse return null;
@@ -185,7 +260,7 @@ pub fn parseTsDeclaration(parser: *Parser, placement: Placement) Error!?ast.Node
     // tsc 给 interface / type / enum / namespace / module 报的是声明形态那条
     // （TS8006 / TS8008），不再补 `declare` 的 TS8009
     const declaration_only_in_ts = switch (parser.current_token.tag) {
-        .type, .interface, .@"enum", .namespace, .module => true,
+        .type, .interface, .@"enum", .namespace, .module, .import => true,
         else => false,
     };
     // tsc parses the declaration itself as TypeScript in a JS file too, and reports
@@ -214,7 +289,7 @@ pub fn parseTsDeclaration(parser: *Parser, placement: Placement) Error!?ast.Node
         parser.ts_context.ambient = true;
     }
 
-    return switch (parser.current_token.tag) {
+    const declaration = try switch (parser.current_token.tag) {
         .type => parseTypeAliasDeclaration(parser, modifiers, start),
         .interface => parseInterfaceDeclaration(parser, modifiers, start),
         .@"enum" => parseEnumDeclaration(parser, modifiers, start),
@@ -241,10 +316,35 @@ pub fn parseTsDeclaration(parser: *Parser, placement: Placement) Error!?ast.Node
         ),
         .import => {
             try parser.advance() orelse return null;
-            return parseImportEqualsBody(parser, start, .value);
+            var import_kind: ast.ImportOrExportKind = .value;
+            if (!file_is_ts and parser.at(.type) and
+                parser.peekAhead().tag.isIdentifierLike() and
+                parser.peekSecond().tag == .assign)
+            {
+                import_kind = .type;
+                try parser.advance() orelse return null;
+            }
+            const import_equals = try parseImportEqualsBody(parser, start, import_kind);
+            if (!file_is_ts) if (import_equals) |declaration| try parser.report(
+                parser.tree.span(declaration),
+                non_ts_import_equals,
+                .{ .code = codes.non_ts_import_equals },
+            );
+            return import_equals;
         },
         else => unreachable,
     };
+    const node = declaration orelse return null;
+    if (export_span == null) return node;
+    // 和 `export declare class` 那条路径同一形态：export 包在声明外面，`declare`
+    // 仍留在声明节点上，ambient 判定照旧。
+    return try parser.finishAt(start, node, .{ .export_named_declaration = .{
+        .declaration = node,
+        .specifiers = .empty,
+        .source = .null,
+        .attributes = .empty,
+        .export_kind = if (modifiers.declare) .type else .value,
+    } });
 }
 
 const ambient_module_placement =
@@ -254,6 +354,7 @@ const ambient_module_nesting =
 const import_nesting =
     "An import declaration can only be used at the top level of a namespace or module.";
 const modifiers_here = "Modifiers cannot appear here.";
+const modifier_order = "'export' modifier must precede '{s}' modifier.";
 const namespace_nesting =
     "A namespace declaration is only allowed at the top level of a namespace or module.";
 const quoted_module_name = "Only ambient modules can use quoted names.";
@@ -293,6 +394,7 @@ const non_ts_type_alias = "Type aliases can only be used in TypeScript files.";
 const non_ts_enum = "'enum' declarations can only be used in TypeScript files.";
 const non_ts_namespace = "'namespace' declarations can only be used in TypeScript files.";
 const non_ts_module = "'module' declarations can only be used in TypeScript files.";
+const non_ts_import_equals = "'import ... =' can only be used in TypeScript files.";
 
 /// 这批规则的 tsc 码放一处：报告点引用名字，改码时只改这里。
 const codes = struct {
@@ -314,6 +416,8 @@ const codes = struct {
     const parameter_modifier: u16 = 8012;
     const non_ts_interface: u16 = 8006;
     const non_ts_type_alias: u16 = 8008;
+    const modifier_order: u16 = 1029;
+    const non_ts_import_equals: u16 = 8002;
 };
 
 /// tsc stops at the first top-level declaration that needs the modifier, so a file
@@ -412,11 +516,20 @@ fn afterDeclarationStatement(
             try reportExportedAmbientModule(parser, named.declaration, head_span);
             try reportGlobalPlacement(parser, named.declaration, placement);
         },
-        .export_default_declaration => |default| try reportGlobalPlacement(
-            parser,
-            default.declaration,
-            placement,
-        ),
+        .export_default_declaration => |default| {
+            try reportGlobalPlacement(parser, default.declaration, placement);
+            // 顶层 `export default <expression>` 与 `export =` 同一条规则
+            if (placement == .file and parser.ts_context.ambient and
+                parser.tree.data(default.declaration).isExpression())
+            {
+                try reportAmbientExportAssignment(parser, default.declaration);
+            }
+        },
+        .ts_export_assignment => |assignment| if (placement == .file and
+            parser.ts_context.ambient)
+        {
+            try reportAmbientExportAssignment(parser, assignment.expression);
+        },
         .variable_declaration => |declaration| {
             // tsc allows a const initializer in an ambient context, and reports
             // TS1254 on a non-literal one; that code is left to the checker
@@ -640,7 +753,9 @@ fn checkModuleBlockExports(
     }
 }
 
-/// TS2714：ambient 语境里 `export =` 与 `export default` 的表达式只能是名字。
+/// TS2714：ambient 语境里 `export =` 与 `export default` 的表达式只能是名字。文件
+/// 顶层与模块 block 是同一条规则，入口不同：block 由 `checkModuleBlockExports` 逐条
+/// 判，文件顶层由 `afterDeclarationStatement` 判，两边不会对同一语句都报。
 fn reportAmbientExportAssignment(parser: *Parser, expression: ast.NodeIndex) Error!void {
     if (isExportAssignmentName(parser, expression)) return;
     try parser.report(
