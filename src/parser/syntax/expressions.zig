@@ -96,8 +96,12 @@ pub fn parseExpressionFrom(
         if (infix_precedence < min_precedence or infix_precedence == 0) break;
         if (!isInfix(current_token, is_ts)) break;
 
-        // `a++()` and `() => {}()` stop here and surface as a missing semicolon
-        if (infix_precedence > maxLeftPrecedence(parser.tree.data(left))) break;
+        // `a++()` and `() => {}()` stop here and surface as a missing semicolon;
+        // 选项把 `as` 当不存在时 `a?.b as any++` 仍是一个链写位，让后缀跟上去
+        const assertion_postfix = isPostfixUpdate(current_token) and
+            allowsOptionalChainWrite(parser, left);
+        if (infix_precedence > maxLeftPrecedence(parser.tree.data(left)) and
+            !assertion_postfix) break;
 
         if (current_token.tag == .in and !options.allow_in) break;
 
@@ -119,6 +123,10 @@ pub fn parseExpressionFrom(
     }
 
     return left;
+}
+
+inline fn isPostfixUpdate(token: Token) bool {
+    return token.tag == .increment or token.tag == .decrement;
 }
 
 inline fn isInfix(token: Token, is_ts: bool) bool {
@@ -690,7 +698,7 @@ fn parseUpdateExpression(parser: *Parser, prefix: bool, left: ast.NodeIndex) Err
 
     if (!isSimpleAssignmentTarget(parser, unwrapped)) {
         const optional_chain = isOptionalChainOperand(parser, unwrapped);
-        if (!(optional_chain and parser.options.allow_optional_chaining_write)) {
+        if (!allowsOptionalChainWrite(parser, unwrapped)) {
             try parser.report(
                 argument_span,
                 if (optional_chain)
@@ -723,7 +731,7 @@ fn parseUpdateExpression(parser: *Parser, prefix: bool, left: ast.NodeIndex) Err
 /// Whether the update operand's outermost expression is an optional chain, looking
 /// through parentheses and the transparent TypeScript assertion wrappers the same
 /// way `isSimpleAssignmentTarget` does.
-fn isOptionalChainOperand(parser: *Parser, index: ast.NodeIndex) bool {
+pub fn isOptionalChainOperand(parser: *Parser, index: ast.NodeIndex) bool {
     var cur = static_semantics.unwrapParens(&parser.tree, index);
     while (true) {
         switch (parser.tree.data(cur)) {
@@ -737,8 +745,19 @@ fn isOptionalChainOperand(parser: *Parser, index: ast.NodeIndex) bool {
     }
 }
 
+/// 顶层是不是一颗没加括号的 `as` / `satisfies` / `<T>` 断言。tsc 在语法层就不让它当
+/// 赋值目标，`x as T = v` 连普通 `x` 都是 "';' expected."。
+fn isAssertionWriteTarget(parser: *Parser, index: ast.NodeIndex) bool {
+    return switch (parser.tree.data(index)) {
+        .ts_as_expression, .ts_satisfies_expression, .ts_type_assertion => true,
+        else => false,
+    };
+}
+
 /// Whether the fork-only option accepts an optional chain in a write position,
-/// which JavaScript rejects today: `a?.b = v`, `a?.b++`.
+/// which JavaScript rejects today: `a?.b = v`, `a?.b++`. The option treats `as`,
+/// `satisfies` and `!` as if they were not there, so `a?.b as any = v` is the same
+/// write as `a?.b = v`.
 fn allowsOptionalChainWrite(parser: *Parser, index: ast.NodeIndex) bool {
     return parser.options.allow_optional_chaining_write and isOptionalChainOperand(parser, index);
 }
@@ -838,7 +857,18 @@ fn parseAssignmentExpression(
     const left_span = parser.tree.span(left);
     var target = left;
 
-    if (operator == .assign) {
+    if (isAssertionWriteTarget(parser, left)) {
+        // 选项把 `as` 当不存在，放行链写时这条不该冒出来；默认模式下 tsc 在赋值符上
+        // 报 "';' expected."
+        if (!allowsOptionalChainWrite(parser, left)) {
+            try parser.report(
+                parser.current_token.span,
+                "Expected ';' after the assertion",
+                .{ .help = "A cast is not an assignment target; parenthesize the whole target" },
+            );
+        }
+        target = static_semantics.unwrapParens(&parser.tree, left);
+    } else if (operator == .assign) {
         if (allowsOptionalChainWrite(parser, left)) {
             // an optional chain needs no pattern conversion, so the fork-only
             // option takes it straight as the target
