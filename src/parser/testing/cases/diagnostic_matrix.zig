@@ -2078,6 +2078,9 @@ const optional_for_of = "The left-hand side of a 'for...of' statement may not be
     " optional property access";
 
 const optional_binding_write = "Optional chaining is not allowed in binding patterns";
+const no_ambient_implementation = "An implementation cannot be declared in ambient contexts";
+const ambient_implementation = no_ambient_implementation ++ ".";
+const non_ts_declare = "The 'declare' modifier can only be used in TypeScript files.";
 const binding_only_identifier =
     "Binding patterns can only contain identifiers and nested patterns";
 
@@ -2903,6 +2906,77 @@ const parser_code_cases = [_]CodedCase{
         },
     },
 
+    // ---- TS1183：`with` 的 body 里的 ambient 实现 ----
+    // tsc 的 binder 不进 body，1183 在那里不报；函数、方法、namespace 成员都是同一条。
+    .{
+        .name = "ts1183/with-body",
+        .source = "with (o) { declare function f(): void {} }\ndeclare function g(): void {}\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 1183, .start = 70, .end = 71, .message = no_ambient_implementation },
+            .{ .code = 0, .start = 0, .end = 42, .message = with_strict },
+        },
+    },
+    .{
+        // body 里的函数体、block 与 namespace 成员同属一个 body 语境
+        .name = "ts1183/with-body-nested",
+        .source = "with (o) { function inner() { declare function g(): void {} } }\n" ++
+            "with (o) { { declare function h(): void {} } }\n" ++
+            "with (o) { declare namespace N { function k(): void {} } }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 0, .end = 63, .message = with_strict },
+            .{ .code = 0, .start = 64, .end = 110, .message = with_strict },
+            .{ .code = 0, .start = 111, .end = 169, .message = with_strict },
+        },
+    },
+    .{
+        // 反面：body 外的三种 ambient 容器照报，锚点都在 `{`
+        .name = "ts1183/outside-ambient",
+        .source = "declare function f(): void {}\n" ++
+            "declare class C { m() {} }\n" ++
+            "declare namespace N { function g(): void {} }\n" ++
+            "declare module \"m\" { function h(): void {} }\n",
+        .expect = &.{
+            .{ .code = 1183, .start = 27, .end = 28, .message = no_ambient_implementation },
+            .{ .code = 1183, .start = 52, .end = 53, .message = ambient_implementation },
+            .{ .code = 1183, .start = 98, .end = 99, .message = no_ambient_implementation },
+            .{ .code = 1183, .start = 143, .end = 144, .message = no_ambient_implementation },
+        },
+    },
+    .{
+        // `.d.ts` 与 `.ts` 同一条：语言不改判定
+        .name = "ts1183/dts",
+        .source = "declare function f(): void {}\n",
+        .lang = .dts,
+        .module = true,
+        .expect = &.{.{ .code = 1183, .start = 27, .end = 28, .message = no_ambient_implementation }},
+    },
+    .{
+        // `.js` 里同一形状报的是 8009；body 内外的条数一样，说明这条 1183 的闸门
+        // 没有顺手把体外的报错也压掉
+        .name = "ts1183/with-body-js",
+        .source = "with (o) { declare function f() {} }\ndeclare function g() {}\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{
+            .{ .code = 8009, .start = 11, .end = 18, .message = non_ts_declare },
+            .{ .code = 8009, .start = 37, .end = 44, .message = non_ts_declare },
+            .{ .code = 0, .start = 0, .end = 36, .message = with_strict },
+        },
+    },
+    .{
+        .name = "ts1183/with-body-js-checked",
+        .source = "// @ts-check\nwith (o) { declare function f() {} }\ndeclare function g() {}\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{
+            .{ .code = 8009, .start = 24, .end = 31, .message = non_ts_declare },
+            .{ .code = 8009, .start = 50, .end = 57, .message = non_ts_declare },
+            .{ .code = 0, .start = 13, .end = 49, .message = with_strict },
+        },
+    },
+
     // ---- TS2780 / TS2781：for 头的可选链写位 ----
     .{
         .name = "ts2780/statement",
@@ -3075,6 +3149,37 @@ test "a with body keeps the assignment write silent and the binding write loud" 
     try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
     try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
     try testing.expect(std.mem.eql(u8, tree.diagnostics.items[0].message, optional_binding_write));
+    try testing.expect(std.mem.endsWith(
+        u8,
+        tree.diagnostics.items[1].message,
+        "not allowed in strict mode",
+    ));
+}
+
+// 门只压诊断不压解析：`with` 的 body 里 `declare function` 照样解析出函数体，同一个文件
+// 里 body 外的同一条照报 —— 沉默来自语境，不是解析中途放弃。
+test "a with body still parses the declare function it stays silent on" {
+    const source = "with (o) { declare function f(): void {} }\ndeclare function g(): void {}\n";
+    var tree = try parser.parse(testing.allocator, source, .{
+        .lang = .ts,
+        .source_type = .module,
+    });
+    defer tree.deinit();
+    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+
+    const statements = tree.extra(tree.data(tree.root).program.body);
+    try testing.expectEqual(@as(usize, 2), statements.len);
+    const body = tree.data(statements[0]).with_statement.body;
+    const inner = tree.extra(tree.data(body).block_statement.body);
+    try testing.expectEqual(@as(usize, 1), inner.len);
+    const declaration = tree.data(inner[0]).function;
+    try testing.expectEqual(ast.FunctionType.function_declaration, declaration.type);
+    try testing.expect(declaration.declare);
+    try expectNodeTag(&tree, declaration.body, .function_body);
+
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1183), tree.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 70), tree.diagnostics.items[0].span.start);
     try testing.expect(std.mem.endsWith(
         u8,
         tree.diagnostics.items[1].message,
