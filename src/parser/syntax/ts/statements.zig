@@ -248,6 +248,21 @@ fn isDefaultDeclarationHead(parser: *Parser) bool {
     };
 }
 
+/// `default` 后面能起表达式的保留字：字面量、`this`、`super`、`new`、`import` 与一元
+/// 算子。其余保留字（`const`、`enum`、`in` …）tsc 那边也起不了表达式，停在标记上报
+/// TS1109；能起表达式的那些照常解析，`null` 之类的结果由 TS2714 判。
+fn startsExpression(parser: *Parser) bool {
+    return switch (parser.current_token.tag) {
+        .null_literal, .true, .false, .this, .super, .new => true,
+        // 只有动态 `import()` 与 `import.meta` 是表达式：单独一个 `import` 起不了
+        .import => switch (parser.peekAhead().tag) {
+            .left_paren, .dot => true,
+            else => false,
+        },
+        else => parser.current_token.tag.isUnaryOperator(),
+    };
+}
+
 /// `declare export default <expression>`：tsc 把它读成带修饰符的 export assignment，
 /// 不读成声明。保留字连表达式都起不了（TS1109），停在语句边界；其余按表达式解析。
 /// `declare` 的 TS1120 只在文件顶层报——block 里的 TS1258 与模块 block 里的 TS1319
@@ -260,7 +275,7 @@ fn parseDefaultExportAssignment(
     modifiers: Modifiers,
 ) Error!?ast.NodeIndex {
     const token = parser.current_token;
-    if (token.tag.isUnconditionallyReserved()) {
+    if (token.tag.isUnconditionallyReserved() and !startsExpression(parser)) {
         try parser.report(token.span, expression_expected, .{
             .code = codes.expression_expected,
             .help = "Write a declaration or an expression after 'default'",
@@ -270,16 +285,25 @@ fn parseDefaultExportAssignment(
     }
     const saved_ambient = parser.ts_context.ambient;
     defer parser.ts_context.ambient = saved_ambient;
-    if (modifiers.declare and fileIsTs(parser)) {
-        // 这条按 ambient 报：`export default` 的表达式在 ambient 语境里只能是名字
-        parser.ts_context.ambient = true;
-        if (placement == .file and !skipsEarlyErrors(parser)) try parser.report(
+    const declares = modifiers.declare and fileIsTs(parser);
+    // 这条按 ambient 报：`export default` 的表达式在 ambient 语境里只能是名字
+    if (declares) parser.ts_context.ambient = true;
+    // 表达式读不成（`new;`、`typeof;`、单独一个 `import`）时 tsc 那条 export assignment
+    // 只有残缺表达式，TS1120 与 TS2714 都不报，留下的只有表达式自己那条错误
+    const before = parser.diagnostics.items.len;
+    const expression = try expressions.parseAssignment(parser) orelse return null;
+    if (declares and placement == .file and !skipsEarlyErrors(parser) and
+        parser.diagnostics.items.len == before)
+    {
+        try parser.report(
             declare_span,
             export_assignment_modifiers,
             .{ .code = codes.export_assignment_modifiers },
         );
+        // TS2714：`declare` 让这条语句自己成为 ambient，而 afterStatement 读的是语境
+        // 进入之前的值；语境本来就 ambient（`.d.ts` 顶层）时那边已经报过，这里不重复
+        if (!saved_ambient) try reportAmbientExportAssignment(parser, expression);
     }
-    const expression = try expressions.parseAssignment(parser) orelse return null;
     const end = try parser.eatSemicolon(parser.tree.span(expression).end) orelse return null;
     return try parser.tree.addNode(.{ .export_default_declaration = .{
         .declaration = expression,

@@ -452,6 +452,80 @@ test "a declared export assignment reports its modifiers" {
     );
 }
 
+// `default` 后面能起表达式的保留字照常读成表达式，再由 TS2714 判它不是名字：
+// `null`、`true`、`this` 与动态 `import()`、`new X()` 都是这一档。表达式读不成
+// （`new;`）时 tsc 那条 export assignment 没有干净的表达式，TS1120 与 TS2714 都不报。
+test "a reserved word after a declared default export is an expression" {
+    const modifiers = "An export assignment cannot have modifiers.";
+    const not_a_name = "The expression of an export assignment must be an identifier or qualified" ++
+        " name in an ambient context.";
+    const cases = [_]struct { label: []const u8, source: []const u8, end: u32 }{
+        .{ .label = "null", .source = "declare export default null;\n", .end = 27 },
+        .{ .label = "true", .source = "declare export default true;\n", .end = 27 },
+        .{ .label = "this", .source = "declare export default this;\n", .end = 27 },
+        .{ .label = "dynamic import", .source = "declare export default import(\"m\");\n", .end = 34 },
+        .{ .label = "new", .source = "declare export default new X();\n", .end = 30 },
+    };
+    for (cases) |case| try expectDiagnostics(
+        case.label,
+        case.source,
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 0, .end = 7, .code = 1120, .message = modifiers },
+            .{ .start = 23, .end = case.end, .code = 2714, .message = not_a_name },
+        },
+    );
+
+    // ambient 语境（.d.ts 顶层）同一条：TS1120 与 TS2714 都在
+    try expectDiagnostics(
+        "declaration file",
+        "declare export default null;\n",
+        .{ .lang = .dts },
+        &.{
+            .{ .start = 0, .end = 7, .code = 1120, .message = modifiers },
+            .{ .start = 23, .end = 27, .code = 2714, .message = not_a_name },
+        },
+    );
+
+    // 负例自证：同一个 `new` 头缺构造函数时表达式读不成，两条修饰符规则一条都不报，
+    // 只剩表达式自己那条错误——所以上面那两条例子的位置确实来自「表达式读干净了」
+    try expectDiagnostics(
+        "an expression that does not parse",
+        "declare export default new;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 26,
+            .end = 27,
+            .code = 0,
+            .message = "Expected an expression, but found ';'",
+        }},
+    );
+    // 单独一个 `import` 也起不了表达式：停在 `import` 上报 TS1109，不进表达式那条路
+    try expectDiagnostics(
+        "a bare import",
+        "declare export default import;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 23,
+            .end = 29,
+            .code = 1109,
+            .message = "Expression expected.",
+        }},
+    );
+    // 反向对照：能起表达式的保留字之外，`const` 仍停在标记上报 TS1109
+    try expectDiagnostics(
+        "a declaration keyword after default",
+        "declare export default const;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 23,
+            .end = 28,
+            .code = 1109,
+            .message = "Expression expected.",
+        }},
+    );
+}
+
 // async 声明也走统一的导出包装：`declare export default async function` 被 export
 // 包住之后，文件才算有模块语法，后面的 `declare global` 才不是 TS2669。
 test "an async default export keeps the export wrapper" {
@@ -781,6 +855,8 @@ test "the with body keeps only the parser placement rules" {
         "with ({}) { namespace N { declare export class C {} } }\n",
         "with ({}) { namespace N { abstract export class C {} } }\n",
         "with ({}) { namespace A { namespace B { declare module \"x\" {} } } }\n",
+        // TS1120 与 TS2714 也不在 body 里报：`declare` 的 export assignment 只剩 with 自己
+        "with ({}) { declare export default null; }\n",
     };
     for (cases) |source| {
         var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
