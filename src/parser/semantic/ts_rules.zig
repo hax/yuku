@@ -1737,9 +1737,20 @@ fn reportName(tree: *ast.Tree, node: NodeIndex, message: []const u8, diagnostic_
     try reportSpan(tree, nameSpan(tree, node), message, diagnostic_code);
 }
 
-/// 2323 锚在出声明的名字上。
+/// 2323 锚在出声明的名字上。`export default` 的三种写法各有其位：具名声明锚名字本身，
+/// 匿名声明没有名字、锚 `export` 关键字，`export default <表达式>` 锚整条语句。
 fn exportedDeclarationSpan(tree: *const ast.Tree, node: NodeIndex) ast.Span {
-    return nameSpan(tree, node);
+    if (tree.data(node) != .export_default_declaration) return nameSpan(tree, node);
+    const declaration = tree.data(node).export_default_declaration.declaration;
+    const name = switch (tree.data(declaration)) {
+        .class => |cls| cls.id,
+        .function => |func| func.id,
+        .ts_interface_declaration => |decl| decl.id,
+        else => return tree.span(node),
+    };
+    if (name != .null) return nameSpan(tree, name);
+    const start = tree.span(node).start;
+    return .{ .start = start, .end = @min(start + "export".len, @as(u32, @intCast(tree.source.len))) };
 }
 
 /// 报错锚点的文本：tsc 打印源码里的写法，转义写出的标识符也是原样。

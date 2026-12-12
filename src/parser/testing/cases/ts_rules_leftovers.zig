@@ -132,6 +132,37 @@ const string_export_name = Case{
     },
 };
 
+/// 匿名 `export default` 没有名字，2323 锚 `export` 关键字；具名时锚声明自己的名字。
+const anonymous_default = Case{
+    .name = "anonymous default export anchors the export keyword",
+    .source =
+    \\export default function () {}
+    \\const Bar = 1;
+    \\export { Bar as default };
+    \\
+    ,
+    .expect = &.{
+        .{
+            .code = 2323,
+            .start = 0,
+            .end = 6,
+            .message = "Cannot redeclare exported variable 'default'.",
+        },
+        .{
+            .code = 2323,
+            .start = 54,
+            .end = 68,
+            .message = "Cannot redeclare exported variable 'default'.",
+        },
+        .{
+            .code = 2484,
+            .start = 54,
+            .end = 68,
+            .message = "Export declaration conflicts with exported declaration of 'default'.",
+        },
+    },
+};
+
 /// const enum 不与 namespace 合并：tsc 在两条声明上各报一条 TS2567，顶掉 checker 对次声明
 /// 的那条通用重声明。
 const const_enum_namespace = Case{
@@ -269,6 +300,7 @@ test "the leftover ts_rules diagnostics carry the code, span and message of tsc"
     try expectDiagnostics(clodule_in_function);
     try expectDiagnostics(namespace_specifier);
     try expectDiagnostics(string_export_name);
+    try expectDiagnostics(anonymous_default);
     try expectDiagnostics(const_enum_namespace);
     try expectDiagnostics(escaped_identifier);
     try expectDiagnostics(static_block_var);
