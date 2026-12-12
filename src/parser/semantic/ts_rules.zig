@@ -371,8 +371,8 @@ const OverloadGroup = struct {
 /// A report waiting for the container to be read, so the container's diagnostics stay
 /// in source order.
 const OverloadReport = struct {
-    key: NodeIndex,
     start: u32,
+    end: u32,
     message: []const u8,
     code: u16,
 
@@ -463,6 +463,8 @@ fn checkContainer(
     }
     var reports: std.ArrayList(OverloadReport) = .empty;
     defer reports.deinit(allocator);
+    // 匿名默认导出没有名字，进不了按名字分的组，单独判
+    if (!ambient) try queueAnonymousDefaultSignatures(tree, allocator, lists, &reports);
 
     for (lists, 0..) |list, list_index| {
         for (list.children, 0..) |child, item_index| {
@@ -513,7 +515,49 @@ fn checkContainer(
     }
 
     std.mem.sort(OverloadReport, reports.items, {}, OverloadReport.lessThan);
-    for (reports.items) |entry| try report(tree, entry.key, entry.message, entry.code);
+    for (reports.items) |entry| try reportSpan(
+        tree,
+        .{ .start = entry.start, .end = entry.end },
+        entry.message,
+        entry.code,
+    );
+}
+
+/// 匿名默认导出没有名字，tsc 把它的声明记在 `default` 符号上：容器里最后一条
+/// default 函数声明就是这个符号的当前声明，只有它还是没有 body 的签名时才报
+/// TS2391。后面跟实现、或者跟具名默认导出都算配对（实测 7.1.0-beta）。锚 `export`。
+fn queueAnonymousDefaultSignatures(
+    tree: *ast.Tree,
+    allocator: Allocator,
+    lists: []const DeclarationList,
+    reports: *std.ArrayList(OverloadReport),
+) Error!void {
+    const Candidate = struct { node: NodeIndex, function: ast.Function };
+    for (lists) |list| {
+        var last: ?Candidate = null;
+        for (list.children) |child| {
+            const exported = switch (tree.data(child)) {
+                .export_default_declaration => |decl| decl.declaration,
+                else => continue,
+            };
+            if (exported == .null) continue;
+            const function = switch (tree.data(exported)) {
+                .function => |function| function,
+                else => continue,
+            };
+            if (function.type == .function_expression) continue;
+            last = .{ .node = child, .function = function };
+        }
+        const candidate = last orelse continue;
+        if (candidate.function.id != .null or candidate.function.body != .null) continue;
+        const start = tree.span(candidate.node).start;
+        try reports.append(allocator, .{
+            .start = start,
+            .end = start + @as(u32, "export".len),
+            .message = "Function implementation is missing or not immediately following the declaration.",
+            .code = code.implementation_missing,
+        });
+    }
 }
 
 /// The declaration a container child contributes to its overload sets, or `null`.
@@ -630,9 +674,10 @@ fn queueFlag(
     declaration: Overload,
     flag: OverloadFlag,
 ) Error!void {
+    const span = tree.span(declaration.key);
     try reports.append(allocator, .{
-        .key = declaration.key,
-        .start = tree.span(declaration.key).start,
+        .start = span.start,
+        .end = span.end,
         .message = flag.message(),
         .code = switch (flag) {
             .overload_exported => code.overload_exported,
@@ -669,9 +714,10 @@ fn queueImplementationExpected(
                         "Function implementation name must be '{s}'.",
                         .{overloadNameText(tree, declaration.key)},
                     );
+                    const span = tree.span(following.key);
                     try reports.append(allocator, .{
-                        .key = following.key,
-                        .start = tree.span(following.key).start,
+                        .start = span.start,
+                        .end = span.end,
                         .message = message,
                         .code = code.implementation_name,
                     });
@@ -682,9 +728,10 @@ fn queueImplementationExpected(
     }
     // a constructor (TS2390) and an abstract method (TS2516) carry their own message
     if (declaration.abstract) return;
+    const span = tree.span(declaration.key);
     try reports.append(allocator, .{
-        .key = declaration.key,
-        .start = tree.span(declaration.key).start,
+        .start = span.start,
+        .end = span.end,
         .message = "Function implementation is missing or not immediately following the declaration.",
         .code = code.implementation_missing,
     });

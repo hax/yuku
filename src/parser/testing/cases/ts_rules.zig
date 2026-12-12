@@ -79,6 +79,33 @@ const cases = [_]Case{
             },
         },
     },
+    // 匿名默认导出记在 `default` 符号上：最后一条 default 函数声明还是没有 body
+    // 的签名时才报，锚 `export` 关键字。
+    .{
+        .name = "anonymous default export signature",
+        .source = "export default function (): void;\n",
+        .expect = &.{
+            .{
+                .message = "Function implementation is missing or not immediately following the declaration.",
+                .code = 2391,
+            },
+        },
+    },
+    .{
+        .name = "anonymous default export followed by its implementation",
+        .source = "export default function (): void;\nexport default function f(): void {}\n",
+        .expect = &.{},
+    },
+    .{
+        .name = "the last anonymous default export signature reports",
+        .source = "export default function (): void;\nexport default function (): void;\n",
+        .expect = &.{
+            .{
+                .message = "Function implementation is missing or not immediately following the declaration.",
+                .code = 2391,
+            },
+        },
+    },
 };
 
 test "ts_rules diagnostics carry the tsc code of their rule" {
@@ -106,5 +133,28 @@ test "ts_rules diagnostics carry the tsc code of their rule" {
                 return error.UnexpectedDiagnostic;
             }
         }
+    }
+}
+
+// 匿名默认导出没有名字可锚，TS2391 锚它的 `export` 关键字；具名签名仍锚名字。
+test "an anonymous default export signature anchors the export keyword" {
+    const shapes = [_]struct { source: []const u8, start: u32, end: u32 }{
+        .{ .source = "export default function (): void;\n", .start = 0, .end = 6 },
+        .{ .source = "if (true) export default function (): void;\n", .start = 10, .end = 16 },
+        .{ .source = "{ export default function (): void; }\n", .start = 2, .end = 8 },
+        .{ .source = "export default function f(): void;\n", .start = 24, .end = 25 },
+    };
+    for (shapes) |shape| {
+        var tree = try parser.parse(testing.allocator, shape.source, .{ .lang = .ts });
+        defer tree.deinit();
+        _ = try parser.semantic.analyze(&tree, .{ .check = true });
+        var found = false;
+        for (tree.diagnostics.items) |diagnostic| {
+            if (diagnostic.code != 2391) continue;
+            try testing.expectEqual(shape.start, diagnostic.span.start);
+            try testing.expectEqual(shape.end, diagnostic.span.end);
+            found = true;
+        }
+        try testing.expect(found);
     }
 }

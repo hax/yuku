@@ -647,8 +647,17 @@ pub fn reportMissingImplementation(parser: *Parser, statement: ast.NodeIndex) Er
     // 没有 body 的声明在树里是 ts_declare_function，`declare function` 也是它
     if (function.type != .ts_declare_function) return;
     if (function.declare or function.body != .null) return;
-    // 匿名声明没有名字可以锚，tsc 也不报这一条
-    if (function.id == .null) return;
+    // 匿名声明只有 default 导出这一种，tsc 锚它的 `export` 关键字。
+    // 单语句位置不是容器，容器里的同一条由 ts_rules 判。
+    if (function.id == .null) {
+        const span = parser.tree.span(statement);
+        try parser.report(
+            .{ .start = span.start, .end = span.start + @as(u32, "export".len) },
+            "Function implementation is missing or not immediately following the declaration.",
+            .{ .code = codes.missing_implementation },
+        );
+        return;
+    }
     try parser.report(
         parser.tree.span(function.id),
         "Function implementation is missing or not immediately following the declaration.",
