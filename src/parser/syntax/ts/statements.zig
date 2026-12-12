@@ -92,6 +92,7 @@ pub fn isStartOfDeclaration(parser: *Parser) bool {
         .namespace,
         .module,
         .import,
+        .@"export",
         => isStartOfDeclarationHead(parser),
         else => false,
     };
@@ -139,6 +140,7 @@ fn isStartOfDeclarationHead(parser: *Parser) bool {
     var has_declare = false;
     var has_abstract = false;
     var has_export = false;
+    var has_default = false;
 
     // tsc 按出现顺序收集修饰符，写错顺序（`abstract export class`）照样解析成声明、
     // 再报 TS1029，所以这里也按顺序扫过而不是要求固定次序。同一种修饰符重复出现
@@ -156,6 +158,11 @@ fn isStartOfDeclarationHead(parser: *Parser) bool {
             .@"export" => {
                 if (has_export or (!has_declare and !has_abstract)) return false;
                 has_export = true;
+            },
+            // `declare export default class`：`default` 只跟在错位的 `export` 后面
+            .default => {
+                if (!has_export or has_default) return false;
+                has_default = true;
             },
             else => break,
         }
@@ -239,6 +246,7 @@ pub fn parseTsDeclaration(
     var scanned_declare = false;
     var scanned_abstract = false;
     var first_modifier: ?TokenTag = null;
+    var is_default = false;
 
     while (true) {
         if (first_modifier == null and parser.current_token.tag != .@"export") {
@@ -269,12 +277,22 @@ pub fn parseTsDeclaration(
                     preceding_modifier = if (modifiers.declare) "declare" else "abstract";
                 }
             },
+            .default => {
+                // `declare export default ...` 仍是 default 导出，声明节点不变
+                if (is_default or export_span == null) return null;
+                is_default = true;
+            },
             else => break,
         }
         try parser.advance() orelse return null;
     }
-    // tsc 在解析声明体之前就报这条
-    if (misplaced_export) |span| try parser.report(
+    // tsc 在解析声明体之前就报这条，但语境自己报错时它让位（见
+    // `contextErrorSuppressesModifiers`）
+    if (misplaced_export) |span| if (!contextErrorSuppressesModifiers(
+        parser,
+        placement,
+        first_modifier,
+    )) try parser.report(
         span,
         try parser.fmt(modifier_order, .{preceding_modifier}),
         .{ .code = codes.modifier_order },
@@ -329,18 +347,25 @@ pub fn parseTsDeclaration(
             .{ .is_declare = modifiers.declare },
             start,
         ),
-        .function => functions.parseFunction(parser, .{ .is_declare = modifiers.declare }, start),
+        .function => functions.parseFunction(parser, .{
+            .is_declare = modifiers.declare,
+            .is_default_export = is_default,
+        }, start),
         .async => {
             try parser.advance() orelse return null;
-            return functions.parseFunction(
-                parser,
-                .{ .is_declare = modifiers.declare, .is_async = true },
-                start,
-            );
+            return functions.parseFunction(parser, .{
+                .is_declare = modifiers.declare,
+                .is_async = true,
+                .is_default_export = is_default,
+            }, start);
         },
         .class => class.parseClass(
             parser,
-            .{ .is_declare = modifiers.declare, .is_abstract = modifiers.abstract },
+            .{
+                .is_declare = modifiers.declare,
+                .is_abstract = modifiers.abstract,
+                .is_default_export = is_default,
+            },
             start,
         ),
         .import => {
@@ -376,6 +401,9 @@ pub fn parseTsDeclaration(
     };
     const node = declaration orelse return null;
     if (export_span == null) return node;
+    if (is_default) return try parser.finishAt(start, node, .{
+        .export_default_declaration = .{ .declaration = node },
+    });
     // 和 `export declare class` 那条路径同一形态：export 包在声明外面，`declare`
     // 仍留在声明节点上，ambient 判定照旧。
     return try parser.finishAt(start, node, .{ .export_named_declaration = .{
@@ -427,6 +455,7 @@ pub const global_export_outside_module =
 pub const ambient_const_initializer = "A 'const' initializer in an ambient context must be a" ++
     " string or numeric literal or literal enum reference.";
 pub const ambient_initializer = "Initializers are not allowed in ambient contexts.";
+const redundant_declare = "A 'declare' modifier cannot be used in an already ambient context.";
 const non_ts_type_annotation = "Type annotations can only be used in TypeScript files.";
 const non_ts_signature = "Signature declarations can only be used in TypeScript files.";
 const non_ts_parameter_modifier = "Parameter modifiers can only be used in TypeScript files.";
@@ -454,6 +483,7 @@ const codes = struct {
     const heritage_implements: u16 = 2500;
     const ambient_const_initializer: u16 = 1254;
     const ambient_initializer: u16 = 1039;
+    const redundant_declare: u16 = 1038;
     const type_annotation: u16 = 8010;
     const signature: u16 = 8017;
     const parameter_modifier: u16 = 8012;
@@ -494,7 +524,11 @@ fn contextErrorSuppressesModifiers(
 fn reportRedundantDeclare(parser: *Parser, placement: Placement, span: ast.Span) Error!void {
     if (placement != .module_block) return;
     if (!parser.ts_context.ambient) return;
-    try parser.report(span, "A 'declare' modifier cannot be used in an already ambient context.", .{});
+    try parser.report(
+        span,
+        redundant_declare,
+        .{ .code = codes.redundant_declare },
+    );
 }
 
 /// TS8009. The caller only routes the shapes a JS file reports this way; an

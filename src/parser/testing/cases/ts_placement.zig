@@ -231,6 +231,86 @@ test "the legal modifier orders stay silent" {
     try expectDiagnostics("legal modifier orders", source, .{ .lang = .ts }, &.{});
 }
 // TS2714 在 ambient 文件顶层与 ambient 模块里是同一条规则，只是走不同的入口。
+// tsc 的修饰符诊断有优先级：语境自己报错（嵌套位置、已 ambient 的 `declare`）时，
+// 同一条语句上的 TS1029 让位；首修饰符是 `abstract` 的 class 不报位置错误，所以那时
+// 顺序错误照报。
+test "the modifier order error yields to the context error" {
+    const modifiers_here = "Modifiers cannot appear here.";
+    const order = "'export' modifier must precede 'declare' modifier.";
+    try expectCheckedDiagnostics(
+        "nested declare export",
+        "{ declare export class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 2, .end = 9, .code = 1184, .message = modifiers_here }},
+    );
+    try expectCheckedDiagnostics(
+        "declare export in an ambient block",
+        "declare namespace N { declare export class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 22,
+            .end = 29,
+            .code = 1038,
+            .message = "A 'declare' modifier cannot be used in an already ambient context.",
+        }},
+    );
+    // 非 ambient 的模块 block 里没有语境错误，顺序错误照报
+    try expectCheckedDiagnostics(
+        "declare export in a namespace",
+        "namespace N { declare export class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 22, .end = 28, .code = 1029, .message = order }},
+    );
+    // 首修饰符是 `abstract` 的 class 不报位置错误
+    try expectDiagnostics(
+        "abstract export in a block",
+        "{ abstract export class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 11,
+            .end = 17,
+            .code = 1029,
+            .message = "'export' modifier must precede 'abstract' modifier.",
+        }},
+    );
+}
+
+// misplaced-export 扫描要认出 `default`：`declare export default class` 在 `export`
+// 上报 TS1029，声明仍是 ambient 的 default 导出。
+test "a misplaced export in front of a default declaration" {
+    try expectCheckedDiagnostics(
+        "misplaced export before default class",
+        "declare export default class C { m() { return 1; } }\n",
+        .{ .lang = .ts },
+        &.{
+            .{
+                .start = 8,
+                .end = 14,
+                .code = 1029,
+                .message = "'export' modifier must precede 'declare' modifier.",
+            },
+            .{
+                .start = 37,
+                .end = 38,
+                .code = 1183,
+                .message = "An implementation cannot be declared in ambient contexts.",
+            },
+        },
+    );
+    // 负例：带 `declare` 的匿名 default 签名在 ambient 语境里没有 TS2391
+    try expectCheckedDiagnostics(
+        "declared default signature",
+        "declare export default function (): void;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 8,
+            .end = 14,
+            .code = 1029,
+            .message = "'export' modifier must precede 'declare' modifier.",
+        }},
+    );
+}
+
 // 装饰器不是修饰符：语句以装饰器开头时 TS1184 锚 `export` 关键字。装饰器分列
 // export 两侧时后置装饰器也在 class 的装饰器列表里，关键字不能从列表末尾推断。
 test "a decorated export anchors the modifiers error at export" {
@@ -610,7 +690,7 @@ test "declare on an import alias reports TS1079" {
         &.{.{
             .start = 21,
             .end = 28,
-            .code = 0,
+            .code = 1038,
             .message = "A 'declare' modifier cannot be used in an already ambient context.",
         }},
     );

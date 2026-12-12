@@ -545,7 +545,7 @@ fn queueAnonymousDefaultSignatures(
                 .function => |function| function,
                 else => continue,
             };
-            if (function.type == .function_expression) continue;
+            if (function.type == .function_expression or function.declare) continue;
             last = .{ .node = child, .function = function };
         }
         const candidate = last orelse continue;
