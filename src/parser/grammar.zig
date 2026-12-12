@@ -205,7 +205,10 @@ pub fn expressionToPattern(
                 "Only '=' can assign a default value in a destructuring pattern",
                 .{ .help = "Replace the operator with '='" },
             );
-            try expressionToPattern(parser, assign.left, context);
+            // 赋值符的左侧写位在表达式那一遍就报过了（`parseAssignmentExpression` 对
+            // 每个 `=` 的左值都跑一次转换）。这里再下潜一次会就同一个链发第二条
+            // TS2779；绑定位置报的是另一条规则，仍要下潜。
+            if (context == .binding) try expressionToPattern(parser, assign.left, context);
             parser.tree.setData(expr, .{ .assignment_pattern = .{
                 .left = assign.left,
                 .right = assign.right,

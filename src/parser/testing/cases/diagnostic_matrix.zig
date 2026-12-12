@@ -2081,6 +2081,7 @@ const optional_binding_write = "Optional chaining is not allowed in binding patt
 const no_ambient_implementation = "An implementation cannot be declared in ambient contexts";
 const ambient_implementation = no_ambient_implementation ++ ".";
 const non_ts_declare = "The 'declare' modifier can only be used in TypeScript files.";
+const only_assign_default = "Only '=' can assign a default value in a destructuring pattern";
 const binding_only_identifier =
     "Binding patterns can only contain identifiers and nested patterns";
 
@@ -2977,6 +2978,70 @@ const parser_code_cases = [_]CodedCase{
         },
     },
 
+    // ---- TS2779：同一个链只报一条 ----
+    // 赋值符左侧的写位由表达式那一遍负责（`parseAssignmentExpression` 对每个 `=` 的左值
+    // 都转换一次），解构转换再下潜就会对同一个链发第二条。tsc 一个链一条。
+    .{
+        .name = "ts2779/pattern-default",
+        .source = "declare const a: any, c: any, e: any;\n" ++
+            "({p: a?.b = 1} = {});\n" ++
+            "[a?.b = 1] = [];\n" ++
+            "({p: {q: a?.b = 1} = {}} = {});\n",
+        .expect = &.{
+            .{ .code = 2779, .start = 43, .end = 47, .message = optional_write },
+            .{ .code = 2779, .start = 61, .end = 65, .message = optional_write },
+            .{ .code = 2779, .start = 86, .end = 90, .message = optional_write },
+        },
+    },
+    .{
+        // 反面：同一个模式里两个不同的链各报一条，去重不合并两条真事实
+        .name = "ts2779/pattern-two-chains",
+        .source = "declare const a: any, c: any;\n" ++
+            "({p: a?.b = 1, q: c?.d = 2} = {});\n" ++
+            "[a?.b = 1, c?.d = 2] = [];\n",
+        .expect = &.{
+            .{ .code = 2779, .start = 35, .end = 39, .message = optional_write },
+            .{ .code = 2779, .start = 48, .end = 52, .message = optional_write },
+            .{ .code = 2779, .start = 66, .end = 70, .message = optional_write },
+            .{ .code = 2779, .start = 76, .end = 80, .message = optional_write },
+        },
+    },
+    .{
+        // 反面：不是默认值左值的裸链只有解构这一遍，照报一条
+        .name = "ts2779/pattern-bare-chain",
+        .source = "declare const a: any;\n({p: a?.b} = {});\n[a?.b] = [];\n",
+        .expect = &.{
+            .{ .code = 2779, .start = 27, .end = 31, .message = optional_write },
+            .{ .code = 2779, .start = 41, .end = 45, .message = optional_write },
+        },
+    },
+    .{
+        // 复合赋值：两条各有自己的判定，去重只碰重复的那一条
+        .name = "ts2779/pattern-compound",
+        .source = "declare const a: any;\n({p: a?.b += 1} = {});\n",
+        .expect = &.{
+            .{ .code = 2779, .start = 27, .end = 31, .message = optional_write },
+            .{ .code = 0, .start = 27, .end = 36, .message = only_assign_default },
+        },
+    },
+    .{
+        // for 头解构里的默认值同样一条
+        .name = "ts2779/for-head",
+        .source = "declare const a: any, e: any;\nfor ([a?.b = 1] of e) {}\n" ++
+            "for ({x: a?.b = 1} in e) {}\n",
+        .expect = &.{
+            .{ .code = 2779, .start = 36, .end = 40, .message = optional_write },
+            .{ .code = 2779, .start = 64, .end = 68, .message = optional_write },
+        },
+    },
+    .{
+        // 反面：`with` 的 body 里赋值那条归 binder，一条都不报
+        .name = "ts2779/with-body",
+        .source = "with (o) { ({p: a?.b = 1} = {}); [a?.b = 1] = []; }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 51, .message = with_strict }},
+    },
+
     // ---- TS2780 / TS2781：for 头的可选链写位 ----
     .{
         .name = "ts2780/statement",
@@ -3185,4 +3250,38 @@ test "a with body still parses the declare function it stays silent on" {
         tree.diagnostics.items[1].message,
         "not allowed in strict mode",
     ));
+}
+
+// 去重只压那一条重复：默认值节点确实转成了 `assignment_pattern`、左值还是链节点，
+// 同一个模式里两个不同的链各报一条 —— 判定跑完全程，没有中途提前返回。
+test "a pattern default keeps one report per chain" {
+    const source = "({p: a?.b = 1, q: c?.d = 2} = {});\n";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+    defer tree.deinit();
+    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+
+    const statements = tree.extra(tree.data(tree.root).program.body);
+    try testing.expectEqual(@as(usize, 1), statements.len);
+    const paren = tree.data(statements[0]).expression_statement.expression;
+    try expectNodeTag(&tree, paren, .parenthesized_expression);
+    const assign = tree.data(paren).parenthesized_expression.expression;
+    try expectNodeTag(&tree, assign, .assignment_expression);
+    const pattern = tree.data(assign).assignment_expression.left;
+    try expectNodeTag(&tree, pattern, .object_pattern);
+
+    const properties = tree.extra(tree.data(pattern).object_pattern.properties);
+    try testing.expectEqual(@as(usize, 2), properties.len);
+    for (properties) |property| {
+        try expectNodeTag(&tree, property, .binding_property);
+        const value = tree.data(property).binding_property.value;
+        try expectNodeTag(&tree, value, .assignment_pattern);
+        try expectNodeTag(&tree, tree.data(value).assignment_pattern.left, .chain_expression);
+    }
+
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    for (tree.diagnostics.items) |diagnostic| {
+        try testing.expectEqual(@as(u16, 2779), diagnostic.code);
+    }
+    try testing.expectEqual(@as(u32, 5), tree.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 18), tree.diagnostics.items[1].span.start);
 }
