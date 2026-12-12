@@ -330,6 +330,39 @@ test "an ambient file reports the export assignment expression" {
         .message = message,
     }});
 }
+// 带引号的模块名只有真的 ambient 上下文才是 ambient module 声明：非 ambient 的
+// `module "m"` 只报 TS1035，`.js` 的 ambient 块走 TS8003，两者都不跑 TS2714。
+test "only an ambient quoted module block checks its export assignment" {
+    const quoted = "Only ambient modules can use quoted names.";
+    // 负例：`module "m"`（没有 declare）只有 TS1035；同一条 export 检查在 ambient
+    // 块里仍然报（见下一个用例）
+    try expectDiagnostics(
+        "non ambient quoted module",
+        "module \"m\" { export = 1; }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 7, .end = 10, .code = 0, .message = quoted }},
+    );
+    try expectDiagnostics(
+        "ambient quoted module",
+        "declare module \"m\" { export = 1; }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 30,
+            .end = 31,
+            .code = 2714,
+            .message = "The expression of an export assignment must be an identifier or qualified" ++
+                " name in an ambient context.",
+        }},
+    );
+    // .js 里 tsc 只报 TS8003，ambient 块也不叠加 TS2714
+    try expectDiagnostics(
+        "js ambient quoted module",
+        "declare module \"m\" { export = 1; }\n",
+        .{ .lang = .js },
+        &.{},
+    );
+}
+
 // `.js` 里 tsc 照样解析 `import ... =`，只在整条语句上报 TS8002；别名自己的
 // `type` 规则是 TS 专属的，那里不再叠加。
 test "a js import assignment reports TS8002" {

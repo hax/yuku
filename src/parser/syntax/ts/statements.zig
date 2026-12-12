@@ -807,6 +807,8 @@ fn checkModuleBlockExports(
 /// 顶层与模块 block 是同一条规则，入口不同：block 由 `checkModuleBlockExports` 逐条
 /// 判，文件顶层由 `afterDeclarationStatement` 判，两边不会对同一语句都报。
 fn reportAmbientExportAssignment(parser: *Parser, expression: ast.NodeIndex) Error!void {
+    // `.js` 里 tsc 把 `export =` 报成 TS8003，不跑这条 ambient 规则
+    if (!fileIsTs(parser)) return;
     if (isExportAssignmentName(parser, expression)) return;
     try parser.report(
         parser.tree.span(expression),
@@ -1697,10 +1699,15 @@ fn parseModuleDeclaration(
         .declare = modifiers.declare,
     } };
     if (body != .null) {
-        try checkModuleBlockExports(
+        // 带引号的模块名只有在真的 ambient 上下文里才是 ambient module 声明：没有
+        // `declare` 的 `module "m"` 已经报了 TS1035，tsc 不再按模块 block 判它的
+        // export，所以那里一条 export 规则都不跑。
+        const quoted = parser.tree.data(id) == .string_literal;
+        const ambient_module = quoted and (modifiers.declare or parser.ts_context.ambient);
+        if (!quoted or ambient_module) try checkModuleBlockExports(
             parser,
             body,
-            if (parser.tree.data(id) == .string_literal) .ambient_module else .namespace,
+            if (ambient_module) .ambient_module else .namespace,
         );
         // 只有「文件顶层、且确实是 ambient module 声明」的 block 才是 global augmentation
         // 的合法容器；嵌套位置与模块增强都要报 TS2669（增强那半在 checkFilePlacement）。
