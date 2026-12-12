@@ -215,6 +215,33 @@ test "legal rest and optional tuple members stay silent" {
     try testing.expectEqual(@as(usize, 1), countOptionalNamedTupleMembers(&tree));
 }
 
+// #26: a reserved word as an interface name. tsc parses the declaration and reports
+// the name from its checker (TS2427), so the interface has to reach the tree for the
+// name to be reported at all — and the rest of the file stays parseable.
+test "a reserved interface name keeps the interface" {
+    var tree = try parseRecovering("interface void {}\ninterface After {}\n");
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 2), countTag(&tree, .ts_interface_declaration));
+    // 名字位置留给类型检查：解析器只报 yuku 自己的保留字规则，锚在名字上
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    const diagnostic = tree.diagnostics.items[0];
+    try testing.expectEqual(@as(u32, 10), diagnostic.span.start);
+    try testing.expectEqual(@as(u32, 14), diagnostic.span.end);
+    try testing.expectEqualStrings(
+        "'void' is a reserved word and cannot be used as a binding identifier",
+        diagnostic.message,
+    );
+}
+
+// `in` / `instanceof` 是运算符，tsc 不把 `interface in {}` 恢复成声明，这里同样不。
+test "a reserved operator is not an interface name" {
+    var tree = try parseRecovering("interface in {}\ninterface After {}\n");
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+    // `interface in {}` 是表达式语句（`in` 是运算符），只有后面的 `After` 是声明
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .ts_interface_declaration));
+}
+
 // #11: named imports after `defer` keep their declaration in the tree so the file
 // stays parseable.
 test "named imports after defer keep the import" {

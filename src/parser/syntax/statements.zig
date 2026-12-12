@@ -67,7 +67,10 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
         .function => functions.parseFunction(parser, .{}, null),
         .class => class.parseClass(parser, .{}, null),
         .type, .interface, .@"enum", .namespace, .module, .global, .declare, .abstract => blk: {
-            if (ts_decl.isStartOfDeclaration(parser)) {
+            // 保留字当 interface 名的恢复：tsc 解析成声明、名字的错误留给类型检查
+            if (ts_decl.isStartOfDeclaration(parser) or
+                ts_decl.isInterfaceWithReservedName(parser))
+            {
                 break :blk ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body));
             }
             break :blk parseExpressionOrLabeledStatementOrDirective(parser);

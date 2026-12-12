@@ -179,6 +179,22 @@ pub fn isConstEnumHead(after_const: Token) bool {
     return after_const.tag == .@"enum";
 }
 
+/// `interface` 后面跟一个当不了名字的保留字：tsc 照样把它解析成 interface 声明，
+/// 只在名字上报 TS2427（由类型检查给出），所以声明要进树、后面的文件也要照常解析。
+/// `in` / `instanceof` 是运算符，tsc 不按声明恢复（实测 7.1.0-beta），这里同样不认。
+pub fn isInterfaceWithReservedName(parser: *Parser) bool {
+    if (!parser.tree.isTs()) return false;
+    if (parser.current_token.tag != .interface) return false;
+
+    var peek = parser.beginPeek();
+    defer peek.end();
+
+    const name = peek.next();
+    return name.tag.isUnconditionallyReserved() and
+        !name.tag.isBinaryOperator() and
+        !name.hasLineTerminatorBefore();
+}
+
 fn isDeclarationName(token: Token) bool {
     return token.tag.isIdentifierLike() and
         !token.tag.isUnconditionallyReserved() and
