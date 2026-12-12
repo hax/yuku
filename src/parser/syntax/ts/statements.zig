@@ -99,13 +99,15 @@ pub fn isStartOfDeclaration(parser: *Parser) bool {
 }
 
 /// `.js` 里的变量声明带类型注解时按 TS 声明读：注解本身报 TS8010（由变量解析器
-/// 报在类型上）。只认标识符名字加冒号：解构模式与确定赋值断言都不在这个头里判，
-/// 它们没有注解时仍是原来的解析错误。
+/// 报在类型上）。名字按绑定标识符认——`type`、`of`、`let`、`await` 这些上下文关键字
+/// 也是合法的变量名，只认 `.identifier` 会把它们漏成解析错误。解构模式与确定赋值
+/// 断言不在这个头里判，它们没有注解时仍是原来的解析错误。
 pub fn isJsAnnotatedVariableHead(parser: *Parser) bool {
     var peek = parser.beginPeek();
     defer peek.end();
     const name = peek.next();
-    if (name.tag != .identifier) return false;
+    // 无条件保留字（`enum`、`class` …）不是名字：tsc 那边那是别的声明
+    if (!name.tag.isIdentifierLike() or name.tag.isUnconditionallyReserved()) return false;
     return peek.next().tag == .colon;
 }
 
@@ -174,6 +176,10 @@ fn isStartOfDeclarationHead(parser: *Parser) bool {
     }
     // `abstract` 只出现在 class 上
     if (has_abstract and token.tag != .class) return false;
+    // `default` 之后是声明还是表达式只有读过那个标记才知道（`parseTsDeclaration` 里的
+    // `isDefaultDeclarationHead` 分类），所以带 `default` 的头一律进 TS 那条路：
+    // `declare export default const` 的 TS1109 也在那里报。
+    if (has_default) return true;
 
     switch (token.tag) {
         .@"const" => return has_declare or isConstEnumHead(peek.next()),
@@ -227,14 +233,72 @@ fn isDeclarationName(token: Token) bool {
         !token.hasLineTerminatorBefore();
 }
 
+/// `default` 之后 tsc 还当声明读的只有这几种头：class、function、async function 与
+/// interface。其余标记（`const`、`var`、`enum`、`let`、`type`、`namespace`、表达式）
+/// 都走默认导出的表达式那条路。
+fn isDefaultDeclarationHead(parser: *Parser) bool {
+    return switch (parser.current_token.tag) {
+        // 装饰器后面跟的是 class：tsc 也把它读成声明
+        .at, .class, .function, .interface => true,
+        .async => blk: {
+            const next = parser.peekAhead();
+            break :blk next.tag == .function and !next.hasLineTerminatorBefore();
+        },
+        else => false,
+    };
+}
+
+/// `declare export default <expression>`：tsc 把它读成带修饰符的 export assignment，
+/// 不读成声明。保留字连表达式都起不了（TS1109），停在语句边界；其余按表达式解析。
+/// `declare` 的 TS1120 只在文件顶层报——block 里的 TS1258 与模块 block 里的 TS1319
+/// 不让位给它（实测 7.1.0-beta）。
+fn parseDefaultExportAssignment(
+    parser: *Parser,
+    placement: Placement,
+    start: u32,
+    declare_span: ast.Span,
+    modifiers: Modifiers,
+) Error!?ast.NodeIndex {
+    const token = parser.current_token;
+    if (token.tag.isUnconditionallyReserved()) {
+        try parser.report(token.span, expression_expected, .{
+            .code = codes.expression_expected,
+            .help = "Write a declaration or an expression after 'default'",
+        });
+        // 语句剩下的标记交给 parseBody 的 recover：它在语句边界停住，后一条照常进树
+        return null;
+    }
+    const saved_ambient = parser.ts_context.ambient;
+    defer parser.ts_context.ambient = saved_ambient;
+    if (modifiers.declare and fileIsTs(parser)) {
+        // 这条按 ambient 报：`export default` 的表达式在 ambient 语境里只能是名字
+        parser.ts_context.ambient = true;
+        if (placement == .file and !skipsEarlyErrors(parser)) try parser.report(
+            declare_span,
+            export_assignment_modifiers,
+            .{ .code = codes.export_assignment_modifiers },
+        );
+    }
+    const expression = try expressions.parseAssignment(parser) orelse return null;
+    const end = try parser.eatSemicolon(parser.tree.span(expression).end) orelse return null;
+    return try parser.tree.addNode(.{ .export_default_declaration = .{
+        .declaration = expression,
+    } }, .{ .start = start, .end = end });
+}
+
 /// `statement_start` 是整条语句从哪个字节起：`export` / `declare` 包在外面的写法
-/// 里声明节点自己不包含它们，而 tsc 报 TS8002 时锚整条语句。
+/// 里声明节点自己不包含它们，而 tsc 报 TS8002 时锚整条语句。`head` 是语句的第一个
+/// 标记，位置错误（TS1184）锚在它上面。
 pub fn parseTsDeclaration(
     parser: *Parser,
     placement: Placement,
     statement_start: u32,
+    head: ast.Span,
 ) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
+    // 这条语句所在的语境是不是已经 ambient：下面的 `declare` 会改 ambient 标志，
+    // 而 TS1029 / TS1079 判的是「语境自己有没有报错」，读的是进入之前的那个值。
+    const parent_ambient = parser.ts_context.ambient;
     var modifiers: Modifiers = .{};
     var declare_span = parser.current_token.span;
     var abstract_span = parser.current_token.span;
@@ -286,17 +350,21 @@ pub fn parseTsDeclaration(
         }
         try parser.advance() orelse return null;
     }
+    // `default` 后面只有 class / function / interface 还是声明，其余都是默认导出的
+    // 表达式：修饰符在那里一条都不报（`declare` 让它成了带修饰符的 export assignment，
+    // 见 parseDefaultExportAssignment），`export` 的顺序也就无从谈起。
+    if (is_default and !isDefaultDeclarationHead(parser)) {
+        return parseDefaultExportAssignment(parser, placement, start, declare_span, modifiers);
+    }
     // tsc 在解析声明体之前就报这条，但语境自己报错时它让位（见
     // `contextErrorSuppressesModifiers`）
-    if (misplaced_export) |span| if (!contextErrorSuppressesModifiers(
-        parser,
-        placement,
-        first_modifier,
-    )) try parser.report(
-        span,
-        try parser.fmt(modifier_order, .{preceding_modifier}),
-        .{ .code = codes.modifier_order },
-    );
+    if (misplaced_export) |span| if (fileIsTs(parser) and
+        !contextErrorSuppressesModifiers(parent_ambient, placement, first_modifier))
+        try parser.report(
+            span,
+            try parser.fmt(modifier_order, .{preceding_modifier}),
+            .{ .code = codes.modifier_order },
+        );
     if (parser.at(.@"const") and isConstEnumHead(parser.peekAhead())) {
         modifiers.is_const = true;
         try parser.advance() orelse return null;
@@ -325,6 +393,23 @@ pub fn parseTsDeclaration(
         parser.tree.lang = .ts;
     }
 
+    // tsc 把修饰符位置错误报在声明体之前：`declare class C { m() {} }` 里 TS1184
+    // 排在 TS1183 之前。只有 `export` 语句那条路径（`export class C {}`）留到
+    // afterStatement 报——它的声明体不报别的码，顺序无从错开。
+    if (placement == .nested and first_modifier != .abstract and fileIsTs(parser) and
+        !skipsEarlyErrors(parser) and (export_span != null or modifiers.declare))
+    {
+        switch (parser.current_token.tag) {
+            .@"var", .let, .@"const", .function, .async, .class, .type, .interface, .@"enum" => try parser.report(
+                head,
+                modifiers_here,
+                .{ .code = 1184, .help = "Remove the modifier" },
+            ),
+            // 模块、global 与 import 别名各有自己的位置码，不报 TS1184
+            else => {},
+        }
+    }
+
     const saved_ambient = parser.ts_context.ambient;
     defer parser.ts_context.ambient = saved_ambient;
     // tsc marks a `declare`d variable statement ambient in a JS file too, which is
@@ -351,9 +436,9 @@ pub fn parseTsDeclaration(
             .is_declare = modifiers.declare,
             .is_default_export = is_default,
         }, start),
-        .async => {
+        .async => blk: {
             try parser.advance() orelse return null;
-            return functions.parseFunction(parser, .{
+            break :blk functions.parseFunction(parser, .{
                 .is_declare = modifiers.declare,
                 .is_async = true,
                 .is_default_export = is_default,
@@ -368,6 +453,11 @@ pub fn parseTsDeclaration(
             },
             start,
         ),
+        .at => class.parseDecoratedClass(parser, .{
+            .is_declare = modifiers.declare,
+            .is_abstract = modifiers.abstract,
+            .is_default_export = is_default,
+        }),
         .import => {
             try parser.advance() orelse return null;
             var import_kind: ast.ImportOrExportKind = .value;
@@ -381,7 +471,7 @@ pub fn parseTsDeclaration(
             // TS 里 `declare` 只能用在 import 别名上报 TS1079；错位的 `export` 让 tsc
             // 改报 TS1029，语境自己报错时也让位（实测 7.1.0-beta）
             if (file_is_ts and modifiers.declare and misplaced_export == null and
-                !contextErrorSuppressesModifiers(parser, placement, first_modifier))
+                !contextErrorSuppressesModifiers(parent_ambient, placement, first_modifier))
             {
                 try parser.report(
                     declare_span,
@@ -389,7 +479,12 @@ pub fn parseTsDeclaration(
                     .{ .code = codes.declare_with_import },
                 );
             }
-            const import_equals = try parseImportEqualsBody(parser, start, import_kind);
+            const import_equals = try parseImportEqualsBody(
+                parser,
+                start,
+                statement_start,
+                import_kind,
+            );
             if (!file_is_ts) if (import_equals) |declaration| try parser.report(
                 .{ .start = statement_start, .end = parser.tree.span(declaration).end },
                 non_ts_import_equals,
@@ -456,6 +551,8 @@ pub const ambient_const_initializer = "A 'const' initializer in an ambient conte
     " string or numeric literal or literal enum reference.";
 pub const ambient_initializer = "Initializers are not allowed in ambient contexts.";
 const redundant_declare = "A 'declare' modifier cannot be used in an already ambient context.";
+const non_ts_declare = "The 'declare' modifier can only be used in TypeScript files.";
+const non_ts_abstract = "The 'abstract' modifier can only be used in TypeScript files.";
 const non_ts_type_annotation = "Type annotations can only be used in TypeScript files.";
 const non_ts_signature = "Signature declarations can only be used in TypeScript files.";
 const non_ts_parameter_modifier = "Parameter modifiers can only be used in TypeScript files.";
@@ -466,6 +563,9 @@ const non_ts_namespace = "'namespace' declarations can only be used in TypeScrip
 const non_ts_module = "'module' declarations can only be used in TypeScript files.";
 const non_ts_import_equals = "'import ... =' can only be used in TypeScript files.";
 const declare_with_import = "A 'declare' modifier cannot be used with an import declaration.";
+const expression_expected = "Expression expected.";
+const heritage_index_missing = "An element access expression should take an argument.";
+const export_assignment_modifiers = "An export assignment cannot have modifiers.";
 
 /// 这批规则的 tsc 码放一处：报告点引用名字，改码时只改这里。
 const codes = struct {
@@ -485,6 +585,7 @@ const codes = struct {
     const ambient_initializer: u16 = 1039;
     const redundant_declare: u16 = 1038;
     const type_annotation: u16 = 8010;
+    const non_ts_declare: u16 = 8009;
     const signature: u16 = 8017;
     const parameter_modifier: u16 = 8012;
     const non_ts_interface: u16 = 8006;
@@ -492,6 +593,10 @@ const codes = struct {
     const modifier_order: u16 = 1029;
     const non_ts_import_equals: u16 = 8002;
     const declare_with_import: u16 = 1079;
+    const quoted_module_name: u16 = 1035;
+    const expression_expected: u16 = 1109;
+    const heritage_index_missing: u16 = 1011;
+    const export_assignment_modifiers: u16 = 1120;
 };
 
 /// tsc stops at the first top-level declaration that needs the modifier, so a file
@@ -509,12 +614,12 @@ fn reportedAlready(parser: *const Parser, message: []const u8) bool {
 /// 首修饰符是 `abstract` 的 class 不报位置错误（见 `reportNestedPlacement`），
 /// 所以那时修饰符诊断照报（实测 7.1.0-beta）。
 fn contextErrorSuppressesModifiers(
-    parser: *const Parser,
+    parent_ambient: bool,
     placement: Placement,
     first_modifier: ?TokenTag,
 ) bool {
     if (placement == .nested) return first_modifier != .abstract;
-    return placement == .module_block and parser.ts_context.ambient;
+    return placement == .module_block and parent_ambient;
 }
 
 /// TS1038: a `declare` modifier repeats what an ambient declaration already says.
@@ -522,6 +627,7 @@ fn contextErrorSuppressesModifiers(
 /// of a `.d.ts` file is not a declaration context, and a block, function body, or
 /// class body keeps the ambient flag without being one, so the placement decides.
 fn reportRedundantDeclare(parser: *Parser, placement: Placement, span: ast.Span) Error!void {
+    if (skipsEarlyErrors(parser)) return;
     if (placement != .module_block) return;
     if (!parser.ts_context.ambient) return;
     try parser.report(
@@ -542,13 +648,13 @@ fn reportNonTsModifiers(
 ) Error!void {
     if (modifiers.declare) try parser.report(
         declare_span,
-        "The 'declare' modifier can only be used in TypeScript files.",
-        .{},
+        non_ts_declare,
+        .{ .code = codes.non_ts_declare },
     );
     if (modifiers.abstract) try parser.report(
         abstract_span,
-        "The 'abstract' modifier can only be used in TypeScript files.",
-        .{},
+        non_ts_abstract,
+        .{ .code = codes.non_ts_declare },
     );
 }
 
@@ -642,6 +748,7 @@ fn afterDeclarationStatement(
 /// 时也不许（TS1039）；没有注解的 `const` 只接受字面量（TS1254）。JS 里的 `declare`
 /// 只对声明本身算 ambient，初值规则不跟过去。
 fn reportAmbientInitializers(parser: *Parser, declaration: ast.VariableDeclaration) Error!void {
+    if (skipsEarlyErrors(parser)) return;
     const ambient = parser.ts_context.ambient or
         (declaration.declare and fileIsTs(parser));
     if (!ambient) return;
@@ -775,6 +882,9 @@ const ModuleBlockExports = enum {
     namespace,
     ambient_module,
     augmentation,
+    /// 带引号名字的模块不在 ambient 语境里：tsc 停在 TS1035 上，block 里那些
+    /// binder 规则一条都不跑，只剩 parser 自己的 TS1316 照报。
+    bare,
 };
 
 /// 模块 block 里的 export 规则。按源码顺序逐条报告，块内其它检查已经被解析阶段
@@ -787,14 +897,18 @@ fn checkModuleBlockExports(
     if (skipsEarlyErrors(parser)) return;
     for (parser.tree.extra(parser.tree.data(block).ts_module_block.body)) |statement| {
         const span = parser.tree.span(statement);
+        // TS1316 是 parser 的规则，与 block 是哪种语境无关，所以先于语境判定报；
         // tsc 的 TS2666 只锚 `export` 关键字，而 export 节点的 span 覆盖整条语句
         const export_span = exportKeywordSpan(span);
+        // TS1316 是 TS 专属的规则：`.js` 里同一个 `export as namespace` 一条都不报
+        if (parser.tree.data(statement) == .ts_namespace_export_declaration) {
+            if (fileIsTs(parser)) try parser.report(span, global_export_outside_module, .{
+                .code = 1316,
+            });
+            continue;
+        }
+        if (kind == .bare) continue;
         switch (parser.tree.data(statement)) {
-            .ts_namespace_export_declaration => try parser.report(
-                span,
-                global_export_outside_module,
-                .{ .code = 1316 },
-            ),
             .ts_export_assignment => |assignment| {
                 switch (kind) {
                     .namespace => try parser.report(
@@ -807,7 +921,7 @@ fn checkModuleBlockExports(
                         exports_in_augmentation,
                         .{ .code = codes.exports_in_augmentation },
                     ),
-                    .ambient_module => {},
+                    .ambient_module, .bare => {},
                 }
                 // 命名空间的 TS1063 已经说明问题，tsc 不再补 TS2714
                 if (kind != .namespace) try reportAmbientExportAssignment(
@@ -830,7 +944,7 @@ fn checkModuleBlockExports(
                     .augmentation => try parser.report(export_span, exports_in_augmentation, .{
                         .code = codes.exports_in_augmentation,
                     }),
-                    .ambient_module => {},
+                    .ambient_module, .bare => {},
                 }
             },
             .export_all_declaration => |all| switch (kind) {
@@ -843,13 +957,17 @@ fn checkModuleBlockExports(
                 .augmentation => try parser.report(export_span, exports_in_augmentation, .{
                     .code = codes.exports_in_augmentation,
                 }),
-                .ambient_module => {},
+                .ambient_module, .bare => {},
             },
             .export_default_declaration => |default| {
                 const declaration = default.declaration;
                 const is_expression = parser.tree.data(declaration).isExpression();
                 switch (kind) {
-                    .namespace => try parser.report(
+                    .namespace => if (!modifierErrorOnStatement(
+                        parser,
+                        span,
+                        declarationHeadEnd(parser, declaration),
+                    )) try parser.report(
                         if (is_expression)
                             span
                         else
@@ -867,11 +985,45 @@ fn checkModuleBlockExports(
                         parser,
                         declaration,
                     ),
+                    .bare => {},
                 }
             },
             else => {},
         }
     }
+}
+
+/// tsc 对一条声明的修饰符错误只报一条：`export` 写错位置（TS1029）或 `declare` 重复
+/// （TS1038）之后，同一声明上的 TS1319 让位。修饰符诊断落在语句头里，也就是语句起点
+/// 到声明第一个子节点之间；从诊断表尾部往前扫，遇到上一条语句就停。
+fn modifierErrorOnStatement(parser: *const Parser, statement: ast.Span, head_end: u32) bool {
+    var index = parser.diagnostics.items.len;
+    while (index > 0) : (index -= 1) {
+        const diagnostic = parser.diagnostics.items[index - 1];
+        if (diagnostic.span.start < statement.start) break;
+        if (diagnostic.span.start >= head_end) continue;
+        if (diagnostic.code == codes.modifier_order or
+            diagnostic.code == codes.redundant_declare) return true;
+    }
+    return false;
+}
+
+/// 声明头在哪里结束：取声明自己第一个子节点的起点。名字与子句都在头后面，声明体里
+/// 的诊断也就在它后面，所以「头里的诊断」不会扫进声明体。
+fn declarationHeadEnd(parser: *const Parser, declaration: ast.NodeIndex) u32 {
+    const tree = &parser.tree;
+    return switch (tree.data(declaration)) {
+        .class => |node| if (node.id != .null)
+            tree.span(node.id).start
+        else
+            tree.span(node.body).start,
+        .function => |node| if (node.id != .null)
+            tree.span(node.id).start
+        else
+            tree.span(node.params).start,
+        .ts_interface_declaration => |node| tree.span(node.id).start,
+        else => tree.span(declaration).start,
+    };
 }
 
 /// TS2714：ambient 语境里 `export =` 与 `export default` 的表达式只能是名字。文件
@@ -1058,6 +1210,30 @@ fn reportGlobalPlacement(
     }
 }
 
+/// `.js` 里这条语句已经报过「只有 TypeScript 才有」的语法码：TS8002 / TS8006 / TS8009 /
+/// TS8017。tsc 对一条语句只留一条这类错误，同一条语句上的修饰符与位置规则不再报。
+fn reportedNonTsSyntax(parser: *const Parser, statement: ast.Span) bool {
+    for (parser.diagnostics.items) |diagnostic| {
+        switch (diagnostic.code) {
+            8002, 8006, 8009, 8017 => {},
+            else => continue,
+        }
+        if (diagnostic.span.start >= statement.start and
+            diagnostic.span.end <= statement.end) return true;
+    }
+    return false;
+}
+
+/// 同一处位置的 TS1184 已经报过：声明形态的修饰符位置错误在解析声明体之前就报，
+/// 这里查一下好让两条路径不重复。
+fn reportedModifiers(parser: *const Parser, head: ast.Span) bool {
+    for (parser.diagnostics.items) |diagnostic| {
+        if (diagnostic.code == 1184 and diagnostic.span.start == head.start and
+            diagnostic.span.end == head.end) return true;
+    }
+    return false;
+}
+
 /// The placement rules of a declaration in a statement position, all anchored on
 /// the first token of the statement: TS1234 for an ambient module declaration,
 /// TS1235 for a namespace, and TS1232 for an import alias. tsc places the
@@ -1067,6 +1243,9 @@ fn reportGlobalPlacement(
 fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex, head_span: ast.Span) Error!void {
     // tsc 的 binder 不进入 `with` 的 body，这里每条都是 binder 规则
     if (skipsEarlyErrors(parser)) return;
+    // `.js` 里这条语句已经报了「只有 TypeScript 才有」那条码，修饰符与位置规则让位：
+    // tsc 对一条语句只报一条语法错误
+    if (!fileIsTs(parser) and reportedNonTsSyntax(parser, parser.tree.span(node))) return;
     const data = parser.tree.data(node);
     const exported = exportedDeclaration(parser, data);
     const declaration = if (exported == .null) node else exported;
@@ -1111,6 +1290,8 @@ fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex, head_span: ast.Sp
     // tsc 让首修饰符是 `abstract` 的 class 通过：`abstract class` 不分位置报，连
     // 后面跟着的 `declare` 也不补 TS1184（`declare abstract class` 才报）
     if (std.mem.eql(u8, parser.source[head_span.start..head_span.end], "abstract")) return;
+    // 声明形态的那批已经在解析声明体之前报过（tsc 的顺序），这里只补 export 语句
+    if (reportedModifiers(parser, head)) return;
     try parser.report(head, modifiers_here, .{
         .code = 1184,
         .help = "Remove the modifier",
@@ -1363,9 +1544,13 @@ fn reportNonTsDeclaration(
 }
 
 // caller already consumed `import`
+//
+// `statement_start` 是整条语句的起点：`export import type x = y` 里别名节点从 `import`
+// 起，tsc 的 TS1392 却锚整条语句（`export` 也算）。
 pub fn parseImportEqualsBody(
     parser: *Parser,
     start: u32,
+    statement_start: u32,
     import_kind: ast.ImportOrExportKind,
 ) Error!?ast.NodeIndex {
     const id = try literals.parseBindingIdentifier(parser) orelse return null;
@@ -1381,10 +1566,11 @@ pub fn parseImportEqualsBody(
     // `.js` 里 tsc 只报 TS8002，不叠加这条 TS 专属规则。tsc 的 span 一直追到分号，
     // 缺分号时它连这条都不报（实测 7.1.0-beta），所以判定放在吃分号之后。
     if (fileIsTs(parser) and import_kind == .type and
+        !skipsEarlyErrors(parser) and
         parser.tree.data(module_reference) != .ts_external_module_reference)
     {
         try parser.report(
-            .{ .start = start, .end = end },
+            .{ .start = statement_start, .end = end },
             "An import alias cannot use 'import type'",
             .{ .code = 1392, .help = "Remove 'type', or use 'import type x from \"m\"'" },
         );
@@ -1560,13 +1746,57 @@ fn parseHeritage(
 }
 
 /// `ns.A[0]` / `ns.A[0, 1]`：下标是完整表达式，逗号也是表达式的一部分。
+///
+/// 缺参数时 tsc 报自己的码并把 `]` 收进整段 heritage 表达式，好让 2499 / 2500 的
+/// span 盖住它：空下标（`ns.A[]`）是零宽的 TS1011，逗号两侧缺参数是 TS1109。解析器
+/// 自己那条通用错误在这里让位——同一个位置只能有一种说法。
 fn parseHeritageIndex(parser: *Parser) Error!void {
     std.debug.assert(parser.at(.left_bracket));
     try parser.advance() orelse return;
+    var count: u32 = 0;
+    var after_comma = false;
+    var closed = false;
     while (true) {
-        _ = try expressions.parseAssignment(parser) orelse return;
-        if (!(try parser.eat(.comma) orelse return)) break;
+        if (parser.at(.right_bracket)) {
+            if (after_comma) {
+                try parser.report(parser.current_token.span, expression_expected, .{
+                    .code = codes.expression_expected,
+                });
+            } else if (count == 0) {
+                const start = parser.current_token.span.start;
+                try parser.report(.{ .start = start, .end = start }, heritage_index_missing, .{
+                    .code = codes.heritage_index_missing,
+                    .help = "Write an index expression between the brackets",
+                });
+            }
+            break;
+        }
+        after_comma = false;
+        const before = parser.diagnostics.items.len;
+        if (parser.at(.comma) or try expressions.parseAssignment(parser) == null) {
+            parser.diagnostics.shrinkRetainingCapacity(before);
+            // 没解析出参数：锚在挡路的那个标记上，吃掉它继续
+            const token = parser.current_token;
+            try parser.report(token.span, expression_expected, .{ .code = codes.expression_expected });
+            try parser.advance() orelse return;
+            count += 1;
+            // `]` 自己当了出错的那个标记，下标就到此为止
+            if (token.tag == .right_bracket) {
+                closed = true;
+                break;
+            }
+            // 逗号本身就是分隔符：后面还缺一个参数
+            after_comma = token.tag == .comma;
+            continue;
+        }
+        count += 1;
+        if (try parser.eat(.comma) orelse return) {
+            after_comma = true;
+            continue;
+        }
+        break;
     }
+    if (closed) return;
     if (!try parser.expect(
         .right_bracket,
         "Expected ']' to close the index access",
@@ -1798,6 +2028,7 @@ fn parseModuleDeclaration(
         !parser.ts_context.ambient and placement != .nested and fileIsTs(parser))
     {
         try parser.report(parser.tree.span(id), quoted_module_name, .{
+            .code = codes.quoted_module_name,
             .help = "Add 'declare' before the declaration, or name it with an identifier",
         });
     }
@@ -1834,13 +2065,13 @@ fn parseModuleDeclaration(
     if (body != .null) {
         // 带引号的模块名只有在真的 ambient 上下文里才是 ambient module 声明：没有
         // `declare` 的 `module "m"` 已经报了 TS1035，tsc 不再按模块 block 判它的
-        // export，所以那里一条 export 规则都不跑。
+        // export，block 里只剩 parser 自己的 TS1316 照报。
         const quoted = parser.tree.data(id) == .string_literal;
         const ambient_module = quoted and (modifiers.declare or parser.ts_context.ambient);
-        if (!quoted or ambient_module) try checkModuleBlockExports(
+        try checkModuleBlockExports(
             parser,
             body,
-            if (ambient_module) .ambient_module else .namespace,
+            if (!quoted) .namespace else if (ambient_module) .ambient_module else .bare,
         );
         // 只有「文件顶层、且确实是 ambient module 声明」的 block 才是 global augmentation
         // 的合法容器；嵌套位置与模块增强都要报 TS2669（增强那半在 checkFilePlacement）。

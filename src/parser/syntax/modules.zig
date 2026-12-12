@@ -13,8 +13,13 @@ const variables = @import("variables.zig");
 const ts = @import("ts/statements.zig");
 const dialect = @import("../dialect.zig");
 
-// `start_from_param` lets `export public import x =` span from the legacy modifier
-pub fn parseImportDeclaration(parser: *Parser, start_from_param: ?u32) Error!?ast.NodeIndex {
+// `start_from_param` 让 `export public import x =` 从那个旧式修饰符起算 span；
+// `statement_start` 是整条语句的起点（含 `export`），语句级的规则锚在它上面。
+pub fn parseImportDeclaration(
+    parser: *Parser,
+    start_from_param: ?u32,
+    statement_start: ?u32,
+) Error!?ast.NodeIndex {
     const is_ts = parser.tree.isTs();
     const keyword_start = try parser.take(.import) orelse return null;
     const start = start_from_param orelse keyword_start;
@@ -31,7 +36,12 @@ pub fn parseImportDeclaration(parser: *Parser, start_from_param: ?u32) Error!?as
     // before the phase forms so `import source = require("m")` binds `source`
     if (is_ts and parser.current_token.tag.isIdentifierLike()) {
         if (parser.peekAhead().tag == .assign) {
-            return ts.parseImportEqualsBody(parser, start, import_kind);
+            return ts.parseImportEqualsBody(
+                parser,
+                start,
+                statement_start orelse start,
+                import_kind,
+            );
         }
     }
 
@@ -474,8 +484,11 @@ fn parseExportWithDeclaration(
     const missing_declaration = "Expected a declaration after 'export'";
 
     if (ts.isStartOfDeclaration(parser)) {
-        const declaration = try ts.parseTsDeclaration(parser, ts.placementOf(body), start) orelse
-            return null;
+        // 这条路径上语句的第一个标记是 `export`，位置错误锚在它上面
+        const declaration = try ts.parseTsDeclaration(parser, ts.placementOf(body), start, .{
+            .start = start,
+            .end = start + @as(u32, "export".len),
+        }) orelse return null;
         const export_kind = exportKindForDeclaration(parser, declaration);
         return try addExportNamedDeclaration(parser, start, declaration, export_kind);
     }
@@ -490,7 +503,7 @@ fn parseExportWithDeclaration(
         .class => class.parseClass(parser, .{}, null),
         .at => class.parseDecoratedClass(parser, .{}),
         .import => if (is_ts)
-            parseImportDeclaration(parser, null)
+            parseImportDeclaration(parser, null, start)
         else
             return parser.failExpected(missing_declaration, .{}),
         // `export public import x =`, the legacy modifier is noise but starts the span
@@ -501,7 +514,7 @@ fn parseExportWithDeclaration(
             }
             const modifier_start = parser.current_token.span.start;
             try parser.advance() orelse return null;
-            break :blk parseImportDeclaration(parser, modifier_start);
+            break :blk parseImportDeclaration(parser, modifier_start, start);
         },
         else => return parser.failExpected(missing_declaration, .{}),
     } orelse return null;

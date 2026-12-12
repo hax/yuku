@@ -311,6 +311,240 @@ test "a misplaced export in front of a default declaration" {
     );
 }
 
+// 一条声明的修饰符错误只报一条：`export` 写错位置或 `declare` 重复之后，模块 block
+// 里的 TS1319 让位。负例与正例只差修饰符本身，证明让位的是「已经报了修饰符错误」
+// 这个事实，不是「带修饰符」。
+test "a default export in a namespace yields to a modifier error" {
+    const order = "'export' modifier must precede 'declare' modifier.";
+    try expectCheckedDiagnostics(
+        "redundant declare before a default export",
+        "declare namespace N { declare export default class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 22,
+            .end = 29,
+            .code = 1038,
+            .message = "A 'declare' modifier cannot be used in an already ambient context.",
+        }},
+    );
+    try expectCheckedDiagnostics(
+        "misplaced export before a default export",
+        "namespace N { declare export default class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 22, .end = 28, .code = 1029, .message = order }},
+    );
+    try expectCheckedDiagnostics(
+        "misplaced abstract export before a default export",
+        "namespace N { abstract export default class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 23,
+            .end = 29,
+            .code = 1029,
+            .message = "'export' modifier must precede 'abstract' modifier.",
+        }},
+    );
+    // 负例：修饰符合法时 TS1319 照报，`abstract` 在 `export` 之后也一样
+    try expectCheckedDiagnostics(
+        "default export of an abstract class in a namespace",
+        "namespace N { export default abstract class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 21,
+            .end = 28,
+            .code = 1319,
+            .message = "A default export can only be used in an ECMAScript-style module.",
+        }},
+    );
+    try expectCheckedDiagnostics(
+        "default export of a class in a namespace",
+        "namespace N { export default class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 21,
+            .end = 28,
+            .code = 1319,
+            .message = "A default export can only be used in an ECMAScript-style module.",
+        }},
+    );
+}
+
+// `declare export default` 后面 tsc 只把 class / function / interface 读成声明，其余
+// 是默认导出的表达式；保留字连表达式都起不了，报 TS1109 并停在语句边界。
+test "a default export without a declaration reports the expression" {
+    const expression_expected = "Expression expected.";
+    try expectDiagnostics(
+        "const after a default modifier",
+        "declare export default const\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 23, .end = 28, .code = 1109, .message = expression_expected }},
+    );
+    // 后面那条语句照常进树：恢复只吃默认导出那一条
+    const followed = "declare export default var x = 1;\nlet y = 2;\n";
+    var tree = try parser.parse(testing.allocator, followed, .{ .lang = .ts });
+    defer tree.deinit();
+    try expectTreeDiagnostics(followed, &tree, &.{.{
+        .start = 23,
+        .end = 26,
+        .code = 1109,
+        .message = expression_expected,
+    }});
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .variable_declaration));
+    // 负例：声明头的 `class` 走声明那条路，没有 TS1109
+    try expectDiagnostics(
+        "class after a default modifier",
+        "declare export default class C {}\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 8,
+            .end = 14,
+            .code = 1029,
+            .message = "'export' modifier must precede 'declare' modifier.",
+        }},
+    );
+    // 负例：装饰器后面跟的是 class，也还是声明
+    try expectDiagnostics(
+        "decorated class after a default modifier",
+        "declare export default @dec class C {}\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 8,
+            .end = 14,
+            .code = 1029,
+            .message = "'export' modifier must precede 'declare' modifier.",
+        }},
+    );
+}
+
+// `declare export default <expression>` 是带修饰符的 export assignment：tsc 在顶层报
+// TS1120，`.js` 里一条都不报；声明形态不带这条。
+test "a declared export assignment reports its modifiers" {
+    const modifiers_message = "An export assignment cannot have modifiers.";
+    try expectCheckedDiagnostics(
+        "declared default expression",
+        "declare export default foo;\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 0, .end = 7, .code = 1120, .message = modifiers_message }},
+    );
+    try expectCheckedDiagnostics(
+        "declared default class keeps the declaration rule",
+        "declare export default class C {}\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 8,
+            .end = 14,
+            .code = 1029,
+            .message = "'export' modifier must precede 'declare' modifier.",
+        }},
+    );
+    // 负例：没有修饰符的 export assignment 合法；`.js` 的同一形态两边都不报
+    try expectCheckedDiagnostics(
+        "plain default expression",
+        "export default foo;\n",
+        .{ .lang = .ts },
+        &.{},
+    );
+    try expectCheckedDiagnostics(
+        "declared default expression in js",
+        "declare export default foo;\n",
+        .{ .lang = .js },
+        &.{},
+    );
+}
+
+// async 声明也走统一的导出包装：`declare export default async function` 被 export
+// 包住之后，文件才算有模块语法，后面的 `declare global` 才不是 TS2669。
+test "an async default export keeps the export wrapper" {
+    const source = "declare export default async function f(): Promise<void>;\n" ++
+        "declare global {}\n";
+    try expectCheckedDiagnostics(
+        "async default export",
+        source,
+        .{ .lang = .ts },
+        &.{.{
+            .start = 8,
+            .end = 14,
+            .code = 1029,
+            .message = "'export' modifier must precede 'declare' modifier.",
+        }},
+    );
+    // 包装存在：语句是 default 导出，里面是声明形态的函数
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .export_default_declaration));
+    const statement = tree.extra(tree.data(tree.root).program.body)[0];
+    const declaration = tree.data(statement).export_default_declaration.declaration;
+    const function = tree.data(declaration).function;
+    try testing.expectEqual(ast.FunctionType.ts_declare_function, function.type);
+    try testing.expect(function.async);
+}
+
+// 修饰符诊断按语言与源码顺序发射：`.js` 里先报的是「只有 TypeScript 才有」那条码，
+// 修饰符顺序与位置规则让位；TS 里顺序错误照报。同一条声明的位置错误排在声明体自己的
+// 诊断之前（tsc 在解析声明体之前就报它）。
+test "modifier diagnostics follow the language and the source order" {
+    const modifiers_here = "Modifiers cannot appear here.";
+    const import_equals = "'import ... =' can only be used in TypeScript files.";
+    const order = "'export' modifier must precede 'declare' modifier.";
+    const declare_modifier = "The 'declare' modifier can only be used in TypeScript files.";
+    // `.js`：整条语句已经报了 TS8002 / TS8009，顺序错误与位置错误不再叠加
+    try expectDiagnostics(
+        "js misplaced export on an alias",
+        "declare export import x = y;\n",
+        .{ .lang = .js },
+        &.{.{ .start = 0, .end = 28, .code = 8002, .message = import_equals }},
+    );
+    try expectDiagnostics(
+        "js nested declare",
+        "{ declare class C {} }\n",
+        .{ .lang = .js },
+        &.{.{ .start = 2, .end = 9, .code = 8009, .message = declare_modifier }},
+    );
+    // 负例：同一写法在 TS 里报的是顺序错误本身；`.js` 里没有 8xxx 可报时位置错误照报
+    try expectDiagnostics(
+        "ts misplaced export on an alias",
+        "declare export import x = y;\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 8, .end = 14, .code = 1029, .message = order }},
+    );
+    try expectDiagnostics(
+        "js nested export",
+        "{ export class C {} }\n",
+        .{ .lang = .js },
+        &.{
+            .{
+                .start = 2,
+                .end = 19,
+                .code = 0,
+                .message = "An export declaration can only be used at the top level of a module",
+            },
+            .{ .start = 2, .end = 8, .code = 1184, .message = modifiers_here },
+        },
+    );
+    // 位置错误排在声明体之前：`declare class C { m() {} }` 里 TS1184 在 TS1183 之前
+    try expectDiagnostics(
+        "nested declare class",
+        "{ declare class C { m() {} } }\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 2, .end = 9, .code = 1184, .message = modifiers_here },
+            .{
+                .start = 24,
+                .end = 25,
+                .code = 1183,
+                .message = "An implementation cannot be declared in ambient contexts.",
+            },
+        },
+    );
+    // 负例：没有声明体的那条只报一次 TS1184（两条路径不重复）
+    try expectDiagnostics(
+        "nested declared const",
+        "{ declare const x: number; }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 2, .end = 9, .code = 1184, .message = modifiers_here }},
+    );
+}
+
 // 装饰器不是修饰符：语句以装饰器开头时 TS1184 锚 `export` 关键字。装饰器分列
 // export 两侧时后置装饰器也在 class 的装饰器列表里，关键字不能从列表末尾推断。
 test "a decorated export anchors the modifiers error at export" {
@@ -536,6 +770,11 @@ test "the with body keeps only the parser placement rules" {
         "with ({}) { import x = M.x; declare global {} }\n",
         "with ({}) { declare const x: number; }\n",
         "with ({}) { namespace N {} }\n",
+        // TS1038 与 ambient 初值规则同样来自 binder，body 里一条都不报
+        "with ({}) { declare namespace N { declare const a = foo(); } }\n",
+        "with ({}) { declare var a = 1; }\n",
+        // TS1392 也一样：`with` 的 body 里没有那条 import 别名的规则
+        "with ({}) { import type x = y; }\n",
     };
     for (cases) |source| {
         var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
@@ -551,6 +790,27 @@ test "the with body keeps only the parser placement rules" {
         ));
     }
 
+    // 正例：同一条 1038 与初值规则在没有 `with` 时照报——同一批判定，差别只在容器
+    try expectCheckedDiagnostics(
+        "ambient declare outside the with body",
+        "declare namespace N { declare const a = foo(); }\n",
+        .{ .lang = .ts },
+        &.{
+            .{
+                .start = 22,
+                .end = 29,
+                .code = 1038,
+                .message = "A 'declare' modifier cannot be used in an already ambient context.",
+            },
+            .{
+                .start = 40,
+                .end = 45,
+                .code = 1254,
+                .message = "A 'const' initializer in an ambient context must be a string or numeric" ++
+                    " literal or literal enum reference.",
+            },
+        },
+    );
     // 正例：把同样的声明搬进普通 block，位置规则照报——同一批判定，差别只在容器
     try expectDiagnostics(
         "outside the with body",
@@ -591,7 +851,35 @@ test "only an ambient quoted module block checks its export assignment" {
         "non ambient quoted module",
         "module \"m\" { export = 1; }\n",
         .{ .lang = .ts },
-        &.{.{ .start = 7, .end = 10, .code = 0, .message = quoted }},
+        &.{.{ .start = 7, .end = 10, .code = 1035, .message = quoted }},
+    );
+    // 同一 block 里 TS1316 照报：它是 parser 的规则，不随 block 的语境分流
+    try expectDiagnostics(
+        "non ambient quoted module with a global export",
+        "module \"m\" { export as namespace X; }\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 7, .end = 10, .code = 1035, .message = quoted },
+            .{
+                .start = 13,
+                .end = 35,
+                .code = 1316,
+                .message = "Global module exports may only appear at top level.",
+            },
+        },
+    );
+    // 负例证明上面那条是「block 的语境」在分流而不是检查没跑：同一个 `export =`
+    // 放进命名空间 block 就报 TS1063
+    try expectDiagnostics(
+        "namespace export assignment",
+        "namespace N { export = 1; }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 14,
+            .end = 25,
+            .code = 1063,
+            .message = "An export assignment cannot be used in a namespace.",
+        }},
     );
     try expectDiagnostics(
         "ambient quoted module",
@@ -611,6 +899,30 @@ test "only an ambient quoted module block checks its export assignment" {
         "declare module \"m\" { export = 1; }\n",
         .{ .lang = .js },
         &.{},
+    );
+    // TS1316 是 TS 专属规则：`.js` 的命名空间 block 里 `export as namespace` 沉默，
+    // 同一个 block 放到 TS 里才报
+    try expectDiagnostics(
+        "js namespace global export",
+        "namespace N { export as namespace X; }\n",
+        .{ .lang = .js },
+        &.{.{
+            .start = 10,
+            .end = 11,
+            .code = 8006,
+            .message = "'namespace' declarations can only be used in TypeScript files.",
+        }},
+    );
+    try expectDiagnostics(
+        "ts namespace global export",
+        "namespace N { export as namespace X; }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 14,
+            .end = 36,
+            .code = 1316,
+            .message = "Global module exports may only appear at top level.",
+        }},
     );
 }
 
@@ -708,6 +1020,31 @@ test "declare on an import alias reports TS1079" {
             .message = "'export' modifier must precede 'declare' modifier.",
         }},
     );
+    // 非 ambient 的命名空间里语境没有报错，TS1079 照报：`declare` 自己把 ambient
+    // 置为 true，但判优先级用的是进入声明之前的那个值
+    try expectDiagnostics(
+        "declare import in a namespace",
+        "namespace N { declare import x = y; }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 14, .end = 21, .code = 1079, .message = message }},
+    );
+    try expectDiagnostics(
+        "declared export import in a namespace",
+        "namespace N { export declare import x = y; }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 21, .end = 28, .code = 1079, .message = message }},
+    );
+    // 负例：同一个 `declare import` 搬进 `with` 的 body 就沉默——binder 不进那里，
+    // 1079 与语境错误都不报，只剩 with 自己的一条
+    var with_tree = try parser.parse(
+        testing.allocator,
+        "with ({}) { declare import x = y; }\n",
+        .{ .lang = .ts },
+    );
+    defer with_tree.deinit();
+    _ = try parser.semantic.analyze(&with_tree, .{ .check = true });
+    try testing.expectEqual(@as(usize, 1), with_tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 0), with_tree.diagnostics.items[0].code);
 }
 
 // 别名的 `type` 只能用在 `import type x from "m"`：tsc 在整条语句上报 TS1392，
@@ -726,6 +1063,48 @@ test "a type-only import alias reports TS1392" {
         .{ .lang = .ts },
         &.{.{ .start = 0, .end = 20, .code = 1392, .message = message }},
     );
+    // `export` 包在外面的写法也锚整条语句：别名节点自己从 `import` 起
+    try expectDiagnostics(
+        "exported type-only alias",
+        "export import type x = y;\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 0, .end = 25, .code = 1392, .message = message }},
+    );
+    try expectDiagnostics(
+        "exported type-only qualified alias",
+        "export import type x = a.b;\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 0, .end = 27, .code = 1392, .message = message }},
+    );
+    // 不带分号时 span 停在 ASI 处，`export` 仍在里面
+    try expectDiagnostics(
+        "exported type-only alias without a semicolon",
+        "export import type x = y\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 0, .end = 24, .code = 1392, .message = message }},
+    );
+    // 旧式修饰符写法：语句从 `export` 起，这里的 span 也一样
+    try expectDiagnostics(
+        "exported legacy modifier alias",
+        "export public import type x = y;\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 0, .end = 32, .code = 1392, .message = message }},
+    );
+    // `export` 与 `declare` 都在时，TS1079 锚 `declare`，TS1392 锚整条语句
+    try expectDiagnostics(
+        "exported declared type-only alias",
+        "export declare import type x = y;\n",
+        .{ .lang = .ts },
+        &.{
+            .{
+                .start = 7,
+                .end = 14,
+                .code = 1079,
+                .message = "A 'declare' modifier cannot be used with an import declaration.",
+            },
+            .{ .start = 0, .end = 33, .code = 1392, .message = message },
+        },
+    );
     // 分号是 span 的一部分，ASI 收尾时它不在
     try expectDiagnostics(
         "type-only alias without a semicolon",
@@ -743,10 +1122,16 @@ test "a type-only import alias reports TS1392" {
             .{ .start = 0, .end = 26, .code = 1392, .message = message },
         },
     );
-    // 负例：外部的 require 别名带 `type` 是合法的
+    // 负例：外部的 require 别名带 `type` 是合法的，`export` 包在外面的同一条也沉默
     try expectDiagnostics(
         "type-only require alias",
         "import type x = require(\"m\");\n",
+        .{ .lang = .ts },
+        &.{},
+    );
+    try expectDiagnostics(
+        "exported type-only require alias",
+        "export import type x = require(\"m\");\n",
         .{ .lang = .ts },
         &.{},
     );
@@ -791,6 +1176,27 @@ test "a js declaration carries the typescript only code" {
                 .message = "'enum' declarations can only be used in TypeScript files.",
             },
         },
+        // 上下文关键字也是合法的变量名：`type` / `of` / `async` 后面跟注解照样报 TS8010
+        .{
+            .source = "let type: number;\n",
+            .diag = .{ .start = 10, .end = 16, .code = 8010, .message = annotation },
+        },
+        .{
+            .source = "var type: number;\n",
+            .diag = .{ .start = 10, .end = 16, .code = 8010, .message = annotation },
+        },
+        .{
+            .source = "const type: number = 1;\n",
+            .diag = .{ .start = 12, .end = 18, .code = 8010, .message = annotation },
+        },
+        .{
+            .source = "let of: number;\n",
+            .diag = .{ .start = 8, .end = 14, .code = 8010, .message = annotation },
+        },
+        .{
+            .source = "let async: number;\n",
+            .diag = .{ .start = 11, .end = 17, .code = 8010, .message = annotation },
+        },
     };
     for (cases) |case| try expectDiagnostics(case.source, case.source, .{ .lang = .js }, &.{
         case.diag,
@@ -804,6 +1210,21 @@ test "a js declaration carries the typescript only code" {
         \\
     ;
     try expectDiagnostics("js declarations", silent, .{ .lang = .js }, &.{});
+    // 负例：同一个上下文关键字当名字时也只在有注解时报——没有注解的 `let type`
+    // 在 `.js` 里两种语言都没有诊断
+    const contextual =
+        \\let type;
+        \\let type = 1;
+        \\
+    ;
+    try expectDiagnostics("js contextual names", contextual, .{ .lang = .js }, &.{});
+    // 负例：同一个头在 TS 里不报，证明发射面由语言决定
+    try expectDiagnostics(
+        "ts contextual name",
+        "let type: number;\n",
+        .{ .lang = .ts },
+        &.{},
+    );
 }
 
 test "js import forms that are not assignments stay silent" {

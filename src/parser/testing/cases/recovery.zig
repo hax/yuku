@@ -331,6 +331,67 @@ test "a heritage postfix chain reports once over the whole expression" {
     }
 }
 
+// 下标的参数缺了 tsc 也把 `]` 读进整段 heritage 表达式：空下标是零宽的 TS1011，
+// 逗号两侧缺参数是 TS1109，2499 / 2500 的 span 因此盖住 `]`，接口体照常解析。
+test "an empty heritage index recovers as tsc reads it" {
+    const Case = struct {
+        source: []const u8,
+        diags: []const [3]u32,
+        heritage: [3]u32,
+    };
+    const cases = [_]Case{
+        .{
+            .source = "interface I extends ns.A[] {}\n",
+            .diags = &.{.{ 25, 25, 1011 }},
+            .heritage = .{ 20, 26, 2499 },
+        },
+        .{
+            .source = "class C implements ns.A[] {}\n",
+            .diags = &.{.{ 24, 24, 1011 }},
+            .heritage = .{ 19, 25, 2500 },
+        },
+        .{
+            .source = "interface I extends ns.A[1,] {}\n",
+            .diags = &.{.{ 27, 28, 1109 }},
+            .heritage = .{ 20, 28, 2499 },
+        },
+        .{
+            .source = "interface I extends ns.A[,] {}\n",
+            .diags = &.{ .{ 25, 26, 1109 }, .{ 26, 27, 1109 } },
+            .heritage = .{ 20, 27, 2499 },
+        },
+        .{
+            .source = "interface I extends ns.A[0 +] {}\n",
+            .diags = &.{.{ 28, 29, 1109 }},
+            .heritage = .{ 20, 29, 2499 },
+        },
+    };
+    for (cases) |case| {
+        var tree = try parseRecovering(case.source);
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, case.diags.len + 1), tree.diagnostics.items.len);
+        for (case.diags, tree.diagnostics.items[0..case.diags.len]) |expect, diagnostic| {
+            try testing.expectEqual(expect[0], diagnostic.span.start);
+            try testing.expectEqual(expect[1], diagnostic.span.end);
+            try testing.expectEqual(@as(u16, @intCast(expect[2])), diagnostic.code);
+        }
+        const heritage = tree.diagnostics.items[case.diags.len];
+        try testing.expectEqual(case.heritage[0], heritage.span.start);
+        try testing.expectEqual(case.heritage[1], heritage.span.end);
+        try testing.expectEqual(@as(u16, @intCast(case.heritage[2])), heritage.code);
+        // 段读完了，body 留在树上
+        try testing.expectEqual(@as(usize, 1), countTag(&tree, .ts_interface_body) +
+            countTag(&tree, .class_body));
+    }
+
+    // 负例：下标里有参数时同一条判定沉默，唯一那条仍是 2499
+    var tree = try parseRecovering("interface I extends ns.A[0] { x: number }\n");
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 2499), tree.diagnostics.items[0].code);
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .ts_interface_body));
+}
+
 // #11: a heritage expression, an object rest property name and a statement-level
 // destructuring assignment keep their declarations and the statements after them.
 test "a heritage call or optional chain keeps the declaration" {

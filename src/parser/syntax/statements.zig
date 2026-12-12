@@ -45,26 +45,26 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
         // JS 里的 `import x = ...` 走 TS 的 import 别名声明，好让 TS8002 落在码上
         .import => checkImportExportPosition(parser, if (!parser.tree.isTs() and
             ts_decl.isStartOfDeclaration(parser))
-            try ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start)
+            try ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span)
         else switch (parser.peekAhead().tag) {
             .left_paren, .dot => try parseExpressionStatement(parser),
-            else => try modules.parseImportDeclaration(parser, null),
+            else => try modules.parseImportDeclaration(parser, null, null),
         }, body),
         .async => parseAsyncFunctionOrExpression(parser),
         // `.js` 里带注解的变量声明按 TS 声明读，好让 TS8010 落在码上
         .@"var" => if (ts_decl.isJsAnnotatedVariableHead(parser))
-            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start)
+            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span)
         else
             variables.parseVariableDeclaration(parser, .{}, null),
         .@"const" => if (ts_decl.isConstEnumHead(parser.peekAhead()) or
             ts_decl.isJsAnnotatedVariableHead(parser))
-            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start)
+            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span)
         else
             variables.parseVariableDeclaration(parser, .{}, null),
         .let => if (variables.isLetIdentifier(parser))
             parseExpressionStatement(parser)
         else if (ts_decl.isJsAnnotatedVariableHead(parser))
-            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start)
+            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span)
         else
             variables.parseVariableDeclaration(parser, .{}, null),
         .using => if (variables.isUsingIdentifier(parser))
@@ -82,6 +82,7 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
                     parser,
                     ts_decl.placementOf(body),
                     head_span.start,
+                    head_span,
                 );
             }
             break :blk parseExpressionOrLabeledStatementOrDirective(parser);
@@ -201,6 +202,8 @@ fn checkImportExportPosition(
     // TS1316 来自 parser，`with` 的 body 里也照报；模块 block 里的那条由该 block
     // 的 export 检查按源码顺序报，只有 with 把那个检查停掉时在这里补
     if (data == .ts_namespace_export_declaration) {
+        // TS1316 是 TS 专属的规则，`.js` 里一条都不报
+        if (!ts_decl.fileIsTs(parser)) return node;
         const block_handles = body == .module_block and !ts_decl.skipsEarlyErrors(parser);
         if (body != .program and !block_handles) try parser.report(
             span,
