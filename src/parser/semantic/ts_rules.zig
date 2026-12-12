@@ -31,6 +31,10 @@ const code = struct {
     const property_and_accessor: u16 = 1119;
     const duplicate_identifier: u16 = 2300;
     const redeclared_export: u16 = 2323;
+    const overload_exported: u16 = 2383;
+    const overload_ambient: u16 = 2384;
+    const overload_accessibility: u16 = 2385;
+    const overload_optional: u16 = 2386;
     const implementation_name: u16 = 2389;
     const implementation_missing: u16 = 2391;
     const namespace_before_merge: u16 = 2434;
@@ -258,8 +262,8 @@ const PendingOrder = struct {
     tree: *const ast.Tree,
 
     fn lessThan(self: PendingOrder, a: Pending, b: Pending) bool {
-        const a_start = self.tree.span(a.key).start;
-        const b_start = self.tree.span(b.key).start;
+        const a_start = (a.span orelse self.tree.span(a.key)).start;
+        const b_start = (b.span orelse self.tree.span(b.key)).start;
         if (a_start != b_start) return a_start < b_start;
         return a.grammar and !b.grammar;
     }
@@ -267,6 +271,8 @@ const PendingOrder = struct {
 
 const Pending = struct {
     key: NodeIndex,
+    /// 报告的范围，缺省是锚点节点的范围
+    span: ?ast.Span = null,
     message: []const u8,
     code: u16,
     /// A grammar message comes before a duplicate identifier at the same name,
@@ -333,6 +339,11 @@ const Overload = struct {
     /// A `declare` declaration, or one in an ambient context, which tsc expects no
     /// implementation for unless a later declaration displaces it.
     ambient: bool,
+    /// 声明写了 `export`
+    exported: bool = false,
+    /// 方法是 `static`
+    static: bool = false,
+    accessibility: ast.Accessibility = .none,
     abstract: bool = false,
     optional: bool = false,
 };
@@ -351,6 +362,10 @@ const OverloadGroup = struct {
     previous: ?OverloadPosition = null,
     body_seen: bool = false,
     last_non_ambient: ?OverloadPosition = null,
+    /// 重载位比对修饰符的基准：实现位；没有实现时是第一条声明
+    reference: ?OverloadPosition = null,
+    /// 与基准比对的每条声明
+    compared: std.ArrayList(OverloadPosition) = .empty,
 };
 
 /// A report waiting for the container to be read, so the container's diagnostics stay
@@ -362,7 +377,9 @@ const OverloadReport = struct {
     code: u16,
 
     fn lessThan(_: void, a: OverloadReport, b: OverloadReport) bool {
-        return a.start < b.start;
+        if (a.start != b.start) return a.start < b.start;
+        // 同一位置的多条（2383…2386 与 2391）按 tsc 的码序排
+        return a.code < b.code;
     }
 };
 
@@ -439,7 +456,11 @@ fn checkContainer(
 
     const ambient = ambientContext(ctx);
     var groups: std.HashMapUnmanaged(Name, OverloadGroup, NameContext, std.hash_map.default_max_load_percentage) = .empty;
-    defer groups.deinit(allocator);
+    defer {
+        var values = groups.valueIterator();
+        while (values.next()) |group| group.compared.deinit(allocator);
+        groups.deinit(allocator);
+    }
     var reports: std.ArrayList(OverloadReport) = .empty;
     defer reports.deinit(allocator);
 
@@ -447,6 +468,7 @@ fn checkContainer(
         for (list.children, 0..) |child, item_index| {
             var declaration = overloadOf(tree, child) orelse continue;
             declaration.ambient = declaration.ambient or ambient;
+            declaration.exported = isExportedChild(tree, child);
             const name = declaration.name orelse continue;
 
             const entry = try groups.getOrPut(allocator, name);
@@ -457,6 +479,10 @@ fn checkContainer(
                 .item = @intCast(item_index),
                 .declaration = declaration,
             };
+
+            // 实现位是修饰符比对的基准；没有实现时第一条声明当基准
+            if (group.reference == null or declaration.has_body) group.reference = position;
+            try group.compared.append(allocator, position);
 
             // an ambient declaration leaves the overload list, so nothing has to follow it
             if (declaration.ambient) group.previous = null;
@@ -479,7 +505,9 @@ fn checkContainer(
 
     var groups_it = groups.iterator();
     while (groups_it.next()) |entry| {
-        const last = entry.value_ptr.last_non_ambient orelse continue;
+        const group = entry.value_ptr;
+        try queueFlagMismatches(tree, allocator, &reports, group);
+        const last = group.last_non_ambient orelse continue;
         if (last.declaration.has_body or last.declaration.abstract or last.declaration.optional) continue;
         try queueImplementationExpected(tree, allocator, &reports, lists, last);
     }
@@ -516,12 +544,103 @@ fn overloadOf(tree: *const ast.Tree, node: NodeIndex) ?Overload {
                 .name = if (method.computed) null else nameOfKey(tree, method.key),
                 .has_body = func.body != .null,
                 .ambient = method.declare,
+                .static = method.static,
+                .accessibility = method.accessibility,
                 .abstract = method.abstract,
                 .optional = method.optional,
             };
         },
         else => null,
     };
+}
+
+/// Whether the container child is an exported declaration, as tsc's modifier flags record it.
+fn isExportedChild(tree: *const ast.Tree, child: NodeIndex) bool {
+    return switch (tree.data(child)) {
+        .export_named_declaration, .export_default_declaration => true,
+        else => false,
+    };
+}
+
+/// The overload modifiers tsc requires every declaration of a name to agree on: an overload set
+/// whose signatures differ in `export`, `declare`, accessibility, or optionality is reported at
+/// each declaration that differs from the implementation (or, without one, from the first
+/// declaration). tsc reports one of the first two per declaration, both of the last two.
+fn queueFlagMismatches(
+    tree: *const ast.Tree,
+    allocator: Allocator,
+    reports: *std.ArrayList(OverloadReport),
+    group: *const OverloadGroup,
+) Error!void {
+    const reference = group.reference orelse return;
+    // 全组都是实现位时 tsc 走的是重复实现（2393），不比修饰符
+    var signature = false;
+    for (group.compared.items) |position| {
+        if (!position.declaration.has_body) signature = true;
+    }
+    if (!signature) return;
+    const basis = reference.declaration;
+    for (group.compared.items) |position| {
+        const declaration = position.declaration;
+        if (position.list == reference.list and position.item == reference.item) continue;
+        // static 不一致是另一条规则（2387 / 2388），那时 tsc 只报它，不比这些修饰符
+        if (declaration.static != basis.static) continue;
+        if (declaration.exported != basis.exported) {
+            try queueFlag(tree, allocator, reports, declaration, .overload_exported);
+        } else if (declaration.ambient != basis.ambient) {
+            try queueFlag(tree, allocator, reports, declaration, .overload_ambient);
+        }
+        if (accessibilityOf(declaration) != accessibilityOf(basis)) {
+            try queueFlag(tree, allocator, reports, declaration, .overload_accessibility);
+        }
+        if (declaration.optional != basis.optional) {
+            try queueFlag(tree, allocator, reports, declaration, .overload_optional);
+        }
+    }
+}
+
+/// `public` and no modifier at all are the same accessibility to tsc.
+fn accessibilityOf(declaration: Overload) ast.Accessibility {
+    return switch (declaration.accessibility) {
+        .public => .none,
+        else => declaration.accessibility,
+    };
+}
+
+const OverloadFlag = enum {
+    overload_exported,
+    overload_ambient,
+    overload_accessibility,
+    overload_optional,
+
+    fn message(self: OverloadFlag) []const u8 {
+        return switch (self) {
+            .overload_exported => "Overload signatures must all be exported or non-exported.",
+            .overload_ambient => "Overload signatures must all be ambient or non-ambient.",
+            .overload_accessibility => "Overload signatures must all be public, private or protected.",
+            .overload_optional => "Overload signatures must all be optional or required.",
+        };
+    }
+};
+
+fn queueFlag(
+    tree: *const ast.Tree,
+    allocator: Allocator,
+    reports: *std.ArrayList(OverloadReport),
+    declaration: Overload,
+    flag: OverloadFlag,
+) Error!void {
+    try reports.append(allocator, .{
+        .key = declaration.key,
+        .start = tree.span(declaration.key).start,
+        .message = flag.message(),
+        .code = switch (flag) {
+            .overload_exported => code.overload_exported,
+            .overload_ambient => code.overload_ambient,
+            .overload_accessibility => code.overload_accessibility,
+            .overload_optional => code.overload_optional,
+        },
+    });
 }
 
 /// Queues what tsc reports for a declaration it expects an implementation after.
@@ -681,9 +800,10 @@ pub const Exports = struct {
         flags: Symbol.Flags = .{},
         /// 第一个符号带着一个导出声明
         declared: bool = false,
-        /// 第一个符号是一条别名导出
+        /// 第一条记录是一条别名导出
         alias: bool = false,
-        /// 具名 `export default` 声明自己的名字，tsc 报冲突时打印它
+        /// 第一个符号的源码写法：tsc 报 2484 打印的是它，不是说明符写的导出名。具名的
+        /// `export default` 打印声明自己的名字，字符串字面量写出的名字带引号。
         display: ?[]const u8 = null,
         /// 这个名字的首个说明符是否已判定过
         checked: bool = false,
@@ -715,8 +835,15 @@ pub const Exports = struct {
         kind: ExportKind,
         decl: ExportDecl,
     ) Error!void {
+        const shape = declarationShape(ctx, node);
+        // 2484 打印的是第一个符号的源码写法，所以它由最先到的那条记录定下，后来的不覆盖
+        const display: ?[]const u8 = switch (kind) {
+            .alias => aliasDisplay(ctx.tree, node),
+            .default_expression => null,
+            .declaration => shape.display,
+        };
         const gop = try self.names.getOrPut(allocator, name);
-        if (!gop.found_existing) gop.value_ptr.* = .{};
+        if (!gop.found_existing) gop.value_ptr.* = .{ .display = display };
         const entry = gop.value_ptr;
         switch (kind) {
             .alias => {
@@ -743,7 +870,6 @@ pub const Exports = struct {
                 }
             },
             .declaration => {
-                const shape = declarationShape(ctx, node);
                 if (!entry.flags.intersects(shape.excludes)) {
                     entry.flags = entry.flags.merge(shape.flags);
                     entry.declared = true;
@@ -753,7 +879,6 @@ pub const Exports = struct {
                         .reportable = decl.reportable,
                     });
                 }
-                if (shape.display) |display| entry.display = display;
             },
         }
     }
@@ -786,6 +911,7 @@ pub const Exports = struct {
                 if (!declaration.reportable) continue;
                 try pending.append(allocator, .{
                     .key = declaration.node,
+                    .span = exportedDeclarationSpan(tree, declaration.node),
                     .message = try allocator.print(
                         "Cannot redeclare exported variable '{s}'.",
                         .{entry.key_ptr.*},
@@ -796,7 +922,9 @@ pub const Exports = struct {
             }
         }
         std.mem.sort(Pending, pending.items, PendingOrder{ .tree = tree }, PendingOrder.lessThan);
-        for (pending.items) |item| try reportName(tree, item.key, item.message, item.code);
+        for (pending.items) |item| {
+            try reportSpan(tree, item.span orelse tree.span(item.key), item.message, item.code);
+        }
     }
 
     /// 记下一条无 from 子句的 `export { local as name }`，判定要等整个模块的导出表都记完。
@@ -815,8 +943,8 @@ pub const Exports = struct {
         // re-export 的说明符指向别的模块，跨模块那一半要看目标模块的导出表
         const declaration = tree.data(ctx.path.parent().?).export_named_declaration;
         if (declaration.source != .null) return;
-        // 字符串字面量写出的导出名不是 tsc 比对的标识符
-        if (!isIdentifierName(tree, specifier.exported)) return;
+        // 字符串字面量写出的导出名同样进 tsc 的导出表：比较用解码后的名字，打印用源码写法
+        if (!isExportName(tree, specifier.exported)) return;
         const local = switch (tree.data(specifier.local)) {
             inline .identifier_name, .identifier_reference => |id| tree.string(id.name),
             else => return,
@@ -895,7 +1023,11 @@ fn declarationShape(ctx: *const Ctx, node: NodeIndex) Shape {
             .excludes = Symbol.Excludes.class,
             .display = bindingName(tree, class.id),
         },
-        else => .{ .flags = ctx.symbols.pending.flags, .excludes = ctx.symbols.pending.excludes },
+        else => .{
+            .flags = ctx.symbols.pending.flags,
+            .excludes = ctx.symbols.pending.excludes,
+            .display = bindingName(tree, node),
+        },
     };
 }
 
@@ -946,15 +1078,35 @@ fn meaningsIntersect(a: Symbol.Flags, b: Symbol.Flags) bool {
 fn bindingName(tree: *const ast.Tree, node: NodeIndex) ?[]const u8 {
     if (node == .null) return null;
     return switch (tree.data(node)) {
-        .binding_identifier => |id| tree.string(id.name),
+        .binding_identifier => nameText(tree, node).text,
         else => null,
     };
 }
 
-/// 这个节点是否写出一个标识符名；re-export 的字符串字面量不算。
-fn isIdentifierName(tree: *const ast.Tree, node: NodeIndex) bool {
+/// 别名记录的源码写法：字符串字面量写出的导出名带引号，tsc 报冲突时打印的就是它。
+fn aliasDisplay(tree: *const ast.Tree, node: NodeIndex) ?[]const u8 {
+    const exported = switch (tree.data(node)) {
+        .export_specifier => |specifier| specifier.exported,
+        .export_all_declaration => |declaration| declaration.exported,
+        else => return null,
+    };
+    if (exported == .null) return null;
+    return nameText(tree, exported).text;
+}
+
+/// 导出名用于比较的文本：字符串字面量取解码后的值，与声明的名字同在一张表里。
+fn exportedNameText(tree: *const ast.Tree, node: NodeIndex) []const u8 {
     return switch (tree.data(node)) {
-        .identifier_name, .identifier_reference => true,
+        inline .identifier_name, .identifier_reference => |id| tree.string(id.name),
+        .string_literal => |literal| tree.string(literal.value),
+        else => "",
+    };
+}
+
+/// 这个节点是否写得出 tsc 导出表里的一个导出名；re-export 的字符串字面量也算。
+fn isExportName(tree: *const ast.Tree, node: NodeIndex) bool {
+    return switch (tree.data(node)) {
+        .identifier_name, .identifier_reference, .string_literal => true,
         else => false,
     };
 }
@@ -1074,7 +1226,26 @@ const Declaration = struct {
     /// namespace 体有没有运行时含义；没有的（`namespace C {}`）不占值空间
     instantiated: bool,
     has_body: bool,
+    /// 声明是 `const enum`，只与 enum 合并，不与 namespace 合并
+    const_enum: bool = false,
     members: std.ArrayList(Member) = .empty,
+    /// namespace 体里无 from 子句的 `export { … }` 列表
+    specifiers: std.ArrayList(NamespaceSpecifier) = .empty,
+    /// namespace 体自己声明的名字（含不导出的）：说明符的 local 得解析到它们之一，
+    /// 否则 tsc 报的是找不到名字，不是导出冲突
+    locals: std.ArrayList([]const u8) = .empty,
+};
+
+/// namespace 体里的一条 `export { local as name }`，导出名要等整组的成员表齐了才判得了。
+const NamespaceSpecifier = struct {
+    /// 导出名，比较用；字符串字面量写出的名字是解码后的文本
+    name: []const u8,
+    /// `export { local as name }` 里的 local，它必须在 namespace 体里有声明
+    local: []const u8,
+    /// tsc 打印的写法：源码里的样子，字符串字面量带引号
+    display: []const u8,
+    node: NodeIndex,
+    start: u32,
 };
 
 /// 成员表里的一项：一个成员名，和已并进表里的声明。
@@ -1106,6 +1277,8 @@ pub const Merged = struct {
     /// namespace 名节点 → 体有没有运行时含义。父体收集成员时子 namespace 还没被访问，
     /// 所以实例化在它自己的声明位记下，判定时再取。
     instantiated: std.AutoHashMapUnmanaged(NodeIndex, bool) = .empty,
+    /// 声明名节点 → 它所在的组，checker 在重名那一刻问这条规则用
+    groups_of: std.AutoHashMapUnmanaged(NodeIndex, usize) = .empty,
 
     const MergedGroup = struct {
         key: Key,
@@ -1140,6 +1313,7 @@ pub const Merged = struct {
         } else false;
         var name_node: NodeIndex = .null;
         var name: []const u8 = "";
+        var const_enum = false;
         var resolved: NamespaceName = .{ .node = .null, .name = "" };
         switch (kind) {
             .class => {
@@ -1152,6 +1326,7 @@ pub const Merged = struct {
                 const decl = tree.data(node).ts_enum_declaration;
                 name_node = decl.id;
                 name = bindingText(tree, decl.id);
+                const_enum = decl.is_const;
             },
             .function => {
                 const func = tree.data(node).function;
@@ -1168,8 +1343,8 @@ pub const Merged = struct {
         }
         if (name.len == 0) return;
 
-        const found = try self.mergedGroup(tree, allocator, ctx, resolved, name);
-        const group = found orelse return;
+        const group = try self.mergedGroup(tree, allocator, ctx, resolved, name) orelse return;
+        try self.groups_of.put(allocator, name_node, group);
         var declaration: Declaration = .{
             .kind = kind,
             .node = node,
@@ -1178,6 +1353,7 @@ pub const Merged = struct {
             .exported = exported,
             .instantiated = pending.value_module,
             .has_body = kind != .function or tree.data(node).function.body != .null,
+            .const_enum = const_enum,
         };
         switch (kind) {
             .class => try classMembers(tree, allocator, tree.data(node).class, &declaration.members),
@@ -1187,12 +1363,12 @@ pub const Merged = struct {
                 allocator,
                 tree.data(node).ts_module_declaration,
                 ambient,
-                &declaration.members,
+                &declaration,
             ),
             .function => {},
         }
         if (kind == .namespace) try self.instantiated.put(allocator, name_node, pending.value_module);
-        try group.declarations.append(allocator, declaration);
+        try self.groups.items[group].declarations.append(allocator, declaration);
     }
 
     fn mergedGroup(
@@ -1202,7 +1378,7 @@ pub const Merged = struct {
         ctx: *const Ctx,
         resolved: NamespaceName,
         name: []const u8,
-    ) Error!?*MergedGroup {
+    ) Error!?usize {
         var parts: std.ArrayList([]const u8) = .empty;
         defer parts.deinit(allocator);
         var iter = ctx.path.ancestors();
@@ -1236,19 +1412,19 @@ pub const Merged = struct {
             index -= 1;
             try parts.insert(allocator, 0, resolved.leading[index]);
         }
-        // namespace 只能出现在文件或 namespace 体里，别的容器里 tsc 先报 1235、不再查合并
-        if (container != tree.root) return null;
+        // namespace 只可能是语句，所以它只会和同一容器里的 class / enum / 函数合并
+        if (!mergesInContainer(tree, container)) return null;
         const path = try allocator.dupe([]const u8, parts.items);
-        for (self.groups.items) |*candidate| {
+        for (self.groups.items, 0..) |candidate, found| {
             if (candidate.key.container != container) continue;
             if (!std.mem.eql(u8, candidate.key.name, name)) continue;
             if (!samePath(candidate.key.path, path)) continue;
-            return candidate;
+            return found;
         }
         try self.groups.append(allocator, .{
             .key = .{ .container = container, .path = path, .name = name },
         });
-        return &self.groups.items[self.groups.items.len - 1];
+        return self.groups.items.len - 1;
     }
 
     fn samePath(a: []const []const u8, b: []const []const u8) bool {
@@ -1257,6 +1433,14 @@ pub const Merged = struct {
             if (!std.mem.eql(u8, left, right)) return false;
         }
         return true;
+    }
+
+    /// checker 的通用重声明报告要跳过的一条：这个声明名所在的组里，`const enum` 与同名
+    /// namespace 的合并失败由 TS2567 接管（两条声明各一条）。判定仍在这个模块，checker 只问
+    /// 这一句；不接管的情形让通用报告照旧发。
+    pub fn replacesRedeclaration(self: *const Merged, node: NodeIndex) bool {
+        const index = self.groups_of.get(node) orelse return false;
+        return enumMergeReported(&self.groups.items[index]);
     }
 
     /// 按 tsc 的成员表逐条判冲突，最后把这一轮的诊断按位置排好发出去。
@@ -1291,10 +1475,25 @@ pub const Merged = struct {
         for (group.declarations.items) |declaration| {
             if (declaration.exported != exported) mixed = true;
         }
-        if (!has_members or !has_namespace) return;
-        // 导出的声明在模块里另有一个导出符号，与本地符号不共用成员表
-        if (mixed) return;
 
+        if (has_members and has_namespace) {
+            // 合并失败的 enum 在 tsc 里没有成员表，只剩声明名这一条
+            if (try self.checkEnumMerge(tree, allocator, group, reports)) return;
+        }
+        // 导出的声明在模块里另有一个导出符号，与本地符号不共用一张表
+        if (mixed or !has_namespace) return;
+        if (has_members) try self.checkMemberConflicts(tree, allocator, group, reports);
+        try self.checkNamespaceSpecifiers(tree, allocator, group, reports);
+    }
+
+    /// class 静态成员、enum 成员与 namespace 导出成员共用的成员表。
+    fn checkMemberConflicts(
+        self: *Merged,
+        tree: *ast.Tree,
+        allocator: Allocator,
+        group: *MergedGroup,
+        reports: *std.ArrayList(MergedReport),
+    ) Error!void {
         // class / enum 贡献的名字才是这条规则的靶子；namespace 自己内部的重名归别的规则
         var targets: std.HashMapUnmanaged(Name, void, NameContext, std.hash_map.default_max_load_percentage) = .empty;
         defer targets.deinit(allocator);
@@ -1347,7 +1546,36 @@ pub const Merged = struct {
         }
     }
 
+    /// TS2567：enum 与不能和它合并的声明同名。tsc 在每条声明上各报一条。
+    ///
+    /// `enum` 与 `namespace` 合并是合法的，`const enum` 不与任何声明合并；后者是这条规则在
+    /// 合并体里唯一能碰到的形态（enum 撞 class / 变量时不涉及 namespace，归通用的重声明规则）。
+    /// checker 已经对次声明报过一条不带码的重声明，那条事实由这里顶替。
+    fn checkEnumMerge(
+        self: *Merged,
+        tree: *ast.Tree,
+        allocator: Allocator,
+        group: *MergedGroup,
+        reports: *std.ArrayList(MergedReport),
+    ) Error!bool {
+        if (!enumMergeReported(group)) return false;
+        for (group.declarations.items) |declaration| {
+            try self.queue(
+                tree,
+                allocator,
+                reports,
+                declaration.name_node,
+                .enum_merge,
+                "",
+            );
+        }
+        return true;
+    }
+
     /// TS2434：namespace 排在与它合并的 class 或函数声明之前。
+    ///
+    /// tsc 只在文件与 namespace 体这一层查先后：函数体 / static block 里的合并体照查成员，
+    /// 不查这条。
     fn checkPosition(
         self: *Merged,
         tree: *ast.Tree,
@@ -1355,6 +1583,7 @@ pub const Merged = struct {
         group: *MergedGroup,
         reports: *std.ArrayList(MergedReport),
     ) Error!void {
+        if (group.key.container != tree.root) return;
         // tsc 只查实例化、非 ambient 的 namespace，与第一个非 ambient 的 class / 函数比
         var earliest: ?Declaration = null;
         for (group.declarations.items) |declaration| {
@@ -1380,6 +1609,117 @@ pub const Merged = struct {
                 .namespace_before_merge,
                 "",
             );
+        }
+    }
+
+    /// TS2484：namespace 里的 `export { x }` 导出的名字已由同一 namespace 的 body 导出。
+    ///
+    /// tsc 对 module 与 namespace 走同一条检查，但 namespace 的导出符号是 body 里的声明本身，
+    /// 所以任何种类的导出声明都算（interface / type alias 也相撞），不需要比类型面。报在最早的
+    /// 那条说明符上；名字打印的是它在整组里最先出现的写法。
+    fn checkNamespaceSpecifiers(
+        _: *Merged,
+        tree: *ast.Tree,
+        allocator: Allocator,
+        group: *MergedGroup,
+        reports: *std.ArrayList(MergedReport),
+    ) Error!void {
+        var names: std.StringHashMapUnmanaged(NameOccurrence) = .empty;
+        defer names.deinit(allocator);
+        for (group.declarations.items) |declaration| {
+            if (declaration.kind != .namespace) continue;
+            for (declaration.members.items) |item| {
+                const name = switch (item.name) {
+                    .text => |text| text,
+                    else => continue,
+                };
+                try occur(
+                    allocator,
+                    &names,
+                    name,
+                    tree.span(item.node).start,
+                    displayName(tree, item.node),
+                    .null,
+                );
+            }
+            for (declaration.specifiers.items) |specifier| {
+                if (!declaredIn(tree, group, specifier.local)) continue;
+                try occur(
+                    allocator,
+                    &names,
+                    specifier.name,
+                    specifier.start,
+                    specifier.display,
+                    specifier.node,
+                );
+            }
+        }
+        var entries = names.iterator();
+        while (entries.next()) |entry| {
+            const occurrence = entry.value_ptr.*;
+            // 只有 namespace 确实导出了这个名字，说明符才有冲突对象
+            if (!occurrence.declared) continue;
+            const node = occurrence.specifier orelse continue;
+            const message = try allocator.print(
+                "Export declaration conflicts with exported declaration of '{s}'.",
+                .{occurrence.display},
+            );
+            try reports.append(allocator, .{
+                .node = node,
+                .start = occurrence.specifier_start,
+                .message = message,
+                .diagnostic_code = code.export_conflict,
+            });
+        }
+    }
+
+    /// 说明符的 local 是否在 namespace 体里声明过。tsc 解析不到时报的是找不到名字，
+    /// 解析到外层声明时报的是「只有本地声明能导出」，都不是导出冲突。
+    fn declaredIn(_: *const ast.Tree, group: *const MergedGroup, name: []const u8) bool {
+        for (group.declarations.items) |declaration| {
+            if (declaration.kind != .namespace) continue;
+            for (declaration.locals.items) |local| {
+                if (std.mem.eql(u8, local, name)) return true;
+            }
+        }
+        return false;
+    }
+
+    /// 一个名字在 namespace 导出表里的两种出现：最先的写法，和最早的说明符。
+    const NameOccurrence = struct {
+        /// 最先出现的那条的源码写法，tsc 打印它
+        display: []const u8,
+        start: u32,
+        /// namespace 体导出过这个名字
+        declared: bool = false,
+        /// 最早的说明符，只有它才可能有 2484
+        specifier: ?NodeIndex = null,
+        specifier_start: u32 = 0,
+    };
+
+    fn occur(
+        allocator: Allocator,
+        names: *std.StringHashMapUnmanaged(NameOccurrence),
+        name: []const u8,
+        start: u32,
+        display: []const u8,
+        specifier: NodeIndex,
+    ) Error!void {
+        const gop = try names.getOrPut(allocator, name);
+        if (!gop.found_existing) {
+            gop.value_ptr.* = .{ .display = display, .start = start, .declared = specifier == .null };
+        } else {
+            gop.value_ptr.declared = gop.value_ptr.declared or specifier == .null;
+        }
+        if (start < gop.value_ptr.start) {
+            gop.value_ptr.display = display;
+            gop.value_ptr.start = start;
+        }
+        if (specifier != .null and
+            (gop.value_ptr.specifier == null or start < gop.value_ptr.specifier_start))
+        {
+            gop.value_ptr.specifier = specifier;
+            gop.value_ptr.specifier_start = start;
         }
     }
 
@@ -1439,40 +1779,99 @@ fn hasNamespace(tree: *const ast.Tree) bool {
     return false;
 }
 
+/// 合并体只在文件、namespace 体，以及函数体 / static block 里成立：后两者里 tsc 另报 TS1235，
+/// 但仍按合并后的成员表查冲突。块与 switch 子句里 namespace 不参与合并。
+fn mergesInContainer(tree: *const ast.Tree, container: NodeIndex) bool {
+    if (container == tree.root) return true;
+    return switch (tree.data(container)) {
+        .function_body, .static_block => true,
+        else => false,
+    };
+}
+
 /// 成员打印的文本：`prototype` 没有源码声明位，写死它的名字。
 fn memberText(tree: *const ast.Tree, item: Member) []const u8 {
     if (item.node == .null) return "prototype";
     return displayName(tree, item.node);
 }
 
-/// 名字的 span：绑定标识符节点带着 `: T` 类型标注，tsc 锚在名字本身。
-fn nameSpan(tree: *const ast.Tree, node: NodeIndex) ast.Span {
-    return switch (tree.data(node)) {
-        .binding_identifier => |id| .{ .start = id.name.start, .end = id.name.end },
+/// 名字的源码写法与范围。转义写出的标识符在字符串池里存的是解码后的副本，范围指向池的额外
+/// 缓冲，既不是源码位置也不是 tsc 打印的文本；tsc 两处都取源码写法，这里一律回源码取。
+const NameText = struct { text: []const u8, span: ast.Span };
+
+fn nameText(tree: *const ast.Tree, node: NodeIndex) NameText {
+    const span = switch (tree.data(node)) {
+        inline .binding_identifier, .identifier_name, .identifier_reference => |id| nameTokenSpan(
+            tree,
+            node,
+            id.name,
+        ),
         else => tree.span(node),
     };
+    return .{ .text = tree.source[span.start..span.end], .span = span };
+}
+
+/// 名字的 span：绑定标识符节点带着 `: T` 类型标注，tsc 锚在名字本身，而名字字符串落在源码里
+/// 时它就是名字 token 的范围。
+fn nameTokenSpan(tree: *const ast.Tree, node: NodeIndex, name: ast.String) ast.Span {
+    if (name.end <= tree.source.len) return .{ .start = name.start, .end = name.end };
+    const start = tree.span(node).start;
+    return .{ .start = start, .end = identifierEnd(tree.source, start) };
+}
+
+/// 扫出一个标识符 token 的结尾：转义段整段算名字里的一个字符。
+fn identifierEnd(source: []const u8, start: u32) u32 {
+    var index: usize = start;
+    while (index < source.len) {
+        const byte = source[index];
+        if (byte == '\\' and index + 1 < source.len and source[index + 1] == 'u') {
+            index += 2;
+            if (index < source.len and source[index] == '{') {
+                while (index < source.len and source[index] != '}') index += 1;
+                index = @min(index + 1, source.len);
+            } else {
+                index = @min(index + 4, source.len);
+            }
+            continue;
+        }
+        if (byte >= 0x80 or std.ascii.isAlphanumeric(byte) or byte == '_' or byte == '$') {
+            index += 1;
+            continue;
+        }
+        break;
+    }
+    return @intCast(index);
+}
+
+/// 名字的范围：绑定标识符节点带着 `: T` 类型标注，tsc 锚在名字本身。
+fn nameSpan(tree: *const ast.Tree, node: NodeIndex) ast.Span {
+    return nameText(tree, node).span;
 }
 
 /// 报在名字上的诊断，锚点与文案都取名字本身。
 fn reportName(tree: *ast.Tree, node: NodeIndex, message: []const u8, diagnostic_code: u16) Error!void {
-    std.debug.assert(diagnostic_code != 0);
-    try tree.addDiagnostic(.{
-        .message = message,
-        .span = nameSpan(tree, node),
-        .layer = .semantic,
-        .code = diagnostic_code,
-    });
+    try reportSpan(tree, nameSpan(tree, node), message, diagnostic_code);
 }
 
-/// 报错锚点的文本：标识符用解码后的名字，字面量用源码原文。
-fn displayName(tree: *const ast.Tree, node: NodeIndex) []const u8 {
-    return switch (tree.data(node)) {
-        inline .binding_identifier, .identifier_name, .identifier_reference => |id| tree.string(id.name),
-        else => blk: {
-            const span = tree.span(node);
-            break :blk tree.source[span.start..span.end];
-        },
+/// 2323 锚在出声明的名字上。`export default` 的三种写法各有其位：具名声明锚名字本身，
+/// 匿名声明没有名字、锚 `export` 关键字，`export default <表达式>` 锚整条语句。
+fn exportedDeclarationSpan(tree: *const ast.Tree, node: NodeIndex) ast.Span {
+    if (tree.data(node) != .export_default_declaration) return nameSpan(tree, node);
+    const declaration = tree.data(node).export_default_declaration.declaration;
+    const name = switch (tree.data(declaration)) {
+        .class => |cls| cls.id,
+        .function => |func| func.id,
+        .ts_interface_declaration => |decl| decl.id,
+        else => return tree.span(node),
     };
+    if (name != .null) return nameSpan(tree, name);
+    const start = tree.span(node).start;
+    return .{ .start = start, .end = @min(start + "export".len, @as(u32, @intCast(tree.source.len))) };
+}
+
+/// 报错锚点的文本：tsc 打印源码里的写法，转义写出的标识符也是原样。
+fn displayName(tree: *const ast.Tree, node: NodeIndex) []const u8 {
+    return nameText(tree, node).text;
 }
 
 fn bindingText(tree: *const ast.Tree, node: NodeIndex) []const u8 {
@@ -1585,13 +1984,14 @@ fn addKeyMember(
     try out.append(allocator, .{ .name = name, .node = key, .kind = kind });
 }
 
-/// namespace 体的导出成员。非 ambient 的体里只有写了 `export` 的声明算导出。
+/// namespace 体的导出成员与 `export { … }` 列表。非 ambient 的体里只有写了 `export` 的声明
+/// 算导出。
 fn namespaceMembers(
     tree: *const ast.Tree,
     allocator: Allocator,
     decl: ast.TSModuleDeclaration,
     ambient: bool,
-    out: *std.ArrayList(Member),
+    out: *Declaration,
 ) Error!void {
     if (decl.body == .null) return;
     const block = switch (tree.data(decl.body)) {
@@ -1602,10 +2002,19 @@ fn namespaceMembers(
         var node = statement;
         var exported = ambient;
         if (tree.data(statement) == .export_named_declaration) {
+            const declaration = tree.data(statement).export_named_declaration;
             exported = true;
-            node = tree.data(statement).export_named_declaration.declaration;
-            if (node == .null) continue;
+            node = declaration.declaration;
+            if (node == .null) {
+                // `export { a }`：导出的是 local 上的名字，要等成员的导出表齐了才判得了
+                if (declaration.source == .null) {
+                    try namespaceSpecifiers(tree, allocator, declaration, out);
+                }
+                continue;
+            }
         }
+        // 不导出的声明也进 locals：说明符可以把它导出成别的名字
+        try addLocalNames(tree, allocator, out, node);
         if (!exported) continue;
         switch (tree.data(node)) {
             .variable_declaration => |declaration| {
@@ -1617,22 +2026,22 @@ fn namespaceMembers(
                     try addNameMember(
                         tree,
                         allocator,
-                        out,
+                        &out.members,
                         tree.data(declarator).variable_declarator.id,
                         kind,
                     );
                 }
             },
             .function => |func| if (func.type != .function_expression) {
-                try addNameMember(tree, allocator, out, func.id, .function);
+                try addNameMember(tree, allocator, &out.members, func.id, .function);
             },
             .class => |class| if (class.type == .class_declaration) {
-                try addNameMember(tree, allocator, out, class.id, .class);
+                try addNameMember(tree, allocator, &out.members, class.id, .class);
             },
             .ts_enum_declaration => |enumeration| try addNameMember(
                 tree,
                 allocator,
-                out,
+                &out.members,
                 enumeration.id,
                 if (enumeration.is_const) .const_enum else .regular_enum,
             ),
@@ -1640,7 +2049,7 @@ fn namespaceMembers(
                 const resolved = namespaceName(tree, module.id) orelse continue;
                 // 只有类型声明的 namespace 不占值空间，与 class 的静态成员不相撞；它占哪一边
                 // 要等它自己的声明被访问时才知道（`instantiated`），这里先记下名字
-                try out.append(allocator, .{
+                try out.members.append(allocator, .{
                     .name = .{ .text = resolved.name },
                     .node = resolved.node,
                     .kind = .namespace_module,
@@ -1649,19 +2058,76 @@ fn namespaceMembers(
             .ts_interface_declaration => |declaration| try addNameMember(
                 tree,
                 allocator,
-                out,
+                &out.members,
                 declaration.id,
                 .interface,
             ),
             .ts_type_alias_declaration => |declaration| try addNameMember(
                 tree,
                 allocator,
-                out,
+                &out.members,
                 declaration.id,
                 .type_alias,
             ),
             else => {},
         }
+    }
+}
+
+/// 一个声明在 namespace 体里声明的名字，供说明符的 local 解析用。
+fn addLocalNames(
+    tree: *const ast.Tree,
+    allocator: Allocator,
+    out: *Declaration,
+    node: NodeIndex,
+) Error!void {
+    switch (tree.data(node)) {
+        .variable_declaration => |declaration| {
+            for (tree.extra(declaration.declarators)) |declarator| {
+                const id = tree.data(declarator).variable_declarator.id;
+                if (bindingText(tree, id).len != 0) try out.locals.append(allocator, bindingText(tree, id));
+            }
+        },
+        .function => |func| try addLocal(tree, allocator, out, func.id),
+        .class => |class| try addLocal(tree, allocator, out, class.id),
+        .ts_enum_declaration => |declaration| try addLocal(tree, allocator, out, declaration.id),
+        .ts_module_declaration => |declaration| try addLocal(tree, allocator, out, declaration.id),
+        .ts_interface_declaration => |declaration| try addLocal(tree, allocator, out, declaration.id),
+        .ts_type_alias_declaration => |declaration| try addLocal(tree, allocator, out, declaration.id),
+        else => {},
+    }
+}
+
+fn addLocal(tree: *const ast.Tree, allocator: Allocator, out: *Declaration, node: NodeIndex) Error!void {
+    if (node == .null) return;
+    const name = bindingText(tree, node);
+    if (name.len == 0) return;
+    try out.locals.append(allocator, name);
+}
+
+/// namespace 体里一条 `export { local as name }` 的导出名，比较与打印都取源码写法。
+fn namespaceSpecifiers(
+    tree: *const ast.Tree,
+    allocator: Allocator,
+    declaration: ast.ExportNamedDeclaration,
+    out: *Declaration,
+) Error!void {
+    for (tree.extra(declaration.specifiers)) |node| {
+        const specifier = switch (tree.data(node)) {
+            .export_specifier => |specifier| specifier,
+            else => continue,
+        };
+        const name = exportedNameText(tree, specifier.exported);
+        if (name.len == 0) continue;
+        const local = exportedNameText(tree, specifier.local);
+        if (local.len == 0) continue;
+        try out.specifiers.append(allocator, .{
+            .name = name,
+            .local = local,
+            .display = nameText(tree, specifier.exported).text,
+            .node = node,
+            .start = tree.span(node).start,
+        });
     }
 }
 
@@ -1676,6 +2142,20 @@ fn addNameMember(
     const name = bindingText(tree, node);
     if (name.len == 0) return;
     try out.append(allocator, .{ .name = .{ .text = name }, .node = node, .kind = kind });
+}
+
+/// `const enum` 与同名 namespace 在同一组里就是合并失败。导出与否不同的组合里，只有「本地
+/// const enum × 导出 namespace」按合并失败报 2567，其余（含导出的 const enum × 本地
+/// namespace）tsc 报的是 TS2395，不在这里。
+fn enumMergeReported(group: *const Merged.MergedGroup) bool {
+    for (group.declarations.items) |enumeration| {
+        if (enumeration.kind != .enumeration or !enumeration.const_enum) continue;
+        for (group.declarations.items) |namespace| {
+            if (namespace.kind != .namespace) continue;
+            if (!(enumeration.exported and !namespace.exported)) return true;
+        }
+    }
+    return false;
 }
 
 /// TS2481：`var` 与同一可见范围里的块级声明同名。
@@ -1710,10 +2190,12 @@ pub fn checkHoistingVar(
             else => false,
         };
         if (shares_scope) return;
+        // tsc 打印的是块级声明本身的写法，两处都取它
+        const spelled = nameText(tree, symbols.firstDeclOf(found)).text;
         const message = try tree.allocator().print(
             "Cannot initialize outer scoped variable '{s}' in the same scope as" ++
                 " block scoped declaration '{s}'.",
-            .{ name, name },
+            .{ spelled, spelled },
         );
         try report(tree, node, message, code.static_block_variable);
         return;
@@ -1721,10 +2203,14 @@ pub fn checkHoistingVar(
 }
 
 fn report(tree: *ast.Tree, key: NodeIndex, message: []const u8, diagnostic_code: u16) Error!void {
+    try reportSpan(tree, tree.span(key), message, diagnostic_code);
+}
+
+fn reportSpan(tree: *ast.Tree, span: ast.Span, message: []const u8, diagnostic_code: u16) Error!void {
     std.debug.assert(diagnostic_code != 0);
     try tree.addDiagnostic(.{
         .message = message,
-        .span = tree.span(key),
+        .span = span,
         .layer = .semantic,
         .code = diagnostic_code,
     });

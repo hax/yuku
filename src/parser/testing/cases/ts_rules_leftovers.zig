@@ -1,0 +1,383 @@
+//! The leftovers of the TypeScript rules in `semantic/ts_rules.zig`, each pinned to the
+//! code, span and message tsc 7.1.0-beta reports for the same source.
+//!
+//! Every case here has a silent twin: the shape that reaches the same rule and must stay
+//! quiet. The twin is what proves the silent cases are silent because the rule answered,
+//! not because the rule never ran.
+
+const std = @import("std");
+const parser = @import("parser");
+
+const ast = parser.ast;
+const testing = std.testing;
+
+/// One diagnostic: its code, its byte span in the source, and the message tsc prints.
+const Expected = struct { code: u16, start: u32, end: u32, message: []const u8 };
+
+const Case = struct {
+    name: []const u8,
+    source: []const u8,
+    expect: []const Expected,
+};
+
+fn expectDiagnostics(case: Case) !void {
+    var tree = try parser.parse(testing.allocator, case.source, .{ .lang = .ts });
+    defer tree.deinit();
+    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+    if (tree.diagnostics.items.len != case.expect.len) {
+        std.debug.print("{s}: {d} diagnostics, expected {d}\n", .{
+            case.name, tree.diagnostics.items.len, case.expect.len,
+        });
+        for (tree.diagnostics.items) |d| {
+            std.debug.print("  [{d}..{d}] {d} {s}\n", .{ d.span.start, d.span.end, d.code, d.message });
+        }
+        return error.UnexpectedDiagnosticCount;
+    }
+    for (tree.diagnostics.items, case.expect) |diagnostic, expected| {
+        if (diagnostic.code != expected.code or
+            diagnostic.span.start != expected.start or
+            diagnostic.span.end != expected.end or
+            !std.mem.eql(u8, diagnostic.message, expected.message))
+        {
+            std.debug.print("{s}: [{d}..{d}] {d} {s}, expected [{d}..{d}] {d} {s}\n", .{
+                case.name,
+                diagnostic.span.start,
+                diagnostic.span.end,
+                diagnostic.code,
+                diagnostic.message,
+                expected.start,
+                expected.end,
+                expected.code,
+                expected.message,
+            });
+            return error.UnexpectedDiagnostic;
+        }
+    }
+}
+
+/// class 与同名 namespace 在函数体 / static block 里仍合并成员表：tsc 在两条声明上各报一条
+/// TS2300，namespace 另有一条 TS1235。块与 switch 子句里不合并，特例见
+/// `clodule in a block is not merged`。
+const clodule_in_function = Case{
+    .name = "clodule in a function body",
+    .source =
+    \\function f() {
+    \\  class D { static z = 1; }
+    \\  namespace D { export var z = 2; }
+    \\}
+    \\
+    ,
+    .expect = &.{
+        .{
+            .code = 1235,
+            .start = 45,
+            .end = 54,
+            .message = "A namespace declaration is only allowed at the top level of a namespace or module.",
+        },
+        .{ .code = 2300, .start = 34, .end = 35, .message = "Duplicate identifier 'z'" },
+        .{ .code = 2300, .start = 70, .end = 71, .message = "Duplicate identifier 'z'" },
+    },
+};
+
+/// namespace 里的 `export { a }`：说明符位 TS2484，`export` 声明本身由语法层报 TS1194。
+const namespace_specifier = Case{
+    .name = "namespace export list conflicts with an exported declaration",
+    .source =
+    \\namespace N {
+    \\  export var a = 1;
+    \\  export { a };
+    \\}
+    \\
+    ,
+    .expect = &.{
+        .{
+            .code = 1194,
+            .start = 36,
+            .end = 49,
+            .message = "Export declarations are not permitted in a namespace.",
+        },
+        .{
+            .code = 2484,
+            .start = 45,
+            .end = 46,
+            .message = "Export declaration conflicts with exported declaration of 'a'.",
+        },
+    },
+};
+
+/// 字符串字面量写出的导出名：比较用解码后的名字，说明符是这个名字的第一个符号时打印它的
+/// 源码写法（带引号）。
+const string_export_name = Case{
+    .name = "string literal export name conflicts with a declaration",
+    .source =
+    \\export const a = 1;
+    \\export { a as "y" };
+    \\export const y = 2;
+    \\
+    ,
+    .expect = &.{
+        .{
+            .code = 2323,
+            .start = 29,
+            .end = 37,
+            .message = "Cannot redeclare exported variable 'y'.",
+        },
+        .{ .code = 2323, .start = 54, .end = 55, .message = "Cannot redeclare exported variable 'y'." },
+        .{
+            .code = 2484,
+            .start = 29,
+            .end = 37,
+            .message = "Export declaration conflicts with exported declaration of '\"y\"'.",
+        },
+    },
+};
+
+/// 匿名 `export default` 没有名字，2323 锚 `export` 关键字；具名时锚声明自己的名字。
+const anonymous_default = Case{
+    .name = "anonymous default export anchors the export keyword",
+    .source =
+    \\export default function () {}
+    \\const Bar = 1;
+    \\export { Bar as default };
+    \\
+    ,
+    .expect = &.{
+        .{
+            .code = 2323,
+            .start = 0,
+            .end = 6,
+            .message = "Cannot redeclare exported variable 'default'.",
+        },
+        .{
+            .code = 2323,
+            .start = 54,
+            .end = 68,
+            .message = "Cannot redeclare exported variable 'default'.",
+        },
+        .{
+            .code = 2484,
+            .start = 54,
+            .end = 68,
+            .message = "Export declaration conflicts with exported declaration of 'default'.",
+        },
+    },
+};
+
+/// const enum 不与 namespace 合并：tsc 在两条声明上各报一条 TS2567，顶掉 checker 对次声明
+/// 的那条通用重声明。
+const const_enum_namespace = Case{
+    .name = "const enum does not merge with a namespace",
+    .source =
+    \\const enum Top { A }
+    \\namespace Top { export var B = 1; }
+    \\
+    ,
+    .expect = &.{
+        .{
+            .code = 2567,
+            .start = 11,
+            .end = 14,
+            .message = "Enum declarations can only merge with namespace or other enum declarations.",
+        },
+        .{
+            .code = 2567,
+            .start = 31,
+            .end = 34,
+            .message = "Enum declarations can only merge with namespace or other enum declarations.",
+        },
+    },
+};
+
+/// 转义写出的标识符：文案与范围都取源码里的写法，不是解码后的名字。
+const escaped_identifier = Case{
+    .name = "escaped identifiers print their source spelling",
+    .source =
+    \\class Escaped { static \u0078 = 1; }
+    \\namespace Escaped { export var x = 2; }
+    \\
+    ,
+    .expect = &.{
+        .{ .code = 2300, .start = 23, .end = 29, .message = "Duplicate identifier '\\u0078'" },
+        .{ .code = 2300, .start = 68, .end = 69, .message = "Duplicate identifier 'x'" },
+    },
+};
+
+/// 2481 的两处占位符都取块级声明自身的写法。
+const static_block_var = Case{
+    .name = "static block var prints the block scoped spelling",
+    .source =
+    \\class Body {
+    \\  static {
+    \\    let \u0061 = 1;
+    \\    var a = 2;
+    \\  }
+    \\}
+    \\
+    ,
+    .expect = &.{
+        .{ .code = 0, .start = 52, .end = 53, .message = "Cannot redeclare block-scoped variable 'a'" },
+        .{
+            .code = 2481,
+            .start = 52,
+            .end = 53,
+            .message = "Cannot initialize outer scoped variable '\\u0061' in the same scope as" ++
+                " block scoped declaration '\\u0061'.",
+        },
+    },
+};
+
+const overload_modifiers = [_]Case{
+    .{
+        .name = "overload accessibility",
+        .source =
+        \\class C {
+        \\  private m(): void;
+        \\  public m(): void {}
+        \\}
+        \\
+        ,
+        .expect = &.{
+            .{
+                .code = 2385,
+                .start = 20,
+                .end = 21,
+                .message = "Overload signatures must all be public, private or protected.",
+            },
+        },
+    },
+    .{
+        .name = "overload exported",
+        .source =
+        \\function g(): void;
+        \\export function g(): void {}
+        \\
+        ,
+        .expect = &.{
+            .{
+                .code = 2383,
+                .start = 9,
+                .end = 10,
+                .message = "Overload signatures must all be exported or non-exported.",
+            },
+        },
+    },
+    .{
+        .name = "overload optional",
+        .source =
+        \\class C {
+        \\  m?(): void;
+        \\  m(): void {}
+        \\}
+        \\
+        ,
+        .expect = &.{
+            .{
+                .code = 2386,
+                .start = 12,
+                .end = 13,
+                .message = "Overload signatures must all be optional or required.",
+            },
+        },
+    },
+    .{
+        .name = "overload ambient",
+        .source =
+        \\declare function h(): void;
+        \\function h(): void {}
+        \\
+        ,
+        .expect = &.{
+            .{
+                .code = 2384,
+                .start = 17,
+                .end = 18,
+                .message = "Overload signatures must all be ambient or non-ambient.",
+            },
+        },
+    },
+};
+
+/// 这些形状走到同一条规则却必须沉默：块里不合并、说明符导出的名字不是本 namespace 的导出、
+/// 普通 enum 与 namespace 合并、修饰符一致。
+const silent = [_]Case{
+    .{
+        .name = "clodule in a block is not merged",
+        .source =
+        \\{
+        \\  class D { static z = 1; }
+        \\  namespace D { export var z = 2; }
+        \\}
+        \\
+        ,
+        .expect = &.{
+            .{
+                .code = 1235,
+                .start = 32,
+                .end = 41,
+                .message = "A namespace declaration is only allowed at the top level of" ++
+                    " a namespace or module.",
+            },
+        },
+    },
+    .{
+        .name = "namespace export list of names it does not export",
+        .source =
+        \\namespace N {
+        \\  const local = 1;
+        \\  export var a = 1;
+        \\  export { local };
+        \\  export { a as "y" };
+        \\}
+        \\
+        ,
+        .expect = &.{
+            .{
+                .code = 1194,
+                .start = 55,
+                .end = 72,
+                .message = "Export declarations are not permitted in a namespace.",
+            },
+            .{
+                .code = 1194,
+                .start = 75,
+                .end = 95,
+                .message = "Export declarations are not permitted in a namespace.",
+            },
+        },
+    },
+    .{
+        .name = "enum merges with a namespace",
+        .source =
+        \\enum Merged { A }
+        \\namespace Merged { export var B = 1; }
+        \\
+        ,
+        .expect = &.{},
+    },
+    .{
+        .name = "overload modifiers agree",
+        .source =
+        \\class C {
+        \\  public m(): void;
+        \\  m(): void {}
+        \\}
+        \\
+        ,
+        .expect = &.{},
+    },
+};
+
+test "the leftover ts_rules diagnostics carry the code, span and message of tsc" {
+    try expectDiagnostics(clodule_in_function);
+    try expectDiagnostics(namespace_specifier);
+    try expectDiagnostics(string_export_name);
+    try expectDiagnostics(anonymous_default);
+    try expectDiagnostics(const_enum_namespace);
+    try expectDiagnostics(escaped_identifier);
+    try expectDiagnostics(static_block_var);
+    for (overload_modifiers) |case| try expectDiagnostics(case);
+}
+
+test "the shapes a leftover rule answers stay silent" {
+    for (silent) |case| try expectDiagnostics(case);
+}
