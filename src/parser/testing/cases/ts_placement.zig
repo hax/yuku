@@ -330,6 +330,58 @@ test "an ambient file reports the export assignment expression" {
         .message = message,
     }});
 }
+// `with` 的 body 里 tsc 的 binder 不跑，TS1232 / TS1234 / TS1235 / TS1184 都不报，
+// 只剩 parser 自己的规则（TS1316 与 with 本身）。
+test "the with body keeps only the parser placement rules" {
+    const cases = [_][]const u8{
+        "with ({}) { import x = M.x; declare global {} }\n",
+        "with ({}) { declare const x: number; }\n",
+        "with ({}) { namespace N {} }\n",
+    };
+    for (cases) |source| {
+        var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+        defer tree.deinit();
+        _ = try parser.semantic.analyze(&tree, .{ .check = true });
+        // 只有 with 自己的那条；位置规则一条都没进来
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
+        try testing.expect(std.mem.endsWith(
+            u8,
+            tree.diagnostics.items[0].message,
+            "not allowed in strict mode",
+        ));
+    }
+
+    // 正例：把同样的声明搬进普通 block，位置规则照报——同一批判定，差别只在容器
+    try expectDiagnostics(
+        "outside the with body",
+        "{ import x = M.x; declare const x2: number; namespace N {} }\n",
+        .{ .lang = .ts },
+        &.{
+            .{
+                .start = 2,
+                .end = 8,
+                .code = 1232,
+                .message = "An import declaration can only be used at the top level of a namespace" ++
+                    " or module.",
+            },
+            .{
+                .start = 18,
+                .end = 25,
+                .code = 1184,
+                .message = "Modifiers cannot appear here.",
+            },
+            .{
+                .start = 44,
+                .end = 53,
+                .code = 1235,
+                .message = "A namespace declaration is only allowed at the top level of a namespace" ++
+                    " or module.",
+            },
+        },
+    );
+}
+
 // 带引号的模块名只有真的 ambient 上下文才是 ambient module 声明：非 ambient 的
 // `module "m"` 只报 TS1035，`.js` 的 ambient 块走 TS8003，两者都不跑 TS2714。
 test "only an ambient quoted module block checks its export assignment" {

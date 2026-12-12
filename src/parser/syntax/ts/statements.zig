@@ -997,6 +997,8 @@ fn reportGlobalPlacement(
 /// modifier as well; every other declaration reports TS1184, and an `export` is a
 /// modifier of the declaration it wraps.
 fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex, head_span: ast.Span) Error!void {
+    // tsc 的 binder 不进入 `with` 的 body，这里每条都是 binder 规则
+    if (skipsEarlyErrors(parser)) return;
     const data = parser.tree.data(node);
     const exported = exportedDeclaration(parser, data);
     const declaration = if (exported == .null) node else exported;
