@@ -234,7 +234,13 @@ fn checkImportExportPosition(
     switch (body) {
         .program => if (!parser.tree.isModule()) try parser.report(span, outside_module, .{}),
         .module_block => {},
-        .function, .other, .single => try parser.report(span, nested, .{}),
+        // 四条里只有 default export 这条的 tsc 码已核过，其余三条仍按上游留着无码
+        .function, .other, .single => try parser.report(span, nested, .{
+            .code = if (data == .export_default_declaration)
+                ts_decl.codes.default_export_placement
+            else
+                0,
+        }),
     }
     return node;
 }

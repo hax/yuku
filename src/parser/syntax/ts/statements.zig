@@ -568,7 +568,18 @@ const heritage_index_missing = "An element access expression should take an argu
 const export_assignment_modifiers = "An export assignment cannot have modifiers.";
 
 /// 这批规则的 tsc 码放一处：报告点引用名字，改码时只改这里。
-const codes = struct {
+/// 导出是因为错位的 default export（`syntax/statements.zig`）与可选链写位
+/// （`grammar.zig`、`syntax/expressions.zig`）报的是同一批规则，码值只在这里出现一次。
+pub const codes = struct {
+    pub const default_export_placement: u16 = 1258;
+    pub const optional_chain_write: u16 = 2779;
+
+    const statements_in_ambient: u16 = 1036;
+    const dts_top_level_declaration: u16 = 1046;
+    const exported_ambient_module: u16 = 2668;
+    const global_declare: u16 = 2670;
+    const enum_member_private_name: u16 = 18024;
+
     const export_in_namespace: u16 = 1194;
     const export_assignment_in_namespace: u16 = 1063;
     const export_default_in_namespace: u16 = 1319;
@@ -700,6 +711,7 @@ fn afterDeclarationStatement(
     {
         try parser.report(head_span, dts_top_level_declaration, .{
             .help = "Write 'declare' before the declaration, or export it",
+            .code = codes.dts_top_level_declaration,
         });
     }
 
@@ -793,7 +805,9 @@ fn reportAmbientStatement(
     if (declaresSomething(data)) return;
     if (parser.ts_context.statement_reported) return;
     parser.ts_context.statement_reported = true;
-    try parser.report(head_span, statements_in_ambient, .{});
+    try parser.report(head_span, statements_in_ambient, .{
+        .code = codes.statements_in_ambient,
+    });
 }
 
 /// tsc counts a statement that declares a name as a declaration, its import and
@@ -873,7 +887,9 @@ fn reportExportedAmbientModule(
         else => false,
     };
     if (!ambient_module) return;
-    try parser.report(span, exported_ambient_module, .{});
+    try parser.report(span, exported_ambient_module, .{
+        .code = codes.exported_ambient_module,
+    });
 }
 
 /// 模块 block 的语境决定它允许哪些 export 形式：命名空间不算模块，augmentation
@@ -1206,6 +1222,7 @@ fn reportGlobalPlacement(
     if (placement != .module_block and !global.declare and !parser.ts_context.ambient) {
         try parser.report(name, global_declare, .{
             .help = "Add 'declare' before the declaration",
+            .code = codes.global_declare,
         });
     }
 }
@@ -1324,6 +1341,7 @@ fn checkModuleBlockGlobals(
         });
         if (!global.declare and !ambient) try parser.report(name, global_declare, .{
             .help = "Add 'declare' before the declaration",
+            .code = codes.global_declare,
         });
     }
 }
@@ -1951,7 +1969,10 @@ fn parseEnumMemberName(parser: *Parser) Error!?struct { ast.NodeIndex, bool } {
                 try parser.report(
                     parser.tree.span(id),
                     "An enum member cannot be named with a private identifier.",
-                    .{ .help = "Name the member with an identifier or a string literal" },
+                    .{
+                        .help = "Name the member with an identifier or a string literal",
+                        .code = codes.enum_member_private_name,
+                    },
                 );
                 return .{ id, false };
             }

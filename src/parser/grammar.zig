@@ -6,6 +6,7 @@ const TokenTag = @import("token.zig").TokenTag;
 
 const object = @import("syntax/object.zig");
 const expressions = @import("syntax/expressions.zig");
+const ts_statements = @import("syntax/ts/statements.zig");
 
 pub const Bracketed = struct {
     elements: ast.IndexRange,
@@ -231,10 +232,13 @@ pub fn expressionToPattern(
         .chain_expression => try parser.report(
             parser.tree.span(expr),
             optionalChainWriteMessage(context),
-            .{ .help = if (context == .binding)
-                "Use an identifier instead"
-            else
-                "Use '.' instead of '?.'" },
+            .{
+                .help = if (context == .binding)
+                    "Use an identifier instead"
+                else
+                    "Use '.' instead of '?.'",
+                .code = if (context == .assignable) ts_statements.codes.optional_chain_write else 0,
+            },
         ),
 
         .member_expression => if (context == .binding) try parser.report(
@@ -262,10 +266,13 @@ pub fn expressionToPattern(
                 else
                     "The left-hand side of an assignment expression must be a variable or a" ++
                         " property access",
-                .{ .help = if (chain)
-                    "Use '.' instead of '?.'"
-                else
-                    "Only a variable or a property access can be asserted here" },
+                .{
+                    .help = if (chain)
+                        "Use '.' instead of '?.'"
+                    else
+                        "Only a variable or a property access can be asserted here",
+                    .code = if (chain) ts_statements.codes.optional_chain_write else 0,
+                },
             );
         },
 
@@ -281,7 +288,10 @@ pub fn expressionToPattern(
                         optionalChainWriteMessage(context)
                     else
                         "A parenthesized assignment target must be a variable or a property access",
-                    .{ .help = if (chain) "Use '.' instead of '?.'" else "Remove the parentheses" },
+                    .{
+                        .help = if (chain) "Use '.' instead of '?.'" else "Remove the parentheses",
+                        .code = if (chain) ts_statements.codes.optional_chain_write else 0,
+                    },
                 );
             }
 

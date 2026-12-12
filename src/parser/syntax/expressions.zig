@@ -18,6 +18,7 @@ const modules = @import("modules.zig");
 const grammar = @import("../grammar.zig");
 const static_semantics = @import("spec").static_semantics;
 const ts = @import("ts/expressions.zig");
+const ts_statements = @import("ts/statements.zig");
 const ts_types = @import("ts/types.zig");
 const dialect = @import("../dialect.zig");
 
@@ -882,15 +883,16 @@ fn parseAssignmentExpression(
     } else {
         @branchHint(.unlikely);
 
+        const chain = isOptionalChainOperand(parser, left);
         try parser.report(
             left_span,
-            if (isOptionalChainOperand(parser, left))
+            if (chain)
                 "The left-hand side of an assignment expression may not be an optional" ++
                     " property access"
             else
                 "The left-hand side of an assignment expression must be a variable or a" ++
                     " property access",
-            .{},
+            .{ .code = if (chain) ts_statements.codes.optional_chain_write else 0 },
         );
     }
 

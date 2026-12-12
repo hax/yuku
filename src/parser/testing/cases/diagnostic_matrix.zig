@@ -1900,6 +1900,7 @@ const CodedDiag = struct { code: u16, start: u32, end: u32, message: []const u8 
 const CodedCase = struct {
     name: []const u8,
     source: []const u8,
+    lang: ast.Lang = .ts,
     module: bool = false,
     expect: []const CodedDiag,
 };
@@ -2063,10 +2064,367 @@ const coded_cases = [_]CodedCase{
     },
 };
 
+const optional_write = "The left-hand side of an assignment expression may not be an" ++
+    " optional property access";
+
+const default_export = "A default export must be at the top level of a file or module" ++
+    " declaration";
+
+const ambient_statement = "Statements are not allowed in ambient contexts.";
+const dts_declaration = "Top-level declarations in .d.ts files must start with either a" ++
+    " 'declare' or 'export' modifier.";
+
+/// The statement and assignment rules the parser itself reports, with the tsc code of
+/// the rule and the anchor tsc gives it. Every negative is its positive with only the
+/// deciding input changed, so a silent result still proves the gate ran: the same
+/// source shape reports in the positive of the same group.
+const parser_code_cases = [_]CodedCase{
+    // ---- TS1036：ambient 语境里的语句 ----
+    .{
+        .name = "ts1036/ambient-module",
+        .source = "declare module \"m\" {\n  statement;\n}\n",
+        .expect = &.{.{ .code = 1036, .start = 23, .end = 32, .message = ambient_statement }},
+    },
+    .{
+        .name = "ts1036/declaration-file",
+        .source = "declare const a: number;\nstatement;\n",
+        .lang = .dts,
+        .module = true,
+        .expect = &.{.{ .code = 1036, .start = 25, .end = 34, .message = ambient_statement }},
+    },
+    .{
+        // 反面：同一 ambient 语境里声明了名字的语句不报 1036；同一条语句上的 TS1254
+        // 证明 ambient 确实为真，闸门不是没跑到
+        .name = "ts1036/declaration-stays-silent",
+        .source = "declare module \"m\" {\n  const x = foo();\n}\n",
+        .expect = &.{.{
+            .code = 1254,
+            .start = 33,
+            .end = 38,
+            .message = "A 'const' initializer in an ambient context must be a string or" ++
+                " numeric literal or literal enum reference.",
+        }},
+    },
+    .{
+        // 反面：重复的 declare 由 TS1038 接手，1036 不跟着报
+        .name = "ts1036/declare-in-ambient",
+        .source = "declare module \"m\" {\n  declare const x: number;\n}\n",
+        .expect = &.{.{
+            .code = 1038,
+            .start = 23,
+            .end = 30,
+            .message = "A 'declare' modifier cannot be used in an already ambient context.",
+        }},
+    },
+    .{
+        .name = "ts1036/non-ambient",
+        .source = "statement;\n",
+        .expect = &.{},
+    },
+
+    // ---- TS1046：.d.ts 顶层声明的前缀 ----
+    .{
+        .name = "ts1046/const",
+        .source = "const x = 1;\n",
+        .lang = .dts,
+        .module = true,
+        .expect = &.{.{ .code = 1046, .start = 0, .end = 5, .message = dts_declaration }},
+    },
+    .{
+        .name = "ts1046/function",
+        .source = "function f(): void {}\n",
+        .lang = .dts,
+        .module = true,
+        .expect = &.{
+            .{
+                .code = 1183,
+                .start = 19,
+                .end = 20,
+                .message = "An implementation cannot be declared in ambient contexts",
+            },
+            .{ .code = 1046, .start = 0, .end = 8, .message = dts_declaration },
+        },
+    },
+    .{
+        // 反面：带 declare 就满足规则；函数体的 TS1183 证明文件确实是 ambient 的 .d.ts
+        .name = "ts1046/declared-class",
+        .source = "declare class C { m() {} }\n",
+        .lang = .dts,
+        .module = true,
+        .expect = &.{.{
+            .code = 1183,
+            .start = 22,
+            .end = 23,
+            .message = "An implementation cannot be declared in ambient contexts.",
+        }},
+    },
+    .{
+        .name = "ts1046/exported",
+        .source = "export const x = 1;\n",
+        .lang = .dts,
+        .module = true,
+        .expect = &.{},
+    },
+    .{
+        .name = "ts1046/interface",
+        .source = "interface I {}\n",
+        .lang = .dts,
+        .module = true,
+        .expect = &.{},
+    },
+    .{
+        // 反面：.ts 里同一个声明不报；文件语言就是那个判定输入
+        .name = "ts1046/typescript-file",
+        .source = "const x = 1;\n",
+        .expect = &.{},
+    },
+    .{
+        // 反面：.d.ts 里的嵌套 block 不是顶层；同一 block 上的 TS1036 证明 .d.ts 的
+        // 顶层位置检查跑到了，只是这条语句不算顶层声明
+        .name = "ts1046/nested-block",
+        .source = "if (true) {\n  const x = 1;\n}\n",
+        .lang = .dts,
+        .module = true,
+        .expect = &.{.{ .code = 1036, .start = 0, .end = 2, .message = ambient_statement }},
+    },
+
+    // ---- TS2668：ambient module / global 上的 export ----
+    .{
+        .name = "ts2668/module",
+        .source = "export declare module \"m\" { }\n",
+        .module = true,
+        .expect = &.{.{
+            .code = 2668,
+            .start = 0,
+            .end = 6,
+            .message = "'export' modifier cannot be applied to ambient modules and module" ++
+                " augmentations since they are always visible.",
+        }},
+    },
+    .{
+        .name = "ts2668/global",
+        .source = "export {};\nexport declare global {\n  interface Window { x: number }\n}\n",
+        .module = true,
+        .expect = &.{.{
+            .code = 2668,
+            .start = 11,
+            .end = 17,
+            .message = "'export' modifier cannot be applied to ambient modules and module" ++
+                " augmentations since they are always visible.",
+        }},
+    },
+    .{
+        .name = "ts2668/declaration-file",
+        .source = "export declare module \"m\" { }\n",
+        .lang = .dts,
+        .module = true,
+        .expect = &.{.{
+            .code = 2668,
+            .start = 0,
+            .end = 6,
+            .message = "'export' modifier cannot be applied to ambient modules and module" ++
+                " augmentations since they are always visible.",
+        }},
+    },
+    .{
+        // 反面：namespace 上的 export 合法，同一个 export 修饰符不报 2668
+        .name = "ts2668/namespace-stays-silent",
+        .source = "export declare namespace N { }\n",
+        .module = true,
+        .expect = &.{},
+    },
+    .{
+        // 反面：export 在 ambient 模块的 block 里是成员，不是包住模块声明
+        .name = "ts2668/module-block-export",
+        .source = "declare module \"m\" {\n  export const x: number;\n}\n",
+        .expect = &.{},
+    },
+
+    // ---- TS2670：global augmentation 缺 declare ----
+    .{
+        .name = "ts2670/module-top-level",
+        .source = "export {};\nglobal {\n  interface Window { x: number }\n}\n",
+        .module = true,
+        .expect = &.{.{
+            .code = 2670,
+            .start = 11,
+            .end = 17,
+            .message = "Augmentations for the global scope should have 'declare' modifier" ++
+                " unless they appear in already ambient context.",
+        }},
+    },
+    .{
+        // 模块 block 里的 global 由 block 自己的检查报，同一文案同一个码
+        .name = "ts2670/module-block",
+        .source = "export {};\nnamespace N {\n  global {\n    interface Window { x: number }\n  }\n}\n",
+        .module = true,
+        .expect = &.{
+            .{
+                .code = 2669,
+                .start = 27,
+                .end = 33,
+                .message = "Augmentations for the global scope can only be directly nested in" ++
+                    " external modules or ambient module declarations.",
+            },
+            .{
+                .code = 2670,
+                .start = 27,
+                .end = 33,
+                .message = "Augmentations for the global scope should have 'declare' modifier" ++
+                    " unless they appear in already ambient context.",
+            },
+        },
+    },
+    .{
+        .name = "ts2670/declared-global",
+        .source = "export {};\ndeclare global {\n  interface Window { x: number }\n}\n",
+        .module = true,
+        .expect = &.{},
+    },
+    .{
+        // 反面：已 ambient 的 namespace 里不报 2670；同一 global 上的 TS2669 证明
+        // block 检查跑到了，只是 ambient 让 2670 沉默
+        .name = "ts2670/ambient-module-block",
+        .source = "declare namespace N {\n  global {\n    interface Window { x: number }\n  }\n}\n",
+        .expect = &.{.{
+            .code = 2669,
+            .start = 24,
+            .end = 30,
+            .message = "Augmentations for the global scope can only be directly nested in" ++
+                " external modules or ambient module declarations.",
+        }},
+    },
+
+    // ---- TS18024：enum 成员不能用 private 名字 ----
+    .{
+        .name = "ts18024/enum-member",
+        .source = "enum E { #p = 1 }\n",
+        .expect = &.{.{
+            .code = 18024,
+            .start = 9,
+            .end = 11,
+            .message = "An enum member cannot be named with a private identifier.",
+        }},
+    },
+    .{
+        .name = "ts18024/ambient-enum",
+        .source = "declare enum E { #p = 1 }\n",
+        .expect = &.{.{
+            .code = 18024,
+            .start = 17,
+            .end = 19,
+            .message = "An enum member cannot be named with a private identifier.",
+        }},
+    },
+    .{
+        // 反面：同一个成员名解析路径上的数字名字报另一条规则（还没有 tsc 码）
+        .name = "ts18024/numeric-name",
+        .source = "enum E { 1 = 1 }\n",
+        .expect = &.{.{
+            .code = 0,
+            .start = 9,
+            .end = 10,
+            .message = "An enum member cannot have a numeric name",
+        }},
+    },
+    .{
+        .name = "ts18024/identifier-name",
+        .source = "enum E { p = 1 }\n",
+        .expect = &.{},
+    },
+    // ---- TS1258：default export 不在顶层 ----
+    .{
+        .name = "ts1258/function-body",
+        .source = "function f() { export default 1; }\n",
+        .expect = &.{.{ .code = 1258, .start = 15, .end = 32, .message = default_export }},
+    },
+    .{
+        .name = "ts1258/block",
+        .source = "{ export default 1; }\n",
+        .expect = &.{.{ .code = 1258, .start = 2, .end = 19, .message = default_export }},
+    },
+    .{
+        // 反面：namespace 里同一语句归 TS1319，不是 1258
+        .name = "ts1258/namespace",
+        .source = "namespace N {\n  export default 1;\n}\n",
+        .expect = &.{.{
+            .code = 1319,
+            .start = 16,
+            .end = 33,
+            .message = "A default export can only be used in an ECMAScript-style module.",
+        }},
+    },
+    .{
+        .name = "ts1258/top-level",
+        .source = "export default 1;\n",
+        .module = true,
+        .expect = &.{},
+    },
+    // ---- TS2779：赋值位的可选链 ----
+    .{
+        .name = "ts2779/assign",
+        .source = "a?.b = 1;\n",
+        .expect = &.{.{ .code = 2779, .start = 0, .end = 4, .message = optional_write }},
+    },
+    .{
+        .name = "ts2779/parenthesized",
+        .source = "(a?.b) = c;\n",
+        .expect = &.{.{ .code = 2779, .start = 0, .end = 6, .message = optional_write }},
+    },
+    .{
+        .name = "ts2779/non-null",
+        .source = "(a?.b)! = c;\n",
+        .expect = &.{.{ .code = 2779, .start = 0, .end = 7, .message = optional_write }},
+    },
+    .{
+        .name = "ts2779/compound",
+        .source = "a?.b += 1;\n",
+        .expect = &.{.{ .code = 2779, .start = 0, .end = 4, .message = optional_write }},
+    },
+    .{
+        .name = "ts2779/array-pattern-element",
+        .source = "[a?.b] = c;\n",
+        .expect = &.{.{ .code = 2779, .start = 1, .end = 5, .message = optional_write }},
+    },
+    .{
+        .name = "ts2779/object-pattern-value",
+        .source = "({ x: a?.b } = c);\n",
+        .expect = &.{.{ .code = 2779, .start = 6, .end = 10, .message = optional_write }},
+    },
+    .{
+        // 反面：for 头有自己的 2780 / 2781 文案，同一条链在这两处不带 2779
+        .name = "ts2779/for-in-head",
+        .source = "for (a?.b in {}) {}\n",
+        .expect = &.{.{
+            .code = 0,
+            .start = 5,
+            .end = 9,
+            .message = "The left-hand side of a 'for...in' statement may not be an optional" ++
+                " property access",
+        }},
+    },
+    .{
+        .name = "ts2779/for-of-head",
+        .source = "for (a?.b of []) {}\n",
+        .expect = &.{.{
+            .code = 0,
+            .start = 5,
+            .end = 9,
+            .message = "The left-hand side of a 'for...of' statement may not be an optional" ++
+                " property access",
+        }},
+    },
+    .{
+        .name = "ts2779/read",
+        .source = "a?.b;\n",
+        .expect = &.{},
+    },
+};
+
 test "the coded rules report the diagnostics tsc reports for them" {
-    for (coded_cases) |case| {
+    for (coded_cases ++ parser_code_cases) |case| {
         var tree = try parser.parse(testing.allocator, case.source, .{
-            .lang = .ts,
+            .lang = case.lang,
             .source_type = if (case.module) .module else .script,
         });
         defer tree.deinit();
