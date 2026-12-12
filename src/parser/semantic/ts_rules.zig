@@ -31,6 +31,10 @@ const code = struct {
     const property_and_accessor: u16 = 1119;
     const duplicate_identifier: u16 = 2300;
     const redeclared_export: u16 = 2323;
+    const overload_exported: u16 = 2383;
+    const overload_ambient: u16 = 2384;
+    const overload_accessibility: u16 = 2385;
+    const overload_optional: u16 = 2386;
     const implementation_name: u16 = 2389;
     const implementation_missing: u16 = 2391;
     const namespace_before_merge: u16 = 2434;
@@ -335,6 +339,11 @@ const Overload = struct {
     /// A `declare` declaration, or one in an ambient context, which tsc expects no
     /// implementation for unless a later declaration displaces it.
     ambient: bool,
+    /// 声明写了 `export`
+    exported: bool = false,
+    /// 方法是 `static`
+    static: bool = false,
+    accessibility: ast.Accessibility = .none,
     abstract: bool = false,
     optional: bool = false,
 };
@@ -353,6 +362,10 @@ const OverloadGroup = struct {
     previous: ?OverloadPosition = null,
     body_seen: bool = false,
     last_non_ambient: ?OverloadPosition = null,
+    /// 重载位比对修饰符的基准：实现位；没有实现时是第一条声明
+    reference: ?OverloadPosition = null,
+    /// 与基准比对的每条声明
+    compared: std.ArrayList(OverloadPosition) = .empty,
 };
 
 /// A report waiting for the container to be read, so the container's diagnostics stay
@@ -364,7 +377,9 @@ const OverloadReport = struct {
     code: u16,
 
     fn lessThan(_: void, a: OverloadReport, b: OverloadReport) bool {
-        return a.start < b.start;
+        if (a.start != b.start) return a.start < b.start;
+        // 同一位置的多条（2383…2386 与 2391）按 tsc 的码序排
+        return a.code < b.code;
     }
 };
 
@@ -441,7 +456,11 @@ fn checkContainer(
 
     const ambient = ambientContext(ctx);
     var groups: std.HashMapUnmanaged(Name, OverloadGroup, NameContext, std.hash_map.default_max_load_percentage) = .empty;
-    defer groups.deinit(allocator);
+    defer {
+        var values = groups.valueIterator();
+        while (values.next()) |group| group.compared.deinit(allocator);
+        groups.deinit(allocator);
+    }
     var reports: std.ArrayList(OverloadReport) = .empty;
     defer reports.deinit(allocator);
 
@@ -449,6 +468,7 @@ fn checkContainer(
         for (list.children, 0..) |child, item_index| {
             var declaration = overloadOf(tree, child) orelse continue;
             declaration.ambient = declaration.ambient or ambient;
+            declaration.exported = isExportedChild(tree, child);
             const name = declaration.name orelse continue;
 
             const entry = try groups.getOrPut(allocator, name);
@@ -459,6 +479,10 @@ fn checkContainer(
                 .item = @intCast(item_index),
                 .declaration = declaration,
             };
+
+            // 实现位是修饰符比对的基准；没有实现时第一条声明当基准
+            if (group.reference == null or declaration.has_body) group.reference = position;
+            try group.compared.append(allocator, position);
 
             // an ambient declaration leaves the overload list, so nothing has to follow it
             if (declaration.ambient) group.previous = null;
@@ -482,6 +506,7 @@ fn checkContainer(
     var groups_it = groups.iterator();
     while (groups_it.next()) |entry| {
         const group = entry.value_ptr;
+        try queueFlagMismatches(tree, allocator, &reports, group);
         const last = group.last_non_ambient orelse continue;
         if (last.declaration.has_body or last.declaration.abstract or last.declaration.optional) continue;
         try queueImplementationExpected(tree, allocator, &reports, lists, last);
@@ -519,12 +544,103 @@ fn overloadOf(tree: *const ast.Tree, node: NodeIndex) ?Overload {
                 .name = if (method.computed) null else nameOfKey(tree, method.key),
                 .has_body = func.body != .null,
                 .ambient = method.declare,
+                .static = method.static,
+                .accessibility = method.accessibility,
                 .abstract = method.abstract,
                 .optional = method.optional,
             };
         },
         else => null,
     };
+}
+
+/// Whether the container child is an exported declaration, as tsc's modifier flags record it.
+fn isExportedChild(tree: *const ast.Tree, child: NodeIndex) bool {
+    return switch (tree.data(child)) {
+        .export_named_declaration, .export_default_declaration => true,
+        else => false,
+    };
+}
+
+/// The overload modifiers tsc requires every declaration of a name to agree on: an overload set
+/// whose signatures differ in `export`, `declare`, accessibility, or optionality is reported at
+/// each declaration that differs from the implementation (or, without one, from the first
+/// declaration). tsc reports one of the first two per declaration, both of the last two.
+fn queueFlagMismatches(
+    tree: *const ast.Tree,
+    allocator: Allocator,
+    reports: *std.ArrayList(OverloadReport),
+    group: *const OverloadGroup,
+) Error!void {
+    const reference = group.reference orelse return;
+    // 全组都是实现位时 tsc 走的是重复实现（2393），不比修饰符
+    var signature = false;
+    for (group.compared.items) |position| {
+        if (!position.declaration.has_body) signature = true;
+    }
+    if (!signature) return;
+    const basis = reference.declaration;
+    for (group.compared.items) |position| {
+        const declaration = position.declaration;
+        if (position.list == reference.list and position.item == reference.item) continue;
+        // static 不一致是另一条规则（2387 / 2388），那时 tsc 只报它，不比这些修饰符
+        if (declaration.static != basis.static) continue;
+        if (declaration.exported != basis.exported) {
+            try queueFlag(tree, allocator, reports, declaration, .overload_exported);
+        } else if (declaration.ambient != basis.ambient) {
+            try queueFlag(tree, allocator, reports, declaration, .overload_ambient);
+        }
+        if (accessibilityOf(declaration) != accessibilityOf(basis)) {
+            try queueFlag(tree, allocator, reports, declaration, .overload_accessibility);
+        }
+        if (declaration.optional != basis.optional) {
+            try queueFlag(tree, allocator, reports, declaration, .overload_optional);
+        }
+    }
+}
+
+/// `public` and no modifier at all are the same accessibility to tsc.
+fn accessibilityOf(declaration: Overload) ast.Accessibility {
+    return switch (declaration.accessibility) {
+        .public => .none,
+        else => declaration.accessibility,
+    };
+}
+
+const OverloadFlag = enum {
+    overload_exported,
+    overload_ambient,
+    overload_accessibility,
+    overload_optional,
+
+    fn message(self: OverloadFlag) []const u8 {
+        return switch (self) {
+            .overload_exported => "Overload signatures must all be exported or non-exported.",
+            .overload_ambient => "Overload signatures must all be ambient or non-ambient.",
+            .overload_accessibility => "Overload signatures must all be public, private or protected.",
+            .overload_optional => "Overload signatures must all be optional or required.",
+        };
+    }
+};
+
+fn queueFlag(
+    tree: *const ast.Tree,
+    allocator: Allocator,
+    reports: *std.ArrayList(OverloadReport),
+    declaration: Overload,
+    flag: OverloadFlag,
+) Error!void {
+    try reports.append(allocator, .{
+        .key = declaration.key,
+        .start = tree.span(declaration.key).start,
+        .message = flag.message(),
+        .code = switch (flag) {
+            .overload_exported => code.overload_exported,
+            .overload_ambient => code.overload_ambient,
+            .overload_accessibility => code.overload_accessibility,
+            .overload_optional => code.overload_optional,
+        },
+    });
 }
 
 /// Queues what tsc reports for a declaration it expects an implementation after.

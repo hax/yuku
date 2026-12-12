@@ -226,6 +226,77 @@ const static_block_var = Case{
     },
 };
 
+const overload_modifiers = [_]Case{
+    .{
+        .name = "overload accessibility",
+        .source =
+        \\class C {
+        \\  private m(): void;
+        \\  public m(): void {}
+        \\}
+        \\
+        ,
+        .expect = &.{
+            .{
+                .code = 2385,
+                .start = 20,
+                .end = 21,
+                .message = "Overload signatures must all be public, private or protected.",
+            },
+        },
+    },
+    .{
+        .name = "overload exported",
+        .source =
+        \\function g(): void;
+        \\export function g(): void {}
+        \\
+        ,
+        .expect = &.{
+            .{
+                .code = 2383,
+                .start = 9,
+                .end = 10,
+                .message = "Overload signatures must all be exported or non-exported.",
+            },
+        },
+    },
+    .{
+        .name = "overload optional",
+        .source =
+        \\class C {
+        \\  m?(): void;
+        \\  m(): void {}
+        \\}
+        \\
+        ,
+        .expect = &.{
+            .{
+                .code = 2386,
+                .start = 12,
+                .end = 13,
+                .message = "Overload signatures must all be optional or required.",
+            },
+        },
+    },
+    .{
+        .name = "overload ambient",
+        .source =
+        \\declare function h(): void;
+        \\function h(): void {}
+        \\
+        ,
+        .expect = &.{
+            .{
+                .code = 2384,
+                .start = 17,
+                .end = 18,
+                .message = "Overload signatures must all be ambient or non-ambient.",
+            },
+        },
+    },
+};
+
 /// 这些形状走到同一条规则却必须沉默：块里不合并、说明符导出的名字不是本 namespace 的导出、
 /// 普通 enum 与 namespace 合并、修饰符一致。
 const silent = [_]Case{
@@ -304,6 +375,7 @@ test "the leftover ts_rules diagnostics carry the code, span and message of tsc"
     try expectDiagnostics(const_enum_namespace);
     try expectDiagnostics(escaped_identifier);
     try expectDiagnostics(static_block_var);
+    for (overload_modifiers) |case| try expectDiagnostics(case);
 }
 
 test "the shapes a leftover rule answers stay silent" {
