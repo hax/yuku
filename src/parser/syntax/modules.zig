@@ -13,9 +13,8 @@ const variables = @import("variables.zig");
 const ts = @import("ts/statements.zig");
 const dialect = @import("../dialect.zig");
 
-// `start_from_param` lets `export public import x =` span from the legacy modifier;
-// `statement_start` is where the whole statement begins (`export` included), which is
-// what the statement-level rules anchor on.
+// `start_from_param` 让 `export public import x =` 从那个旧式修饰符起算 span；
+// `statement_start` 是整条语句的起点（含 `export`），语句级的规则锚在它上面。
 pub fn parseImportDeclaration(
     parser: *Parser,
     start_from_param: ?u32,
