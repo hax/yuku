@@ -2382,6 +2382,72 @@ const parser_code_cases = [_]CodedCase{
         .source = "enum E { p = 1 }\n",
         .expect = &.{},
     },
+    // `with` 的 body 里 binder 不跑，TS18024 在那里不报，enum 体照样解析
+    .{
+        .name = "ts18024/with-body",
+        .source = "with (o) { enum E { #p = 1 } }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 30, .message = with_strict }},
+    },
+    .{
+        // 反面：同一个成员名判定的下一个成员照报数字名字（parse 级规则），
+        // 证明 #p 确实进了那段 switch 而不是整个 enum 没被解析
+        .name = "ts18024/with-body-next-member",
+        .source = "with (o) { enum E { #p = 1, \"1\" = 2 } }\n",
+        .module = true,
+        .expect = &.{
+            .{
+                .code = 0,
+                .start = 28,
+                .end = 31,
+                .message = "An enum member cannot have a numeric name",
+            },
+            .{ .code = 0, .start = 0, .end = 39, .message = with_strict },
+        },
+    },
+    .{
+        .name = "ts18024/with-body-block",
+        .source = "with (o) { { enum E { #p = 1 } } }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 34, .message = with_strict }},
+    },
+    .{
+        .name = "ts18024/with-body-function",
+        .source = "with (o) { function f() { enum E { #p = 1 } } }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 47, .message = with_strict }},
+    },
+    .{
+        .name = "ts18024/with-body-namespace",
+        .source = "with (o) { namespace N { enum E { #p = 1 } } }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 46, .message = with_strict }},
+    },
+    .{
+        .name = "ts18024/with-body-nested",
+        .source = "with (o) { with (p) { enum E { #p = 1 } } }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 0, .end = 43, .message = with_strict },
+            .{ .code = 0, .start = 11, .end = 41, .message = with_strict },
+        },
+    },
+    .{
+        // `.js` 里 enum 本身就是 TS8006，18024 在 body 里同样不报
+        .name = "ts18024/with-body-js",
+        .source = "with (o) { enum E { #p = 1 } }\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{
+            .{
+                .code = 8006,
+                .start = 16,
+                .end = 17,
+                .message = "'enum' declarations can only be used in TypeScript files.",
+            },
+            .{ .code = 0, .start = 0, .end = 30, .message = with_strict },
+        },
+    },
     // ---- TS1258：default export 不在顶层 ----
     .{
         .name = "ts1258/function-body",
