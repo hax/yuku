@@ -892,6 +892,31 @@ test "declare on an import alias reports TS1079" {
             .message = "'export' modifier must precede 'declare' modifier.",
         }},
     );
+    // 非 ambient 的命名空间里语境没有报错，TS1079 照报：`declare` 自己把 ambient
+    // 置为 true，但判优先级用的是进入声明之前的那个值
+    try expectDiagnostics(
+        "declare import in a namespace",
+        "namespace N { declare import x = y; }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 14, .end = 21, .code = 1079, .message = message }},
+    );
+    try expectDiagnostics(
+        "declared export import in a namespace",
+        "namespace N { export declare import x = y; }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 21, .end = 28, .code = 1079, .message = message }},
+    );
+    // 负例：同一个 `declare import` 搬进 `with` 的 body 就沉默——binder 不进那里，
+    // 1079 与语境错误都不报，只剩 with 自己的一条
+    var with_tree = try parser.parse(
+        testing.allocator,
+        "with ({}) { declare import x = y; }\n",
+        .{ .lang = .ts },
+    );
+    defer with_tree.deinit();
+    _ = try parser.semantic.analyze(&with_tree, .{ .check = true });
+    try testing.expectEqual(@as(usize, 1), with_tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 0), with_tree.diagnostics.items[0].code);
 }
 
 // 别名的 `type` 只能用在 `import type x from "m"`：tsc 在整条语句上报 TS1392，

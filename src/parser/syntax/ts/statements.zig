@@ -291,6 +291,9 @@ pub fn parseTsDeclaration(
     statement_start: u32,
 ) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
+    // 这条语句所在的语境是不是已经 ambient：下面的 `declare` 会改 ambient 标志，
+    // 而 TS1029 / TS1079 判的是「语境自己有没有报错」，读的是进入之前的那个值。
+    const parent_ambient = parser.ts_context.ambient;
     var modifiers: Modifiers = .{};
     var declare_span = parser.current_token.span;
     var abstract_span = parser.current_token.span;
@@ -351,7 +354,7 @@ pub fn parseTsDeclaration(
     // tsc 在解析声明体之前就报这条，但语境自己报错时它让位（见
     // `contextErrorSuppressesModifiers`）
     if (misplaced_export) |span| if (!contextErrorSuppressesModifiers(
-        parser,
+        parent_ambient,
         placement,
         first_modifier,
     )) try parser.report(
@@ -443,7 +446,7 @@ pub fn parseTsDeclaration(
             // TS 里 `declare` 只能用在 import 别名上报 TS1079；错位的 `export` 让 tsc
             // 改报 TS1029，语境自己报错时也让位（实测 7.1.0-beta）
             if (file_is_ts and modifiers.declare and misplaced_export == null and
-                !contextErrorSuppressesModifiers(parser, placement, first_modifier))
+                !contextErrorSuppressesModifiers(parent_ambient, placement, first_modifier))
             {
                 try parser.report(
                     declare_span,
@@ -576,12 +579,12 @@ fn reportedAlready(parser: *const Parser, message: []const u8) bool {
 /// 首修饰符是 `abstract` 的 class 不报位置错误（见 `reportNestedPlacement`），
 /// 所以那时修饰符诊断照报（实测 7.1.0-beta）。
 fn contextErrorSuppressesModifiers(
-    parser: *const Parser,
+    parent_ambient: bool,
     placement: Placement,
     first_modifier: ?TokenTag,
 ) bool {
     if (placement == .nested) return first_modifier != .abstract;
-    return placement == .module_block and parser.ts_context.ambient;
+    return placement == .module_block and parent_ambient;
 }
 
 /// TS1038: a `declare` modifier repeats what an ambient declaration already says.
