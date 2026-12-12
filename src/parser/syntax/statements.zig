@@ -112,30 +112,18 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
 
 pub fn parseSingleStatement(parser: *Parser) Error!?ast.NodeIndex {
     const statement = try parseStatement(parser, .single) orelse return null;
+    // `with` 的 body 不报这些位置错误：tsc 的 binder 不进入那里
+    if (ts_decl.skipsEarlyErrors(parser)) return statement;
     const data = parser.tree.data(statement);
     // a `declare` modifier is already reported as misplaced, and tsc does not also
-    // complain about the statement position; an `abstract` class is accepted there,
-    // so it does not report one either
-    if (ts_decl.hasDeclareModifier(data) or ts_decl.classIsAbstract(data)) return statement;
+    // complain about the statement position
+    if (ts_decl.hasDeclareModifier(data)) return statement;
+    try ts_decl.reportMissingImplementation(parser, statement);
     const tree = &parser.tree;
     const span = tree.span(statement);
 
     const end: u32, const message: []const u8 = switch (tree.data(statement)) {
-        .function => |function| .{
-            tree.span(function.params).end,
-            if (function.async and function.generator)
-                "Async generators can only be declared at the top level or inside a block"
-            else if (function.async)
-                "Async functions can only be declared at the top level or inside a block"
-            else if (function.generator)
-                "Generators can only be declared at the top level or inside a block"
-            else
-                return statement,
-        },
-        .class => |declaration| .{
-            if (declaration.id != .null) tree.span(declaration.id).end else span.end,
-            "Classes can only be declared at the top level or inside a block",
-        },
+        // tsc 不在函数与类的单语句位置报位置错误，只有 let/const 声明报
         .variable_declaration => |declaration| switch (declaration.kind) {
             .@"var" => return statement,
             else => |kind| .{
@@ -151,7 +139,7 @@ pub fn parseSingleStatement(parser: *Parser) Error!?ast.NodeIndex {
     try parser.report(
         .{ .start = span.start, .end = end },
         message,
-        .{ .help = "Wrap the declaration in a block" },
+        .{ .code = 1156, .help = "Wrap the declaration in a block" },
     );
     return statement;
 }
@@ -194,6 +182,19 @@ fn checkImportExportPosition(
 ) Error!?ast.NodeIndex {
     const node = statement orelse return null;
     const data = parser.tree.data(node);
+    const span = parser.tree.span(node);
+    std.debug.assert(span.start < span.end);
+    // TS1316 来自 parser，`with` 的 body 里也照报；模块 block 里的那条由该 block
+    // 的 export 检查按源码顺序报，只有 with 把那个检查停掉时在这里补
+    if (data == .ts_namespace_export_declaration) {
+        const block_handles = body == .module_block and !ts_decl.skipsEarlyErrors(parser);
+        if (body != .program and !block_handles) try parser.report(
+            span,
+            ts_decl.global_export_outside_module,
+            .{ .code = 1316 },
+        );
+        return node;
+    }
     const outside_module = switch (data) {
         .import_declaration => "Cannot use an import declaration outside a module",
         .export_named_declaration => "Cannot use an export declaration outside a module",
@@ -201,14 +202,14 @@ fn checkImportExportPosition(
         .export_all_declaration => "Cannot use 'export *' outside a module",
         else => return node,
     };
-    const span = parser.tree.span(node);
-    std.debug.assert(span.start < span.end);
     if (body == .module_block) std.debug.assert(parser.tree.isTs());
 
     switch (body) {
         .program => if (!parser.tree.isModule()) try parser.report(span, outside_module, .{}),
         .module_block => {},
         .function, .other, .single => {
+            // tsc 的 binder 不进入 with 的 body，那里的嵌套 import/export 不报
+            if (ts_decl.skipsEarlyErrors(parser)) return node;
             // `export` on a declaration is a modifier of it, so the declaration
             // rules report TS1184 instead of the export declaration rules
             if (ts_decl.exportedDeclaration(parser, data) != .null) return node;
@@ -287,7 +288,13 @@ fn parseLabeledStatement(parser: *Parser, identifier: ast.NodeIndex) Error!?ast.
     const label = try parser.tree.addNode(.{ .label_identifier = .{ .name = name } }, span);
 
     _ = try parser.take(.colon) orelse return null;
-    const body = try parseSingleStatement(parser) orelse return null;
+    // 一条声明语句不能做 label 的 item：tsc 报 TS1344 并把该语句自身的位置检查
+    // 让给这条规则，所以这里不用单语句的检查（`label: const x = 1` 不再报 TS1156）。
+    const body = try parseStatement(parser, .single) orelse return null;
+    if (ts_decl.declaresSomething(parser.tree.data(body))) {
+        try parser.report(span, "A label is not allowed here", .{ .code = 1344 });
+    }
+    try ts_decl.reportMissingImplementation(parser, body);
     return try parser.finishAt(span.start, body, .{
         .labeled_statement = .{ .label = label, .body = body },
     });
@@ -444,6 +451,10 @@ noinline fn parseWithStatement(parser: *Parser) Error!?ast.NodeIndex {
         "Expected '(' after 'with'",
         "Expected ')' after the 'with' object",
     ) orelse return null;
+    // tsc 的 binder 不进入 with 的 body，那批 early error 在整棵子树里都不报
+    const saved_with_body = parser.ts_context.with_body;
+    defer parser.ts_context.with_body = saved_with_body;
+    parser.ts_context.with_body = true;
     const body = try parseSingleStatement(parser) orelse return null;
     return try parser.finishAt(start, body, .{
         .with_statement = .{ .object = object, .body = body },

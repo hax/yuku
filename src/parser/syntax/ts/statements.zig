@@ -47,6 +47,12 @@ pub inline fn fileIsTs(parser: *const Parser) bool {
     };
 }
 
+/// tsc 的 binder 不进入 `with` 语句的 body，因此它负责的模块、修饰符与 export
+/// 位置规则在那里不报；TS1316 与 TS1344 是 parser 的规则，仍然照报。
+pub inline fn skipsEarlyErrors(parser: *const Parser) bool {
+    return parser.ts_context.with_body;
+}
+
 pub fn isStartOfTsDeclaration(parser: *Parser) bool {
     if (!parser.tree.isTs()) return false;
     return isStartOfDeclarationHead(parser);
@@ -228,7 +234,16 @@ const global_declare = "Augmentations for the global scope should have 'declare'
 const exported_ambient_module = "'export' modifier cannot be applied to ambient modules" ++
     " and module augmentations since they are always visible";
 const dts_top_level_declaration = "Top-level declarations in .d.ts files must start with" ++
-    " either a 'declare' or 'export' modifier";
+    " either a 'declare' or 'export' modifier.";
+/// TS1316 也来自 parser（`with` 的 body 里照报），但模块 block 里的那条交给
+/// block 的 export 检查，好让同一 block 的诊断保持源码顺序。
+pub const global_export_outside_module =
+    "Global module exports may only appear at top level";
+
+/// 这批规则的 tsc 码放一处：报告点引用名字，改码时只改这里。
+const codes = struct {
+    const missing_implementation: u16 = 2391;
+};
 
 /// tsc stops at the first top-level declaration that needs the modifier, so a file
 /// reports TS1046 once even when several declarations lack it.
@@ -246,6 +261,7 @@ fn reportedAlready(parser: *const Parser, message: []const u8) bool {
 fn reportRedundantDeclare(parser: *Parser, placement: Placement, span: ast.Span) Error!void {
     if (placement != .module_block) return;
     if (!parser.ts_context.ambient) return;
+    if (skipsEarlyErrors(parser)) return;
     try parser.report(span, "A 'declare' modifier cannot be used in an already ambient context", .{});
 }
 
@@ -284,6 +300,7 @@ pub inline fn afterStatement(
     head_span: ast.Span,
 ) Error!?ast.NodeIndex {
     const node = statement orelse return null;
+    if (skipsEarlyErrors(parser)) return node;
     const data = parser.tree.data(node);
     // every other rule here belongs to a declaration, and an expression statement
     // is the common case: keep it from paying for their checks
@@ -367,10 +384,31 @@ fn reportAmbientStatement(
 
 /// tsc counts a statement that declares a name as a declaration, its import and
 /// export statements and export assignment included.
-fn declaresSomething(data: ast.NodeData) bool {
+pub fn declaresSomething(data: ast.NodeData) bool {
     return data.isDeclaration() or
         data == .ts_export_assignment or
         data == .ts_namespace_export_declaration;
+}
+
+/// 容器里的重载集合由 ts_rules 负责，
+/// 不构成列表的单语句位置（`if`、`for`、`while`、`do`、`with` 的 body 与 label 后）
+/// 由这里补上。
+pub fn reportMissingImplementation(parser: *Parser, statement: ast.NodeIndex) Error!void {
+    if (skipsEarlyErrors(parser)) return;
+    if (!fileIsTs(parser)) return;
+    if (parser.ts_context.ambient) return;
+    const function = switch (parser.tree.data(statement)) {
+        .function => |function| function,
+        else => return,
+    };
+    // 没有 body 的声明在树里是 ts_declare_function，`declare function` 也是它
+    if (function.type != .ts_declare_function) return;
+    if (function.declare or function.body != .null) return;
+    try parser.report(
+        parser.tree.span(function.id),
+        "Function implementation is missing or not immediately following the declaration",
+        .{ .code = codes.missing_implementation },
+    );
 }
 
 /// The declaration an `export` modifier wraps, or `.null` when the statement
@@ -441,22 +479,34 @@ fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex, head_span: ast.Sp
     const declaration = if (exported == .null) node else exported;
     const declared = parser.tree.data(declaration);
     switch (declared) {
-        .ts_global_declaration => return parser.report(head_span, ambient_module_placement, .{}),
+        .ts_global_declaration => return parser.report(
+            head_span,
+            ambient_module_placement,
+            .{ .code = 1234 },
+        ),
         .ts_module_declaration => |module| return parser.report(
             head_span,
             if (module.kind == .module and parser.tree.data(module.id) == .string_literal)
                 ambient_module_placement
             else
                 namespace_nesting,
-            .{},
+            .{ .code = if (module.kind == .module and
+                parser.tree.data(module.id) == .string_literal) 1234 else 1235 },
         ),
-        .ts_import_equals_declaration => return parser.report(head_span, import_nesting, .{}),
+        .ts_import_equals_declaration => return parser.report(
+            head_span,
+            import_nesting,
+            .{ .code = 1232 },
+        ),
         else => {},
     }
     // a modifier in a JS file is TypeScript-only and already reported as TS8009
     const misplaced = exported != .null or (fileIsTs(parser) and hasDeclareModifier(declared));
     if (!misplaced) return;
-    try parser.report(head_span, modifiers_here, .{ .help = "Remove the modifier" });
+    try parser.report(head_span, modifiers_here, .{
+        .code = 1184,
+        .help = "Remove the modifier",
+    });
 }
 
 /// `global` augmentations may only be nested directly in a file or in an ambient
@@ -468,6 +518,7 @@ fn checkModuleBlockGlobals(
     block: ast.NodeIndex,
     ambient_external_module: bool,
 ) Error!void {
+    if (skipsEarlyErrors(parser)) return;
     const ambient = parser.ts_context.ambient;
     for (parser.tree.extra(parser.tree.data(block).ts_module_block.body)) |statement| {
         const data = parser.tree.data(statement);
@@ -498,15 +549,6 @@ pub fn hasDeclareModifier(data: ast.NodeData) bool {
         .ts_type_alias_declaration => |declaration| declaration.declare,
         .ts_interface_declaration => |declaration| declaration.declare,
         .ts_enum_declaration => |declaration| declaration.declare,
-        else => false,
-    };
-}
-
-/// A class declaration that carries `abstract`. tsc accepts one in a nested
-/// position, so the single-statement rule must not report its position.
-pub fn classIsAbstract(data: ast.NodeData) bool {
-    return switch (data) {
-        .class => |declaration| declaration.abstract,
         else => false,
     };
 }
@@ -891,7 +933,7 @@ fn parseModuleDeclaration(
     // ambient one may use it. tsc stops at a placement error, which the rule below
     // reports as TS1234 for a nested statement.
     if (kind == .module and parser.tree.data(id) == .string_literal and
-        !parser.ts_context.ambient and placement != .nested)
+        !parser.ts_context.ambient and placement != .nested and !skipsEarlyErrors(parser))
     {
         try parser.report(parser.tree.span(id), quoted_module_name, .{
             .help = "Add 'declare' before the declaration, or name it with an identifier",
@@ -906,7 +948,8 @@ fn parseModuleDeclaration(
     // declaration of a script file as a module augmentation, and an augmentation
     // may nest.
     if (placement == .module_block and !parser.ts_context.augmentation_block and
-        kind == .module and parser.tree.data(id) == .string_literal)
+        kind == .module and parser.tree.data(id) == .string_literal and
+        !skipsEarlyErrors(parser))
     {
         try parser.report(parser.tree.span(id), ambient_module_nesting, .{});
     }

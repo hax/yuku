@@ -57,6 +57,9 @@ pub const TsContext = packed struct {
     /// tsc reports TS1036 once per statement container, so the container being
     /// parsed records that it already reported it.
     statement_reported: bool = false,
+    /// tsc 的 binder 不进入 `with` 语句的 body，它自己负责的那批「位置」early error
+    /// 在那里一条都不报；TS1316 与 TS1344 是 parser 的规则，仍然照报。
+    with_body: bool = false,
 };
 
 const ParserState = struct {
@@ -552,6 +555,8 @@ pub const Parser = struct {
     pub const ReportOptions = struct {
         help: ?[]const u8 = null,
         label: ?ast.Label = null,
+        /// tsc 的规则码；没有对应 tsc 规则的诊断保持 0。
+        code: u16 = 0,
         /// The layer of the rule this reports. A report from the parser is a
         /// grammar rule, and only the lexical error path overrides that.
         layer: ast.Layer = .syntax,
@@ -570,6 +575,7 @@ pub const Parser = struct {
             .span = span,
             .help = opts.help,
             .labels = if (opts.label) |label| try alloc.dupe(ast.Label, &.{label}) else &.{},
+            .code = opts.code,
             .layer = opts.layer,
         });
     }
