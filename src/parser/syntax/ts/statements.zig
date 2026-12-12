@@ -894,8 +894,11 @@ fn checkModuleBlockExports(
         // TS1316 是 parser 的规则，与 block 是哪种语境无关，所以先于语境判定报；
         // tsc 的 TS2666 只锚 `export` 关键字，而 export 节点的 span 覆盖整条语句
         const export_span = exportKeywordSpan(span);
+        // TS1316 是 TS 专属的规则：`.js` 里同一个 `export as namespace` 一条都不报
         if (parser.tree.data(statement) == .ts_namespace_export_declaration) {
-            try parser.report(span, global_export_outside_module, .{ .code = 1316 });
+            if (fileIsTs(parser)) try parser.report(span, global_export_outside_module, .{
+                .code = 1316,
+            });
             continue;
         }
         if (kind == .bare) continue;
@@ -1557,6 +1560,7 @@ pub fn parseImportEqualsBody(
     // `.js` 里 tsc 只报 TS8002，不叠加这条 TS 专属规则。tsc 的 span 一直追到分号，
     // 缺分号时它连这条都不报（实测 7.1.0-beta），所以判定放在吃分号之后。
     if (fileIsTs(parser) and import_kind == .type and
+        !skipsEarlyErrors(parser) and
         parser.tree.data(module_reference) != .ts_external_module_reference)
     {
         try parser.report(

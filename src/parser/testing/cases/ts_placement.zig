@@ -761,6 +761,8 @@ test "the with body keeps only the parser placement rules" {
         // TS1038 与 ambient 初值规则同样来自 binder，body 里一条都不报
         "with ({}) { declare namespace N { declare const a = foo(); } }\n",
         "with ({}) { declare var a = 1; }\n",
+        // TS1392 也一样：`with` 的 body 里没有那条 import 别名的规则
+        "with ({}) { import type x = y; }\n",
     };
     for (cases) |source| {
         var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
@@ -885,6 +887,30 @@ test "only an ambient quoted module block checks its export assignment" {
         "declare module \"m\" { export = 1; }\n",
         .{ .lang = .js },
         &.{},
+    );
+    // TS1316 是 TS 专属规则：`.js` 的命名空间 block 里 `export as namespace` 沉默，
+    // 同一个 block 放到 TS 里才报
+    try expectDiagnostics(
+        "js namespace global export",
+        "namespace N { export as namespace X; }\n",
+        .{ .lang = .js },
+        &.{.{
+            .start = 10,
+            .end = 11,
+            .code = 8006,
+            .message = "'namespace' declarations can only be used in TypeScript files.",
+        }},
+    );
+    try expectDiagnostics(
+        "ts namespace global export",
+        "namespace N { export as namespace X; }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 14,
+            .end = 36,
+            .code = 1316,
+            .message = "Global module exports may only appear at top level.",
+        }},
     );
 }
 

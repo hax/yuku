@@ -202,6 +202,8 @@ fn checkImportExportPosition(
     // TS1316 来自 parser，`with` 的 body 里也照报；模块 block 里的那条由该 block
     // 的 export 检查按源码顺序报，只有 with 把那个检查停掉时在这里补
     if (data == .ts_namespace_export_declaration) {
+        // TS1316 是 TS 专属的规则，`.js` 里一条都不报
+        if (!ts_decl.fileIsTs(parser)) return node;
         const block_handles = body == .module_block and !ts_decl.skipsEarlyErrors(parser);
         if (body != .program and !block_handles) try parser.report(
             span,
