@@ -532,6 +532,7 @@ const non_ts_module = "'module' declarations can only be used in TypeScript file
 const non_ts_import_equals = "'import ... =' can only be used in TypeScript files.";
 const declare_with_import = "A 'declare' modifier cannot be used with an import declaration.";
 const expression_expected = "Expression expected.";
+const heritage_index_missing = "An element access expression should take an argument.";
 const export_assignment_modifiers = "An export assignment cannot have modifiers.";
 
 /// 这批规则的 tsc 码放一处：报告点引用名字，改码时只改这里。
@@ -561,6 +562,7 @@ const codes = struct {
     const declare_with_import: u16 = 1079;
     const quoted_module_name: u16 = 1035;
     const expression_expected: u16 = 1109;
+    const heritage_index_missing: u16 = 1011;
     const export_assignment_modifiers: u16 = 1120;
 };
 
@@ -1672,13 +1674,57 @@ fn parseHeritage(
 }
 
 /// `ns.A[0]` / `ns.A[0, 1]`：下标是完整表达式，逗号也是表达式的一部分。
+///
+/// 缺参数时 tsc 报自己的码并把 `]` 收进整段 heritage 表达式，好让 2499 / 2500 的
+/// span 盖住它：空下标（`ns.A[]`）是零宽的 TS1011，逗号两侧缺参数是 TS1109。解析器
+/// 自己那条通用错误在这里让位——同一个位置只能有一种说法。
 fn parseHeritageIndex(parser: *Parser) Error!void {
     std.debug.assert(parser.at(.left_bracket));
     try parser.advance() orelse return;
+    var count: u32 = 0;
+    var after_comma = false;
+    var closed = false;
     while (true) {
-        _ = try expressions.parseAssignment(parser) orelse return;
-        if (!(try parser.eat(.comma) orelse return)) break;
+        if (parser.at(.right_bracket)) {
+            if (after_comma) {
+                try parser.report(parser.current_token.span, expression_expected, .{
+                    .code = codes.expression_expected,
+                });
+            } else if (count == 0) {
+                const start = parser.current_token.span.start;
+                try parser.report(.{ .start = start, .end = start }, heritage_index_missing, .{
+                    .code = codes.heritage_index_missing,
+                    .help = "Write an index expression between the brackets",
+                });
+            }
+            break;
+        }
+        after_comma = false;
+        const before = parser.diagnostics.items.len;
+        if (parser.at(.comma) or try expressions.parseAssignment(parser) == null) {
+            parser.diagnostics.shrinkRetainingCapacity(before);
+            // 没解析出参数：锚在挡路的那个标记上，吃掉它继续
+            const token = parser.current_token;
+            try parser.report(token.span, expression_expected, .{ .code = codes.expression_expected });
+            try parser.advance() orelse return;
+            count += 1;
+            // `]` 自己当了出错的那个标记，下标就到此为止
+            if (token.tag == .right_bracket) {
+                closed = true;
+                break;
+            }
+            // 逗号本身就是分隔符：后面还缺一个参数
+            after_comma = token.tag == .comma;
+            continue;
+        }
+        count += 1;
+        if (try parser.eat(.comma) orelse return) {
+            after_comma = true;
+            continue;
+        }
+        break;
     }
+    if (closed) return;
     if (!try parser.expect(
         .right_bracket,
         "Expected ']' to close the index access",
