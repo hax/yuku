@@ -465,7 +465,7 @@ fn parseExportWithDeclaration(
     const missing_declaration = "Expected a declaration after 'export'";
 
     if (ts.isStartOfDeclaration(parser)) {
-        const declaration = try ts.parseTsDeclaration(parser, ts.placementOf(body)) orelse
+        const declaration = try ts.parseTsDeclaration(parser, ts.placementOf(body), start) orelse
             return null;
         const export_kind = exportKindForDeclaration(parser, declaration);
         return try addExportNamedDeclaration(parser, start, declaration, export_kind);

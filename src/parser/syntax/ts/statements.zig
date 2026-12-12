@@ -99,7 +99,12 @@ pub fn isImportEqualsHead(parser: *Parser) bool {
     std.debug.assert(parser.at(.import));
     var peek = parser.beginPeek();
     defer peek.end();
+    return isAliasHeadAfterImport(&peek);
+}
 
+/// `import` 之后是不是 import 别名的头：`name =` 或 `type name =`。别名的 `=`
+/// 不是 ASI 的分号点，所以换行不影响判定（实测 7.1.0-beta）。
+fn isAliasHeadAfterImport(peek: *Parser.Peek) bool {
     // 名字和 `declare import` 一样只收标识符：`import function = y` 在 tsc 那边不是
     // import 别名，而是别的东西起头
     const name = peek.next();
@@ -167,9 +172,8 @@ fn isStartOfDeclarationHead(parser: *Parser) bool {
                 isDeclarationName(peek.next());
         },
         .import => {
-            if (!has_declare or !isDeclarationName(peek.next())) return false;
-            const eq = peek.next();
-            return eq.tag == .assign and !eq.hasLineTerminatorBefore();
+            if (!has_declare) return false;
+            return isAliasHeadAfterImport(&peek);
         },
         else => return false,
     }
@@ -201,7 +205,13 @@ fn isDeclarationName(token: Token) bool {
         !token.hasLineTerminatorBefore();
 }
 
-pub fn parseTsDeclaration(parser: *Parser, placement: Placement) Error!?ast.NodeIndex {
+/// `statement_start` 是整条语句从哪个字节起：`export` / `declare` 包在外面的写法
+/// 里声明节点自己不包含它们，而 tsc 报 TS8002 时锚整条语句。
+pub fn parseTsDeclaration(
+    parser: *Parser,
+    placement: Placement,
+    statement_start: u32,
+) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
     var modifiers: Modifiers = .{};
     var declare_span = parser.current_token.span;
@@ -213,8 +223,12 @@ pub fn parseTsDeclaration(parser: *Parser, placement: Placement) Error!?ast.Node
     var preceding_modifier: []const u8 = "";
     var scanned_declare = false;
     var scanned_abstract = false;
+    var first_modifier: ?TokenTag = null;
 
     while (true) {
+        if (first_modifier == null and parser.current_token.tag != .@"export") {
+            first_modifier = parser.current_token.tag;
+        }
         switch (parser.current_token.tag) {
             // 重复的修饰符不是声明，和 isStartOfDeclarationHead 同一条判据；这里退出
             // 是为了即使两个扫描不一致也不会掉进下面的 `unreachable`
@@ -317,16 +331,27 @@ pub fn parseTsDeclaration(parser: *Parser, placement: Placement) Error!?ast.Node
         .import => {
             try parser.advance() orelse return null;
             var import_kind: ast.ImportOrExportKind = .value;
-            if (!file_is_ts and parser.at(.type) and
+            if (parser.at(.type) and
                 parser.peekAhead().tag.isIdentifierLike() and
                 parser.peekSecond().tag == .assign)
             {
                 import_kind = .type;
                 try parser.advance() orelse return null;
             }
+            // TS 里 `declare` 只能用在 import 别名上报 TS1079；错位的 `export` 让 tsc
+            // 改报 TS1029，语境自己报错时也让位（实测 7.1.0-beta）
+            if (file_is_ts and modifiers.declare and misplaced_export == null and
+                !contextErrorSuppressesModifiers(parser, placement, first_modifier))
+            {
+                try parser.report(
+                    declare_span,
+                    declare_with_import,
+                    .{ .code = codes.declare_with_import },
+                );
+            }
             const import_equals = try parseImportEqualsBody(parser, start, import_kind);
             if (!file_is_ts) if (import_equals) |declaration| try parser.report(
-                parser.tree.span(declaration),
+                .{ .start = statement_start, .end = parser.tree.span(declaration).end },
                 non_ts_import_equals,
                 .{ .code = codes.non_ts_import_equals },
             );
@@ -395,6 +420,7 @@ const non_ts_enum = "'enum' declarations can only be used in TypeScript files.";
 const non_ts_namespace = "'namespace' declarations can only be used in TypeScript files.";
 const non_ts_module = "'module' declarations can only be used in TypeScript files.";
 const non_ts_import_equals = "'import ... =' can only be used in TypeScript files.";
+const declare_with_import = "A 'declare' modifier cannot be used with an import declaration.";
 
 /// 这批规则的 tsc 码放一处：报告点引用名字，改码时只改这里。
 const codes = struct {
@@ -418,6 +444,7 @@ const codes = struct {
     const non_ts_type_alias: u16 = 8008;
     const modifier_order: u16 = 1029;
     const non_ts_import_equals: u16 = 8002;
+    const declare_with_import: u16 = 1079;
 };
 
 /// tsc stops at the first top-level declaration that needs the modifier, so a file
@@ -427,6 +454,20 @@ fn reportedAlready(parser: *const Parser, message: []const u8) bool {
         if (diagnostic.message.ptr == message.ptr) return true;
     }
     return false;
+}
+
+/// tsc 的修饰符诊断有优先级：语境自己报错时，同一条语句上的修饰符诊断让位。
+/// 两种语境错误——嵌套声明位置的 TS1232/TS1234/TS1235/TS1184，以及已 ambient 的
+/// 模块 block 里 `declare` 的 TS1038——都让 tsc 不再报 TS1029 / TS1079。
+/// 首修饰符是 `abstract` 的 class 不报位置错误（见 `reportNestedPlacement`），
+/// 所以那时修饰符诊断照报（实测 7.1.0-beta）。
+fn contextErrorSuppressesModifiers(
+    parser: *const Parser,
+    placement: Placement,
+    first_modifier: ?TokenTag,
+) bool {
+    if (placement == .nested) return first_modifier != .abstract;
+    return placement == .module_block and parser.ts_context.ambient;
 }
 
 /// TS1038: a `declare` modifier repeats what an ambient declaration already says.
@@ -1226,8 +1267,9 @@ pub fn parseImportEqualsBody(
     )) return null;
 
     const module_reference = try parseModuleReference(parser) orelse return null;
-    // `import type x = require("m")` is legal, an alias of a local entity has nothing type-only
-    if (import_kind == .type and
+    // `import type x = require("m")` is legal, an alias of a local entity has nothing type-only.
+    // `.js` 里 tsc 只报 TS8002，不叠加这条 TS 专属规则
+    if (fileIsTs(parser) and import_kind == .type and
         parser.tree.data(module_reference) != .ts_external_module_reference)
     {
         try parser.report(

@@ -45,7 +45,7 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
         // JS 里的 `import x = ...` 走 TS 的 import 别名声明，好让 TS8002 落在码上
         .import => checkImportExportPosition(parser, if (!parser.tree.isTs() and
             ts_decl.isStartOfDeclaration(parser))
-            try ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body))
+            try ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start)
         else switch (parser.peekAhead().tag) {
             .left_paren, .dot => try parseExpressionStatement(parser),
             else => try modules.parseImportDeclaration(parser, null),
@@ -53,7 +53,7 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
         .async => parseAsyncFunctionOrExpression(parser),
         .@"var" => variables.parseVariableDeclaration(parser, .{}, null),
         .@"const" => if (parser.tree.isTs() and ts_decl.isConstEnumHead(parser.peekAhead()))
-            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body))
+            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start)
         else
             variables.parseVariableDeclaration(parser, .{}, null),
         .let => if (variables.isLetIdentifier(parser))
@@ -71,7 +71,11 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
             if (ts_decl.isStartOfDeclaration(parser) or
                 ts_decl.isInterfaceWithReservedName(parser))
             {
-                break :blk ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body));
+                break :blk ts_decl.parseTsDeclaration(
+                    parser,
+                    ts_decl.placementOf(body),
+                    head_span.start,
+                );
             }
             break :blk parseExpressionOrLabeledStatementOrDirective(parser);
         },

@@ -264,7 +264,8 @@ test "an ambient file reports the export assignment expression" {
         .message = message,
     }});
 }
-// `.js` 里 tsc 照样解析 `import ... =`，只在整条语句上报 TS8002。
+// `.js` 里 tsc 照样解析 `import ... =`，只在整条语句上报 TS8002；别名自己的
+// `type` 规则是 TS 专属的，那里不再叠加。
 test "a js import assignment reports TS8002" {
     const message = "'import ... =' can only be used in TypeScript files.";
     const cases = [_]struct { source: []const u8, end: u32 }{
@@ -272,6 +273,12 @@ test "a js import assignment reports TS8002" {
         .{ .source = "import x = y;\n", .end = 13 },
         .{ .source = "import type = require(\"m\");\n", .end = 27 },
         .{ .source = "import type x = require(\"m\");\n", .end = 29 },
+        // 带修饰符的三种写法从整条语句起点发射，和 tsc 一样
+        .{ .source = "declare import type x = y;\n", .end = 26 },
+        .{ .source = "declare import x\n= y;\n", .end = 21 },
+        .{ .source = "export import x = y;\n", .end = 20 },
+        .{ .source = "export import type x = y;\n", .end = 25 },
+        .{ .source = "export declare import x = y;\n", .end = 28 },
     };
     for (cases) |case| try expectDiagnostics(
         case.source,
@@ -295,6 +302,60 @@ test "a js import assignment reports TS8002" {
     try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .ts_import_equals_declaration));
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .variable_declaration));
+}
+
+// TS 里 `declare` 用在 import 别名上报 TS1079；语境自己报错时它让位。
+test "declare on an import alias reports TS1079" {
+    const message = "A 'declare' modifier cannot be used with an import declaration.";
+    const cases = [_]struct { source: []const u8, start: u32, end: u32 }{
+        .{ .source = "declare import x = y;\n", .start = 0, .end = 7 },
+        .{ .source = "export declare import x = y;\n", .start = 7, .end = 14 },
+        // 换行不是别名的分号点
+        .{ .source = "declare import x\n= y;\n", .start = 0, .end = 7 },
+    };
+    for (cases) |case| try expectDiagnostics(
+        case.source,
+        case.source,
+        .{ .lang = .ts },
+        &.{.{ .start = case.start, .end = case.end, .code = 1079, .message = message }},
+    );
+
+    // 负例：同一条判定在两种语境里让位，各自只报语境那条——嵌套位置报 TS1232，
+    // 已 ambient 的模块 block 报 TS1038
+    try expectDiagnostics(
+        "nested declare import",
+        "function f() { declare import x = y; }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 15,
+            .end = 22,
+            .code = 1232,
+            .message = "An import declaration can only be used at the top level of a namespace or module.",
+        }},
+    );
+    try expectDiagnostics(
+        "ambient declare import",
+        "declare module \"m\" { declare import x = y; }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 21,
+            .end = 28,
+            .code = 0,
+            .message = "A 'declare' modifier cannot be used in an already ambient context.",
+        }},
+    );
+    // 错位的 `export` 改报 TS1029，不再补 TS1079
+    try expectDiagnostics(
+        "misplaced export on an alias",
+        "declare export import x = y;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 8,
+            .end = 14,
+            .code = 1029,
+            .message = "'export' modifier must precede 'declare' modifier.",
+        }},
+    );
 }
 
 test "js import forms that are not assignments stay silent" {
