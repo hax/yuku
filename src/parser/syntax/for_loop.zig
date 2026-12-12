@@ -142,7 +142,16 @@ fn parseForWithExpression(parser: *Parser, start: u32, is_for_await: bool) Error
                     .{ .help = "Wrap 'async' in parentheses, such as 'for ((async) of y)'" },
                 );
             }
-            try grammar.expressionToPattern(parser, expr, .assignable);
+            // 可选链在 for 头是链写位，tsc 为此有 2780 / 2781 的专用文案；解构模式里
+            // 的元素仍按赋值版报，所以这里只判 head 自己
+            if (expressions.isOptionalChainOperand(parser, expr)) {
+                if (!parser.options.allow_optional_chaining_write) try parser.report(
+                    parser.tree.span(stripWriteAssertion(parser, expr)),
+                    "The left-hand side of a 'for..." ++ @tagName(tag) ++
+                        "' statement may not be an optional property access",
+                    .{ .help = "Use '.' instead of '?.'" },
+                );
+            } else try grammar.expressionToPattern(parser, expr, .assignable);
             return parseForInOfStatementRest(parser, start, expr, is_for_await, tag);
         },
         else => return parseForStatementRest(parser, start, expr, is_for_await),
@@ -183,6 +192,17 @@ fn parseForStatementRest(
         .update = update,
         .body = body,
     } });
+}
+
+/// `as` / `satisfies` / `<T>` 在写位上视同不存在，锚点取它们里面那个节点。
+fn stripWriteAssertion(parser: *Parser, index: ast.NodeIndex) ast.NodeIndex {
+    var cur = index;
+    while (true) switch (parser.tree.data(cur)) {
+        .ts_as_expression => |wrapper| cur = wrapper.expression,
+        .ts_satisfies_expression => |wrapper| cur = wrapper.expression,
+        .ts_type_assertion => |wrapper| cur = wrapper.expression,
+        else => return cur,
+    };
 }
 
 fn parseForInOfStatementRest(

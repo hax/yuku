@@ -159,6 +159,15 @@ pub const PatternContext = enum {
     assignable,
 };
 
+/// 可选链写位的文案，对齐 tsc 的 2779；`for...in` / `for...of` 的 2780 / 2781
+/// 是语句头的专用文案，由 `for_loop` 自己给出。
+fn optionalChainWriteMessage(comptime context: PatternContext) []const u8 {
+    return if (context == .binding)
+        "Optional chaining is not allowed in binding patterns"
+    else
+        "The left-hand side of an assignment expression may not be an optional property access";
+}
+
 pub fn expressionToPattern(
     parser: *Parser,
     expr: ast.NodeIndex,
@@ -221,11 +230,7 @@ pub fn expressionToPattern(
 
         .chain_expression => try parser.report(
             parser.tree.span(expr),
-            if (context == .binding)
-                "Optional chaining is not allowed in binding patterns"
-            else
-                "The left-hand side of an assignment expression may not be an optional" ++
-                    " property access",
+            optionalChainWriteMessage(context),
             .{ .help = if (context == .binding)
                 "Use an identifier instead"
             else
@@ -249,11 +254,18 @@ pub fn expressionToPattern(
                 .{ .help = "Remove the assertion" },
             );
         } else if (!expressions.isSimpleAssignmentTarget(parser, expr)) {
+            const chain = expressions.isOptionalChainOperand(parser, expr);
             try parser.report(
                 parser.tree.span(expr),
-                "The left-hand side of an assignment expression must be a variable or a" ++
-                    " property access",
-                .{ .help = "Only a variable or a property access can be asserted here" },
+                if (chain)
+                    optionalChainWriteMessage(context)
+                else
+                    "The left-hand side of an assignment expression must be a variable or a" ++
+                        " property access",
+                .{ .help = if (chain)
+                    "Use '.' instead of '?.'"
+                else
+                    "Only a variable or a property access can be asserted here" },
             );
         },
 
@@ -261,10 +273,15 @@ pub fn expressionToPattern(
             std.debug.assert(context == .assignable);
 
             if (!expressions.isSimpleAssignmentTarget(parser, paren.expression)) {
+                // 链的 span 覆盖整条 LHS（括号与断言都算），tsc 的 2779 如此
+                const chain = expressions.isOptionalChainOperand(parser, paren.expression);
                 return parser.report(
-                    parser.tree.span(paren.expression),
-                    "A parenthesized assignment target must be a variable or a property access",
-                    .{ .help = "Optional chains cannot be assigned to, even in parentheses" },
+                    parser.tree.span(if (chain) expr else paren.expression),
+                    if (chain)
+                        optionalChainWriteMessage(context)
+                    else
+                        "A parenthesized assignment target must be a variable or a property access",
+                    .{ .help = if (chain) "Use '.' instead of '?.'" else "Remove the parentheses" },
                 );
             }
 

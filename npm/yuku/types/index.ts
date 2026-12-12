@@ -377,7 +377,12 @@ export type SimpleAssignmentTarget =
 
 export type AssignmentTargetPattern = ArrayPattern | ObjectPattern;
 
-export type AssignmentTarget = SimpleAssignmentTarget | AssignmentTargetPattern;
+export type AssignmentTarget =
+  | SimpleAssignmentTarget
+  // an optional chain stays a chain when `allowOptionalChainingWrite` accepts it, or
+  // when the parser keeps the node to recover and report the write
+  | ChainExpression
+  | AssignmentTargetPattern;
 
 export interface AssignmentExpression extends BaseNode {
   type: "AssignmentExpression";
