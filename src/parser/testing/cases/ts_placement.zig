@@ -591,7 +591,35 @@ test "only an ambient quoted module block checks its export assignment" {
         "non ambient quoted module",
         "module \"m\" { export = 1; }\n",
         .{ .lang = .ts },
-        &.{.{ .start = 7, .end = 10, .code = 0, .message = quoted }},
+        &.{.{ .start = 7, .end = 10, .code = 1035, .message = quoted }},
+    );
+    // 同一 block 里 TS1316 照报：它是 parser 的规则，不随 block 的语境分流
+    try expectDiagnostics(
+        "non ambient quoted module with a global export",
+        "module \"m\" { export as namespace X; }\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 7, .end = 10, .code = 1035, .message = quoted },
+            .{
+                .start = 13,
+                .end = 35,
+                .code = 1316,
+                .message = "Global module exports may only appear at top level.",
+            },
+        },
+    );
+    // 负例证明上面那条是「block 的语境」在分流而不是检查没跑：同一个 `export =`
+    // 放进命名空间 block 就报 TS1063
+    try expectDiagnostics(
+        "namespace export assignment",
+        "namespace N { export = 1; }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 14,
+            .end = 25,
+            .code = 1063,
+            .message = "An export assignment cannot be used in a namespace.",
+        }},
     );
     try expectDiagnostics(
         "ambient quoted module",

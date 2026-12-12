@@ -492,6 +492,7 @@ const codes = struct {
     const modifier_order: u16 = 1029;
     const non_ts_import_equals: u16 = 8002;
     const declare_with_import: u16 = 1079;
+    const quoted_module_name: u16 = 1035;
 };
 
 /// tsc stops at the first top-level declaration that needs the modifier, so a file
@@ -775,6 +776,9 @@ const ModuleBlockExports = enum {
     namespace,
     ambient_module,
     augmentation,
+    /// 带引号名字的模块不在 ambient 语境里：tsc 停在 TS1035 上，block 里那些
+    /// binder 规则一条都不跑，只剩 parser 自己的 TS1316 照报。
+    bare,
 };
 
 /// 模块 block 里的 export 规则。按源码顺序逐条报告，块内其它检查已经被解析阶段
@@ -787,14 +791,15 @@ fn checkModuleBlockExports(
     if (skipsEarlyErrors(parser)) return;
     for (parser.tree.extra(parser.tree.data(block).ts_module_block.body)) |statement| {
         const span = parser.tree.span(statement);
+        // TS1316 是 parser 的规则，与 block 是哪种语境无关，所以先于语境判定报；
         // tsc 的 TS2666 只锚 `export` 关键字，而 export 节点的 span 覆盖整条语句
         const export_span = exportKeywordSpan(span);
+        if (parser.tree.data(statement) == .ts_namespace_export_declaration) {
+            try parser.report(span, global_export_outside_module, .{ .code = 1316 });
+            continue;
+        }
+        if (kind == .bare) continue;
         switch (parser.tree.data(statement)) {
-            .ts_namespace_export_declaration => try parser.report(
-                span,
-                global_export_outside_module,
-                .{ .code = 1316 },
-            ),
             .ts_export_assignment => |assignment| {
                 switch (kind) {
                     .namespace => try parser.report(
@@ -807,7 +812,7 @@ fn checkModuleBlockExports(
                         exports_in_augmentation,
                         .{ .code = codes.exports_in_augmentation },
                     ),
-                    .ambient_module => {},
+                    .ambient_module, .bare => {},
                 }
                 // 命名空间的 TS1063 已经说明问题，tsc 不再补 TS2714
                 if (kind != .namespace) try reportAmbientExportAssignment(
@@ -830,7 +835,7 @@ fn checkModuleBlockExports(
                     .augmentation => try parser.report(export_span, exports_in_augmentation, .{
                         .code = codes.exports_in_augmentation,
                     }),
-                    .ambient_module => {},
+                    .ambient_module, .bare => {},
                 }
             },
             .export_all_declaration => |all| switch (kind) {
@@ -843,7 +848,7 @@ fn checkModuleBlockExports(
                 .augmentation => try parser.report(export_span, exports_in_augmentation, .{
                     .code = codes.exports_in_augmentation,
                 }),
-                .ambient_module => {},
+                .ambient_module, .bare => {},
             },
             .export_default_declaration => |default| {
                 const declaration = default.declaration;
@@ -867,6 +872,7 @@ fn checkModuleBlockExports(
                         parser,
                         declaration,
                     ),
+                    .bare => {},
                 }
             },
             else => {},
@@ -1798,6 +1804,7 @@ fn parseModuleDeclaration(
         !parser.ts_context.ambient and placement != .nested and fileIsTs(parser))
     {
         try parser.report(parser.tree.span(id), quoted_module_name, .{
+            .code = codes.quoted_module_name,
             .help = "Add 'declare' before the declaration, or name it with an identifier",
         });
     }
@@ -1834,13 +1841,13 @@ fn parseModuleDeclaration(
     if (body != .null) {
         // 带引号的模块名只有在真的 ambient 上下文里才是 ambient module 声明：没有
         // `declare` 的 `module "m"` 已经报了 TS1035，tsc 不再按模块 block 判它的
-        // export，所以那里一条 export 规则都不跑。
+        // export，block 里只剩 parser 自己的 TS1316 照报。
         const quoted = parser.tree.data(id) == .string_literal;
         const ambient_module = quoted and (modifiers.declare or parser.ts_context.ambient);
-        if (!quoted or ambient_module) try checkModuleBlockExports(
+        try checkModuleBlockExports(
             parser,
             body,
-            if (ambient_module) .ambient_module else .namespace,
+            if (!quoted) .namespace else if (ambient_module) .ambient_module else .bare,
         );
         // 只有「文件顶层、且确实是 ambient module 声明」的 block 才是 global augmentation
         // 的合法容器；嵌套位置与模块增强都要报 TS2669（增强那半在 checkFilePlacement）。
