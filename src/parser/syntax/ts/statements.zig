@@ -98,25 +98,35 @@ fn isStartOfDeclarationHead(parser: *Parser) bool {
     var token = parser.current_token;
     var has_declare = false;
     var has_abstract = false;
+    var has_export = false;
 
-    if (token.tag == .declare) {
-        token = peek.next();
-        if (token.hasLineTerminatorBefore()) return false;
-        has_declare = true;
-    }
-
-    if (token.tag == .abstract) {
-        token = peek.next();
-        if (token.hasLineTerminatorBefore()) return false;
-        // `abstract declare class` as well as `declare abstract class`
-        if (token.tag == .declare and !has_declare) {
-            token = peek.next();
-            if (token.hasLineTerminatorBefore()) return false;
-            has_declare = true;
+    // tsc 按出现顺序收集修饰符，写错顺序（`abstract export class`）照样解析成声明、
+    // 再报 TS1029，所以这里也按顺序扫过而不是要求固定次序。同一种修饰符重复出现
+    // 不是声明头；`export` 写在最前面则属于 export 语句那条路径。
+    while (true) {
+        switch (token.tag) {
+            .declare => {
+                if (has_declare) return false;
+                has_declare = true;
+            },
+            .abstract => {
+                if (has_abstract) return false;
+                has_abstract = true;
+            },
+            .@"export" => {
+                if (has_export or (!has_declare and !has_abstract)) return false;
+                has_export = true;
+            },
+            else => break,
         }
-        if (token.tag != .class) return false;
-        has_abstract = true;
+        // `declare` / `abstract` 必须和它修饰的东西同一行；`export` 后面换行则是
+        // 正常的 export 写法（`declare export\nclass A {}`）
+        const modifier = token.tag;
+        token = peek.next();
+        if (modifier != .@"export" and token.hasLineTerminatorBefore()) return false;
     }
+    // `abstract` 只出现在 class 上
+    if (has_abstract and token.tag != .class) return false;
 
     switch (token.tag) {
         .@"const" => return has_declare or isConstEnumHead(peek.next()),
@@ -159,22 +169,51 @@ pub fn parseTsDeclaration(parser: *Parser, placement: Placement) Error!?ast.Node
     const start = parser.current_token.span.start;
     var modifiers: Modifiers = .{};
     var declare_span = parser.current_token.span;
-    if (parser.at(.declare)) {
-        declare_span = parser.current_token.span;
-        modifiers.declare = true;
-        try parser.advance() orelse return null;
-    }
     var abstract_span = parser.current_token.span;
-    if (parser.at(.abstract)) {
-        abstract_span = parser.current_token.span;
-        modifiers.abstract = true;
+    var export_span: ?ast.Span = null;
+    // `export` 写在别的修饰符后面时 tsc 仍按声明解析，只在 `export` 上报 TS1029，
+    // 文案里点名的是它前面那个「该在前」的修饰符：`declare` 比 `abstract` 靠前。
+    var misplaced_export: ?ast.Span = null;
+    var preceding_modifier: []const u8 = "";
+    var scanned_declare = false;
+    var scanned_abstract = false;
+
+    while (true) {
+        switch (parser.current_token.tag) {
+            // 重复的修饰符不是声明，和 isStartOfDeclarationHead 同一条判据；这里退出
+            // 是为了即使两个扫描不一致也不会掉进下面的 `unreachable`
+            .declare => {
+                if (scanned_declare) return null;
+                scanned_declare = true;
+                declare_span = parser.current_token.span;
+                modifiers.declare = true;
+            },
+            .abstract => {
+                if (scanned_abstract) return null;
+                scanned_abstract = true;
+                abstract_span = parser.current_token.span;
+                modifiers.abstract = true;
+            },
+            .@"export" => {
+                // 开头的 `export` 属于 export 语句那条路径，这里只收它后面的写法
+                if (export_span != null) return null;
+                if (!modifiers.declare and !modifiers.abstract) return null;
+                export_span = parser.current_token.span;
+                if (misplaced_export == null) {
+                    misplaced_export = export_span;
+                    preceding_modifier = if (modifiers.declare) "declare" else "abstract";
+                }
+            },
+            else => break,
+        }
         try parser.advance() orelse return null;
     }
-    if (modifiers.abstract and !modifiers.declare and parser.at(.declare)) {
-        declare_span = parser.current_token.span;
-        modifiers.declare = true;
-        try parser.advance() orelse return null;
-    }
+    // tsc 在解析声明体之前就报这条
+    if (misplaced_export) |span| try parser.report(
+        span,
+        try parser.fmt(modifier_order, .{preceding_modifier}),
+        .{ .code = codes.modifier_order },
+    );
     if (parser.at(.@"const") and isConstEnumHead(parser.peekAhead())) {
         modifiers.is_const = true;
         try parser.advance() orelse return null;
@@ -214,7 +253,7 @@ pub fn parseTsDeclaration(parser: *Parser, placement: Placement) Error!?ast.Node
         parser.ts_context.ambient = true;
     }
 
-    return switch (parser.current_token.tag) {
+    const declaration = try switch (parser.current_token.tag) {
         .type => parseTypeAliasDeclaration(parser, modifiers, start),
         .interface => parseInterfaceDeclaration(parser, modifiers, start),
         .@"enum" => parseEnumDeclaration(parser, modifiers, start),
@@ -245,6 +284,17 @@ pub fn parseTsDeclaration(parser: *Parser, placement: Placement) Error!?ast.Node
         },
         else => unreachable,
     };
+    const node = declaration orelse return null;
+    if (export_span == null) return node;
+    // 和 `export declare class` 那条路径同一形态：export 包在声明外面，`declare`
+    // 仍留在声明节点上，ambient 判定照旧。
+    return try parser.finishAt(start, node, .{ .export_named_declaration = .{
+        .declaration = node,
+        .specifiers = .empty,
+        .source = .null,
+        .attributes = .empty,
+        .export_kind = if (modifiers.declare) .type else .value,
+    } });
 }
 
 const ambient_module_placement =
@@ -254,6 +304,7 @@ const ambient_module_nesting =
 const import_nesting =
     "An import declaration can only be used at the top level of a namespace or module.";
 const modifiers_here = "Modifiers cannot appear here.";
+const modifier_order = "'export' modifier must precede '{s}' modifier.";
 const namespace_nesting =
     "A namespace declaration is only allowed at the top level of a namespace or module.";
 const quoted_module_name = "Only ambient modules can use quoted names.";
@@ -314,6 +365,7 @@ const codes = struct {
     const parameter_modifier: u16 = 8012;
     const non_ts_interface: u16 = 8006;
     const non_ts_type_alias: u16 = 8008;
+    const modifier_order: u16 = 1029;
 };
 
 /// tsc stops at the first top-level declaration that needs the modifier, so a file
