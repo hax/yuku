@@ -70,6 +70,10 @@ pub fn isStartOfDeclaration(parser: *Parser) bool {
     if (!parser.at(.declare)) {
         return switch (parser.current_token.tag) {
             .type, .interface, .@"enum", .namespace, .module => isStartOfDeclarationHead(parser),
+            // tsc 在 `.js` 里照样解析注解与 `const enum`，只把「只有 TypeScript 才有」
+            // 报成 TS8010 / TS8006，所以这些头要按 TS 声明读
+            .@"var", .let => isJsAnnotatedVariableHead(parser),
+            .@"const" => isConstEnumHead(parser.peekAhead()) or isJsAnnotatedVariableHead(parser),
             .import => isImportEqualsHead(parser),
             else => false,
         };
@@ -91,6 +95,17 @@ pub fn isStartOfDeclaration(parser: *Parser) bool {
         => isStartOfDeclarationHead(parser),
         else => false,
     };
+}
+
+/// `.js` 里的变量声明带类型注解时按 TS 声明读：注解本身报 TS8010（由变量解析器
+/// 报在类型上）。只认标识符名字加冒号：解构模式与确定赋值断言都不在这个头里判，
+/// 它们没有注解时仍是原来的解析错误。
+pub fn isJsAnnotatedVariableHead(parser: *Parser) bool {
+    var peek = parser.beginPeek();
+    defer peek.end();
+    const name = peek.next();
+    if (name.tag != .identifier) return false;
+    return peek.next().tag == .colon;
 }
 
 /// `.js` 里 tsc 照样解析 `import x = ...` 并报 TS8002，所以这里也认这个头。

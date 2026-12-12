@@ -51,13 +51,20 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
             else => try modules.parseImportDeclaration(parser, null),
         }, body),
         .async => parseAsyncFunctionOrExpression(parser),
-        .@"var" => variables.parseVariableDeclaration(parser, .{}, null),
-        .@"const" => if (parser.tree.isTs() and ts_decl.isConstEnumHead(parser.peekAhead()))
+        // `.js` 里带注解的变量声明按 TS 声明读，好让 TS8010 落在码上
+        .@"var" => if (ts_decl.isJsAnnotatedVariableHead(parser))
+            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start)
+        else
+            variables.parseVariableDeclaration(parser, .{}, null),
+        .@"const" => if (ts_decl.isConstEnumHead(parser.peekAhead()) or
+            ts_decl.isJsAnnotatedVariableHead(parser))
             ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start)
         else
             variables.parseVariableDeclaration(parser, .{}, null),
         .let => if (variables.isLetIdentifier(parser))
             parseExpressionStatement(parser)
+        else if (ts_decl.isJsAnnotatedVariableHead(parser))
+            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start)
         else
             variables.parseVariableDeclaration(parser, .{}, null),
         .using => if (variables.isUsingIdentifier(parser))

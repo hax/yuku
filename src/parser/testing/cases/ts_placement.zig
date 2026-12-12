@@ -628,6 +628,60 @@ test "declare on an import alias reports TS1079" {
     );
 }
 
+// `.js` 里 tsc 照样解析注解与 `const enum`，只把「只有 TypeScript 才有」报成
+// TS8010 / TS8006。
+test "a js declaration carries the typescript only code" {
+    const annotation = "Type annotations can only be used in TypeScript files.";
+    const cases = [_]struct { source: []const u8, diag: Diag }{
+        .{
+            .source = "const x: number = 1;\n",
+            .diag = .{ .start = 9, .end = 15, .code = 8010, .message = annotation },
+        },
+        .{
+            .source = "let x: number;\n",
+            .diag = .{ .start = 7, .end = 13, .code = 8010, .message = annotation },
+        },
+        .{
+            .source = "var x: number = 1;\n",
+            .diag = .{ .start = 7, .end = 13, .code = 8010, .message = annotation },
+        },
+        .{
+            .source = "export let x: number = 1;\n",
+            .diag = .{ .start = 14, .end = 20, .code = 8010, .message = annotation },
+        },
+        .{
+            .source = "const enum E { A }\n",
+            .diag = .{
+                .start = 11,
+                .end = 12,
+                .code = 8006,
+                .message = "'enum' declarations can only be used in TypeScript files.",
+            },
+        },
+        .{
+            .source = "export const enum E { A }\n",
+            .diag = .{
+                .start = 18,
+                .end = 19,
+                .code = 8006,
+                .message = "'enum' declarations can only be used in TypeScript files.",
+            },
+        },
+    };
+    for (cases) |case| try expectDiagnostics(case.source, case.source, .{ .lang = .js }, &.{
+        case.diag,
+    });
+
+    // 负例：同一个头对普通声明不成立，注解之外的一条都不多报
+    const silent =
+        \\const x = 1;
+        \\let y = 2;
+        \\var z = 3;
+        \\
+    ;
+    try expectDiagnostics("js declarations", silent, .{ .lang = .js }, &.{});
+}
+
 test "js import forms that are not assignments stay silent" {
     const source =
         \\import type from "m";
