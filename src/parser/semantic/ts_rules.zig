@@ -1,8 +1,8 @@
 //! The early errors TypeScript's own rules add, on top of the ECMAScript early errors
-//! `checker.zig` reports: the checks on an object literal's names, and the overload rules
-//! the declarations of one container answer together. A TypeScript source carries them; a
-//! JavaScript one only when its caller asks for them, as tsc extends its own check to
-//! JavaScript that way.
+//! `checker.zig` reports: the checks on an object literal's names, the overload rules the
+//! declarations of one container answer together, and the names a module's export table
+//! cannot give to two declarations. A TypeScript source carries them; a JavaScript one
+//! only when its caller asks for them, as tsc extends its own check to JavaScript that way.
 //!
 //! A container is the node whose children share one scope: a statement list, a class body,
 //! or a switch, whose clauses hold the declarations of one scope. Its declarations are
@@ -12,11 +12,14 @@
 const std = @import("std");
 const ast = @import("../ast.zig");
 const traverser = @import("../traverser/root.zig");
+const binder = @import("binder.zig");
+const scope = @import("scope.zig");
 const spec = @import("spec");
 
 const Allocator = std.mem.Allocator;
 const Ctx = traverser.semantic.Ctx;
 const NodeIndex = ast.NodeIndex;
+const Symbol = binder.Symbol;
 
 const Error = Allocator.Error;
 
@@ -29,6 +32,7 @@ const code = struct {
     const duplicate_identifier: u16 = 2300;
     const implementation_name: u16 = 2389;
     const implementation_missing: u16 = 2391;
+    const export_conflict: u16 = 2484;
 };
 
 /// The name a member contributes, as tsc's effective name: a number names its value, so
@@ -632,6 +636,230 @@ fn ambientContext(ctx: *const Ctx) bool {
         }
     }
     return false;
+}
+
+/// 一次导出记录的形态，与 `checker.zig` 记录导出名的三种方式一一对应。
+pub const ExportKind = enum { alias, default_expression, declaration };
+
+/// 调用方导出表里的一行：一个导出名，和它已合并的声明 flags。
+pub const Exported = struct { name: []const u8, flags: Symbol.Flags };
+
+/// 模块导出表的 TS 侧记录：tsc 给每个导出名建一个符号，后到的同名声明只在不占它已占的面时
+/// 并进去；`export { x }` 导出的名字再与这个第一个符号比较。
+pub const Exports = struct {
+    names: std.StringHashMapUnmanaged(Entry) = .empty,
+    /// 无 from 子句的 `export { local as name }`，按源码顺序
+    specifiers: std.ArrayList(Specifier) = .empty,
+
+    /// 一个导出名在 tsc 导出表里的第一个符号。
+    const Entry = struct {
+        /// 第一个符号已合并的声明 flags
+        flags: Symbol.Flags = .{},
+        /// 第一个符号带着一个导出声明
+        declared: bool = false,
+        /// 第一个符号是一条别名导出
+        alias: bool = false,
+        /// 具名 `export default` 声明自己的名字，tsc 报冲突时打印它
+        display: ?[]const u8 = null,
+        /// 这个名字的首个说明符是否已判定过
+        checked: bool = false,
+    };
+
+    const Specifier = struct { exported: []const u8, local: []const u8, node: NodeIndex };
+
+    /// 记下一条导出。tsc 把同名的导出并进导出表的第一个符号，只有占同一个面的声明才另立门户。
+    pub fn record(
+        self: *Exports,
+        allocator: Allocator,
+        ctx: *const Ctx,
+        name: []const u8,
+        node: NodeIndex,
+        kind: ExportKind,
+    ) Error!void {
+        const gop = try self.names.getOrPut(allocator, name);
+        if (!gop.found_existing) gop.value_ptr.* = .{};
+        const entry = gop.value_ptr;
+        switch (kind) {
+            .alias => {
+                entry.alias = true;
+                try self.recordSpecifier(allocator, ctx, name, node);
+            },
+            .default_expression => {
+                // `export =` 与 `export default <表达式>` 的值与任何符号都冲突
+                if (!entry.declared and !entry.alias) {
+                    entry.flags = entry.flags.merge(.{ .block_scoped_var = true });
+                    entry.declared = true;
+                }
+            },
+            .declaration => {
+                const shape = declarationShape(ctx, node);
+                if (!entry.flags.intersects(shape.excludes)) {
+                    entry.flags = entry.flags.merge(shape.flags);
+                    entry.declared = true;
+                }
+                if (shape.display) |display| entry.display = display;
+            },
+        }
+    }
+
+    /// 记下一条无 from 子句的 `export { local as name }`，判定要等整个模块的导出表都记完。
+    fn recordSpecifier(
+        self: *Exports,
+        allocator: Allocator,
+        ctx: *const Ctx,
+        exported: []const u8,
+        node: NodeIndex,
+    ) Error!void {
+        const tree = ctx.tree;
+        const specifier = switch (tree.data(node)) {
+            .export_specifier => |specifier| specifier,
+            else => return,
+        };
+        // re-export 的说明符指向别的模块，跨模块那一半要看目标模块的导出表
+        const declaration = tree.data(ctx.path.parent().?).export_named_declaration;
+        if (declaration.source != .null) return;
+        // 字符串字面量写出的导出名不是 tsc 比对的标识符
+        if (!isIdentifierName(tree, specifier.exported)) return;
+        const local = switch (tree.data(specifier.local)) {
+            inline .identifier_name, .identifier_reference => |id| tree.string(id.name),
+            else => return,
+        };
+        const entry: Specifier = .{ .exported = exported, .local = local, .node = node };
+        try self.specifiers.append(allocator, entry);
+    }
+
+    /// TS2484：说明符导出的名字已经属于一个导出声明。
+    /// tsc 比较两个符号占的类型面，所以导出 interface 只与 local 是类型的说明符冲突。
+    pub fn checkSpecifiers(
+        self: *Exports,
+        tree: *ast.Tree,
+        allocator: Allocator,
+        symbols: *const binder.SymbolTracker,
+        exported: []const Exported,
+    ) Error!void {
+        if (self.specifiers.items.len == 0) return;
+
+        // 本地符号要扣掉导出符号占的面，按名字查调用方导出表里已合并的声明 flags
+        var declared: std.StringHashMapUnmanaged(Symbol.Flags) = .empty;
+        defer declared.deinit(allocator);
+        for (exported) |entry| try declared.put(allocator, entry.name, entry.flags);
+
+        for (self.specifiers.items) |specifier| {
+            const entry = self.names.getPtr(specifier.exported) orelse continue;
+            // tsc 让同名首个说明符并入导出表的第一个符号，之后每个说明符各自成符号，
+            // 所以只有首个说明符可能冲突
+            if (entry.checked) continue;
+            entry.checked = true;
+            if (!entry.declared) continue;
+
+            const local = localMeaning(self, &declared, symbols, specifier.local);
+            if (!meaningsIntersect(local, entry.flags)) continue;
+
+            const name = entry.display orelse specifier.exported;
+            const message = try allocator.print(
+                "Export declaration conflicts with exported declaration of '{s}'.",
+                .{name},
+            );
+            try report(tree, specifier.node, message, code.export_conflict);
+        }
+    }
+
+    /// 有没有要判定的说明符导出；没有时调用方不必交出导出表。
+    pub fn hasSpecifiers(self: *const Exports) bool {
+        return self.specifiers.items.len != 0;
+    }
+};
+
+/// 一个导出声明并入导出表时占的面，和 tsc 文案里打印的名字。
+const Shape = struct {
+    flags: Symbol.Flags,
+    excludes: Symbol.Flags,
+    display: ?[]const u8 = null,
+};
+
+/// `export default <声明>` 自己带着 flags 和占的面；`export <声明>` 的名字是它的绑定，
+/// 判据来自 binder 为这次绑定算好的 pending。
+fn declarationShape(ctx: *const Ctx, node: NodeIndex) Shape {
+    const tree = ctx.tree;
+    return switch (tree.data(node)) {
+        .export_default_declaration => |decl| declarationShape(ctx, decl.declaration),
+        .ts_interface_declaration => |decl| .{
+            .flags = .{ .interface = true },
+            .excludes = Symbol.Excludes.interface,
+            .display = bindingName(tree, decl.id),
+        },
+        .function => |func| .{
+            .flags = .{ .function = true },
+            .excludes = Symbol.Excludes.function,
+            .display = bindingName(tree, func.id),
+        },
+        .class => |class| .{
+            .flags = .{ .class = true },
+            .excludes = Symbol.Excludes.class,
+            .display = bindingName(tree, class.id),
+        },
+        else => .{ .flags = ctx.symbols.pending.flags, .excludes = ctx.symbols.pending.excludes },
+    };
+}
+
+/// 说明符 local 名解析到的本地符号所占的类型面。导出声明只把类型面留在导出符号上，
+/// 它的本地符号只有 `ExportValue`，在这里不贡献类型面。本地符号没有类型面时，
+/// 解析落到同名导出符号上。只有说明符导出的名字要看跨声明的别名解析，保持沉默。
+fn localMeaning(
+    self: *const Exports,
+    declared: *const std.StringHashMapUnmanaged(Symbol.Flags),
+    symbols: *const binder.SymbolTracker,
+    name: []const u8,
+) Symbol.Flags {
+    var flags: Symbol.Flags = .{};
+    if (symbols.binding(scope.module_scope, name)) |id| {
+        const exported = declared.get(name) orelse Symbol.Flags{};
+        flags = flagsAnd(flagsWithout(symbols.symbol(id).flags, exported), declaration_spaces);
+    }
+    if (@backingInt(flags) != 0) return flags;
+
+    // `default` 不是本地名，tsc 不会把它解析到导出表
+    if (std.mem.eql(u8, name, "default")) return .{};
+    const entry = self.names.get(name) orelse return .{};
+    if (!entry.declared) return .{};
+    return flagsAnd(entry.flags, declaration_spaces);
+}
+
+/// tsc 在符号上记的三个面：值、类型、命名空间。
+const declaration_spaces = Symbol.value_space.merge(Symbol.type_space).merge(Symbol.namespace_space);
+
+fn flagsAnd(a: Symbol.Flags, b: Symbol.Flags) Symbol.Flags {
+    return @fromBackingInt(@backingInt(a) & @backingInt(b));
+}
+
+fn flagsWithout(a: Symbol.Flags, b: Symbol.Flags) Symbol.Flags {
+    return @fromBackingInt(@backingInt(a) & ~@backingInt(b));
+}
+
+/// 两组声明 flags 是否共享值面、类型面或命名空间面。tsc 比的是面而不是声明种类，
+/// 所以任意两个纯类型种类互相冲突。
+fn meaningsIntersect(a: Symbol.Flags, b: Symbol.Flags) bool {
+    inline for (.{ Symbol.value_space, Symbol.type_space, Symbol.namespace_space }) |space| {
+        if (a.intersects(space) and b.intersects(space)) return true;
+    }
+    return false;
+}
+
+/// 声明自己的名字；匿名声明返回 `null`。
+fn bindingName(tree: *const ast.Tree, node: NodeIndex) ?[]const u8 {
+    if (node == .null) return null;
+    return switch (tree.data(node)) {
+        .binding_identifier => |id| tree.string(id.name),
+        else => null,
+    };
+}
+
+/// 这个节点是否写出一个标识符名；re-export 的字符串字面量不算。
+fn isIdentifierName(tree: *const ast.Tree, node: NodeIndex) bool {
+    return switch (tree.data(node)) {
+        .identifier_name, .identifier_reference => true,
+        else => false,
+    };
 }
 
 fn report(tree: *ast.Tree, key: NodeIndex, message: []const u8, diagnostic_code: u16) Error!void {

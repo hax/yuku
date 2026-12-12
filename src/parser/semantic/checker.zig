@@ -31,6 +31,8 @@ pub const Checker = struct {
     local_kinds: std.StringHashMapUnmanaged(Symbol.Flags) = .empty,
     export_specifiers: std.ArrayList(ExportSpecifierInfo) = .empty,
     plain_functions: std.AutoHashMapUnmanaged(NodeIndex, void) = .empty,
+    /// 导出表里每个名字对 tsc 的形态，判定归 ts_rules
+    ts_exports: ts_rules.Exports = .{},
 
     const ExportedName = struct {
         first: NodeIndex,
@@ -1163,6 +1165,13 @@ pub const Checker = struct {
                 exported.counted += @intFromBool(declaration.counted);
             },
         }
+        // tsc 的导出表另有 TS 专属的形态，判定归 ts_rules
+        const kind: ts_rules.ExportKind = switch (form) {
+            .alias => .alias,
+            .default_expression => .default_expression,
+            .declaration => .declaration,
+        };
+        if (self.tsRulesOn(ctx)) try self.ts_exports.record(self.allocator, ctx, name, node, kind);
     }
 
     fn recordLocalKinds(
@@ -1194,6 +1203,16 @@ pub const Checker = struct {
                 try self.reportDuplicateExport(name, exported.first, exported.last);
             }
         }
+
+        // 说明符导出的冲突要拿整个模块的导出表来判，导出表归 ts_rules
+        if (!self.ts_exports.hasSpecifiers()) return;
+        var exported: std.ArrayList(ts_rules.Exported) = .empty;
+        defer exported.deinit(self.allocator);
+        try exported.ensureTotalCapacity(self.allocator, self.exported_names.count());
+        for (self.exported_names.keys(), self.exported_names.values()) |name, entry| {
+            exported.appendAssumeCapacity(.{ .name = name, .flags = entry.flags });
+        }
+        try self.ts_exports.checkSpecifiers(self.tree, self.allocator, symbols, exported.items);
     }
 
     fn tsExportsConflict(self: *const Self, exported: *const ExportedName) bool {
