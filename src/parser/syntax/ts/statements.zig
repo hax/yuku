@@ -235,6 +235,18 @@ const exported_ambient_module = "'export' modifier cannot be applied to ambient 
     " and module augmentations since they are always visible";
 const dts_top_level_declaration = "Top-level declarations in .d.ts files must start with" ++
     " either a 'declare' or 'export' modifier.";
+const export_assignment_placement =
+    "An export assignment must be at the top level of a file or module declaration";
+const export_in_namespace = "Export declarations are not permitted in a namespace";
+const export_assignment_in_namespace = "An export assignment cannot be used in a namespace";
+const export_default_in_namespace = "A default export can only be used in an ECMAScript-style module";
+const exports_in_augmentation =
+    "Exports and export assignments are not permitted in module augmentations";
+const ambient_export_assignment =
+    "The expression of an export assignment must be an identifier or qualified name" ++
+    " in an ambient context";
+const module_keyword_name = "A 'namespace' declaration should not be declared using the" ++
+    " 'module' keyword. Please use the 'namespace' keyword instead";
 /// TS1316 也来自 parser（`with` 的 body 里照报），但模块 block 里的那条交给
 /// block 的 export 检查，好让同一 block 的诊断保持源码顺序。
 pub const global_export_outside_module =
@@ -242,6 +254,13 @@ pub const global_export_outside_module =
 
 /// 这批规则的 tsc 码放一处：报告点引用名字，改码时只改这里。
 const codes = struct {
+    const export_in_namespace: u16 = 1194;
+    const export_assignment_in_namespace: u16 = 1063;
+    const export_default_in_namespace: u16 = 1319;
+    const exports_in_augmentation: u16 = 2666;
+    const ambient_export_assignment: u16 = 2714;
+    const module_keyword_name: u16 = 1540;
+    const export_assignment_placement: u16 = 1231;
     const missing_implementation: u16 = 2391;
 };
 
@@ -444,6 +463,159 @@ fn reportExportedAmbientModule(
     try parser.report(span, exported_ambient_module, .{});
 }
 
+/// 模块 block 的语境决定它允许哪些 export 形式：命名空间不算模块，augmentation
+/// 不接受 export 声明，ambient 模块接受 `export {}` 但仍只收名字形态的 export assignment。
+const ModuleBlockExports = enum {
+    namespace,
+    ambient_module,
+    augmentation,
+};
+
+/// 模块 block 里的 export 规则。按源码顺序逐条报告，块内其它检查已经被解析阶段
+/// 报过，这里只补齐 tsc 在 binder 阶段按块判定的那批码。
+fn checkModuleBlockExports(
+    parser: *Parser,
+    block: ast.NodeIndex,
+    kind: ModuleBlockExports,
+) Error!void {
+    if (skipsEarlyErrors(parser)) return;
+    for (parser.tree.extra(parser.tree.data(block).ts_module_block.body)) |statement| {
+        const span = parser.tree.span(statement);
+        switch (parser.tree.data(statement)) {
+            .ts_namespace_export_declaration => try parser.report(
+                span,
+                global_export_outside_module,
+                .{ .code = 1316 },
+            ),
+            .ts_export_assignment => |assignment| {
+                switch (kind) {
+                    .namespace => try parser.report(
+                        span,
+                        export_assignment_in_namespace,
+                        .{ .code = codes.export_assignment_in_namespace },
+                    ),
+                    .augmentation => try parser.report(
+                        span,
+                        exports_in_augmentation,
+                        .{ .code = codes.exports_in_augmentation },
+                    ),
+                    .ambient_module => {},
+                }
+                // 命名空间的 TS1063 已经说明问题，tsc 不再补 TS2714
+                if (kind != .namespace) try reportAmbientExportAssignment(
+                    parser,
+                    assignment.expression,
+                );
+            },
+            .export_named_declaration => |named| {
+                // `export const x = 1` 是声明，不是 export 声明
+                if (named.declaration != .null) continue;
+                switch (kind) {
+                    // ambient 命名空间里的 `export {}` 合法，带来源的仍然不许
+                    .namespace => if (!parser.ts_context.ambient or named.source != .null)
+                        try parser.report(span, export_in_namespace, .{
+                            .code = codes.export_in_namespace,
+                        }),
+                    .augmentation => try parser.report(span, exports_in_augmentation, .{
+                        .code = codes.exports_in_augmentation,
+                    }),
+                    .ambient_module => {},
+                }
+            },
+            .export_all_declaration => |all| switch (kind) {
+                // tsc 把 `export * from` 锚在模块说明符上
+                .namespace => try parser.report(
+                    parser.tree.span(all.source),
+                    export_in_namespace,
+                    .{ .code = codes.export_in_namespace },
+                ),
+                .augmentation => try parser.report(span, exports_in_augmentation, .{
+                    .code = codes.exports_in_augmentation,
+                }),
+                .ambient_module => {},
+            },
+            .export_default_declaration => |default| {
+                const declaration = default.declaration;
+                const is_expression = parser.tree.data(declaration).isExpression();
+                switch (kind) {
+                    .namespace => try parser.report(
+                        if (is_expression)
+                            span
+                        else
+                            defaultKeywordSpan(parser, span, parser.tree.span(declaration).start),
+                        export_default_in_namespace,
+                        .{ .code = codes.export_default_in_namespace },
+                    ),
+                    .augmentation => if (is_expression) {
+                        try parser.report(span, exports_in_augmentation, .{
+                            .code = codes.exports_in_augmentation,
+                        });
+                        try reportAmbientExportAssignment(parser, declaration);
+                    },
+                    .ambient_module => if (is_expression) try reportAmbientExportAssignment(
+                        parser,
+                        declaration,
+                    ),
+                }
+            },
+            else => {},
+        }
+    }
+}
+
+/// TS2714：ambient 语境里 `export =` 与 `export default` 的表达式只能是名字。
+fn reportAmbientExportAssignment(parser: *Parser, expression: ast.NodeIndex) Error!void {
+    if (isExportAssignmentName(parser, expression)) return;
+    try parser.report(
+        parser.tree.span(expression),
+        ambient_export_assignment,
+        .{ .code = codes.ambient_export_assignment },
+    );
+}
+
+/// 标识符、点分名与可选链都算名字；括号与任意表达式不算。
+fn isExportAssignmentName(parser: *const Parser, expression: ast.NodeIndex) bool {
+    return switch (parser.tree.data(expression)) {
+        .identifier_reference => true,
+        .member_expression => |member| !member.computed and
+            isExportAssignmentName(parser, member.object),
+        .chain_expression => |chain| isExportAssignmentName(parser, chain.expression),
+        else => false,
+    };
+}
+
+/// `export default <declaration>` 的 TS1319 锚在 `default` 关键字上，节点本身从
+/// `export` 起；关键字是这两点之间唯一的 `default`。
+fn defaultKeywordSpan(parser: *const Parser, statement: ast.Span, declaration_start: u32) ast.Span {
+    const keyword = "default";
+    var i = statement.start;
+    while (i < declaration_start) : (i += 1) {
+        if (parser.source[i] != keyword[0]) continue;
+        if (!std.mem.startsWith(u8, parser.source[i..declaration_start], keyword)) continue;
+        return .{ .start = i, .end = i + @as(u32, keyword.len) };
+    }
+    return statement;
+}
+
+/// tsc 只给命名空间形式的 `module` 报 TS1540，名字的每一段各一条。
+fn reportModuleKeywordName(parser: *Parser, id: ast.NodeIndex) Error!void {
+    if (skipsEarlyErrors(parser)) return;
+    switch (parser.tree.data(id)) {
+        .ts_qualified_name => |name| {
+            try reportModuleKeywordName(parser, name.left);
+            try parser.report(parser.tree.span(name.right), module_keyword_name, .{
+                .code = codes.module_keyword_name,
+            });
+        },
+        .binding_identifier, .identifier_name => try parser.report(
+            parser.tree.span(id),
+            module_keyword_name,
+            .{ .code = codes.module_keyword_name },
+        ),
+        else => {},
+    }
+}
+
 /// TS2669 and TS2670 anchor on the name. A module block decides both for its own
 /// statements: only the declaration around it knows whether it is an ambient
 /// module. An `export` modifier wraps the declaration without moving it.
@@ -497,6 +669,11 @@ fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex, head_span: ast.Sp
             head_span,
             import_nesting,
             .{ .code = 1232 },
+        ),
+        .ts_export_assignment => return parser.report(
+            head_span,
+            export_assignment_placement,
+            .{ .code = codes.export_assignment_placement },
         ),
         else => {},
     }
@@ -929,6 +1106,9 @@ fn parseModuleDeclaration(
         const head = try literals.parseBindingIdentifier(parser) orelse return null;
         break :name try types.extendQualifiedName(parser, head) orelse return null;
     };
+    if (kind == .module and parser.tree.data(id) != .string_literal) {
+        try reportModuleKeywordName(parser, id);
+    }
     // TS1035: a quoted name says the declaration is an ambient module, so only an
     // ambient one may use it. tsc stops at a placement error, which the rule below
     // reports as TS1234 for a nested statement.
@@ -967,6 +1147,11 @@ fn parseModuleDeclaration(
         .declare = modifiers.declare,
     } };
     if (body != .null) {
+        try checkModuleBlockExports(
+            parser,
+            body,
+            if (parser.tree.data(id) == .string_literal) .ambient_module else .namespace,
+        );
         try checkModuleBlockGlobals(
             parser,
             body,
@@ -1000,6 +1185,7 @@ fn parseGlobalDeclaration(
         parser,
         placement == .file and !parser.tree.isModule(),
     ) orelse return null;
+    try checkModuleBlockExports(parser, body, .augmentation);
     return try parser.finish(start, .{
         .ts_global_declaration = .{ .id = id, .body = body, .declare = modifiers.declare },
     });
