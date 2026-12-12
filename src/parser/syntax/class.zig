@@ -598,7 +598,7 @@ fn parsePropertyDefinition(
         );
     }
 
-    if (modifiers.definite and !ts_decl.skipsEarlyErrors(parser)) try ts.checkDefiniteAssignment(
+    if (modifiers.definite) try ts.checkDefiniteAssignment(
         parser,
         parser.tree.span(key),
         type_annotation != .null,

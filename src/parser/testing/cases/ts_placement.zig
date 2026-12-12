@@ -1852,3 +1852,166 @@ test "the with body drops the class member rules in a javascript file" {
         },
     );
 }
+
+// 确定赋值断言住在 class 字段与变量声明共用的 helper 里：`with` 的 body 里 tsc 的
+// binder 不跑，两处一起沉默，只剩 with 自己那条。
+test "the with body drops the definite assignment rules" {
+    const cases = [_][]const u8{
+        "with ({}) { class C { p!: number } }\n",
+        "with ({}) { class C { p! = 1 } }\n",
+        "with ({}) { class C { p! } }\n",
+        "with ({}) { let x!: number; }\n",
+        "with ({}) { let y! = 1; }\n",
+        "with ({}) { let z!; }\n",
+        // 一条声明里的多个 declarator 各报各的，闸门对整条都生效
+        "with ({}) { let a!: number, b! = 1, c!; }\n",
+        // namespace 在 body 里也是同一个语境
+        "with ({}) { namespace N { class C { p! = 1 } let x!; } }\n",
+    };
+    for (cases) |source| {
+        var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+        defer tree.deinit();
+        _ = try parser.semantic.analyze(&tree, .{ .check = true });
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
+        try testing.expect(std.mem.endsWith(
+            u8,
+            tree.diagnostics.items[0].message,
+            "not allowed in strict mode",
+        ));
+    }
+
+    // 嵌套 with：里层也是同一个 body 语境
+    var nested = try parser.parse(
+        testing.allocator,
+        "with (a) { with (b) { class C { p! = 1 } let x!; } }\n",
+        .{ .lang = .ts },
+    );
+    defer nested.deinit();
+    _ = try parser.semantic.analyze(&nested, .{ .check = true });
+    try testing.expectEqual(@as(usize, 2), nested.diagnostics.items.len);
+    for (nested.diagnostics.items) |diagnostic| {
+        try testing.expectEqual(@as(u16, 0), diagnostic.code);
+        try testing.expect(std.mem.endsWith(u8, diagnostic.message, "not allowed in strict mode"));
+    }
+}
+
+// 沉默来自 helper 里的闸门：body 里的字段与 declarator 照常建树，definite、注解与
+// 初值都在，说明解析走到了 helper 里的报告点之后，而不是中途放弃或提前返回。
+test "the with body still builds the declarators it silences" {
+    var tree = try parser.parse(
+        testing.allocator,
+        "with ({}) { class C { p!: number; q! = 1 } let x!: number; let y! = 1; }\n",
+        .{ .lang = .ts },
+    );
+    defer tree.deinit();
+    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expect(std.mem.endsWith(
+        u8,
+        tree.diagnostics.items[0].message,
+        "not allowed in strict mode",
+    ));
+
+    var class_members: usize = 0;
+    var definite_declarators: usize = 0;
+    var annotated_declarators: usize = 0;
+    var initialized_declarators: usize = 0;
+    var i: u32 = 0;
+    while (i < tree.nodes.len) : (i += 1) {
+        const node: ast.NodeIndex = @fromBackingInt(i);
+        switch (tree.data(node)) {
+            .class => |class| {
+                const members = tree.extra(tree.data(class.body).class_body.body);
+                try testing.expectEqual(@as(usize, 2), members.len);
+                const annotated = tree.data(members[0]).property_definition;
+                try testing.expect(annotated.definite);
+                try testing.expect(annotated.type_annotation != .null);
+                try testing.expect(annotated.value == .null);
+                const initialized = tree.data(members[1]).property_definition;
+                try testing.expect(initialized.definite);
+                try testing.expect(initialized.type_annotation == .null);
+                try testing.expect(initialized.value != .null);
+                class_members += members.len;
+            },
+            .variable_declarator => |declarator| {
+                if (!declarator.definite) continue;
+                definite_declarators += 1;
+                if (tree.data(declarator.id).binding_identifier.type_annotation != .null) {
+                    annotated_declarators += 1;
+                }
+                if (declarator.init != .null) initialized_declarators += 1;
+            },
+            else => {},
+        }
+    }
+    try testing.expectEqual(@as(usize, 2), class_members);
+    try testing.expectEqual(@as(usize, 2), definite_declarators);
+    try testing.expectEqual(@as(usize, 1), annotated_declarators);
+    try testing.expectEqual(@as(usize, 1), initialized_declarators);
+}
+
+// 正例：同一条 helper 在 with body 之外照报，class 字段与变量走的是同一条判定
+test "the definite assignment rules outside the with body" {
+    try expectDiagnostics(
+        "field with an initializer",
+        "class C { p! = 1 }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 10,
+            .end = 11,
+            .code = 0,
+            .message = "Declarations with initializers cannot also have definite assignment" ++
+                " assertions",
+        }},
+    );
+    try expectDiagnostics(
+        "field without a type annotation",
+        "class C { p! }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 10,
+            .end = 11,
+            .code = 0,
+            .message = "Declarations with definite assignment assertions must also have type" ++
+                " annotations",
+        }},
+    );
+    try expectDiagnostics(
+        "variable with an initializer",
+        "let y! = 1;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 4,
+            .end = 5,
+            .code = 0,
+            .message = "Declarations with initializers cannot also have definite assignment" ++
+                " assertions",
+        }},
+    );
+    try expectDiagnostics(
+        "variable without a type annotation",
+        "let z!;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 4,
+            .end = 5,
+            .code = 0,
+            .message = "Declarations with definite assignment assertions must also have type" ++
+                " annotations",
+        }},
+    );
+    // 函数体与 block 不是 with：容器换了，判定不变
+    try expectDiagnostics(
+        "field in a function body",
+        "function f() { class C { p! = 1 } }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 25,
+            .end = 26,
+            .code = 0,
+            .message = "Declarations with initializers cannot also have definite assignment" ++
+                " assertions",
+        }},
+    );
+}
