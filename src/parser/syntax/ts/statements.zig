@@ -1972,9 +1972,11 @@ fn parseEnumMemberName(parser: *Parser) Error!?struct { ast.NodeIndex, bool } {
                 // tsc keeps the private name and reports TS18024, so the enum body and
                 // every later statement still parse (issue #9). `with` 的 body 里
                 // binder 不跑，TS18024 在那里不报（tsc 7.1.0-beta 实测：script、
-                // module、嵌套 with、函数体、block 都只剩 1101）
+                // module、嵌套 with、函数体、block 都只剩 1101）。`.js` / `.jsx` 里
+                // enum 本身就报 TS8006，tsc 的 CLI 在那里从不发 18024（`declare enum`
+                // 与 `// @ts-check` 都一样），所以这条 TS 专属规则也按语言让位
                 const id = try literals.parsePrivateIdentifier(parser) orelse return null;
-                if (!skipsEarlyErrors(parser)) try parser.report(
+                if (fileIsTs(parser) and !skipsEarlyErrors(parser)) try parser.report(
                     parser.tree.span(id),
                     "An enum member cannot be named with a private identifier.",
                     .{

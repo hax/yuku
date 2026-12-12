@@ -2392,6 +2392,74 @@ const parser_code_cases = [_]CodedCase{
         .source = "enum E { p = 1 }\n",
         .expect = &.{},
     },
+    .{
+        // `.d.ts` 是 TS 文件，这条照报
+        .name = "ts18024/dts-enum",
+        .source = "declare enum E { #p = 1 }\n",
+        .lang = .dts,
+        .expect = &.{.{
+            .code = 18024,
+            .start = 17,
+            .end = 19,
+            .message = "An enum member cannot be named with a private identifier.",
+        }},
+    },
+    .{
+        // `.js` 里 enum 本身就报 TS8006，TS18024 是 TS 专属规则，tsc 一次都不发
+        // （`declare enum` 与 `// @ts-check` 都一样，两条口径都实测过）
+        .name = "ts18024/js-enum",
+        .source = "enum E { #p = 1 }\n",
+        .lang = .js,
+        .expect = &.{.{
+            .code = 8006,
+            .start = 5,
+            .end = 6,
+            .message = "'enum' declarations can only be used in TypeScript files.",
+        }},
+    },
+    .{
+        .name = "ts18024/js-declare-enum",
+        .source = "declare enum E { #p = 1 }\n",
+        .lang = .js,
+        .expect = &.{.{
+            .code = 8006,
+            .start = 13,
+            .end = 14,
+            .message = "'enum' declarations can only be used in TypeScript files.",
+        }},
+    },
+    .{
+        .name = "ts18024/jsx-enum",
+        .source = "enum E { #p = 1 }\n",
+        .lang = .jsx,
+        .expect = &.{.{
+            .code = 8006,
+            .start = 5,
+            .end = 6,
+            .message = "'enum' declarations can only be used in TypeScript files.",
+        }},
+    },
+    .{
+        // 反面：`.js` 里 private 名字照样被当成成员名读走，下一个成员的数字名字
+        // 规则仍报，证明成员循环走到了那条分支而不是整个 enum 没解析
+        .name = "ts18024/js-next-member",
+        .source = "enum E { #p = 1, \"1\" = 2 }\n",
+        .lang = .js,
+        .expect = &.{
+            .{
+                .code = 8006,
+                .start = 5,
+                .end = 6,
+                .message = "'enum' declarations can only be used in TypeScript files.",
+            },
+            .{
+                .code = 0,
+                .start = 17,
+                .end = 20,
+                .message = "An enum member cannot have a numeric name",
+            },
+        },
+    },
     // `with` 的 body 里 binder 不跑，TS18024 在那里不报，enum 体照样解析
     .{
         .name = "ts18024/with-body",
