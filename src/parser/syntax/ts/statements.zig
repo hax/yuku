@@ -70,6 +70,7 @@ pub fn isStartOfDeclaration(parser: *Parser) bool {
     if (!parser.at(.declare)) {
         return switch (parser.current_token.tag) {
             .type, .interface, .@"enum", .namespace, .module => isStartOfDeclarationHead(parser),
+            .import => isImportEqualsHead(parser),
             else => false,
         };
     }
@@ -86,9 +87,28 @@ pub fn isStartOfDeclaration(parser: *Parser) bool {
         .@"enum",
         .namespace,
         .module,
+        .import,
         => isStartOfDeclarationHead(parser),
         else => false,
     };
+}
+
+/// `.js` 里 tsc 照样解析 `import x = ...` 并报 TS8002，所以这里也认这个头。
+/// `import type x = require("m")` 的 `type` 是修饰符；`import type = y` 里它是别名。
+pub fn isImportEqualsHead(parser: *Parser) bool {
+    std.debug.assert(parser.at(.import));
+    var peek = parser.beginPeek();
+    defer peek.end();
+
+    // 名字和 `declare import` 一样只收标识符：`import function = y` 在 tsc 那边不是
+    // import 别名，而是别的东西起头
+    const name = peek.next();
+    if (!name.tag.isIdentifierLike() or name.tag.isUnconditionallyReserved()) return false;
+    const next = peek.next();
+    if (next.tag == .assign) return true;
+    if (name.tag != .type or !next.tag.isIdentifierLike() or
+        next.tag.isUnconditionallyReserved()) return false;
+    return peek.next().tag == .assign;
 }
 
 fn isStartOfDeclarationHead(parser: *Parser) bool {
@@ -224,7 +244,7 @@ pub fn parseTsDeclaration(parser: *Parser, placement: Placement) Error!?ast.Node
     // tsc 给 interface / type / enum / namespace / module 报的是声明形态那条
     // （TS8006 / TS8008），不再补 `declare` 的 TS8009
     const declaration_only_in_ts = switch (parser.current_token.tag) {
-        .type, .interface, .@"enum", .namespace, .module => true,
+        .type, .interface, .@"enum", .namespace, .module, .import => true,
         else => false,
     };
     // tsc parses the declaration itself as TypeScript in a JS file too, and reports
@@ -280,7 +300,21 @@ pub fn parseTsDeclaration(parser: *Parser, placement: Placement) Error!?ast.Node
         ),
         .import => {
             try parser.advance() orelse return null;
-            return parseImportEqualsBody(parser, start, .value);
+            var import_kind: ast.ImportOrExportKind = .value;
+            if (!file_is_ts and parser.at(.type) and
+                parser.peekAhead().tag.isIdentifierLike() and
+                parser.peekSecond().tag == .assign)
+            {
+                import_kind = .type;
+                try parser.advance() orelse return null;
+            }
+            const import_equals = try parseImportEqualsBody(parser, start, import_kind);
+            if (!file_is_ts) if (import_equals) |declaration| try parser.report(
+                parser.tree.span(declaration),
+                non_ts_import_equals,
+                .{ .code = codes.non_ts_import_equals },
+            );
+            return import_equals;
         },
         else => unreachable,
     };
@@ -344,6 +378,7 @@ const non_ts_type_alias = "Type aliases can only be used in TypeScript files.";
 const non_ts_enum = "'enum' declarations can only be used in TypeScript files.";
 const non_ts_namespace = "'namespace' declarations can only be used in TypeScript files.";
 const non_ts_module = "'module' declarations can only be used in TypeScript files.";
+const non_ts_import_equals = "'import ... =' can only be used in TypeScript files.";
 
 /// 这批规则的 tsc 码放一处：报告点引用名字，改码时只改这里。
 const codes = struct {
@@ -366,6 +401,7 @@ const codes = struct {
     const non_ts_interface: u16 = 8006;
     const non_ts_type_alias: u16 = 8008;
     const modifier_order: u16 = 1029;
+    const non_ts_import_equals: u16 = 8002;
 };
 
 /// tsc stops at the first top-level declaration that needs the modifier, so a file

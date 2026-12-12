@@ -42,7 +42,11 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
     const statement = switch (parser.current_token.tag) {
         .at => checkImportExportPosition(parser, try parseDecoratedStatement(parser), body),
         .await => parseAwaitUsingOrExpression(parser),
-        .import => checkImportExportPosition(parser, switch (parser.peekAhead().tag) {
+        // JS 里的 `import x = ...` 走 TS 的 import 别名声明，好让 TS8002 落在码上
+        .import => checkImportExportPosition(parser, if (!parser.tree.isTs() and
+            ts_decl.isStartOfDeclaration(parser))
+            try ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body))
+        else switch (parser.peekAhead().tag) {
             .left_paren, .dot => try parseExpressionStatement(parser),
             else => try modules.parseImportDeclaration(parser, null),
         }, body),

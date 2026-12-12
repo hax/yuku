@@ -255,3 +255,61 @@ test "an ambient file reports the export assignment expression" {
         .message = message,
     }});
 }
+// `.js` 里 tsc 照样解析 `import ... =`，只在整条语句上报 TS8002。
+test "a js import assignment reports TS8002" {
+    const message = "'import ... =' can only be used in TypeScript files.";
+    const cases = [_]struct { source: []const u8, end: u32 }{
+        .{ .source = "import x = require(\"m\");\n", .end = 24 },
+        .{ .source = "import x = y;\n", .end = 13 },
+        .{ .source = "import type = require(\"m\");\n", .end = 27 },
+        .{ .source = "import type x = require(\"m\");\n", .end = 29 },
+    };
+    for (cases) |case| try expectDiagnostics(
+        case.source,
+        case.source,
+        .{ .lang = .js },
+        &.{.{ .start = 0, .end = case.end, .code = 8002, .message = message }},
+    );
+
+    // 保留字不是别名：tsc 那边 `import function = y` 不是 import 别名，这里保持
+    // 原来的解析错误，不报 TS8002
+    const reserved = "import function = y;\n";
+    var reserved_tree = try parser.parse(testing.allocator, reserved, .{ .lang = .js });
+    defer reserved_tree.deinit();
+    try testing.expect(reserved_tree.diagnostics.items.len > 0);
+    for (reserved_tree.diagnostics.items) |d| try testing.expect(d.code != 8002);
+
+    // 语句本身留下，后面的语句照常解析
+    const followed = "import x = require(\"m\");\nconst after = 1;\n";
+    var tree = try parser.parse(testing.allocator, followed, .{ .lang = .js });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .ts_import_equals_declaration));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .variable_declaration));
+}
+
+test "js import forms that are not assignments stay silent" {
+    const source =
+        \\import type from "m";
+        \\const dynamic = import("m");
+        \\const meta = import.meta;
+        \\
+    ;
+    try expectDiagnostics("js import forms", source, .{ .lang = .js }, &.{});
+}
+
+// 三种新形态都要能进语义模型：绑定、导出与 import 记录都不能让分析失败。
+test "the new shapes reach the semantic model" {
+    const shapes = [_]struct { source: []const u8, options: parser.Options }{
+        .{ .source = "declare export class A { m(): void; }\n", .options = .{ .lang = .ts } },
+        .{ .source = "declare export interface I {}\n", .options = .{ .lang = .ts } },
+        .{ .source = "declare const A: number;\nexport = (A);\n", .options = .{ .lang = .dts } },
+        .{ .source = "declare const A: number;\nexport default (A);\n", .options = .{ .lang = .dts } },
+        .{ .source = "import x = require(\"m\");\n", .options = .{ .lang = .js } },
+    };
+    for (shapes) |shape| {
+        var tree = try parser.parse(testing.allocator, shape.source, shape.options);
+        defer tree.deinit();
+        _ = try parser.semantic.analyze(&tree, .{ .check = true });
+    }
+}
