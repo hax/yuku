@@ -570,13 +570,14 @@ pub const Semantic = struct {
         @memset(offsets, 0);
         @memset(siblings, none);
         @memset(first_child, none);
+        // 释放登记必须在 `sharedMasks` 之前：它自己也会分配，失败时这里要提前返回
         var shared: []NameMask = &.{};
+        defer if (shared.len > 0) gpa.free(shared);
         if (shares_members) {
             shared = try gpa.alloc(NameMask, count);
             @memset(shared, .{});
             try self.sharedMasks(tree, gpa, shared);
         }
-        defer if (shared.len > 0) gpa.free(shared);
         for (scopes, 0..) |scope, index| {
             const id: ScopeId = @fromBackingInt(@intCast(index));
             const parent = scope.parent;
