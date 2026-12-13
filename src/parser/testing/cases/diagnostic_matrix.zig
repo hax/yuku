@@ -5189,3 +5189,74 @@ test "a module record counts only a legal import meta" {
         try testing.expectEqual(case.meta, records.flags.uses_import_meta);
     }
 }
+
+// 断言第二条语句的实际节点，避免只核对早已正确的 TS1109。
+test "a missing default export leaves the following declaration in the tree" {
+    const cases = .{
+        .{ "export default const q = 1;", .variable_declaration, @as(?ast.NodeTag, .binding_identifier), 20 },
+        .{ "export default var q: number = 1;", .variable_declaration, @as(?ast.NodeTag, .binding_identifier), 18 },
+        .{ "export default const {q} = {q: 1};", .variable_declaration, @as(?ast.NodeTag, .object_pattern), 20 },
+        .{ "export default var [q] = [1];", .variable_declaration, @as(?ast.NodeTag, .array_pattern), 18 },
+        .{ "export default const enum E { A }", .ts_enum_declaration, @as(?ast.NodeTag, null), 20 },
+        .{ "export default const;", .variable_declaration, @as(?ast.NodeTag, null), 20 },
+        .{ "export default var;", .variable_declaration, @as(?ast.NodeTag, null), 18 },
+        .{ "export default const", .variable_declaration, @as(?ast.NodeTag, null), 20 },
+        .{ "export default var", .variable_declaration, @as(?ast.NodeTag, null), 18 },
+    };
+    inline for (cases) |case| {
+        const source, const tag, const binding, const keyword_end = case;
+        var tree = try parseChecked(source);
+        defer tree.deinit();
+        const body = tree.extra(tree.data(tree.root).program.body);
+        try testing.expectEqual(@as(usize, 2), body.len);
+        try expectNodeTag(&tree, body[0], .export_default_declaration);
+        try expectNodeTag(&tree, body[1], tag);
+        const expression = tree.data(body[0]).export_default_declaration.declaration;
+        try expectNodeTag(&tree, expression, .identifier_reference);
+        try testing.expectEqual(ast.Span{ .start = 14, .end = 14 }, tree.span(expression));
+        try testing.expectEqual(ast.Span{ .start = 15, .end = source.len }, tree.span(body[1]));
+        if (tag == .variable_declaration) {
+            const decl = tree.data(body[1]).variable_declaration;
+            try testing.expectEqual(if (keyword_end == 20) ast.VariableKind.@"const" else .@"var", decl.kind);
+            const declarators = tree.extra(decl.declarators);
+            if (binding) |binding_tag| {
+                try testing.expectEqual(@as(usize, 1), declarators.len);
+                const id = tree.data(declarators[0]).variable_declarator.id;
+                try expectNodeTag(&tree, id, binding_tag);
+                if (std.mem.indexOf(u8, source, ": number") != null) {
+                    try testing.expect(tree.data(id).binding_identifier.type_annotation != .null);
+                }
+            } else try testing.expectEqual(@as(usize, 0), declarators.len);
+        }
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        const diag = tree.diagnostics.items[0];
+        try testing.expectEqual(@as(u16, 1109), diag.code);
+        try testing.expectEqual(ast.Span{ .start = 15, .end = keyword_end }, diag.span);
+        try testing.expectEqualStrings("Expression expected.", diag.message);
+    }
+}
+
+test "an empty variable statement keeps its own error outside default export recovery" {
+    inline for (.{ .{ "var ;", 4, 5 }, .{ "const ;", 6, 7 } }) |case| {
+        const source, const start, const end = case;
+        var tree = try parseChecked(source);
+        defer tree.deinit();
+        const body = tree.extra(tree.data(tree.root).program.body);
+        try testing.expectEqual(@as(usize, 1), body.len);
+        try expectNodeTag(&tree, body[0], .variable_declaration);
+        try testing.expectEqual(@as(u32, 0), tree.data(body[0]).variable_declaration.declarators.len);
+        try testing.expectEqual(ast.Span{ .start = 0, .end = end }, tree.span(body[0]));
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
+        try testing.expectEqual(ast.Span{ .start = start, .end = end }, tree.diagnostics.items[0].span);
+    }
+    // 合法的导出表达式已确实进树，后面的赋值仍然是表达式语句。
+    var tree = try parseChecked("export default 1; q = 1;");
+    defer tree.deinit();
+    const body = tree.extra(tree.data(tree.root).program.body);
+    try testing.expectEqual(@as(usize, 2), body.len);
+    try expectNodeTag(&tree, body[0], .export_default_declaration);
+    try expectNodeTag(&tree, tree.data(body[0]).export_default_declaration.declaration, .numeric_literal);
+    try expectNodeTag(&tree, body[1], .expression_statement);
+    try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+}
