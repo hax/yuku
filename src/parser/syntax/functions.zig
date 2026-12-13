@@ -211,25 +211,26 @@ pub fn parseFormalParameters(
             if (parser.at(.comma) and rest != .null) {
                 const is_trailing = parser.peekAhead().tag == .right_paren;
                 // tsc allows `(...rest,)` in ambient contexts only
-                const span: ast.Span = .{
-                    .start = parser.tree.span(rest).start,
-                    .end = parser.current_token.span.end,
-                };
-                if (!is_trailing or !parser.ts_context.ambient) return parser.fail(
-                    span,
-                    if (is_trailing)
-                        "A rest parameter cannot have a trailing comma"
-                    else
-                        "A rest parameter must be last in a parameter list",
-                    .{
-                        .help = if (is_trailing)
-                            "Remove the trailing comma"
+                if (!is_trailing or !parser.ts_context.ambient) {
+                    // 规则报完不中断：声明和绑定要留在树里，tsc 也只是记一条 grammar 错。
+                    // 锚在 rest 元素上，与括号转换那条路径同一个锚点
+                    try parser.report(
+                        parser.tree.span(rest),
+                        if (is_trailing)
+                            "A rest parameter cannot have a trailing comma"
                         else
-                            "Move the rest parameter to the end",
-                        // TS1013 是 checker grammar；TS1014（rest 不在末尾）不是
-                        .checker_grammar = is_trailing,
-                    },
-                );
+                            "A rest parameter must be last in a parameter list",
+                        .{
+                            .help = if (is_trailing)
+                                "Remove the trailing comma"
+                            else
+                                "Move the rest parameter to the end",
+                            // TS1013 / TS1014 都走 checker 的 grammar 路径：文件里有解析错时
+                            // tsc 连它们一起让位，参数表照样读
+                            .checker_grammar = true,
+                        },
+                    );
+                }
             }
         } else {
             const param = try parseFormalParameter(

@@ -423,6 +423,247 @@ test "a duplicate name is still reported when the file has a parse error" {
     );
 }
 
+fn onlyNode(a: *const helpers.Analyzed, tag: ast.NodeTag) !ast.NodeIndex {
+    var found: ast.NodeIndex = .null;
+    var i: u32 = 0;
+    while (i < a.tree.nodes.len) : (i += 1) {
+        const index: ast.NodeIndex = @fromBackingInt(i);
+        if (std.meta.activeTag(a.tree.data(index)) != tag) continue;
+        if (found != .null) return error.MoreThanOneNode;
+        found = index;
+    }
+    return if (found == .null) error.NodeNotFound else found;
+}
+
+fn initTag(a: *const helpers.Analyzed, declaration: ast.NodeIndex) ast.NodeTag {
+    const init = declaratorInit(&a.tree, declaration);
+    return std.meta.activeTag(a.tree.data(init));
+}
+
+// 参数表只有一个 rest 槽：rest 之后还有参数时，后面的进 items，rest 留在 rest 位。
+// 规则报完不中断，声明、函数名和两个绑定都要在树里
+test "a rest parameter before other parameters keeps the function declaration" {
+    const source = "function h(...a, b) {}\n";
+    var a = try helpers.analyzeAllowErrors(source, .{ .lang = .ts });
+    defer a.deinit();
+
+    const declaration = try onlyNode(&a, .function);
+    const f = a.tree.data(declaration).function;
+    try testing.expectEqual(ast.FunctionType.function_declaration, f.type);
+    try testing.expectEqualStrings("h", a.tree.string(a.tree.data(f.id).binding_identifier.name));
+    const params = a.tree.data(f.params).formal_parameters;
+    try testing.expectEqual(@as(usize, 1), a.tree.extra(params.items).len);
+    try testing.expect(params.rest != .null);
+    const item = a.tree.data(a.tree.extra(params.items)[0]).formal_parameter.pattern;
+    try testing.expectEqualStrings("b", a.tree.string(a.tree.data(item).binding_identifier.name));
+
+    try testing.expectEqual(@as(usize, 1), a.tree.diagnostics.items.len);
+    const order = a.tree.diagnostics.items[0];
+    try testing.expectEqual(ast.Span{ .start = 11, .end = 15 }, order.span);
+    try testing.expectEqualStrings("A rest parameter must be last in a parameter list", order.message);
+    // TS1014 与 TS1013 同属 checker 的 grammar 路径：文件里有解析错时 tsc 一起让位
+    try testing.expect(order.checker_grammar);
+    try testing.expect(!order.parse_error);
+}
+
+// 负例自证：让位来自那道闸门，不是声明又丢了 —— 同一条规则、同一个参数表，
+// 加上另一处解析错后诊断消失，函数与两个绑定仍在
+test "a file level parse error drops the rest order rule but keeps the bindings" {
+    const source = "function h(...a, b) {}\nconst t = ;\n";
+    var a = try helpers.analyzeAllowErrors(source, .{ .lang = .ts });
+    defer a.deinit();
+
+    const declaration = try onlyNode(&a, .function);
+    const f = a.tree.data(declaration).function;
+    const params = a.tree.data(f.params).formal_parameters;
+    try testing.expectEqual(@as(usize, 1), a.tree.extra(params.items).len);
+    try testing.expect(params.rest != .null);
+
+    try testing.expectEqual(@as(usize, 1), a.tree.diagnostics.items.len);
+    const parse_error = a.tree.diagnostics.items[0];
+    try testing.expect(parse_error.parse_error);
+    try testing.expectEqual(ast.Span{ .start = 33, .end = 34 }, parse_error.span);
+    try testing.expectEqualStrings("Expected an expression, but found ';'", parse_error.message);
+}
+
+test "a rest parameter before other parameters keeps the async arrow declaration" {
+    const source = "const f = async (...a, b) => 1;\n";
+    var a = try helpers.analyzeAllowErrors(source, .{ .lang = .ts });
+    defer a.deinit();
+
+    var buf: [1]ast.NodeIndex = undefined;
+    const decls = declarations(&a.tree, &buf);
+    try testing.expectEqual(@as(usize, 1), decls.len);
+    try testing.expectEqual(ast.NodeTag.arrow_function_expression, initTag(&a, decls[0]));
+    const arrow = a.tree.data(declaratorInit(&a.tree, decls[0])).arrow_function_expression;
+    const params = a.tree.data(arrow.params).formal_parameters;
+    try testing.expectEqual(@as(usize, 1), a.tree.extra(params.items).len);
+    try testing.expect(params.rest != .null);
+
+    try testing.expectEqual(@as(usize, 1), a.tree.diagnostics.items.len);
+    try testing.expectEqualStrings(
+        "A rest parameter must be last in a parameter list",
+        a.tree.diagnostics.items[0].message,
+    );
+}
+
+// 尾逗号让箭头头经 parseFormalParameters 报，不走括号表达式那条：声明和箭头都留下
+test "a trailing comma after a rest parameter keeps the typed arrow declaration" {
+    const source = "const f = (...a,): void => 1;\n";
+    var a = try helpers.analyzeAllowErrors(source, .{ .lang = .ts });
+    defer a.deinit();
+
+    var buf: [1]ast.NodeIndex = undefined;
+    const decls = declarations(&a.tree, &buf);
+    try testing.expectEqual(@as(usize, 1), decls.len);
+    try testing.expectEqual(ast.NodeTag.arrow_function_expression, initTag(&a, decls[0]));
+    const arrow = a.tree.data(declaratorInit(&a.tree, decls[0])).arrow_function_expression;
+    try testing.expect(arrow.return_type != .null);
+    try testing.expect(a.tree.data(arrow.params).formal_parameters.rest != .null);
+
+    try testing.expectEqual(@as(usize, 1), a.tree.diagnostics.items.len);
+    const trailing = a.tree.diagnostics.items[0];
+    try testing.expectEqualStrings("A rest parameter cannot have a trailing comma", trailing.message);
+    try testing.expectEqual(ast.Span{ .start = 11, .end = 15 }, trailing.span);
+    try testing.expect(trailing.checker_grammar);
+}
+
+// 括号表达式的三条规则也报完不中断：第二次声明进树，重名规则才看得见它
+test "a broken parenthesized initializer keeps the declaration and its duplicate name" {
+    const cases = [_]struct {
+        source: []const u8,
+        message: []const u8,
+        init: ast.NodeTag,
+        /// 括号里留下的表达式个数；展开元素不是表达式，一个可用的都没有
+        kept: usize,
+        inner: ast.NodeTag,
+    }{
+        .{
+            .source = "let x; let x = ();\n",
+            .message = "Empty parentheses are only allowed as arrow function parameters",
+            .init = .parenthesized_expression,
+            .kept = 0,
+            .inner = .sequence_expression,
+        },
+        .{
+            .source = "let x; let x = (a,);\n",
+            .message = "A parenthesized expression cannot have a trailing comma",
+            .init = .parenthesized_expression,
+            .kept = 1,
+            .inner = .identifier_reference,
+        },
+        .{
+            .source = "let x; let x = (...a);\n",
+            .message = "A rest parameter is only allowed in arrow function parameters",
+            .init = .parenthesized_expression,
+            .kept = 0,
+            .inner = .sequence_expression,
+        },
+    };
+    for (cases) |case| {
+        var a = try helpers.analyzeAllowErrors(case.source, .{ .lang = .ts });
+        defer a.deinit();
+
+        var buf: [2]ast.NodeIndex = undefined;
+        const decls = declarations(&a.tree, &buf);
+        try testing.expectEqual(@as(usize, 2), decls.len);
+        try testing.expectEqual(case.init, initTag(&a, decls[1]));
+        const inner = a.tree.data(declaratorInit(&a.tree, decls[1])).parenthesized_expression.expression;
+        try testing.expectEqual(case.inner, std.meta.activeTag(a.tree.data(inner)));
+        if (case.inner == .sequence_expression) {
+            try testing.expectEqual(
+                case.kept,
+                a.tree.extra(a.tree.data(inner).sequence_expression.expressions).len,
+            );
+        }
+
+        // 可见解析错不被闸门压掉；重名规则照报第二条声明
+        try testing.expectEqual(@as(usize, 2), a.tree.diagnostics.items.len);
+        try testing.expectEqualStrings(case.message, a.tree.diagnostics.items[0].message);
+        try testing.expect(a.tree.diagnostics.items[0].parse_error);
+        const redeclaration = a.tree.diagnostics.items[1];
+        try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, redeclaration.span);
+        try testing.expectEqualStrings(
+            "Cannot redeclare block-scoped variable 'x'",
+            redeclaration.message,
+        );
+    }
+}
+
+// 空括号的值位是空序列而不是 `.null`：不保括号的那条收尾路径会顺着值位下潜
+test "an empty parenthesized initializer survives dropping parentheses" {
+    const source = "let x; let x = ();\n";
+    var a = try helpers.analyzeAllowErrors(source, .{ .lang = .ts, .preserve_parens = false });
+    defer a.deinit();
+
+    var buf: [2]ast.NodeIndex = undefined;
+    const decls = declarations(&a.tree, &buf);
+    try testing.expectEqual(@as(usize, 2), decls.len);
+    const init = declaratorInit(&a.tree, decls[1]);
+    try testing.expectEqual(ast.NodeTag.sequence_expression, std.meta.activeTag(a.tree.data(init)));
+    try testing.expectEqual(@as(usize, 0), a.tree.extra(a.tree.data(init).sequence_expression.expressions).len);
+}
+
+// 坏属性值报完跳到标记结尾：元素、声明和后面的语句都不丢
+test "a broken jsx attribute value keeps the element and the following statements" {
+    const source = "let x; let x = <div a=1 />;\nconst y = 1;\n";
+    var a = try helpers.analyzeAllowErrors(source, .{ .lang = .tsx });
+    defer a.deinit();
+
+    const program = a.tree.data(a.tree.root).program;
+    const stmts = a.tree.extra(program.body);
+    try testing.expectEqual(@as(usize, 3), stmts.len);
+
+    var buf: [3]ast.NodeIndex = undefined;
+    const decls = declarations(&a.tree, &buf);
+    try testing.expectEqual(@as(usize, 3), decls.len);
+    try testing.expectEqual(ast.NodeTag.jsx_element, initTag(&a, decls[1]));
+
+    // 值位是 `.null`：只有坏值那条恢复路径能留下这种属性
+    const element = declaratorInit(&a.tree, decls[1]);
+    const opening = a.tree.data(element).jsx_element.opening_element;
+    const attributes = a.tree.extra(a.tree.data(opening).jsx_opening_element.attributes);
+    try testing.expectEqual(@as(usize, 1), attributes.len);
+    try testing.expect(a.tree.data(attributes[0]).jsx_attribute.value == .null);
+
+    try testing.expectEqual(@as(usize, 2), a.tree.diagnostics.items.len);
+    try testing.expectEqual(ast.Span{ .start = 22, .end = 23 }, a.tree.diagnostics.items[0].span);
+    try testing.expectEqualStrings(
+        "Expected an attribute value, but found '1'",
+        a.tree.diagnostics.items[0].message,
+    );
+    try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, a.tree.diagnostics.items[1].span);
+    try testing.expectEqualStrings(
+        "Cannot redeclare block-scoped variable 'x'",
+        a.tree.diagnostics.items[1].message,
+    );
+}
+
+// 负例自证：合法值位仍然读到值、属性表照常走 —— 恢复分支不是必经之路
+test "a valid jsx attribute value keeps its value node" {
+    const source = "const e = <div a=\"x\" b={1} />;\n";
+    var a = try helpers.analyzeAllowErrors(source, .{ .lang = .tsx });
+    defer a.deinit();
+
+    var buf: [1]ast.NodeIndex = undefined;
+    const decls = declarations(&a.tree, &buf);
+    try testing.expectEqual(@as(usize, 1), decls.len);
+    try testing.expectEqual(ast.NodeTag.jsx_element, initTag(&a, decls[0]));
+    const element = declaratorInit(&a.tree, decls[0]);
+    const opening = a.tree.data(element).jsx_element.opening_element;
+    const attributes = a.tree.extra(a.tree.data(opening).jsx_opening_element.attributes);
+    try testing.expectEqual(@as(usize, 2), attributes.len);
+    try testing.expectEqual(
+        ast.NodeTag.string_literal,
+        std.meta.activeTag(a.tree.data(a.tree.data(attributes[0]).jsx_attribute.value)),
+    );
+    try testing.expectEqual(
+        ast.NodeTag.jsx_expression_container,
+        std.meta.activeTag(a.tree.data(a.tree.data(attributes[1]).jsx_attribute.value)),
+    );
+    try testing.expectEqual(@as(usize, 0), a.tree.diagnostics.items.len);
+}
+
 fn countNamed(a: *const helpers.Analyzed, name: []const u8) usize {
     var count: usize = 0;
     for (a.sem.symbols) |symbol| {

@@ -16,38 +16,56 @@ pub fn coverToParenthesizedExpression(
     const span = cover.span();
     const elements = parser.tree.extra(cover.elements);
 
-    if (elements.len == 0) return parser.fail(
-        span,
-        "Empty parentheses are only allowed as arrow function parameters",
-        // tsc 在同一位置报 parse 级的 1109
-        .{ .help = "Add '=>' after ')' to make this an arrow function", .parse_error = true },
-    );
-    if (cover.has_trailing_comma) return parser.fail(
-        span,
-        "A parenthesized expression cannot have a trailing comma",
-        // tsc 在同一位置报 parse 级的 1109
-        .{
-            .help = "Remove the trailing comma, or add '=>' after ')' to make this an arrow" ++
-                " function",
-            .parse_error = true,
-        },
-    );
-    for (elements) |element| {
-        if (parser.tree.data(element) == .spread_element) return parser.fail(
-            parser.tree.span(element),
-            "A rest parameter is only allowed in arrow function parameters",
-            // tsc 报 parse 级的 1005（`'=>' expected`）
+    // 三条规则都是 tsc 的恢复点：报完不丢声明，内层已经读到的表达式留在值位上
+    if (elements.len == 0) {
+        try parser.report(
+            span,
+            "Empty parentheses are only allowed as arrow function parameters",
+            // tsc 在同一位置报 parse 级的 1109
             .{ .help = "Add '=>' after ')' to make this an arrow function", .parse_error = true },
         );
+    } else if (cover.has_trailing_comma) {
+        try parser.report(
+            span,
+            "A parenthesized expression cannot have a trailing comma",
+            // tsc 在同一位置报 parse 级的 1109
+            .{
+                .help = "Remove the trailing comma, or add '=>' after ')' to make this an arrow" ++
+                    " function",
+                .parse_error = true,
+            },
+        );
+    } else {
+        for (elements) |element| {
+            if (parser.tree.data(element) != .spread_element) continue;
+            try parser.report(
+                parser.tree.span(element),
+                "A rest parameter is only allowed in arrow function parameters",
+                // tsc 报 parse 级的 1005（`'=>' expected`）
+                .{ .help = "Add '=>' after ')' to make this an arrow function", .parse_error = true },
+            );
+            break;
+        }
     }
 
-    const expression = if (elements.len == 1) elements[0] else try parser.tree.addNode(
-        .{ .sequence_expression = .{ .expressions = cover.elements } },
-        .{
-            .start = parser.tree.span(elements[0]).start,
-            .end = parser.tree.span(elements[elements.len - 1]).end,
-        },
-    );
+    // 展开元素不是表达式，进不了括号表达式：这里的声明和绑定不能随规则一起消失，
+    // 一个可用的表达式都没有时留一个空序列当值位
+    const kept = parser.list();
+    defer kept.deinit();
+    for (elements) |element| {
+        if (parser.tree.data(element).isExpression()) try kept.append(element);
+    }
+    const range = try kept.finish();
+    const items = parser.tree.extra(range);
+    const expression: ast.NodeIndex = if (items.len == 0)
+        try parser.tree.addNode(.{ .sequence_expression = .{ .expressions = range } }, span)
+    else if (items.len == 1)
+        items[0]
+    else
+        try parser.tree.addNode(.{ .sequence_expression = .{ .expressions = range } }, .{
+            .start = parser.tree.span(items[0]).start,
+            .end = parser.tree.span(items[items.len - 1]).end,
+        });
     return try parser.tree.addNode(
         .{ .parenthesized_expression = .{ .expression = expression } },
         span,
