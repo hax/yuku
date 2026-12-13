@@ -20,7 +20,7 @@ pub const ParseClassOptions = struct {
     decorators: ast.IndexRange = .empty,
 };
 
-/// 子句顺序、两种子句各有的条数与尾逗号都是 tsc 的 grammar check，报在 checker 层：
+/// 子句顺序、两种子句各有的条数、尾逗号与空列表都是 tsc 的 grammar check，报在 checker 层：
 /// `with` 的 body 里 binder 不跑，这几条在那里一条都不报；文件里有语法错误时 tsc
 /// 也不报它们（见 `PendingRules`）。
 const extends_clause_seen: u16 = 1172;
@@ -28,6 +28,8 @@ const extends_after_implements: u16 = 1173;
 const single_super_class: u16 = 1174;
 const implements_clause_seen: u16 = 1175;
 const trailing_comma: u16 = 1009;
+/// 只出现在 `implements` 子句上，文案因此固定
+const implements_list_empty: u16 = 1097;
 
 pub fn parseDecorators(parser: *Parser, leading: ast.IndexRange) Error!?ast.IndexRange {
     const decorators = parser.list();
@@ -134,12 +136,18 @@ pub fn parseClass(
             // 第二条 `implements` 报 TS1175 就返回：后面的 `extends` 错位因此不再报
             if (seen_implements) try rules.add(parser.current_token.span, implements_clause_seen);
             seen_implements = true;
+            var clause_rules: ts_decl.HeritageClauseRules = .{};
             const clause = try ts_decl.parseHeritageClause(
                 parser,
                 .implements,
                 .ts_class_implements,
                 &heritage_end,
+                &clause_rules,
             ) orelse return null;
+            // 子句自己的 TS1009 / TS1097 与 117x 排在同一条序列里：`extends` 那条先成立
+            // 之后，tsc 已经返回，后面子句的这两条不再报
+            if (clause_rules.list_empty) |at| try rules.add(at, implements_list_empty);
+            if (clause_rules.trailing_comma) |comma| try rules.add(comma, trailing_comma);
             implements = try mergeImplements(parser, implements, clause);
         }
     }
@@ -239,9 +247,10 @@ const PendingRules = struct {
     fn add(self: *PendingRules, span: ast.Span, code: u16) Error!void {
         // `with` 的 body 里 binder 不跑，这几条在那里一条都不报
         if (ts_decl.skipsEarlyErrors(self.parser)) return;
-        // class 级的规则一条之后就返回；尾逗号按子句各报一条，不占这个位置
+        // 子句顺序错（1172 / 1173 / 1174 / 1175）让 tsc 那条 check 返回，后面的子句一条
+        // 都不再看；尾逗号与空列表是子句自己的判定，按子句各报一条，不占这个位置
         if (self.reported) return;
-        if (code != trailing_comma) self.reported = true;
+        if (code != trailing_comma and code != implements_list_empty) self.reported = true;
         try self.items.append(self.parser.allocator(), .{ .span = span, .code = code });
     }
 
@@ -264,6 +273,7 @@ const PendingRules = struct {
             single_super_class => "Classes can only extend a single class.",
             implements_clause_seen => "'implements' clause already seen.",
             trailing_comma => "Trailing comma not allowed.",
+            implements_list_empty => "'implements' list cannot be empty.",
             else => unreachable,
         };
     }

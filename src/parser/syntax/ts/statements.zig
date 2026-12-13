@@ -2084,12 +2084,15 @@ pub fn parseInterfaceDeclaration(
     try reportNonTsDeclaration(parser, id, non_ts_interface, codes.non_ts_interface);
     const type_parameters = try types.parseTypeParameters(parser);
     var heritage_end: HeritageIndexEnd = .{};
+    var clause_rules: HeritageClauseRules = .{};
     const extends = try parseHeritageClauseEnding(
         parser,
         .extends,
         .ts_interface_heritage,
         &heritage_end,
+        &clause_rules,
     ) orelse return null;
+    try clause_rules.flush(parser, .extends);
 
     // tsc 的 `parseObjectTypeMembers` 不让声明消失：缺 body 时声明照样进树，只在挡路
     // 的标记上报一条期望。那个位置已经解释过（`[}` 的下标恢复停在这里）时不再叠一条，
@@ -2120,9 +2123,31 @@ pub fn parseHeritageClause(
     comptime keyword: TokenTag,
     comptime tag: std.meta.Tag(ast.NodeData),
     end: ?*HeritageIndexEnd,
+    rules: *HeritageClauseRules,
 ) Error!?ast.IndexRange {
-    return parseHeritageClauseEnding(parser, keyword, tag, end);
+    return parseHeritageClauseEnding(parser, keyword, tag, end, rules);
 }
+
+/// 子句自己的两条 checker 规则收集在这里，不在读列表时直接发：类的 heritage 是连续
+/// 几条子句、由 tsc 的一条 `checkGrammarClassDeclarationHeritageClauses` 一并判，那条
+/// 在子句级的 117x 上报出首条就返回，所以后面的 1009 / 1097 不再成立 —— 谁先成立谁报
+/// 这件事只有调用方按源码顺序知道。接口只有一条子句，当场发（`flush`）。
+pub const HeritageClauseRules = struct {
+    /// 列表以逗号收尾时那个逗号（TS1009）
+    trailing_comma: ?ast.Span = null,
+    /// 列表为空时关键字结束处的位置，宽度为零（TS1097）
+    list_empty: ?ast.Span = null,
+
+    /// 子句独占一份判定时直接把收集到的规则发出去。
+    pub fn flush(
+        self: HeritageClauseRules,
+        parser: *Parser,
+        comptime keyword: TokenTag,
+    ) Error!void {
+        if (self.list_empty) |at| try reportHeritageListEmpty(parser, at, keyword);
+        if (self.trailing_comma) |comma| try reportHeritageTrailingComma(parser, comma);
+    }
+};
 
 /// 下标没能自己收尾时停在哪：`]` 的期望报在那个标记上（`}` / EOF 处是 TS1109），
 /// 缺 body 的期望据此让位。空表示下标正常收在 `]` 上。
@@ -2136,6 +2161,7 @@ fn parseHeritageClauseEnding(
     comptime keyword: TokenTag,
     comptime tag: std.meta.Tag(ast.NodeData),
     end: ?*HeritageIndexEnd,
+    rules: *HeritageClauseRules,
 ) Error!?ast.IndexRange {
     if (!(try parser.eat(keyword) orelse return null)) return .empty;
 
@@ -2143,7 +2169,7 @@ fn parseHeritageClauseEnding(
     // 空子句（`implements extends Base`、`implements {}`）：列表是空的，tsc 的 checker
     // 报 TS1097，后面的标记留给外层读下一条子句（`extends` 那里的 TS1173 由此成立）
     if (!isStartOfHeritageItem(parser)) {
-        try reportHeritageListEmpty(parser, keyword);
+        rules.list_empty = .{ .start = parser.prev_token_end, .end = parser.prev_token_end };
         if (end) |out| out.* = ending;
         return .empty;
     }
@@ -2156,7 +2182,7 @@ fn parseHeritageClauseEnding(
         if (!(try parser.eat(.comma) orelse return null)) break;
         // 逗号后面没有子句项：tsc 记成尾逗号，checker 报锚在逗号上的 TS1009
         if (!isStartOfHeritageItem(parser)) {
-            try reportHeritageTrailingComma(parser, comma);
+            rules.trailing_comma = comma;
             break;
         }
     }
@@ -2205,10 +2231,9 @@ pub fn isStartOfHeritageItem(parser: *Parser) bool {
 }
 
 /// TS1097：子句列表是空的。tsc 把这条锚在关键字后面那个位置上，宽度为零。
-fn reportHeritageListEmpty(parser: *Parser, comptime keyword: TokenTag) Error!void {
+fn reportHeritageListEmpty(parser: *Parser, at: ast.Span, comptime keyword: TokenTag) Error!void {
     if (skipsEarlyErrors(parser)) return;
-    const at = parser.prev_token_end;
-    try parser.report(.{ .start = at, .end = at }, try parser.fmt(
+    try parser.report(at, try parser.fmt(
         "'{s}' list cannot be empty.",
         .{@tagName(keyword)},
     ), .{ .code = codes.heritage_list_empty, .checker_grammar = true, .layer = .semantic });
