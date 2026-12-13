@@ -851,17 +851,12 @@ test "modifier diagnostics follow the language and the source order" {
         .{ .lang = .ts },
         &.{.{ .start = 8, .end = 14, .code = 1029, .message = order }},
     );
+    // tsc 的 TS1233 只给没有声明的 export，带声明的那条由修饰符规则报
     try expectDiagnostics(
         "js nested export",
         "{ export class C {} }\n",
         .{ .lang = .js },
         &.{
-            .{
-                .start = 2,
-                .end = 19,
-                .code = 0,
-                .message = "An export declaration can only be used at the top level of a module",
-            },
             .{ .start = 2, .end = 8, .code = 1184, .message = modifiers_here },
         },
     );
@@ -893,7 +888,6 @@ test "modifier diagnostics follow the language and the source order" {
 // export 两侧时后置装饰器也在 class 的装饰器列表里，关键字不能从列表末尾推断。
 test "a decorated export anchors the modifiers error at export" {
     const modifiers_here = "Modifiers cannot appear here.";
-    const top_level = "An export declaration can only be used at the top level of a module";
     const after_export =
         "Decorators may not appear after 'export' or 'export default' if they also appear before" ++
         " 'export'";
@@ -924,24 +918,18 @@ test "a decorated export anchors the modifiers error at export" {
         },
     };
     for (cases) |case| {
-        const expected: []const Diag = if (case.after_export_span) |span| &.{
-            .{ .start = span[0], .end = span[1], .code = 0, .message = after_export },
-            .{ .start = case.export_start, .end = case.statement_end, .code = 0, .message = top_level },
-            .{
-                .start = case.export_start,
-                .end = case.export_start + 6,
-                .code = 1184,
-                .message = modifiers_here,
-            },
-        } else &.{
-            .{ .start = case.export_start, .end = case.statement_end, .code = 0, .message = top_level },
-            .{
-                .start = case.export_start,
-                .end = case.export_start + 6,
-                .code = 1184,
-                .message = modifiers_here,
-            },
+        // tsc 的 TS1233 只给没有声明的 export；这条带 class 声明，只报修饰符那条。
+        // 位置码排在语句自己的诊断之前（装饰器分列 export 两侧那条在解析时就报了）
+        const modifier_error: Diag = .{
+            .start = case.export_start,
+            .end = case.export_start + 6,
+            .code = 1184,
+            .message = modifiers_here,
         };
+        const expected: []const Diag = if (case.after_export_span) |span| &.{
+            modifier_error,
+            .{ .start = span[0], .end = span[1], .code = 0, .message = after_export },
+        } else &.{modifier_error};
         try expectDiagnostics(case.source, case.source, .{ .lang = .ts }, expected);
     }
 
@@ -960,7 +948,6 @@ test "a decorated export anchors the modifiers error at export" {
 // 报在 `declare` 上——并且和 tsc 一样排在声明体的诊断之前（文中 `m() {}` 的 TS1183）。
 test "a decorated declaration reports the modifiers error on the first modifier" {
     const modifiers_here = "Modifiers cannot appear here.";
-    const top_level = "An export declaration can only be used at the top level of a module";
     const implementation = "An implementation cannot be declared in ambient contexts.";
     const cases = [_]struct { source: []const u8, expect: []const Diag }{
         .{
@@ -968,18 +955,13 @@ test "a decorated declaration reports the modifiers error on the first modifier"
             .expect = &.{.{ .start = 2, .end = 9, .code = 1184, .message = modifiers_here }},
         },
         .{
+            // 带声明的 export 只报修饰符那条，TS1233 只给没有声明的 export
             .source = "{ export @dec declare class C {} }\n",
-            .expect = &.{
-                .{ .start = 2, .end = 32, .code = 0, .message = top_level },
-                .{ .start = 2, .end = 8, .code = 1184, .message = modifiers_here },
-            },
+            .expect = &.{.{ .start = 2, .end = 8, .code = 1184, .message = modifiers_here }},
         },
         .{
             .source = "{ @dec export declare class C {} }\n",
-            .expect = &.{
-                .{ .start = 7, .end = 32, .code = 0, .message = top_level },
-                .{ .start = 7, .end = 13, .code = 1184, .message = modifiers_here },
-            },
+            .expect = &.{.{ .start = 7, .end = 13, .code = 1184, .message = modifiers_here }},
         },
         .{
             .source = "{ @dec declare class C { m() {} } }\n",
@@ -988,7 +970,22 @@ test "a decorated declaration reports the modifiers error on the first modifier"
                 .{ .start = 29, .end = 30, .code = 1183, .message = implementation },
             },
         },
-
+        // 装饰器写在 `export` 后面（P2-6 的两个头形）：TS1184 排在同一条语句的
+        // TS1183 之前，锚第一个修饰符
+        .{
+            .source = "{ export @sealed declare class C { p() {} } }\n",
+            .expect = &.{
+                .{ .start = 2, .end = 8, .code = 1184, .message = modifiers_here },
+                .{ .start = 39, .end = 40, .code = 1183, .message = implementation },
+            },
+        },
+        .{
+            .source = "{ declare export @sealed class C { p() {} } }\n",
+            .expect = &.{
+                .{ .start = 2, .end = 9, .code = 1184, .message = modifiers_here },
+                .{ .start = 39, .end = 40, .code = 1183, .message = implementation },
+            },
+        },
         .{
             .source = "function f() { declare export default @dec class C {} }\n",
             .expect = &.{.{ .start = 15, .end = 22, .code = 1184, .message = modifiers_here }},
@@ -2895,7 +2892,8 @@ test "a batch of nested declarations reports one modifier error each" {
         .{ .lang = .ts },
     );
     defer exported.deinit();
-    try testing.expectEqual(@as(usize, 400), exported.diagnostics.items.len);
+    // tsc 的 TS1233 只给没有声明的 export：`export class` 只剩修饰符那条
+    try testing.expectEqual(@as(usize, 200), exported.diagnostics.items.len);
     var modifier_errors: usize = 0;
     for (exported.diagnostics.items) |diagnostic| {
         if (diagnostic.code == 1184) modifier_errors += 1;
@@ -2925,7 +2923,7 @@ test "a batch of js declarations keeps one ts-only code each" {
         .{ .lang = .js },
     );
     defer plain.deinit();
-    try testing.expectEqual(@as(usize, 200), plain.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 100), plain.diagnostics.items.len);
 }
 
 // 块级的判定在块解析完之后才跑，诊断按语句在块里的位置插回去：TS1319 属于前面那条

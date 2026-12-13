@@ -265,18 +265,25 @@ fn checkImportExportPosition(
         .function, .other, .single => if (!ts_decl.skipsEarlyErrors(parser)) {
             // 缺分号的语句上 tsc 只报那条错误：位置规则让位
             if (parser.ts_context.unterminated) return node;
-            if (data == .export_default_declaration) {
-                // tsc 的 TS1258 锚语句的第一个修饰符（`declare export default 0` 报在
-                // `declare` 上），且排在表达式自己的诊断之前。其余三条仍是上游的整句
-                // 锚点与追加顺序。
-                const expression = data.export_default_declaration.declaration;
-                try parser.reportBefore(
-                    parser.insertionBefore(from, parser.tree.span(expression)),
-                    head_span,
-                    nested,
-                    .{ .code = ts_decl.codes.default_export_placement },
-                );
-            } else try parser.report(span, nested, .{});
+            switch (data) {
+                // tsc 的 TS1258 只给默认导出的表达式（export assignment）：默认导出的是
+                // 声明时归修饰符那条（`{ export default class C {} }` 只剩 TS1184）
+                .export_default_declaration => |default| if (parser.tree.data(default.declaration).isExpression()) {
+                    // tsc 的 TS1258 锚语句的第一个修饰符（`declare export default 0` 报在
+                    // `declare` 上），且排在表达式自己的诊断之前
+                    try parser.reportBefore(
+                        parser.insertionBefore(from, parser.tree.span(default.declaration)),
+                        head_span,
+                        nested,
+                        .{ .code = ts_decl.codes.default_export_placement },
+                    );
+                },
+                // tsc 的 TS1233 只给没有声明的 export：带声明的那条由修饰符规则报
+                // （TS1184），两条不并存
+                .export_named_declaration => |named| if (named.declaration == .null)
+                    try parser.report(span, nested, .{}),
+                else => try parser.report(span, nested, .{}),
+            }
         },
     }
     return node;

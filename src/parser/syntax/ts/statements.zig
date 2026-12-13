@@ -196,6 +196,9 @@ fn isStartOfDeclarationHead(parser: *Parser) bool {
             if (!has_declare) return false;
             return isAliasHeadAfterImport(&peek);
         },
+        // 装饰器只给 `export` 后面的声明头：`declare export @dec class` 是声明，
+        // `declare @dec class` 不是（tsc 把那里的 `declare` 读成表达式）
+        .at => return has_export,
         else => return false,
     }
 }
@@ -864,7 +867,7 @@ fn afterDeclarationStatement(
     // 装饰器贴在非 class 声明上时 tsc 只报 TS1206，同一条语句上的位置规则让位
     if (fileIsTs(parser) and decoratedNonClass(parser, node, head_span)) {
         try reportDecoratorsHere(parser, head_span);
-    } else if (nested) try reportNestedPlacement(parser, node, head_span);
+    } else if (nested) try reportNestedPlacement(parser, node, head_span, from);
     // a `switch` case and a single statement body hold their statements without
     // being a block, so tsc has no container to charge the report to
     if (body != .single) try reportAmbientStatement(parser, data, head_span);
@@ -1621,7 +1624,12 @@ fn reportedNonTsSyntax(parser: *const Parser, statement: ast.Span) bool {
 /// declaration first and stops there, so one it already placed does not report its
 /// modifier as well; every other declaration reports TS1184, and an `export` is a
 /// modifier of the declaration it wraps.
-fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex, head_span: ast.Span) Error!void {
+fn reportNestedPlacement(
+    parser: *Parser,
+    node: ast.NodeIndex,
+    head_span: ast.Span,
+    from: usize,
+) Error!void {
     // tsc 的 binder 不进入 `with` 的 body，这里每条都是 binder 规则
     if (skipsEarlyErrors(parser)) return;
     // `.js` 里这条语句已经报了「只有 TypeScript 才有」那条码，修饰符与位置规则让位：
@@ -1634,12 +1642,16 @@ fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex, head_span: ast.Sp
     // 语句带装饰器时从 `@` 起，而 tsc 的每条位置错误都锚第一个修饰符 token
     const head = placementAnchor(parser, node, head_span, declaration, exported);
     switch (declared) {
-        .ts_global_declaration => return parser.report(
+        // tsc 把这些位置码报在声明体之前（`declare export @dec class C { m() {} }` 的
+        // TS1184 排在 TS1183 前面），所以插回本语句诊断的起点
+        .ts_global_declaration => return parser.reportBefore(
+            from,
             head,
             ambient_module_placement,
             .{ .code = 1234 },
         ),
-        .ts_module_declaration => |module| return parser.report(
+        .ts_module_declaration => |module| return parser.reportBefore(
+            from,
             head,
             if (module.kind == .module and parser.tree.data(module.id) == .string_literal)
                 ambient_module_placement
@@ -1648,7 +1660,8 @@ fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex, head_span: ast.Sp
             .{ .code = if (module.kind == .module and
                 parser.tree.data(module.id) == .string_literal) 1234 else 1235 },
         ),
-        .ts_import_equals_declaration => return parser.report(
+        .ts_import_equals_declaration => return parser.reportBefore(
+            from,
             head,
             import_nesting,
             .{ .code = 1232 },
@@ -1656,7 +1669,8 @@ fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex, head_span: ast.Sp
         .ts_export_assignment => {
             // TS1231 是本批新加的码，tsc 的 binder 不进入 with 的 body，那里不报；
             // body 里的 export/namespace 位置规则是旧行为，照报
-            if (!skipsEarlyErrors(parser)) try parser.report(
+            if (!skipsEarlyErrors(parser)) try parser.reportBefore(
+                from,
                 head,
                 export_assignment_placement,
                 .{ .code = codes.export_assignment_placement },
@@ -1677,7 +1691,7 @@ fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex, head_span: ast.Sp
     // 语句以装饰器开头、又没有 `export` 包着时，锚点（装饰器后面的第一个修饰符）只有
     // 声明解析器手里有，那条路径已经在声明体之前报过，这里不补。
     if (exported == .null and decoratedFromHead(parser, head_span, declaration)) return;
-    try parser.report(head, modifiers_here, .{
+    try parser.reportBefore(from, head, modifiers_here, .{
         .code = 1184,
         .help = "Remove the modifier",
     });
