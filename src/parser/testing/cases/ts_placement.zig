@@ -2461,6 +2461,49 @@ test "the class member rules outside the with body" {
                 },
             },
         },
+        // tsc 的成员检查先跑修饰符（`checkGrammarModifiers`），它一失败就不再跑字段
+        // 自己那几条（`checkGrammarProperty`：字段名 TS18006、ambient 初值 TS1039）。
+        // 下面两条与上面「string named constructor field」「ambient field initializer」
+        // 同源，差别只在 `async`：同一份输入里同一个类还各留了一条不带 `async` 的成员，
+        // 那一条照报 —— 沉默来自这条次序，不是整条规则没跑
+        .{
+            .label = "an async string named constructor field",
+            .source = "class C { async \"constructor\"; \"constructor\" = 1 }\n",
+            .expect = &.{
+                .{
+                    .start = 10,
+                    .end = 15,
+                    .code = 1042,
+                    .message = "'async' modifier cannot be used here.",
+                },
+                .{
+                    .start = 31,
+                    .end = 44,
+                    .code = 0,
+                    .message = "Classes may not have a field named 'constructor'",
+                },
+            },
+        },
+        .{
+            .label = "an async field initializer in an ambient module",
+            .source = "declare module 'm' { class C { async f = 0; g = 1; } }\n",
+            .expect = &.{.{
+                .start = 48,
+                .end = 49,
+                .code = 1039,
+                .message = "Initializers are not allowed in ambient contexts.",
+            }},
+        },
+        .{
+            .label = "an async field initializer in a declared class",
+            .source = "declare class C { async f = 0; g = 1 }\n",
+            .expect = &.{.{
+                .start = 35,
+                .end = 36,
+                .code = 1039,
+                .message = "Initializers are not allowed in ambient contexts.",
+            }},
+        },
         // heritage 子句的 checker 语法检查：尾逗号锚在逗号上、空子句锚在关键字之后
         .{
             .label = "trailing comma in an implements clause",
@@ -3532,6 +3575,57 @@ test "a batch of js declarations keeps one ts-only code each" {
             .message = "'extends' clause must precede 'implements' clause.",
         }},
     );
+    // `.js` 里那条错位的 `extends` 不报，但 tsc 的检查照样在它那里返回：它自己与它
+    // 后面的子句都不再参与类级规则（TS1172 / TS1174 / TS1009 一条都不报）。`.ts` 侧
+    // 同一份输入报 TS1173 就返回 —— 两边的停止点相同，只是那条诊断在 `.js` 不面世
+    const stopped_heritage = [_]struct { label: []const u8, source: []const u8 }{
+        .{
+            .label = "two extends clauses after implements",
+            .source = "class C implements I extends B extends D {}\n",
+        },
+        .{
+            .label = "a second super class after implements",
+            .source = "class C implements I extends B, D {}\n",
+        },
+        .{
+            .label = "a trailing comma after implements",
+            .source = "class C implements I extends B, {}\n",
+        },
+    };
+    for (stopped_heritage) |case| {
+        try expectDiagnostics(case.label, case.source, .{ .lang = .js }, &.{.{
+            .start = 8,
+            .end = 20,
+            .code = 8005,
+            .message = "'implements' clauses can only be used in TypeScript files.",
+        }});
+        try expectDiagnostics(case.label, case.source, .{ .lang = .ts }, &.{.{
+            .start = 21,
+            .end = 28,
+            .code = 1173,
+            .message = "'extends' clause must precede 'implements' clause.",
+        }});
+    }
+    // 停下的位置在错位那条之后：前面已经成立的类级规则照报（`.js` 侧同一条）
+    try expectDiagnostics(
+        "a repeated extends clause after implements in a javascript class",
+        "class C extends A implements I extends B {}\n",
+        .{ .lang = .js },
+        &.{
+            .{
+                .start = 18,
+                .end = 30,
+                .code = 8005,
+                .message = "'implements' clauses can only be used in TypeScript files.",
+            },
+            .{
+                .start = 31,
+                .end = 38,
+                .code = 1172,
+                .message = "'extends' clause already seen.",
+            },
+        },
+    );
     // 正例：重复的 `extends` 在 `.js` 里照报，上面那两条的沉默不是整批关掉
     try expectDiagnostics(
         "a repeated extends clause in a javascript class still reports",
@@ -3624,6 +3718,151 @@ test "a batch of js declarations keeps one ts-only code each" {
             },
         },
     );
+}
+
+// 类里没有 body 的访问器：tsc 的 `checkGrammarAccessor` 只在能省 body 的地方放行
+// （ambient 与 abstract 成员），其余报缺 `{`，锚在成员的最后一个字符上。它是 checker
+// 的 grammar 规则，文件里有解析错误时让位；TS8017 是 jsDiagnostic，不让位。
+// 每一对同源：上面那条报、下面那条沉默，差别只在能否省 body。
+test "a class accessor without a body needs a body site" {
+    try expectDiagnostics(
+        "a javascript get accessor without a body",
+        "class C { get x(); }\n",
+        .{ .lang = .js },
+        &.{
+            .{
+                .start = 10,
+                .end = 18,
+                .code = 8017,
+                .message = "Signature declarations can only be used in TypeScript files.",
+            },
+            .{
+                .start = 17,
+                .end = 18,
+                .code = 0,
+                .message = "'{' expected.",
+            },
+        },
+    );
+    try expectDiagnostics(
+        "a javascript set accessor without a body",
+        "class C { set x(v); }\n",
+        .{ .lang = .js },
+        &.{
+            .{
+                .start = 10,
+                .end = 19,
+                .code = 8017,
+                .message = "Signature declarations can only be used in TypeScript files.",
+            },
+            .{
+                .start = 18,
+                .end = 19,
+                .code = 0,
+                .message = "'{' expected.",
+            },
+        },
+    );
+    try expectDiagnostics(
+        "a typescript get accessor without a body",
+        "class C { get x(); }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 17,
+            .end = 18,
+            .code = 0,
+            .message = "'{' expected.",
+        }},
+    );
+    // 负例：解析错误让 TS8017 留下、让 `'{' expected.` 让位
+    try expectDiagnostics(
+        "a javascript accessor body site yields to a parse error",
+        "class C { get x(); }\nconst malformed = ;\n",
+        .{ .lang = .js },
+        &.{
+            .{
+                .start = 10,
+                .end = 18,
+                .code = 8017,
+                .message = "Signature declarations can only be used in TypeScript files.",
+            },
+            .{
+                .start = 39,
+                .end = 40,
+                .code = 0,
+                .message = "Expected an expression, but found ';'",
+            },
+        },
+    );
+    // 负例：能省 body 的两处 —— 声明里的类与 abstract 成员（`.js` 的 `declare class`
+    // 也算声明，tsc 的 NodeFlagsAmbient 不看文件语言）
+    try expectDiagnostics(
+        "a declared javascript class keeps the accessor signature",
+        "declare class C { get x(); }\n",
+        .{ .lang = .js },
+        &.{
+            .{
+                .start = 0,
+                .end = 7,
+                .code = 8009,
+                .message = "The 'declare' modifier can only be used in TypeScript files.",
+            },
+            .{
+                .start = 18,
+                .end = 26,
+                .code = 8017,
+                .message = "Signature declarations can only be used in TypeScript files.",
+            },
+        },
+    );
+    try expectDiagnostics(
+        "a declared typescript class keeps the accessor signature",
+        "declare class C { get x(); }\n",
+        .{ .lang = .ts },
+        &.{},
+    );
+    try expectDiagnostics(
+        "an abstract accessor keeps the signature",
+        "abstract class C { abstract get x(); }\n",
+        .{ .lang = .ts },
+        &.{},
+    );
+    // 负例：修饰符先判错，body 那条不跑（同一份输入的 `get x();` 报，见上）
+    try expectDiagnostics(
+        "a readonly accessor reports the modifier instead",
+        "class C { readonly get x(); }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 23,
+            .end = 24,
+            .code = 0,
+            .message = "'readonly' modifier can only appear on a property declaration or" ++
+                " index signature",
+        }},
+    );
+
+    // body 该报的那条不改树：访问器仍是成员，后面的成员照读
+    var tree = try parser.parse(
+        testing.allocator,
+        "class C { get x(); m() {} }\n",
+        .{ .lang = .ts },
+    );
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 2), countTag(&tree, .method_definition));
+}
+
+// 修饰符先判错的字段照样进树：`async "constructor"` 只留 TS1042，成员本身不丢
+test "an async string named constructor field keeps the member" {
+    var tree = try parser.parse(
+        testing.allocator,
+        "class C { async \"constructor\" = 1; m() {} }\n",
+        .{ .lang = .ts },
+    );
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1042), tree.diagnostics.items[0].code);
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .property_definition));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .method_definition));
 }
 
 // 块级的判定在块解析完之后才跑，诊断按语句在块里的位置插回去：TS1319 属于前面那条
