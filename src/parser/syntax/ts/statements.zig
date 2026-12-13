@@ -714,6 +714,8 @@ const export_assignment_modifiers = "An export assignment cannot have modifiers.
 pub const codes = struct {
     pub const default_export_placement: u16 = 1258;
     pub const export_declaration_placement: u16 = 1233;
+    /// 同一条规则在 `.js` 里的码（tsc 的 jsDiagnostic）
+    pub const js_export_declaration_placement: u16 = 1474;
     pub const decorators_here: u16 = 1206;
     pub const optional_chain_write: u16 = 2779;
 

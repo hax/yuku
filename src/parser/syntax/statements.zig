@@ -248,12 +248,17 @@ fn checkImportExportPosition(
     if (body == .module_block) std.debug.assert(parser.tree.isTs());
 
     // 上游的文案与锚点（整条语句）在这里逐字节保留：`export const x = 1` 也照报，
-    // 即便声明规则会为同一个 `export` 修饰符另报一条
+    // 即便声明规则会为同一个 `export` 修饰符另报一条。
+    // tsc 对没有声明的 export 声明（`export {}`、`export * from`）锚语句的第一个标记；
+    // 带上声明的那些走修饰符那条（TS1184）。文案与码随文件语言分：TS 是 TS1233
+    //（`namespace or module`），`.js` 是 tsc 的 jsDiagnostic TS1474（`of a module`）
+    const ts_file = ts_decl.fileIsTs(parser);
     const nested = switch (data) {
         .import_declaration => "An import declaration can only be used at the top level of a module",
-        // tsc 对没有声明的 export 声明（`export {}`、`export * from`）用 TS1233 这一句，
-        // 锚语句的第一个标记；带上声明的那些走修饰符那条（TS1184）
-        .export_named_declaration, .export_all_declaration => "An export declaration can only be used at the top level of a namespace or module",
+        .export_named_declaration, .export_all_declaration => if (ts_file)
+            "An export declaration can only be used at the top level of a namespace or module"
+        else
+            "An export declaration can only be used at the top level of a module",
         .export_default_declaration => "A default export must be at the top level of a file or module declaration",
         else => return node,
     };
@@ -286,11 +291,17 @@ fn checkImportExportPosition(
                 // 就是那个 `@`
                 .export_named_declaration => |named| if (named.declaration == .null)
                     try parser.report(head_span, nested, .{
-                        .code = ts_decl.codes.export_declaration_placement,
+                        .code = if (ts_file)
+                            ts_decl.codes.export_declaration_placement
+                        else
+                            ts_decl.codes.js_export_declaration_placement,
                         .checker_grammar = true,
                     }),
                 .export_all_declaration => try parser.report(head_span, nested, .{
-                    .code = ts_decl.codes.export_declaration_placement,
+                    .code = if (ts_file)
+                        ts_decl.codes.export_declaration_placement
+                    else
+                        ts_decl.codes.js_export_declaration_placement,
                     .checker_grammar = true,
                 }),
                 else => try parser.report(span, nested, .{ .checker_grammar = true }),

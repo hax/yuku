@@ -2702,6 +2702,18 @@ const parser_code_cases = [_]CodedCase{
         .expect = &.{.{ .code = 1233, .start = 2, .end = 3, .message = export_declaration_placement }},
     },
     .{
+        // `.js` 里同一条规则是 tsc 的 jsDiagnostic TS1474，文案也换成 `of a module`
+        .name = "ts1233/nested-named-js",
+        .source = "function f() { export {}; }\n",
+        .lang = .js,
+        .expect = &.{.{
+            .code = 1474,
+            .start = 15,
+            .end = 21,
+            .message = "An export declaration can only be used at the top level of a module",
+        }},
+    },
+    .{
         // 反面：同一个装饰器挡住带声明的 export 时仍是 TS1206，位置规则那条不成立
         .name = "ts1233/decorated-declaration-keeps-1206",
         .source = "{ @dec export const x = 1; }\n",
