@@ -137,7 +137,10 @@ fn parseStatementHead(
                     "Declaration or statement expected. This '=' follows a block of statements, so" ++
                         " if you intended to write a destructuring assignment, you might need to" ++
                         " wrap the whole assignment in parentheses.",
-                    .{ .help = "Wrap the assignment in parentheses: '({ a, b } = value)'" },
+                    .{
+                        .help = "Wrap the assignment in parentheses: '({ a, b } = value)'",
+                        .parse_error = true,
+                    },
                 );
                 try parser.advance() orelse break :blk block;
                 _ = try expressions.parseAssignment(parser) orelse break :blk block;
@@ -275,14 +278,17 @@ fn checkImportExportPosition(
                         parser.insertionBefore(from, parser.tree.span(default.declaration)),
                         head_span,
                         nested,
-                        .{ .code = ts_decl.codes.default_export_placement },
+                        .{
+                            .code = ts_decl.codes.default_export_placement,
+                            .checker_grammar = true,
+                        },
                     );
                 },
                 // tsc 的 TS1233 只给没有声明的 export：带声明的那条由修饰符规则报
                 // （TS1184），两条不并存
                 .export_named_declaration => |named| if (named.declaration == .null)
-                    try parser.report(span, nested, .{}),
-                else => try parser.report(span, nested, .{}),
+                    try parser.report(span, nested, .{ .checker_grammar = true }),
+                else => try parser.report(span, nested, .{ .checker_grammar = true }),
             }
         },
     }
@@ -314,6 +320,7 @@ noinline fn parseDecoratedStatement(
             const after = parser.tree.span(list[list.len - 1]).end;
             try parser.report(.{ .start = after, .end = after }, "Declaration expected.", .{
                 .code = 1146,
+                .parse_error = true,
             });
         }
     }
@@ -552,7 +559,10 @@ fn parseSwitchCase(parser: *Parser) Error!?ast.NodeIndex {
                         " unless contained within a block",
                     .{kind.toString()},
                 ),
-                .{ .help = "Wrap the clause body in a block" },
+                .{
+                    .help = "Wrap the clause body in a block",
+                    .checker_grammar = true,
+                },
             );
         }
         try consequent.append(statement);

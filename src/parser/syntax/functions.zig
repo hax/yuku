@@ -59,7 +59,7 @@ pub fn parseFunction(
         try parser.report(
             parser.current_token.span,
             "A function declaration without the 'default' modifier must have a name",
-            .{ .help = "Add a name after 'function'" },
+            .{ .help = "Add a name after 'function'", .parse_error = true },
         );
     }
 
@@ -85,6 +85,7 @@ pub fn parseFunction(
         .{
             .code = ambient_implementation_code,
             .help = "Remove the function body, or the surrounding 'declare' modifier",
+            .checker_grammar = true,
         },
     );
 
@@ -198,7 +199,11 @@ pub fn parseFormalParameters(
                         .start = modifier_start,
                         .end = parser.tree.span(rest).end,
                     };
-                    try parser.report(span, "A parameter property cannot be declared using a rest parameter", .{});
+                    try parser.report(
+                        span,
+                        "A parameter property cannot be declared using a rest parameter",
+                        .{ .parse_error = true },
+                    );
                     try parser.report(span, "A parameter property is only allowed in a constructor implementation", .{});
                 }
             }
@@ -216,10 +221,14 @@ pub fn parseFormalParameters(
                         "A rest parameter cannot have a trailing comma"
                     else
                         "A rest parameter must be last in a parameter list",
-                    .{ .help = if (is_trailing)
-                        "Remove the trailing comma"
-                    else
-                        "Move the rest parameter to the end" },
+                    .{
+                        .help = if (is_trailing)
+                            "Remove the trailing comma"
+                        else
+                            "Move the rest parameter to the end",
+                        // TS1013 是 checker grammar；TS1014（rest 不在末尾）不是
+                        .checker_grammar = is_trailing,
+                    },
                 );
             }
         } else {
@@ -302,7 +311,10 @@ fn parseFormalParameter(
         try parser.report(
             parser.tree.span(binding),
             "Private identifiers cannot be used as parameters",
-            .{ .help = "Name the parameter with a normal identifier" },
+            .{
+                .help = "Name the parameter with a normal identifier",
+                .parse_error = true,
+            },
         );
         break :blk binding;
     } else try patterns.parseBindingPattern(parser) orelse return null;
@@ -310,7 +322,10 @@ fn parseFormalParameter(
     if (is_property and patterns.isDestructuringPattern(parser, pattern)) try parser.report(
         parser.tree.span(pattern),
         "A parameter property may not be declared using a binding pattern",
-        .{ .help = "Use an identifier, then destructure it in the constructor body" },
+        .{
+            .help = "Use an identifier, then destructure it in the constructor body",
+            .checker_grammar = true,
+        },
     );
 
     if (is_ts) {
@@ -383,7 +398,10 @@ pub fn checkAccessorArity(parser: *Parser, kind: anytype, params: ast.NodeIndex)
     const arity = data.items.len - @intFromBool(has_this);
     if (arity == arity_expected and data.rest == .null) return true;
 
-    try parser.report(parser.tree.span(params), message, .{ .help = help });
+    try parser.report(parser.tree.span(params), message, .{
+        .help = help,
+        .checker_grammar = true,
+    });
     return false;
 }
 

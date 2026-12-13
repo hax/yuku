@@ -210,8 +210,11 @@ fn parseInfix(
             if (parser.tree.data(left) != .identifier_reference) return parser.fail(
                 parser.tree.span(left),
                 "Unexpected token '=>'",
-                .{ .help = "An arrow function takes an identifier or a parenthesized" ++
-                    " parameter list" },
+                .{
+                    .help = "An arrow function takes an identifier or a parenthesized" ++
+                        " parameter list",
+                    .parse_error = true,
+                },
             );
             return parenthesized.identifierToArrowFunction(parser, left, false, start, options);
         },
@@ -230,7 +233,10 @@ fn parseInfix(
         try parser.fmt("Unexpected token {s} after the expression", .{
             try parser.describeToken(token),
         }),
-        .{ .help = "Add an operator, or end the expression with ';'" },
+        .{
+            .help = "Add an operator, or end the expression with ';'",
+            .parse_error = true,
+        },
     );
 }
 
@@ -469,11 +475,14 @@ fn parseUnaryExpression(parser: *Parser) Error!?ast.NodeIndex {
                     " of an exponentiation expression",
                 .{operator},
             ),
-            .{ .help = try parser.fmt(
-                "Add parentheses to make the precedence explicit, such as '({s}{s}x) ** y' or" ++
-                    " '{s}{s}(x ** y)'",
-                .{ operator, space, operator, space },
-            ) },
+            .{
+                .help = try parser.fmt(
+                    "Add parentheses to make the precedence explicit, such as '({s}{s}x) ** y' or" ++
+                        " '{s}{s}(x ** y)'",
+                    .{ operator, space, operator, space },
+                ),
+                .parse_error = true,
+            },
         );
     }
 
@@ -493,8 +502,11 @@ fn parseAwaitExpression(parser: *Parser) Error!?ast.NodeIndex {
             span,
             "An 'await' expression is not allowed in the left-hand side of an exponentiation" ++
                 " expression",
-            .{ .help = "Add parentheses to make the precedence explicit, such as" ++
-                " '(await x) ** y'" },
+            .{
+                .help = "Add parentheses to make the precedence explicit, such as" ++
+                    " '(await x) ** y'",
+                .parse_error = true,
+            },
         );
     }
 
@@ -537,8 +549,11 @@ fn parseSuperExpression(parser: *Parser) Error!?ast.NodeIndex {
         else => return parser.fail(
             parser.current_token.span,
             "'super' must be followed by an argument list or member access",
-            .{ .help = "Call it as 'super()', or access a member as 'super.name' or" ++
-                " 'super[name]'" },
+            .{
+                .help = "Call it as 'super()', or access a member as 'super.name' or" ++
+                    " 'super[name]'",
+                .parse_error = true,
+            },
         ),
     }
     return try parser.tree.addNode(.{ .super = .{} }, span);
@@ -555,7 +570,10 @@ fn parseImportExpression(parser: *Parser) Error!?ast.NodeIndex {
         else => return parser.fail(
             parser.current_token.span,
             "This use of 'import' is invalid",
-            .{ .help = "Use 'import.meta', or call 'import()' with parentheses" },
+            .{
+                .help = "Use 'import.meta', or call 'import()' with parentheses",
+                .parse_error = true,
+            },
         ),
     }
 
@@ -606,6 +624,7 @@ fn parseMetaProperty(
             .code = if (ts_statements.fileIsTs(parser)) 17012 else 0,
             .layer = .semantic,
             .help = help,
+            .checker_grammar = true,
         });
     }
 
@@ -665,7 +684,7 @@ fn parseNewExpression(parser: *Parser) Error!?ast.NodeIndex {
             .optional_chaining => return parser.fail(
                 parser.current_token.span,
                 "Optional chaining is not allowed in a 'new' expression",
-                .{ .help = "Use '.' instead of '?.'" },
+                .{ .help = "Use '.' instead of '?.'", .parse_error = true },
             ),
             .less_than, .left_shift => blk: {
                 if (!parser.tree.isTs()) break;
