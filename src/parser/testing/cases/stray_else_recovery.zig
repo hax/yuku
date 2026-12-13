@@ -1,6 +1,6 @@
 const std = @import("std");
-const parser = @import("../../parser.zig");
-const ast = @import("../../ast.zig");
+const parser = @import("parser");
+const ast = parser.ast;
 const testing = std.testing;
 
 fn expectDiagnostic(d: ast.Diagnostic, code: u16, span: ast.Span, message: []const u8) !void {
