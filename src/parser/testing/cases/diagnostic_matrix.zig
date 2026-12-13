@@ -2883,6 +2883,14 @@ const parser_code_cases = [_]CodedCase{
         },
     },
     .{
+        // ambient 与 `.d.ts` 共用同一条判定：`declare` 签名的参数照样是绑定位置
+        .name = "binding-write/ambient-param",
+        .source = "declare function f([a?.b]: any): void;\n",
+        .lang = .dts,
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 20, .end = 24, .message = optional_binding_write }},
+    },
+    .{
         // `.js` 里同一个判定，body 内外的条数差与 `.ts` 一致
         .name = "binding-write/with-body-js",
         .source = "with (o) { ([a?.b]) => 1; }\n([a?.b]) => 1;\n",
@@ -3033,6 +3041,14 @@ const parser_code_cases = [_]CodedCase{
             .{ .code = 2779, .start = 36, .end = 40, .message = optional_write },
             .{ .code = 2779, .start = 64, .end = 68, .message = optional_write },
         },
+    },
+    .{
+        // `.js` 的 `// @ts-check` 与 `.ts` 同码同位
+        .name = "ts2779/pattern-default-js-checked",
+        .source = "// @ts-check\n({p: a?.b = 1} = {});\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{.{ .code = 2779, .start = 18, .end = 22, .message = optional_write }},
     },
     .{
         // 反面：`with` 的 body 里赋值那条归 binder，一条都不报
