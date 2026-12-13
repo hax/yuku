@@ -307,12 +307,11 @@ fn parseDefaultExportAssignment(
     // 后面的标记留给下一条语句（`declare export default declare class C {}` 的 class）。
     const end = try parser.eatSemicolon(parser.tree.span(expression).end) orelse
         parser.tree.span(expression).end;
-    // 表达式读成 parse 错（`super;` 起不了表达式）时 tsc 那条 export assignment 没有
-    // 干净的表达式，两条修饰符规则都不报；语法层之上的诊断不算（`import.foo` 的
-    // TS17012 由 checker 报，表达式是完整的）
-    if (declares and placement == .file and !skipsEarlyErrors(parser) and
-        !syntaxErrorsSince(parser, before))
-    {
+    // TS1120 与 TS2714 是 tsc 的 checker grammar 规则：整份文件有没有解析错误是文件收尾
+    // 那一道闸门（`dropCheckerGrammarDiagnostics`）的事实，这里不另判。表达式自己那条
+    // parse 错（`super;` 起不了表达式）由同一道闸门让这两条让位；语法层之上的诊断
+    // （`import.foo` 的 TS17012 由 checker 报）不算解析错误，两条照报。
+    if (declares and placement == .file and !skipsEarlyErrors(parser)) {
         // tsc 把这两条排在表达式自己的诊断之前（`import.foo` 的 TS17012 在最后）：
         // 表达式已经读完，插回它那一段的起点
         try parser.reportBefore(
@@ -332,15 +331,6 @@ fn parseDefaultExportAssignment(
     return try parser.tree.addNode(.{ .export_default_declaration = .{
         .declaration = expression,
     } }, .{ .start = start, .end = end });
-}
-
-/// 从 `from` 起解析留下的语法层错误：tsc 的 parseError 让语句层的修饰符与 ambient
-/// 规则让位，语法层之上的诊断（checker 报的那批）不在此列。
-fn syntaxErrorsSince(parser: *const Parser, from: usize) bool {
-    for (parser.diagnostics.items[from..]) |diagnostic| {
-        if (diagnostic.layer == .syntax) return true;
-    }
-    return false;
 }
 
 /// `export default declare ...`：`declare` 不在 tsc 的声明头里（class / function /
@@ -836,11 +826,8 @@ pub inline fn afterStatement(
     // every other rule here belongs to a declaration, and an expression statement
     // is the common case: keep it from paying for their checks
     if (!declaresSomething(data)) {
-        // 装饰器贴在非声明语句上：tsc 的 TS1206 只报一条。`.js` 那条由装饰器入口报，
-        // 那里才拿得到整个装饰器的 span
-        if (fileIsTs(parser) and decoratedNonClass(parser, node, head_span)) {
-            try reportDecoratorsHere(parser, head_span);
-        }
+        // 装饰器贴在非声明语句上：TS1206 / TS1146 由装饰器入口那一个分类报（那里才拿得
+        // 到装饰器自己的 span），这里不再重判
         if (body != .single) try reportAmbientStatement(parser, data, head_span);
         return node;
     }
@@ -858,10 +845,9 @@ fn afterDeclarationStatement(
     const placement = placementOf(body);
     const nested = placement == .nested;
 
-    // tsc 的 parseErrorBeforeNextFinishedNode：缺分号收尾的那条语句把 parse error 记到
-    // 下一条语句上，它的语法检查（这条 .d.ts 规则）因此让位
+    // 这条 .d.ts 规则是 tsc 的 checker grammar：整份文件有解析错误（包括缺分号那条）
+    // 时由文件收尾的闸门让位，这里不另判
     if (placement == .file and parser.tree.lang == .dts and needsDeclareInDts(data) and
-        !parser.ts_context.unterminated and !parser.ts_context.after_unterminated and
         !reportedAlready(parser, dts_top_level_declaration))
     {
         try parser.report(head_span, dts_top_level_declaration, .{
@@ -871,10 +857,11 @@ fn afterDeclarationStatement(
         });
     }
 
-    // 装饰器贴在非 class 声明上时 tsc 只报 TS1206，同一条语句上的位置规则让位
-    if (fileIsTs(parser) and decoratedNonClass(parser, node, head_span)) {
-        try reportDecoratorsHere(parser, head_span);
-    } else if (nested) try reportNestedPlacement(parser, node, head_span, from);
+    // 装饰器贴在非 class 声明上时 tsc 只报 TS1206，同一条语句上的位置规则让位：那条
+    // TS1206 已经由装饰器入口按同一个分类报过，这里只留下让位本身
+    if (!(fileIsTs(parser) and decoratedNonClass(parser, node, head_span)) and nested) {
+        try reportNestedPlacement(parser, node, head_span, from);
+    }
     // a `switch` case and a single statement body hold their statements without
     // being a block, so tsc has no container to charge the report to
     if (body != .single) try reportAmbientStatement(parser, data, head_span);
@@ -897,25 +884,17 @@ fn afterDeclarationStatement(
         .export_default_declaration => |default| {
             try reportGlobalPlacement(parser, default.declaration, placement);
             if (!parser.tree.data(default.declaration).isExpression()) return node;
-            // 文件顶层的默认导出表达式没有别的位置规则：装饰器贴在它上面，tsc 报 TS1206
-            if (placement == .file and fileIsTs(parser) and
-                !parser.ts_context.unterminated and decoratedAtHead(parser, head_span))
-            {
-                try reportDecoratorsHere(parser, head_span);
-            }
             // 顶层 `export default <expression>` 与 `export =` 同一条规则；tsc 的
             // TS2714 排在表达式自己的诊断之前，而后者在解析表达式时就已进表。
-            // 语句没读完（缺分号）时 tsc 只有那条解析错误，ambient 规则不成立
-            if (placement == .file and parser.ts_context.ambient and
-                !parser.ts_context.unterminated)
-            {
+            // 装饰器贴在表达式上的 TS1206 由装饰器入口按同一条分类报过，这里不重报。
+            if (placement == .file and parser.ts_context.ambient) {
                 try reportAmbientExportAssignment(parser, default.declaration, .{
                     .before = parser.insertionBefore(from, parser.tree.span(default.declaration)),
                 });
             }
         },
         .ts_export_assignment => |assignment| if (placement == .file and
-            parser.ts_context.ambient and !parser.ts_context.unterminated)
+            parser.ts_context.ambient)
         {
             try reportAmbientExportAssignment(parser, assignment.expression, .{
                 .before = parser.insertionBefore(from, parser.tree.span(assignment.expression)),
@@ -928,11 +907,26 @@ fn afterDeclarationStatement(
     // 缺 body 的接口与 class 停在挡路的 `}` 上：那个位置已经解释过（`[}` 的 TS1109，
     // 或者这里报过的缺 body），tsc 的 parseErrorAtPosition 让语句层的通用错误让位。
     // 文件顶层没有容器会收下这个标记（block 与 namespace 的足 `}` 由容器自己吃），替它吃掉。
-    if (placement == .file and parser.at(.right_brace) and declarationBodyMissing(parser, node)) {
+    if (placement == .file and parser.at(.right_brace) and
+        (declarationBodyMissing(parser, node) or defaultExpressionMissing(parser, node)))
+    {
         _ = try parser.advance();
     }
 
     return node;
+}
+
+/// 默认导出的表达式缺失（`export default }`）：语句停在那个 `}` 上，`}` 已经解释过
+/// （表达式那条错误），文件顶层没有容器会收下它。占位的名字节点零宽——源码里的名字
+/// 不可能零宽，零宽因此就是「表达式缺失」这个事实本身。
+fn defaultExpressionMissing(parser: *const Parser, node: ast.NodeIndex) bool {
+    const declaration = switch (parser.tree.data(node)) {
+        .export_default_declaration => |default| default.declaration,
+        else => return false,
+    };
+    if (parser.tree.data(declaration) != .identifier_reference) return false;
+    const span = parser.tree.span(declaration);
+    return span.start == span.end;
 }
 
 /// 声明（去掉 export 包装）的 body 零宽：接口体与 class 体只在没读到 `{` 时合成零宽节点。
@@ -1385,12 +1379,11 @@ fn decoratedAtHead(parser: *const Parser, head_span: ast.Span) bool {
     return head_span.start < parser.source.len and parser.source[head_span.start] == '@';
 }
 
-/// 装饰器贴在 class 声明以外的东西上：tsc 只报 TS1206，同一条语句上的修饰符与位置
-/// 规则让位。默认导出的表达式例外——它报自己的位置错误（TS1258 / TS1319）。
+/// 装饰器贴在 class 声明以外的东西上：tsc 只报 TS1206，同一条语句上的位置规则让位。
+/// 那条 TS1206 由 `parseDecoratedStatement` 按装饰器后面那个标记分类报，这里只回答
+/// 「位置规则要不要让位」。默认导出的表达式例外——它报自己的位置错误（TS1258 / TS1319）。
 fn decoratedNonClass(parser: *const Parser, node: ast.NodeIndex, head_span: ast.Span) bool {
     if (!decoratedAtHead(parser, head_span)) return false;
-    // 缺分号的语句 tsc 只报那条错误，装饰器规则也让位
-    if (parser.ts_context.unterminated) return false;
     const declaration = switch (parser.tree.data(node)) {
         .export_default_declaration => |default| if (parser.tree.data(default.declaration).isExpression())
             return false
