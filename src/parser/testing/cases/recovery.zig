@@ -290,10 +290,11 @@ test "a deferred import reports the clause span" {
     try testing.expectEqual(@as(usize, 0), silent.diagnostics.items.len);
 }
 
-test "legal heritage and imports stay silent" {
+test "heritage clauses report only the clause rules tsc reports" {
     var tree = try parseRecovering(
         \\interface Foo {}
         \\class C extends Object {}
+        \\class D implements Foo {}
         \\import defer * as ns from "./a";
         \\import { named } from "./b";
         \\
@@ -303,6 +304,69 @@ test "legal heritage and imports stay silent" {
         for (tree.diagnostics.items) |diagnostic| std.debug.print("  {s}\n", .{diagnostic.message});
         return error.UnexpectedParseErrors;
     }
+
+    // 第二条 `implements` 子句：tsc 的 `checkGrammarClassDeclarationHeritageClauses` 按源码
+    // 顺序看子句，重复的子句报 TS1175 就返回 —— 后面那条错位的 `extends` 因此不再报
+    // （第三条用例里 1173 让位给先出现的 1175）。锚点是第二个 `implements` 关键字。
+    const repeats = [_]struct { source: []const u8, start: u32, end: u32 }{
+        .{ .source = "class Mid implements I implements J {}\n", .start = 23, .end = 33 },
+        .{
+            .source = "class Base {} class Longer {} interface Shape {}\n" ++
+                "class Mid extends Base implements Shape implements Other {}\n",
+            .start = 89,
+            .end = 99,
+        },
+        .{
+            .source = "class Base {}\nclass Mid implements Base implements Base extends Base {}\n",
+            .start = 40,
+            .end = 50,
+        },
+    };
+    for (repeats) |case| {
+        var reported = try parseRecovering(case.source);
+        defer reported.deinit();
+        try testing.expectEqual(@as(usize, 1), reported.diagnostics.items.len);
+        const diagnostic = reported.diagnostics.items[0];
+        try testing.expectEqual(case.start, diagnostic.span.start);
+        try testing.expectEqual(case.end, diagnostic.span.end);
+        try testing.expectEqual(@as(u16, 1175), diagnostic.code);
+        try testing.expectEqualStrings("'implements' clause already seen.", diagnostic.message);
+    }
+
+    // 重复的子句前面还有一条 `implements` 列表的尾逗号时两条都报：1009 不占 class 级
+    // 那条的位置，tsc 的顺序是尾逗号在前
+    var comma = try parseRecovering("interface I {}\nclass Mid implements I, implements I {}\n");
+    defer comma.deinit();
+    try testing.expectEqual(@as(usize, 2), comma.diagnostics.items.len);
+    try testing.expectEqual(@as(u32, 37), comma.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u16, 1009), comma.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 39), comma.diagnostics.items[1].span.start);
+    try testing.expectEqual(@as(u32, 49), comma.diagnostics.items[1].span.end);
+    try testing.expectEqual(@as(u16, 1175), comma.diagnostics.items[1].code);
+
+    // 负例：同一段重复子句放进 `with` 的 body 后一条都不报（tsc 的 binder 在那里不跑）。
+    // 上面三条是同一道闸门的正向一侧：同样的子句，只因容器换成 `with` 而沉默。
+    var body = try parseRecovering("with ({}) { class Mid implements I implements J {} }\n");
+    defer body.deinit();
+    try testing.expectEqual(@as(usize, 0), body.diagnostics.items.len);
+    // 类照样进树，body 与绑定都还在
+    try testing.expectEqual(@as(usize, 1), countTag(&body, .class_body));
+    try testing.expect(countTag(&body, .binding_identifier) >= 1);
+
+    // 负例：单条 `implements` 是合法写法，零诊断
+    var one = try parseRecovering("class Mid implements I {}\n");
+    defer one.deinit();
+    try testing.expectEqual(@as(usize, 0), one.diagnostics.items.len);
+
+    // 单条子句的错位照旧报 TS1173：1175 加进来不改变「先成立的那条」
+    var misplaced = try parseRecovering("class Mid implements I extends Base {}\n");
+    defer misplaced.deinit();
+    try testing.expectEqual(@as(usize, 1), misplaced.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1173), misplaced.diagnostics.items[0].code);
+    try testing.expectEqualStrings(
+        "'extends' clause must precede 'implements' clause.",
+        misplaced.diagnostics.items[0].message,
+    );
 }
 
 // tsc 把整条 postfix 链读进 heritage 表达式，再整段报一次 TS2499 / TS2500：下标

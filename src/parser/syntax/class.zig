@@ -20,12 +20,13 @@ pub const ParseClassOptions = struct {
     decorators: ast.IndexRange = .empty,
 };
 
-/// 子句顺序、`extends` 条数与尾逗号都是 tsc 的 grammar check，报在 checker 层：
+/// 子句顺序、两种子句各有的条数与尾逗号都是 tsc 的 grammar check，报在 checker 层：
 /// `with` 的 body 里 binder 不跑，这几条在那里一条都不报；文件里有语法错误时 tsc
 /// 也不报它们（见 `PendingRules`）。
 const extends_clause_seen: u16 = 1172;
 const extends_after_implements: u16 = 1173;
 const single_super_class: u16 = 1174;
+const implements_clause_seen: u16 = 1175;
 const trailing_comma: u16 = 1009;
 
 pub fn parseDecorators(parser: *Parser, leading: ast.IndexRange) Error!?ast.IndexRange {
@@ -129,8 +130,9 @@ pub fn parseClass(
             try parseExtendsClause(parser, &super_class, &super_type_arguments, &rules) orelse
                 return null;
         } else {
-            // 第二条 `implements` 子句 tsc 报 TS1175，那条码不在本文件里：这里只把子句
-            // 读进树，免得整段退化成恢复诊断
+            // tsc 的 `checkGrammarClassDeclarationHeritageClauses` 按源码顺序逐条看子句，
+            // 第二条 `implements` 报 TS1175 就返回：后面的 `extends` 错位因此不再报
+            if (seen_implements) try rules.add(parser.current_token.span, implements_clause_seen);
             seen_implements = true;
             const clause = try ts_decl.parseHeritageClause(
                 parser,
@@ -281,6 +283,7 @@ const PendingRules = struct {
             extends_clause_seen => "'extends' clause already seen.",
             extends_after_implements => "'extends' clause must precede 'implements' clause.",
             single_super_class => "Classes can only extend a single class.",
+            implements_clause_seen => "'implements' clause already seen.",
             trailing_comma => "Trailing comma not allowed.",
             else => unreachable,
         };
