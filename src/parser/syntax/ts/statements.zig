@@ -619,7 +619,7 @@ pub fn parseTsDeclaration(
     // 别名各有自己的位置码。诊断插回本语句的起点，排在声明体的诊断之前。
     if (placement == .nested and first_modifier != .abstract and fileIsTs(parser) and
         !skipsEarlyErrors(parser) and (export_span != null or modifiers.declare) and
-        modifiersHereAllowed(parser) and reportsModifiersHere(parser.tree.data(node)))
+        grammarErrorsAllowed(parser) and reportsModifiersHere(parser.tree.data(node)))
     {
         try parser.reportBefore(statement_diagnostics, head, modifiers_here, .{
             .code = 1184,
@@ -696,6 +696,7 @@ const non_ts_module = "'module' declarations can only be used in TypeScript file
 const non_ts_import_equals = "'import ... =' can only be used in TypeScript files.";
 const declare_with_import = "A 'declare' modifier cannot be used with an import declaration.";
 const expression_expected = "Expression expected.";
+const trailing_comma = "Trailing comma not allowed.";
 const heritage_index_missing = "An element access expression should take an argument.";
 const export_assignment_modifiers = "An export assignment cannot have modifiers.";
 
@@ -725,6 +726,8 @@ pub const codes = struct {
     const global_nesting: u16 = 2669;
     const heritage_expression: u16 = 2499;
     const heritage_implements: u16 = 2500;
+    const trailing_comma: u16 = 1009;
+    const heritage_list_empty: u16 = 1097;
     const ambient_const_initializer: u16 = 1254;
     const ambient_initializer: u16 = 1039;
     const redundant_declare: u16 = 1038;
@@ -1575,17 +1578,18 @@ fn reportGlobalPlacement(
     }
 }
 
-/// tsc 的语法检查在整份文件解析完才跑，那时 `file.parseDiagnostics` 一旦非空，修饰符这批
-/// 语法错误就整批让位：`{ declare class C { method(;) {} } }` 只剩参数那条解析错误。
-/// yuku 内联报诊断，只看得到已经报过的解析期错误，所以判据落在 `parse_errors` 上。
-fn modifiersHereAllowed(parser: *const Parser) bool {
+/// tsc 的语法检查在整份文件解析完才跑，那时 `file.parseDiagnostics` 一旦非空，checker
+/// 那批语法错误（TS1184、heritage 的 TS1009 / TS1097）就整批让位：
+/// `{ declare class C { method(;) {} } }` 只剩参数那条解析错误。yuku 内联报诊断，只看得到
+/// 已经报过的解析期错误，所以判据落在 `parse_errors` 上。
+fn grammarErrorsAllowed(parser: *const Parser) bool {
     return parser.parse_errors == 0;
 }
 
 /// TS1184，锚在语句的第一个修饰符 token 上（装饰器不是修饰符）。语句以装饰器开头时
 /// 那个 span 只有装饰器入口还看得到，所以在那里报，后置那条按锚点让位。
 pub fn reportModifiersHere(parser: *Parser, span: ast.Span) Error!void {
-    if (!modifiersHereAllowed(parser)) return;
+    if (!grammarErrorsAllowed(parser)) return;
     try parser.report(span, modifiers_here, .{
         .code = 1184,
         .help = "Remove the modifier",
@@ -1712,7 +1716,7 @@ fn reportNestedPlacement(
     // 语句以装饰器开头、又没有 `export` 包着时，锚点（装饰器后面的第一个修饰符）只有
     // 声明解析器手里有，那条路径已经在声明体之前报过，这里不补。
     if (exported == .null and decoratedFromHead(parser, head_span, declaration)) return;
-    if (!modifiersHereAllowed(parser)) return;
+    if (!grammarErrorsAllowed(parser)) return;
     try parser.reportBefore(from, head, modifiers_here, .{
         .code = 1184,
         .help = "Remove the modifier",
@@ -2138,11 +2142,86 @@ fn parseHeritageClauseEnding(
     if (!(try parser.eat(keyword) orelse return null)) return .empty;
 
     var ending: HeritageIndexEnd = .{};
+    // 空子句（`implements extends Base`、`implements {}`）：列表是空的，tsc 的 checker
+    // 报 TS1097，后面的标记留给外层读下一条子句（`extends` 那里的 TS1173 由此成立）
+    if (!isStartOfHeritageItem(parser)) {
+        try reportHeritageListEmpty(parser, keyword);
+        if (end) |out| out.* = ending;
+        return .empty;
+    }
     const list = parser.list();
     defer list.deinit();
-    try list.parseSeparated(null, parseHeritage, .{ tag, &ending }) orelse return null;
+    while (true) {
+        const element = try parseHeritage(parser, tag, &ending) orelse return null;
+        try list.append(element);
+        const comma = parser.current_token.span;
+        if (!(try parser.eat(.comma) orelse return null)) break;
+        // 逗号后面没有子句项：tsc 记成尾逗号，checker 报锚在逗号上的 TS1009
+        if (!isStartOfHeritageItem(parser)) {
+            try reportHeritageTrailingComma(parser, comma);
+            break;
+        }
+    }
     if (end) |out| out.* = ending;
     return try list.finish();
+}
+
+/// 子句项能不能从这里起：tsc 的 `isListElement` 要 `isStartOfLeftHandSideExpression`
+/// 且不是 `extends` / `implements`；`{` 按 `isValidHeritageClauseObjectLiteral` 前看，
+/// `{}` 后面还是句法边界时不算一项（`implements I, {}` 的逗号因此是尾逗号）。
+fn isStartOfHeritageItem(parser: *Parser) bool {
+    return switch (parser.current_token.tag) {
+        .left_brace => blk: {
+            var peek = parser.beginPeek();
+            defer peek.end();
+            if (peek.next().tag != .right_brace) break :blk true;
+            break :blk switch (peek.next().tag) {
+                .comma, .left_brace, .extends, .implements => true,
+                else => false,
+            };
+        },
+        .extends, .implements, .right_brace, .eof, .semicolon, .comma => false,
+        .left_paren,
+        .left_bracket,
+        .this,
+        .super,
+        .new,
+        .class,
+        .function,
+        .import,
+        .null_literal,
+        .true,
+        .false,
+        .private_identifier,
+        .at,
+        .string_literal,
+        .no_substitution_template,
+        .template_head,
+        .regex_literal,
+        => true,
+        else => parser.current_token.tag.isNumericLiteral() or
+            (parser.current_token.tag.isIdentifierLike() and
+                !parser.current_token.tag.isUnconditionallyReserved()),
+    };
+}
+
+/// TS1097：子句列表是空的。tsc 把这条锚在关键字后面那个位置上，宽度为零。
+fn reportHeritageListEmpty(parser: *Parser, comptime keyword: TokenTag) Error!void {
+    if (skipsEarlyErrors(parser) or !grammarErrorsAllowed(parser)) return;
+    const at = parser.prev_token_end;
+    try parser.report(.{ .start = at, .end = at }, try parser.fmt(
+        "'{s}' list cannot be empty.",
+        .{@tagName(keyword)},
+    ), .{ .code = codes.heritage_list_empty, .layer = .semantic });
+}
+
+/// TS1009：列表以逗号收尾。tsc 锚在那个逗号上。
+fn reportHeritageTrailingComma(parser: *Parser, comma: ast.Span) Error!void {
+    if (skipsEarlyErrors(parser) or !grammarErrorsAllowed(parser)) return;
+    try parser.report(comma, trailing_comma, .{
+        .code = codes.trailing_comma,
+        .layer = .semantic,
+    });
 }
 
 fn parseHeritage(

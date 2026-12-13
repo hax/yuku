@@ -2454,6 +2454,71 @@ test "the class member rules outside the with body" {
                 },
             },
         },
+        // heritage 子句的 checker 语法检查：尾逗号锚在逗号上、空子句锚在关键字之后
+        .{
+            .label = "trailing comma in an implements clause",
+            .source = "class C implements I, {}\n",
+            .expect = &.{.{
+                .start = 20,
+                .end = 21,
+                .code = 1009,
+                .message = "Trailing comma not allowed.",
+            }},
+        },
+        .{
+            .label = "empty implements clause",
+            .source = "class C implements extends B {}\n",
+            .expect = &.{
+                .{
+                    .start = 18,
+                    .end = 18,
+                    .code = 1097,
+                    .message = "'implements' list cannot be empty.",
+                },
+                .{
+                    .start = 19,
+                    .end = 26,
+                    .code = 1173,
+                    .message = "'extends' clause must precede 'implements' clause.",
+                },
+            },
+        },
+        .{
+            .label = "trailing comma in an interface heritage clause",
+            .source = "interface I extends A, {}\n",
+            .expect = &.{.{
+                .start = 21,
+                .end = 22,
+                .code = 1009,
+                .message = "Trailing comma not allowed.",
+            }},
+        },
+        // 负例：`with` 的 body 里 checker 不跑，同一条尾逗号一条都不报（上面几条是同一道
+        // 闸门的正向一侧）
+        .{
+            .label = "trailing comma in a with body",
+            .source = "with ({}) { class C implements I, {} }\n",
+            .expect = &.{},
+        },
+        // 负例：文件里有解析期错误时 tsc 的语法检查整批让位，尾逗号也跟着沉默
+        .{
+            .label = "trailing comma after a broken statement",
+            .source = "class D { m(;) {} } class E implements I, {}\n",
+            .expect = &.{
+                .{
+                    .start = 12,
+                    .end = 13,
+                    .code = 0,
+                    .message = "Expected an identifier or a destructuring pattern, but found ';'",
+                },
+                .{
+                    .start = 12,
+                    .end = 13,
+                    .code = 0,
+                    .message = "Expected ')' to close the parameter list, but found ';'",
+                },
+            },
+        },
     };
     for (cases) |case| {
         try expectDiagnostics(case.label, case.source, .{ .lang = .ts }, case.expect);
