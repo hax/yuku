@@ -3096,6 +3096,175 @@ test "a batch of nested declarations reports one modifier error each" {
             .message = "'extends' clause already seen.",
         }},
     );
+
+    // `.js` 的 TS1206 是 tsc 的 jsDiagnostic：它既不让位（下面这条），也不触发闸门。
+    // 同一份输入在 TS 里是 checker 的 grammar 规则，有解析错误时让位（再下一条）。
+    try expectDiagnostics(
+        "a javascript decorator survives a later parse error",
+        "@tag function f() {}\nconst malformed = ;\n",
+        .{ .lang = .js },
+        &.{
+            .{ .start = 0, .end = 4, .code = 1206, .message = "Decorators are not valid here." },
+            .{
+                .start = 34,
+                .end = 35,
+                .code = 0,
+                .message = "Expected an expression, but found ';'",
+            },
+        },
+    );
+    try expectDiagnostics(
+        "a typescript decorator yields to a later parse error",
+        "@tag function f() {}\nconst malformed = ;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 34,
+            .end = 35,
+            .code = 0,
+            .message = "Expected an expression, but found ';'",
+        }},
+    );
+
+    // TS1260 是直接报的解析错误（不经 reportExpected）：它自己要触发闸门。
+    // 上面那条 declare 变量没有解析错误时照报 TS1039，下面这份文件里让位。
+    try expectDiagnostics(
+        "an escaped keyword triggers the file gate",
+        "v\\u0061r x = 1;\ndeclare var y = 1;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 0,
+            .end = 8,
+            .code = 0,
+            .message = "Keywords cannot contain escape characters",
+        }},
+    );
+    try expectDiagnostics(
+        "the same ambient initializer without a parse error reports",
+        "declare var y = 1;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 16,
+            .end = 17,
+            .code = 1039,
+            .message = "Initializers are not allowed in ambient contexts.",
+        }},
+    );
+
+    // 复核实测少压的三条：tsc 在文件有解析错误时让位，旧表里没有这几个码。
+    try expectDiagnostics(
+        "an augmentation export yields to a parse error",
+        "export {};\ndeclare global { export {}; }\nconst malformed = ;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 54,
+            .end = 55,
+            .code = 0,
+            .message = "Expected an expression, but found ';'",
+        }},
+    );
+    try expectDiagnostics(
+        "the same augmentation export without a parse error reports",
+        "export {};\ndeclare global { export {}; }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 28,
+            .end = 34,
+            .code = 2666,
+            .message = "Exports and export assignments are not permitted in module augmentations.",
+        }},
+    );
+    try expectDiagnostics(
+        "a block default export yields to a parse error",
+        "{ export default 7; }\nconst malformed = ;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 35,
+            .end = 36,
+            .code = 0,
+            .message = "Expected an expression, but found ';'",
+        }},
+    );
+    try expectDiagnostics(
+        "the same block default export without a parse error reports",
+        "{ export default 7; }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 2,
+            .end = 8,
+            .code = 1258,
+            .message = "A default export must be at the top level of a file or module declaration",
+        }},
+    );
+    try expectDiagnostics(
+        "a block export assignment yields to a parse error",
+        "{ export = X; }\nconst malformed = ;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 29,
+            .end = 30,
+            .code = 0,
+            .message = "Expected an expression, but found ';'",
+        }},
+    );
+    try expectDiagnostics(
+        "the same block export assignment without a parse error reports",
+        "{ export = X; }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 2,
+            .end = 8,
+            .code = 1231,
+            .message = "An export assignment must be at the top level of a file or module declaration.",
+        }},
+    );
+
+    // 无公开码的 grammar 规则（TS5086 / JS 的 TS17012）靠发射点标记识别：码仍是 0，
+    // 闸门照样要压掉它们，且同一条规则在没有解析错误时照报。
+    try expectDiagnostics(
+        "a code zero tuple grammar rule yields to a parse error",
+        "type T = [a: string?];\nconst malformed = ;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 36,
+            .end = 37,
+            .code = 0,
+            .message = "Expected an expression, but found ';'",
+        }},
+    );
+    try expectDiagnostics(
+        "the same code zero tuple grammar rule without a parse error reports",
+        "type T = [a: string?];\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 13,
+            .end = 20,
+            .code = 0,
+            .message = "A labeled tuple element is declared as optional with a question mark after" ++
+                " the name and before the colon, rather than after the type",
+        }},
+    );
+    try expectDiagnostics(
+        "a code zero javascript meta property rule yields to a parse error",
+        "import.bad;\nconst malformed = ;\n",
+        .{ .lang = .js },
+        &.{.{
+            .start = 25,
+            .end = 26,
+            .code = 0,
+            .message = "Expected an expression, but found ';'",
+        }},
+    );
+    try expectDiagnostics(
+        "the same code zero meta property rule without a parse error reports",
+        "import.bad;\n",
+        .{ .lang = .js },
+        &.{.{
+            .start = 7,
+            .end = 10,
+            .code = 0,
+            .message = "'bad' is not a valid meta-property for keyword 'import'",
+        }},
+    );
 }
 
 // `.js` 里每条语句只留一条「只有 TypeScript 才有」的码：同一条语句上的修饰符与位置
@@ -3139,20 +3308,34 @@ test "a block diagnostic lands where its statement sits" {
             .{ .start = 48, .end = 54, .code = 1029, .message = order_message },
         },
     );
-    // 同一段顺序再来一次，只是后面那条的错是解析错误：插入点按位置取，不是整表排序
+    // 同一段顺序再来一次，只是后面那条的错是解析错误：插入点按位置取，不是整表排序。
+    // 这里用表达式形态的默认导出：声明形态的 TS1319 走 checker 的 grammar 检查，文件有
+    // 解析错误时让位（`default export then a grammar error` 那条用例钉住这一点）。
     try expectDiagnostics(
         "default export then a parse error",
-        "namespace N { export default class A {} let bad = ; }\n",
+        "namespace N { export default 7; let bad = ; }\n",
         .{ .lang = .ts },
         &.{
-            .{ .start = 21, .end = 28, .code = 1319, .message = namespace_message },
+            .{ .start = 14, .end = 31, .code = 1319, .message = namespace_message },
             .{
-                .start = 50,
-                .end = 51,
+                .start = 42,
+                .end = 43,
                 .code = 0,
                 .message = "Expected an expression, but found ';'",
             },
         },
+    );
+    // 声明形态的 TS1319 与解析错误同文件时让位（tsc 的 checker grammar 语义）
+    try expectDiagnostics(
+        "default export then a grammar error",
+        "namespace N { export default class A {} let bad = ; }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 50,
+            .end = 51,
+            .code = 0,
+            .message = "Expected an expression, but found ';'",
+        }},
     );
     // 块级诊断之间的相对顺序不变：两条报在各自语句的位置上，第三条修饰符错误在后
     try expectDiagnostics(
