@@ -2562,10 +2562,88 @@ test "the class member rules outside the with body" {
                 .message = "'extends' clause already seen.",
             }},
         },
+        // `extends` 的元素位是表达式：`/` 与 `/=` 从运算符标记直接起正则（tsc 的
+        // syntactic 为空，只在 checker 里报 TS2507）。负例的节点证据见循环之后
+        .{
+            .label = "a regular expression super class",
+            .source = "class C extends /x/ {}\n",
+            .expect = &.{},
+        },
+        .{
+            .label = "a slash assign regular expression super class",
+            .source = "class C extends /=/ {}\n",
+            .expect = &.{},
+        },
+        // `async x;` 是 checker 的 grammar 规则，不是解析错误：同一条 heritage 规则照报
+        .{
+            .label = "an async modifier on a field",
+            .source = "class C extends A, B { async x; }\n",
+            .expect = &.{
+                .{
+                    .start = 19,
+                    .end = 20,
+                    .code = 1174,
+                    .message = "Classes can only extend a single class.",
+                },
+                .{
+                    .start = 23,
+                    .end = 28,
+                    .code = 1042,
+                    .message = "'async' modifier cannot be used here.",
+                },
+            },
+        },
+        // 负例：文件里有解析错误时 tsc 让位，上面那两条都不报 —— 证明 1042 走到了判定
+        // 而不是碰巧沉默（成对的两条）
+        .{
+            .label = "an async modifier on a field yields to a parse error",
+            .source = "class C extends A, B { async x; }\nconst malformed = ;\n",
+            .expect = &.{.{
+                .start = 52,
+                .end = 53,
+                .code = 0,
+                .message = "Expected an expression, but found ';'",
+            }},
+        },
+        // `*x;` 不是同一回事：tsc 读到名字后要 `(`（parse 级 TS1005），这里照旧报解析错误
+        .{
+            .label = "a generator modifier without parameters",
+            .source = "class C { *x; }\n",
+            .expect = &.{.{
+                .start = 12,
+                .end = 13,
+                .code = 0,
+                .message = "Expected '(' to start the method parameters, but found ';'",
+            }},
+        },
     };
     for (cases) |case| {
         try expectDiagnostics(case.label, case.source, .{ .lang = .ts }, case.expect);
     }
+
+    // 正则进的是表达式位：`.regexp_literal` 成为类的 super class，没有留在标记流里
+    // （否则下面这份输入会多出「Expected '{' to start the class body」那一条）。
+    // `.js` 与 `.ts` 同形：tsc 的 parser 不看文件语言
+    for ([_]ast.Lang{ .ts, .js }) |lang| {
+        var tree = try parser.parse(testing.allocator, "class C extends /x/ {}\n", .{ .lang = lang });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+        try testing.expectEqual(@as(usize, 1), countTag(&tree, .regexp_literal));
+        try testing.expectEqual(@as(usize, 1), countTag(&tree, .class));
+    }
+
+    // 正则那个类不再打开让位闸门：前面那个类合法的 TS1174 照报（`.js` 侧同一条）
+    try expectDiagnostics(
+        "a regular expression super class keeps an earlier heritage rule",
+        "class A extends B, C {}\nclass D extends /x/ {}\n",
+        .{ .lang = .js },
+        &.{.{
+            .start = 19,
+            .end = 20,
+            .code = 1174,
+            .message = "Classes can only extend a single class.",
+        }},
+    );
 }
 
 // parse 级的那几条在 with body 里照报：tsc 的 parser 照样解析整个 body
@@ -3395,6 +3473,154 @@ test "a batch of js declarations keeps one ts-only code each" {
                 .end = 44,
                 .code = 8005,
                 .message = "'implements' clauses can only be used in TypeScript files.",
+            },
+        },
+    );
+
+    // `.js` 里 tsc 的子句先后规则只看 `extends`：重复 `implements`（TS1175）与
+    // `extends` 错位（TS1173）一条都不报，两条 `implements` 各报一条 TS8005。
+    // 下面四对同源：`.js` 沉默 / `.ts` 照报，证明沉默来自文件语言而不是判定没走到
+    try expectDiagnostics(
+        "a repeated implements clause in a javascript class",
+        "class D implements I implements J {}\n",
+        .{ .lang = .js },
+        &.{
+            .{
+                .start = 8,
+                .end = 20,
+                .code = 8005,
+                .message = "'implements' clauses can only be used in TypeScript files.",
+            },
+            .{
+                .start = 21,
+                .end = 33,
+                .code = 8005,
+                .message = "'implements' clauses can only be used in TypeScript files.",
+            },
+        },
+    );
+    try expectDiagnostics(
+        "the same repeated implements clause in typescript",
+        "class D implements I implements J {}\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 21,
+            .end = 31,
+            .code = 1175,
+            .message = "'implements' clause already seen.",
+        }},
+    );
+    try expectDiagnostics(
+        "an extends clause after implements in a javascript class",
+        "class C implements I extends B {}\n",
+        .{ .lang = .js },
+        &.{.{
+            .start = 8,
+            .end = 20,
+            .code = 8005,
+            .message = "'implements' clauses can only be used in TypeScript files.",
+        }},
+    );
+    try expectDiagnostics(
+        "the same misplaced extends clause in typescript",
+        "class C implements I extends B {}\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 21,
+            .end = 28,
+            .code = 1173,
+            .message = "'extends' clause must precede 'implements' clause.",
+        }},
+    );
+    // 正例：重复的 `extends` 在 `.js` 里照报，上面那两条的沉默不是整批关掉
+    try expectDiagnostics(
+        "a repeated extends clause in a javascript class still reports",
+        "class C extends A extends B {}\n",
+        .{ .lang = .js },
+        &.{.{
+            .start = 18,
+            .end = 25,
+            .code = 1172,
+            .message = "'extends' clause already seen.",
+        }},
+    );
+
+    // `.js` 的 `declare class` 按 TS 子树解析，TS8005 仍按文件语言发
+    try expectDiagnostics(
+        "a declared class in a javascript file keeps the implements code",
+        "declare class C implements I {}\n",
+        .{ .lang = .js },
+        &.{
+            .{
+                .start = 0,
+                .end = 7,
+                .code = 8009,
+                .message = "The 'declare' modifier can only be used in TypeScript files.",
+            },
+            .{
+                .start = 16,
+                .end = 28,
+                .code = 8005,
+                .message = "'implements' clauses can only be used in TypeScript files.",
+            },
+        },
+    );
+    // `implements` 后面还是子句项时它是子句头，不是类名（`.ts` 侧同一份输入沉默，负例）
+    try expectDiagnostics(
+        "a default export class with an implements clause in javascript",
+        "export default class implements I {}\n",
+        .{ .lang = .js },
+        &.{.{
+            .start = 21,
+            .end = 33,
+            .code = 8005,
+            .message = "'implements' clauses can only be used in TypeScript files.",
+        }},
+    );
+    try expectDiagnostics(
+        "the same default export class in typescript",
+        "export default class implements I {}\n",
+        .{ .lang = .ts },
+        &.{},
+    );
+
+    // 没有 body 的成员在 `.js` 里是 TS8017（tsc 的 jsDiagnostic），不是解析错误：同一
+    // 文件里前面那个类合法的 TS1174 照报。成对的两条：真有解析错误时它让位（再下一条）
+    try expectDiagnostics(
+        "a javascript method signature yields to nothing",
+        "class C extends A, B { m(); }\n",
+        .{ .lang = .js },
+        &.{
+            .{
+                .start = 19,
+                .end = 20,
+                .code = 1174,
+                .message = "Classes can only extend a single class.",
+            },
+            .{
+                .start = 23,
+                .end = 27,
+                .code = 8017,
+                .message = "Signature declarations can only be used in TypeScript files.",
+            },
+        },
+    );
+    try expectDiagnostics(
+        "a javascript method signature keeps the code past a parse error",
+        "class C { m(); }\nconst malformed = ;\n",
+        .{ .lang = .js },
+        &.{
+            .{
+                .start = 10,
+                .end = 14,
+                .code = 8017,
+                .message = "Signature declarations can only be used in TypeScript files.",
+            },
+            .{
+                .start = 35,
+                .end = 36,
+                .code = 0,
+                .message = "Expected an expression, but found ';'",
             },
         },
     );

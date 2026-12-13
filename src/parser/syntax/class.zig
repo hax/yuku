@@ -116,13 +116,17 @@ pub fn parseClass(
     var heritage_end: ts_decl.HeritageIndexEnd = .{};
     var seen_extends = false;
     var seen_implements = false;
+    // tsc 的子句先后规则在 `.js` 里只看 `extends`：重复的 `extends` 照报 TS1172，而
+    // `implements` 的重复与错位（TS1175 / TS1173）一条都不报 —— 那边子句整段由 TS8005
+    // 报。逐子句的空列表与尾逗号（TS1097 / TS1009）两种语言都报，不在这里分。
+    const orders_implements = ts_decl.fileIsTs(parser);
     // `.js` 里也读 `implements` 子句：tsc 的 parser 不看文件类型，读完由 `checkJSSyntax`
     // 报 TS8005。不读的话关键字后面的标记会被当成类体，连合法的 `extends` 规则一起丢
     while (parser.at(.extends) or parser.at(.implements)) {
         if (parser.at(.extends)) {
             if (seen_extends) {
                 try rules.add(parser.current_token.span, .extends_clause_seen);
-            } else if (seen_implements) {
+            } else if (seen_implements and orders_implements) {
                 try rules.add(parser.current_token.span, .extends_after_implements);
             }
             seen_extends = true;
@@ -131,7 +135,9 @@ pub fn parseClass(
         } else {
             // tsc 的 `checkGrammarClassDeclarationHeritageClauses` 按源码顺序逐条看子句，
             // 第二条 `implements` 报 TS1175 就返回：后面的 `extends` 错位因此不再报
-            if (seen_implements) try rules.add(parser.current_token.span, .implements_clause_seen);
+            if (seen_implements and orders_implements) {
+                try rules.add(parser.current_token.span, .implements_clause_seen);
+            }
             const clause_start = parser.current_token.span.start;
             const clause_from = parser.diagnostics.items.len;
             var clause_rules: ts_decl.HeritageClauseRules = .{};
@@ -144,8 +150,9 @@ pub fn parseClass(
             ) orelse return null;
             // TS8005：JS 文件里子句整段。这是 tsc 的 jsDiagnostic，不进 parseDiagnostics，
             // 因此不打开 `checker_grammar` 那道闸门（同 TS1206 的 JS 那条）。它排在子句内
-            // 部那几条之前：tsc 按位置印，子句的头在它们前面。
-            if (!is_ts) {
+            // 部那几条之前：tsc 按位置印，子句的头在它们前面。判据是文件语言：JS 里的
+            // `declare class` 会把这棵子树按 TS 读，而那不改变「这个文件是 JS」。
+            if (!ts_decl.fileIsTs(parser)) {
                 const span: ast.Span = .{ .start = clause_start, .end = parser.prev_token_end };
                 try parser.reportBefore(
                     parser.insertionBefore(clause_from, span),
@@ -185,7 +192,7 @@ pub fn parseClass(
 
     if (merging) implements = try parser.tree.addExtra(implements_items.items);
 
-    const body = try parseClassBody(parser, heritage_end) orelse return null;
+    const body = try parseClassBody(parser, heritage_end, is_declare) orelse return null;
     try rules.flush();
 
     return try parser.finish(start, .{ .class = .{
@@ -333,6 +340,8 @@ const PendingRules = struct {
 
 /// tsc 的 TS8005，只在非 TS 文件里发
 const implements_only_in_ts: u16 = 8005;
+/// tsc 的 TS1042：`async` 修饰符落在一个字段上
+const async_on_element: u16 = 1042;
 
 const ExtendsEntry = struct {
     expression: ast.NodeIndex,
@@ -340,10 +349,20 @@ const ExtendsEntry = struct {
 };
 
 /// super class 那个位置还能从哪起。子句项判据是共享的（见 `isStartOfHeritageItem`），
-/// 但 `extends` 的元素位是表达式：`<` 起类型断言或 JSX，`parseExtendsEntry` 读得了，
-/// 而 `implements` / 接口的类型引用位只读名字。这一条只在这里加，别处不动。
+/// 但 `extends` 的元素位是表达式：`parseExtendsEntry` 走
+/// `parseLeftHandSideExpression`，`implements` / 接口的类型引用位只读名字。两处差三个
+/// 标记，都在这里补：
+///
+/// - `.slash` / `.slash_assign`：这个位置从运算符标记直接起正则表达式
+///   （`expressions.zig` 的 `.slash, .slash_assign => parseRegExpLiteral`，`/x/` 与
+///   `/=/` 都算）。共享判据里列的是**重扫过**的 `.regex_literal`：`implements` 那边先
+///   读名字、到不了正则，这一条只在这里成立。
+/// - `.less_than`：类型断言与 JSX 只在表达式位成立，同样读不了名字。
 fn canStartSuperClass(parser: *Parser) bool {
-    return parser.at(.less_than) or ts_decl.isStartOfHeritageItem(parser);
+    return parser.at(.less_than) or
+        parser.at(.slash) or
+        parser.at(.slash_assign) or
+        ts_decl.isStartOfHeritageItem(parser);
 }
 
 /// `extends Base<T>` 里 tsc 把 instance 化成 `Base` + 类型实参：这里同样拆开，好让
@@ -392,12 +411,14 @@ pub inline fn isAbstractClassNext(parser: *Parser) bool {
     return next.tag == .class and !next.hasLineTerminatorBefore();
 }
 
+/// `implements` 是类名还是子句头，由它后面那个标记决定：子句项在的时候它是关键字
+/// （`implements I`），否则当名字读（`class implements {}`，`.ts` 再报 TS1213 的保留字）。
+/// 这条不看文件语言 —— tsc 的 parser 两种语言读同一棵树，`.js` 的 `export default
+/// class implements I {}` 同样没有名字、`implements I` 是子句。
 inline fn canStartClassName(parser: *Parser) bool {
     const tag = parser.current_token.tag;
     if (!tag.isIdentifierLike() or tag == .extends) return false;
-    if (parser.tree.isTs() and tag == .implements) {
-        return !parser.peekAhead().tag.isIdentifierLike();
-    }
+    if (tag == .implements) return !parser.peekAhead().tag.isIdentifierLike();
     return true;
 }
 
@@ -433,7 +454,11 @@ pub fn reportedHere(parser: *const Parser, token: ast.Span) bool {
 ///
 /// 类自己这里解析不下去时不再另记一个状态：那条失败本身已经是 `parse_error`，文件
 /// 收尾的闸门据此让位，和文件里别处的语法错误走同一条路径。
-fn parseClassBody(parser: *Parser, heritage_end: ts_decl.HeritageIndexEnd) Error!?ast.NodeIndex {
+fn parseClassBody(
+    parser: *Parser,
+    heritage_end: ts_decl.HeritageIndexEnd,
+    is_declare: bool,
+) Error!?ast.NodeIndex {
     var start = parser.prev_token_end;
     const elements = parser.list();
     defer elements.deinit();
@@ -443,7 +468,7 @@ fn parseClassBody(parser: *Parser, heritage_end: ts_decl.HeritageIndexEnd) Error
             if (try parser.eat(.semicolon) orelse return null) continue;
             // tsc 的成员列表不让一个坏成员带走整个类：跳过坏成员后 body 收在自己的
             // `}` 上。丢下这个 `}` 会让外层容器提前收尾，多出一串与成员无关的恢复诊断
-            if (try parseClassElement(parser)) |element| {
+            if (try parseClassElement(parser, is_declare)) |element| {
                 try elements.append(element);
             } else {
                 try skipBrokenMember(parser);
@@ -464,7 +489,7 @@ fn parseClassBody(parser: *Parser, heritage_end: ts_decl.HeritageIndexEnd) Error
     return try parser.finish(start, .{ .class_body = .{ .body = try elements.finish() } });
 }
 
-fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
+fn parseClassElement(parser: *Parser, is_declare: bool) Error!?ast.NodeIndex {
     const is_ts = parser.tree.isTs();
     const start = parser.current_token.span.start;
     const decorators: ast.IndexRange = if (parser.at(.at))
@@ -520,8 +545,24 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
         return parseMethodDefinition(parser, start, decorators, key, computed, modifiers);
     }
 
-    if (modifiers.async or modifiers.generator) {
+    // `*x;` 是解析错误：tsc 读到名字后要 `(`（TS1005），那一条在 `with` 的 body 里照报
+    if (modifiers.generator) {
         return parser.failExpected("Expected '(' to start the method parameters", .{});
+    }
+    // `async x;` 不是：tsc 把它读成带 `async` 修饰符的字段，再在 checker 里报
+    // `'async' modifier cannot be used here.`（syntactic 为空）。这条不打开让位闸门，
+    // 同文件里前面的 TS1174 照报。声明里的那一份（类的 `declare`、成员的 `declare`、
+    // ambient 模块的 body）跳过：tsc 在那里报的是 TS1040 / TS1243，`.js` 的
+    // `declare class` 更是一条都不报 —— 那几条跟着抽象成员的放置规则一起未建模，
+    // 这里不拿 1042 顶替。
+    if (modifiers.async and !is_declare and !modifiers.abstract and !modifiers.declare and
+        !parser.ts_context.ambient and !ts_decl.skipsEarlyErrors(parser))
+    {
+        try parser.report(
+            modifiers.async_span.?,
+            "'async' modifier cannot be used here.",
+            .{ .code = async_on_element, .layer = .semantic, .checker_grammar = true },
+        );
     }
     if (modifiers.kind == .constructor) {
         // 裸标识符写法在 tsc 里是 parse 级 TS1005（读成构造函数、缺 `(`），字符串名字
@@ -581,6 +622,8 @@ fn parseIndexSignatureElement(
 const Modifiers = struct {
     static: bool = false,
     async: bool = false,
+    /// `async` token 本身：元素规则报在它上面，不报在名字上。
+    async_span: ?ast.Span = null,
     generator: bool = false,
     accessor: bool = false,
     kind: ast.MethodDefinitionKind = .method,
@@ -641,6 +684,7 @@ fn parseModifiers(parser: *Parser, modifiers: *Modifiers) Error!ast.NodeIndex {
         if (!is_modifier) return try literals.parseIdentifierName(parser) orelse .null;
 
         if (token.tag == .declare) modifiers.declare_span = token.span;
+        if (token.tag == .async) modifiers.async_span = token.span;
         try parser.advance() orelse return .null;
         modifiers.set(token.tag);
     }
@@ -763,18 +807,17 @@ fn parseMethodDefinition(
                 "An abstract accessor cannot have an implementation",
             .{ .help = "Remove the body, or remove the 'abstract' modifier", .checker_grammar = true },
         );
-    } else if (is_ts) {
-        // a parameter property declares a field, which only a constructor
-        // implementation can do (TS2369). tsc 在 JS 文件里只报 TS8012（修饰符那条），
-        // 不再补 TS2369。
-        if (kind == .constructor and ts_decl.fileIsTs(parser)) {
+    } else {
+        // 没有 body 的成员：tsc 两种语言都读成签名 —— `.ts` 合法，`.js` 报 TS8017 那条
+        // jsDiagnostic。8017 不进 parseDiagnostics，所以这里不是解析错误，也不打开让位
+        // 闸门（有一份 `.js` 里前一个类合法的 TS1174 照报的用例）。参数属性那条只对 TS
+        // 文件成立：TS2369 说的是声明的那个字段。
+        if (is_ts and kind == .constructor and ts_decl.fileIsTs(parser)) {
             try reportParameterProperties(parser, params);
         }
         end = try parser.eatSemicolon(end) orelse return null;
         // TS8017：没有 body 的成员签名只有 TypeScript 才有，锚整条成员（到分号）
         try ts_decl.reportNonTsSignature(parser, .{ .start = start, .end = end });
-    } else {
-        return parser.failExpected("Expected '{' to start the method body", .{});
     }
 
     const function = try parser.tree.addNode(.{ .function = .{
