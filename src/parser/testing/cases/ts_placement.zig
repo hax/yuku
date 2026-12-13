@@ -882,6 +882,47 @@ test "modifier diagnostics follow the language and the source order" {
         .{ .lang = .ts },
         &.{.{ .start = 2, .end = 9, .code = 1184, .message = modifiers_here }},
     );
+    // 声明自己的解析出错时 TS1184 让位：tsc 的语法检查在整份文件解析完才跑，那时参数
+    // 恢复已经进表，只有那条解析错误（上面几条负例是同一道闸门的正向一侧）
+    try expectDiagnostics(
+        "nested declare class with a broken parameter",
+        "{ declare class C { method(;) {} } }\n",
+        .{ .lang = .ts },
+        &.{
+            .{
+                .start = 27,
+                .end = 28,
+                .code = 0,
+                .message = "Expected an identifier or a destructuring pattern, but found ';'",
+            },
+            .{
+                .start = 27,
+                .end = 28,
+                .code = 0,
+                .message = "Expected ')' to close the parameter list, but found ';'",
+            },
+        },
+    );
+    // tsc 的闸门是整份文件的：前一条语句的解析错误同样让后面语句的 TS1184 让位
+    try expectDiagnostics(
+        "nested declared const after a broken statement",
+        "{ declare class C { method(;) {} } } { declare const y: number; }\n",
+        .{ .lang = .ts },
+        &.{
+            .{
+                .start = 27,
+                .end = 28,
+                .code = 0,
+                .message = "Expected an identifier or a destructuring pattern, but found ';'",
+            },
+            .{
+                .start = 27,
+                .end = 28,
+                .code = 0,
+                .message = "Expected ')' to close the parameter list, but found ';'",
+            },
+        },
+    );
 }
 
 // 装饰器不是修饰符：语句以装饰器开头时 TS1184 锚 `export` 关键字。装饰器分列
