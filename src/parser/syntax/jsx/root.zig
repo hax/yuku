@@ -317,7 +317,7 @@ fn parseJsxAttributes(parser: *Parser) Error!?ast.IndexRange {
     const attributes = parser.list();
     defer attributes.deinit();
     while (parser.at(.jsx_identifier) or parser.at(.left_brace)) {
-        try attributes.append(try parseJsxAttribute(parser) orelse return null);
+        try attributes.append(try parseJsxAttribute(parser, .recover) orelse return null);
     }
     // TS17000 是元素级的：tsc 对整个属性表只报一次，锚在第一个空值上，属性本身照留
     for (attributes.items()) |attribute| {
@@ -340,8 +340,11 @@ fn parseJsxAttributes(parser: *Parser) Error!?ast.IndexRange {
     return try attributes.finish();
 }
 
+/// 值位坏掉时怎么办：属性表那条路径报错并恢复，恢复的试读只看这条属性读不读得成。
+const ValueRecovery = enum { recover, probe };
+
 // https://react.github.io/jsx/#prod-JSXAttribute
-fn parseJsxAttribute(parser: *Parser) Error!?ast.NodeIndex {
+fn parseJsxAttribute(parser: *Parser, comptime recovery: ValueRecovery) Error!?ast.NodeIndex {
     if (parser.at(.left_brace)) {
         if (comptime dialect.has(.jsx_attribute)) {
             if (try dialect.at(.jsx_attribute, parser, .{})) |attribute| return attribute;
@@ -352,7 +355,7 @@ fn parseJsxAttribute(parser: *Parser) Error!?ast.NodeIndex {
     const name = try parseJsxName(parser, .attribute) orelse return null;
     var value: ast.NodeIndex = .null;
     if (try parser.eat(.assign) orelse return null) {
-        switch (try parseJsxAttributeValue(parser) orelse return null) {
+        switch (try parseJsxAttributeValue(parser, recovery) orelse return null) {
             // 坏值位已经报过、坏标记也跳过了：属性照留，值位是 `.null`（与 `<div a />` 同形）
             .missing => {},
             .value => |node| value = node,
@@ -365,15 +368,65 @@ fn parseJsxAttribute(parser: *Parser) Error!?ast.NodeIndex {
     );
 }
 
-/// 坏值之后的恢复：停在元素自己的边界（`/` 或 `>`）上，让属性、元素和后续语句继续解析。
-/// 停在 `>` 而不是越过它，非自闭合元素的子节点与闭合标记才还是自己的。
+/// 坏值之后的恢复：停在下一个属性名或元素自己的边界（`/` 或 `>`）上。
+/// 值位出错时属性表还在读，越过属性名会把 `b={…}` 整个吞掉；停在 `>` 而不是越过它，
+/// 非自闭合元素的子节点与闭合标记才还是自己的。
 fn skipBrokenAttributeValue(parser: *Parser) Error!void {
     while (!parser.at(.eof)) {
         switch (parser.current_token.tag) {
+            .jsx_identifier, .left_brace => {
+                if (try startsAttribute(parser)) return;
+                if (parser.at(.left_brace)) {
+                    // 读不成属性的 `{…}` 是坏值的一部分，成对跳过：
+                    // 里面的 `/` 是表达式里的除号，不能当标记收尾
+                    try skipBracedGroup(parser);
+                } else {
+                    try parser.advance() orelse return;
+                }
+            },
             .slash, .greater_than => return,
+            // 模板的分段要靠表达式解析的 rescan 协议，恢复不穿过去
+            .template_head => return,
             else => try parser.advance() orelse return,
         }
     }
+}
+
+/// 这个位置能不能整条读成属性：读成、且停在属性表的边界上才算属性起点。
+/// 试读的节点与诊断随 rewind 一起丢掉，真正的解析由属性表那条路径做。
+fn startsAttribute(parser: *Parser) Error!bool {
+    const checkpoint = parser.checkpoint();
+    const attribute = try parseJsxAttribute(parser, .probe);
+    const fits = attribute != null and switch (parser.current_token.tag) {
+        .jsx_identifier, .left_brace, .slash, .greater_than => true,
+        else => parser.at(.eof),
+    };
+    parser.rewind(checkpoint);
+    return fits;
+}
+
+/// 跳过一个 `{…}`：只有配对的 `}` 才是终点，表达式自己怎么分词就怎么算
+fn skipBracedGroup(parser: *Parser) Error!void {
+    parser.lexer.setMode(.normal);
+    var depth: u32 = 0;
+    while (!parser.at(.eof)) {
+        switch (parser.current_token.tag) {
+            .left_brace => depth += 1,
+            .right_brace => {
+                depth -= 1;
+                if (depth == 0) {
+                    // 收尾的 `}` 之后回到标记里：下一个 token 按 jsx_tag 扫
+                    parser.lexer.setMode(.jsx_tag);
+                    try parser.advance() orelse return;
+                    return;
+                }
+            },
+            .template_head => break,
+            else => {},
+        }
+        try parser.advance() orelse return;
+    }
+    parser.lexer.setMode(.jsx_tag);
 }
 
 /// 值位的结局：读到值，或坏标记（已报过、坏标记也跳到标记结尾，属性作没有值）。
@@ -384,7 +437,10 @@ const AttributeValue = union(enum) {
 };
 
 // https://react.github.io/jsx/#prod-JSXAttributeValue
-fn parseJsxAttributeValue(parser: *Parser) Error!?AttributeValue {
+fn parseJsxAttributeValue(
+    parser: *Parser,
+    comptime recovery: ValueRecovery,
+) Error!?AttributeValue {
     switch (parser.current_token.tag) {
         .string_literal => {
             const span = parser.current_token.span;
@@ -404,6 +460,8 @@ fn parseJsxAttributeValue(parser: *Parser) Error!?AttributeValue {
             return .{ .value = element };
         },
         else => {
+            // 试读里坏值就是这条属性读不成，值位不再往下恢复
+            if (comptime recovery == .probe) return null;
             try parser.reportExpected(
                 "Expected an attribute value",
                 .{ .help = "Use a string, an expression in braces, or a JSX element" },

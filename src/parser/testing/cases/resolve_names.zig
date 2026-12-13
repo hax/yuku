@@ -528,6 +528,75 @@ test "a trailing comma after a rest parameter keeps the typed arrow declaration"
     try testing.expect(trailing.checker_grammar);
 }
 
+// 位置规则在第一个 rest 上就收手：后面那个 rest 的尾逗号不另报一条。
+// 三种入参形态走的是同一份参数表解析，结果必须一致
+test "a second rest parameter reports nothing of its own" {
+    const cases = [_]struct {
+        source: []const u8,
+        /// 整个参数表：`(...a, ...b,)`
+        params: ast.Span,
+        arrow: bool,
+    }{
+        .{
+            .source = "const f = async (...a, ...b,) => 0;\n",
+            .params = .{ .start = 16, .end = 29 },
+            .arrow = true,
+        },
+        .{
+            .source = "const f = (...a, ...b,) => 0;\n",
+            .params = .{ .start = 10, .end = 23 },
+            .arrow = true,
+        },
+        .{
+            .source = "function h(...a, ...b,) {}\n",
+            .params = .{ .start = 10, .end = 23 },
+            .arrow = false,
+        },
+    };
+    for (cases) |case| {
+        var a = try helpers.analyzeAllowErrors(case.source, .{ .lang = .ts });
+        defer a.deinit();
+
+        const params: ast.NodeIndex = if (case.arrow) blk: {
+            var buf: [1]ast.NodeIndex = undefined;
+            const decls = declarations(&a.tree, &buf);
+            try testing.expectEqual(@as(usize, 1), decls.len);
+            const init = declaratorInit(&a.tree, decls[0]);
+            try testing.expectEqual(ast.NodeTag.arrow_function_expression, initTag(&a, decls[0]));
+            break :blk a.tree.data(init).arrow_function_expression.params;
+        } else blk: {
+            const declaration = try onlyNode(&a, .function);
+            break :blk a.tree.data(declaration).function.params;
+        };
+
+        // 整个参数表都在：两个 rest 和一个尾逗号都被读进来，rest 槽留后一个
+        try testing.expectEqual(case.params, a.tree.span(params));
+        try testing.expect(a.tree.data(params).formal_parameters.rest != .null);
+
+        try testing.expectEqual(@as(usize, 1), a.tree.diagnostics.items.len);
+        const order = a.tree.diagnostics.items[0];
+        try testing.expectEqualStrings("A rest parameter must be last in a parameter list", order.message);
+        try testing.expect(order.checker_grammar);
+    }
+}
+
+// 负例自证：规则没有整体停报 —— 同一个锚点，单个 rest 的尾逗号照样报
+test "a single rest parameter still reports its trailing comma" {
+    const source = "function h(...a,) {}\n";
+    var a = try helpers.analyzeAllowErrors(source, .{ .lang = .ts });
+    defer a.deinit();
+
+    const declaration = try onlyNode(&a, .function);
+    try testing.expect(a.tree.data(a.tree.data(declaration).function.params)
+        .formal_parameters.rest != .null);
+
+    try testing.expectEqual(@as(usize, 1), a.tree.diagnostics.items.len);
+    const trailing = a.tree.diagnostics.items[0];
+    try testing.expectEqualStrings("A rest parameter cannot have a trailing comma", trailing.message);
+    try testing.expectEqual(ast.Span{ .start = 11, .end = 15 }, trailing.span);
+    try testing.expect(trailing.checker_grammar);
+}
+
 // 括号表达式的三条规则也报完不中断：第二次声明进树，重名规则才看得见它
 test "a broken parenthesized initializer keeps the declaration and its duplicate name" {
     const cases = [_]struct {
@@ -662,6 +731,103 @@ test "a valid jsx attribute value keeps its value node" {
         std.meta.activeTag(a.tree.data(a.tree.data(attributes[1]).jsx_attribute.value)),
     );
     try testing.expectEqual(@as(usize, 0), a.tree.diagnostics.items.len);
+}
+
+// 坏值恢复停在下一个属性名上：`b={…}` 是自己的属性，值和引用都要留在树里
+test "a broken jsx attribute value stops before the next attribute" {
+    const source = "let x; let x = <div a= b={value} />;\n";
+    var a = try helpers.analyzeAllowErrors(source, .{ .lang = .tsx });
+    defer a.deinit();
+
+    var buf: [2]ast.NodeIndex = undefined;
+    const decls = declarations(&a.tree, &buf);
+    try testing.expectEqual(@as(usize, 2), decls.len);
+    const element = declaratorInit(&a.tree, decls[1]);
+    try testing.expectEqual(ast.NodeTag.jsx_element, std.meta.activeTag(a.tree.data(element)));
+    const opening = a.tree.data(element).jsx_element.opening_element;
+    const attributes = a.tree.extra(a.tree.data(opening).jsx_opening_element.attributes);
+    try testing.expectEqual(@as(usize, 2), attributes.len);
+    try testing.expectEqualStrings(
+        "a",
+        a.tree.string(a.tree.data(a.tree.data(attributes[0]).jsx_attribute.name).jsx_identifier.name),
+    );
+    // 值位是 `.null`：只有坏值那条恢复路径能留下这种属性
+    try testing.expect(a.tree.data(attributes[0]).jsx_attribute.value == .null);
+    const second = a.tree.data(attributes[1]).jsx_attribute;
+    try testing.expectEqualStrings("b", a.tree.string(a.tree.data(second.name).jsx_identifier.name));
+    const container = a.tree.data(second.value).jsx_expression_container;
+    try testing.expectEqualStrings(
+        "value",
+        a.tree.string(a.tree.data(container.expression).identifier_reference.name),
+    );
+
+    try testing.expectEqual(@as(usize, 2), a.tree.diagnostics.items.len);
+    const parse_error = a.tree.diagnostics.items[0];
+    try testing.expectEqual(ast.Span{ .start = 23, .end = 24 }, parse_error.span);
+    try testing.expectEqualStrings("Expected an attribute value, but found 'b'", parse_error.message);
+    try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, a.tree.diagnostics.items[1].span);
+    try testing.expectEqualStrings(
+        "Cannot redeclare block-scoped variable 'x'",
+        a.tree.diagnostics.items[1].message,
+    );
+}
+
+// `{1/2}` 里的 `/` 是除号，不是标记收尾：恢复越过去就会在 `2` 上多报一条「期望 >」
+test "a division inside a jsx expression is not the tag end" {
+    const source = "let x; let x = <div a= b={1/2} />;\n";
+    var a = try helpers.analyzeAllowErrors(source, .{ .lang = .tsx });
+    defer a.deinit();
+
+    var buf: [2]ast.NodeIndex = undefined;
+    const decls = declarations(&a.tree, &buf);
+    try testing.expectEqual(@as(usize, 2), decls.len);
+    const element = declaratorInit(&a.tree, decls[1]);
+    const opening = a.tree.data(element).jsx_element.opening_element;
+    const attributes = a.tree.extra(a.tree.data(opening).jsx_opening_element.attributes);
+    try testing.expectEqual(@as(usize, 2), attributes.len);
+    const container = a.tree.data(a.tree.data(attributes[1]).jsx_attribute.value)
+        .jsx_expression_container;
+    try testing.expectEqual(
+        ast.NodeTag.binary_expression,
+        std.meta.activeTag(a.tree.data(container.expression)),
+    );
+
+    try testing.expectEqual(@as(usize, 2), a.tree.diagnostics.items.len);
+    const parse_error = a.tree.diagnostics.items[0];
+    try testing.expectEqual(ast.Span{ .start = 23, .end = 24 }, parse_error.span);
+    try testing.expectEqualStrings("Expected an attribute value, but found 'b'", parse_error.message);
+    try testing.expectEqualStrings(
+        "Cannot redeclare block-scoped variable 'x'",
+        a.tree.diagnostics.items[1].message,
+    );
+}
+
+// 坏值之后成对跳过 `{…}`：括号里的除号不能停在标记上，也不能把后面的属性吞掉
+test "a brace group after a broken jsx attribute value keeps both attributes" {
+    const source = "let x; let x = <div a=1 {2/3} b={4} />;\n";
+    var a = try helpers.analyzeAllowErrors(source, .{ .lang = .tsx });
+    defer a.deinit();
+
+    var buf: [2]ast.NodeIndex = undefined;
+    const decls = declarations(&a.tree, &buf);
+    try testing.expectEqual(@as(usize, 2), decls.len);
+    const element = declaratorInit(&a.tree, decls[1]);
+    const opening = a.tree.data(element).jsx_element.opening_element;
+    const attributes = a.tree.extra(a.tree.data(opening).jsx_opening_element.attributes);
+    try testing.expectEqual(@as(usize, 2), attributes.len);
+    try testing.expectEqualStrings(
+        "b",
+        a.tree.string(a.tree.data(a.tree.data(attributes[1]).jsx_attribute.name).jsx_identifier.name),
+    );
+
+    try testing.expectEqual(@as(usize, 2), a.tree.diagnostics.items.len);
+    const parse_error = a.tree.diagnostics.items[0];
+    try testing.expectEqual(ast.Span{ .start = 22, .end = 23 }, parse_error.span);
+    try testing.expectEqualStrings("Expected an attribute value, but found '1'", parse_error.message);
+    try testing.expectEqualStrings(
+        "Cannot redeclare block-scoped variable 'x'",
+        a.tree.diagnostics.items[1].message,
+    );
 }
 
 fn countNamed(a: *const helpers.Analyzed, name: []const u8) usize {
