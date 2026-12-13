@@ -2167,7 +2167,8 @@ fn parseHeritageClauseEnding(
 /// 子句项能不能从这里起：tsc 的 `isListElement` 要 `isStartOfLeftHandSideExpression`
 /// 且不是 `extends` / `implements`；`{` 按 `isValidHeritageClauseObjectLiteral` 前看，
 /// `{}` 后面还是句法边界时不算一项（`implements I, {}` 的逗号因此是尾逗号）。
-fn isStartOfHeritageItem(parser: *Parser) bool {
+/// 类的 `extends` 列表读同一份列表，也走这一条。
+pub fn isStartOfHeritageItem(parser: *Parser) bool {
     return switch (parser.current_token.tag) {
         .left_brace => blk: {
             var peek = parser.beginPeek();

@@ -170,6 +170,9 @@ pub fn parseClass(
 /// `extends A` 或 `extends A, B`：tsc 把子句读成列表，首条目是 super class，其余由
 /// checker 报 TS1174。逗号后面没有子句项时那是尾逗号（TS1009），不是又一个父类 ——
 /// 没有这一条，`class C extends A, {}` 会把类体当成第二个父类，再为缺 body 报一条。
+///
+/// 「下一个标记能不能起子句项」只有一条判据：`implements` 子句与接口读同一份列表，
+/// 那道规则在 `isStartOfHeritageItem` 里（`{}` 与类体同形，看它后面那个标记）。
 fn parseExtendsClause(
     parser: *Parser,
     super_class: *ast.NodeIndex,
@@ -188,7 +191,7 @@ fn parseExtendsClause(
     while (true) {
         const comma = parser.current_token.span;
         if (!(try parser.eat(.comma) orelse return null)) return;
-        if (endsHeritageList(parser)) {
+        if (!ts_decl.isStartOfHeritageItem(parser)) {
             try rules.add(comma, trailing_comma);
             return;
         }
@@ -197,28 +200,6 @@ fn parseExtendsClause(
         _ = try parseExtendsEntry(parser) orelse return null;
         try rules.add(extra_start, single_super_class);
     }
-}
-
-/// 逗号后面这个标记能不能起一条子句项。tsc 的列表在类体 `{`、下一个子句与容器结尾处
-/// 收尾；`{}` 与类体同形，没有后续类语法时 tsc 读成类体（`extends A, {}` 是尾逗号），
-/// 跟着类体或子句时才是子句项（`extends A, {} {}` 的 1174 落在第一个 `{}` 上）。
-fn endsHeritageList(parser: *Parser) bool {
-    return switch (parser.current_token.tag) {
-        .eof, .right_brace, .implements, .extends => true,
-        .left_brace => classBodyHere(parser),
-        else => false,
-    };
-}
-
-fn classBodyHere(parser: *Parser) bool {
-    std.debug.assert(parser.at(.left_brace));
-    var peek = parser.beginPeek();
-    defer peek.end();
-    if (peek.next().tag != .right_brace) return false;
-    return switch (peek.next().tag) {
-        .left_brace, .implements, .extends => false,
-        else => true,
-    };
 }
 
 /// 一个类只留一条 `implements` 列表。tsc 的树里是各读各的子句，这里的字段只有一个：
