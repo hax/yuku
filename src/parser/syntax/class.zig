@@ -20,17 +20,6 @@ pub const ParseClassOptions = struct {
     decorators: ast.IndexRange = .empty,
 };
 
-/// 子句顺序、两种子句各有的条数、尾逗号与空列表都是 tsc 的 grammar check，报在 checker 层：
-/// `with` 的 body 里 binder 不跑，这几条在那里一条都不报；文件里有语法错误时 tsc
-/// 也不报它们（见 `PendingRules`）。
-const extends_clause_seen: u16 = 1172;
-const extends_after_implements: u16 = 1173;
-const single_super_class: u16 = 1174;
-const implements_clause_seen: u16 = 1175;
-const trailing_comma: u16 = 1009;
-/// 只出现在 `implements` 子句上，文案因此固定
-const implements_list_empty: u16 = 1097;
-
 pub fn parseDecorators(parser: *Parser, leading: ast.IndexRange) Error!?ast.IndexRange {
     const decorators = parser.list();
     defer decorators.deinit();
@@ -124,9 +113,9 @@ pub fn parseClass(
     while (parser.at(.extends) or (is_ts and parser.at(.implements))) {
         if (parser.at(.extends)) {
             if (seen_extends) {
-                try rules.add(parser.current_token.span, extends_clause_seen);
+                try rules.add(parser.current_token.span, .extends_clause_seen);
             } else if (seen_implements) {
-                try rules.add(parser.current_token.span, extends_after_implements);
+                try rules.add(parser.current_token.span, .extends_after_implements);
             }
             seen_extends = true;
             try parseExtendsClause(parser, &super_class, &super_type_arguments, &rules) orelse
@@ -134,7 +123,7 @@ pub fn parseClass(
         } else {
             // tsc 的 `checkGrammarClassDeclarationHeritageClauses` 按源码顺序逐条看子句，
             // 第二条 `implements` 报 TS1175 就返回：后面的 `extends` 错位因此不再报
-            if (seen_implements) try rules.add(parser.current_token.span, implements_clause_seen);
+            if (seen_implements) try rules.add(parser.current_token.span, .implements_clause_seen);
             seen_implements = true;
             var clause_rules: ts_decl.HeritageClauseRules = .{};
             const clause = try ts_decl.parseHeritageClause(
@@ -146,8 +135,8 @@ pub fn parseClass(
             ) orelse return null;
             // 子句自己的 TS1009 / TS1097 与 117x 排在同一条序列里：`extends` 那条先成立
             // 之后，tsc 已经返回，后面子句的这两条不再报
-            if (clause_rules.list_empty) |at| try rules.add(at, implements_list_empty);
-            if (clause_rules.trailing_comma) |comma| try rules.add(comma, trailing_comma);
+            if (clause_rules.list_empty) |at| try rules.add(at, .implements_list_empty);
+            if (clause_rules.trailing_comma) |comma| try rules.add(comma, .trailing_comma);
             implements = try mergeImplements(parser, implements, clause);
         }
     }
@@ -190,6 +179,14 @@ fn parseExtendsClause(
     std.debug.assert(parser.at(.extends));
     try parser.advance() orelse return null;
 
+    // 空列表（`extends {}` 把 `{}` 当类体、`extends` 后面直接收在容器结尾）：tsc 照样
+    // 建一条空子句，checker 报 TS1097，类体照常读 —— 不能拿 `{` 当父类读掉
+    if (!ts_decl.isStartOfHeritageItem(parser)) {
+        const at = parser.prev_token_end;
+        try rules.add(.{ .start = at, .end = at }, .extends_list_empty);
+        return;
+    }
+
     const first = try parseExtendsEntry(parser) orelse return null;
     if (super_class.* == .null) {
         super_class.* = first.expression;
@@ -200,13 +197,13 @@ fn parseExtendsClause(
         const comma = parser.current_token.span;
         if (!(try parser.eat(.comma) orelse return null)) return;
         if (!ts_decl.isStartOfHeritageItem(parser)) {
-            try rules.add(comma, trailing_comma);
+            try rules.add(comma, .trailing_comma);
             return;
         }
         // tsc 的锚点是多出来那条的第一个标记，不是整条表达式：`ns.B` 只盖住 `ns`
         const extra_start = parser.current_token.span;
         _ = try parseExtendsEntry(parser) orelse return null;
-        try rules.add(extra_start, single_super_class);
+        try rules.add(extra_start, .single_super_class);
     }
 }
 
@@ -238,44 +235,74 @@ const PendingRules = struct {
     /// 这个类已经报过一条 class 级的：tsc 的 check 报出首条就返回
     reported: bool = false,
 
-    const Rule = struct { span: ast.Span, code: u16 };
+    const Rule = struct { span: ast.Span, kind: Kind };
+
+    /// 类头上这几条 tsc 的 grammar 规则，报在 checker 层：`with` 的 body 里 binder 不跑，
+    /// 它们在那里一条都不报；文件里有语法错误时也不报（见 `flush`）。空列表一个码两条
+    /// 文案（`extends` / `implements`），所以按规则列而不按码列。
+    const Kind = enum {
+        extends_clause_seen,
+        extends_after_implements,
+        single_super_class,
+        implements_clause_seen,
+        trailing_comma,
+        extends_list_empty,
+        implements_list_empty,
+
+        fn tscCode(self: Kind) u16 {
+            return switch (self) {
+                .extends_clause_seen => 1172,
+                .extends_after_implements => 1173,
+                .single_super_class => 1174,
+                .implements_clause_seen => 1175,
+                .trailing_comma => 1009,
+                .extends_list_empty, .implements_list_empty => 1097,
+            };
+        }
+
+        fn message(self: Kind) []const u8 {
+            return switch (self) {
+                .extends_clause_seen => "'extends' clause already seen.",
+                .extends_after_implements => "'extends' clause must precede 'implements' clause.",
+                .single_super_class => "Classes can only extend a single class.",
+                .implements_clause_seen => "'implements' clause already seen.",
+                .trailing_comma => "Trailing comma not allowed.",
+                .extends_list_empty => "'extends' list cannot be empty.",
+                .implements_list_empty => "'implements' list cannot be empty.",
+            };
+        }
+
+        /// 子句顺序错让 tsc 那条 check 返回，后面的子句一条都不再看；尾逗号与空列表是
+        /// 子句自己的判定，按子句各报一条，不占这个位置
+        fn stopsLaterClauses(self: Kind) bool {
+            return switch (self) {
+                .trailing_comma, .extends_list_empty, .implements_list_empty => false,
+                else => true,
+            };
+        }
+    };
 
     fn deinit(self: *PendingRules) void {
         self.items.deinit(self.parser.allocator());
     }
 
-    fn add(self: *PendingRules, span: ast.Span, code: u16) Error!void {
+    fn add(self: *PendingRules, span: ast.Span, kind: Kind) Error!void {
         // `with` 的 body 里 binder 不跑，这几条在那里一条都不报
         if (ts_decl.skipsEarlyErrors(self.parser)) return;
-        // 子句顺序错（1172 / 1173 / 1174 / 1175）让 tsc 那条 check 返回，后面的子句一条
-        // 都不再看；尾逗号与空列表是子句自己的判定，按子句各报一条，不占这个位置
         if (self.reported) return;
-        if (code != trailing_comma and code != implements_list_empty) self.reported = true;
-        try self.items.append(self.parser.allocator(), .{ .span = span, .code = code });
+        if (kind.stopsLaterClauses()) self.reported = true;
+        try self.items.append(self.parser.allocator(), .{ .span = span, .kind = kind });
     }
 
     fn flush(self: *PendingRules) Error!void {
-        if (self.items.items.len == 0) return;
         for (self.items.items) |rule| {
             const at = self.parser.insertionBefore(self.from, rule.span);
-            try self.parser.reportBefore(at, rule.span, message(rule.code), .{
-                .code = rule.code,
+            try self.parser.reportBefore(at, rule.span, rule.kind.message(), .{
+                .code = rule.kind.tscCode(),
                 .layer = .semantic,
                 .checker_grammar = true,
             });
         }
-    }
-
-    fn message(code: u16) []const u8 {
-        return switch (code) {
-            extends_clause_seen => "'extends' clause already seen.",
-            extends_after_implements => "'extends' clause must precede 'implements' clause.",
-            single_super_class => "Classes can only extend a single class.",
-            implements_clause_seen => "'implements' clause already seen.",
-            trailing_comma => "Trailing comma not allowed.",
-            implements_list_empty => "'implements' list cannot be empty.",
-            else => unreachable,
-        };
     }
 };
 
