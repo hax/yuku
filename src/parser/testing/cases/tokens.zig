@@ -64,6 +64,19 @@ test "tokensIn returns the tokens wholly within a span" {
     try std.testing.expectEqual(0, untokenized.tokensIn(.{ .start = 0, .end = 6 }).len);
 }
 
+test "discarded jsx groups keep each original token" {
+    const source = "const x=<D a=1 {2/3} />;";
+    var tree = try parser.parse(std.testing.allocator, source, .{ .lang = .tsx, .tokens = true });
+    defer tree.deinit();
+
+    const span: ast.Span = .{ .start = 15, .end = 20 };
+    try expectTexts(&tree, span, &.{ "{", "2", "/", "3", "}" });
+    const tokens = tree.tokensIn(span);
+    try std.testing.expectEqual(.left_brace, tokens[0].tag);
+    try std.testing.expectEqual(.slash, tokens[2].tag);
+    try std.testing.expectEqual(.right_brace, tokens[4].tag);
+}
+
 fn expectTexts(tree: *const ast.Tree, range: ast.Span, expected: []const []const u8) !void {
     const tokens = tree.tokensIn(range);
     try std.testing.expectEqual(expected.len, tokens.len);
