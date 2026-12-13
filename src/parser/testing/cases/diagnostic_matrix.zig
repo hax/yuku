@@ -2103,6 +2103,17 @@ const definite_with_initializer = "Declarations with initializers cannot also ha
     " assignment assertions";
 const loop_initializer_expected = "Expected ';' after the loop initializer, but found '!'";
 
+const import_property = "'foo' is not a valid meta-property for keyword 'import'";
+const export_assignment_modifiers = "An export assignment cannot have modifiers.";
+const export_assignment_expression = "The expression of an export assignment must be an" ++
+    " identifier or qualified name in an ambient context.";
+const new_property = "'foo' is not a valid meta-property for keyword 'new'";
+const outside_property = "'outside' is not a valid meta-property for keyword 'import'";
+const bogus_property = "'bogus' is not a valid meta-property for keyword 'import'";
+const meta_outside_module = "Cannot use 'import.meta' outside a module";
+const new_target_placement = "'new.target' is only allowed in functions, class field" ++
+    " initializers, and static blocks";
+
 /// The statement and assignment rules the parser itself reports, with the tsc code of
 /// the rule and the anchor tsc gives it. Every negative is its positive with only the
 /// deciding input changed, so a silent result still proves the gate ran: the same
@@ -3347,6 +3358,185 @@ const parser_code_cases = [_]CodedCase{
         .lang = .js,
         .expect = &.{.{ .code = 0, .start = 10, .end = 11, .message = loop_initializer_expected }},
     },
+
+    // ---- 无效的 meta 属性名：码只挂 TypeScript，短文案沿用上游 ----
+    // tsc 的那条在 `.js --allowJs` 也带 17012，但 yuku 的通用语义规则与上游来源的规则
+    // 一律 code 0；17012 是 TypeScript 那条规则的码，所以只有 `.ts` 带。
+    .{
+        // 非 ambient 的相邻语境：顶层、namespace、函数体、block、class 方法体与字段
+        .name = "meta/property-positions",
+        .module = true,
+        .source = "const a = import.foo;\n" ++
+            "namespace N { const b = import.foo; }\n" ++
+            "function f() { return import.foo; }\n" ++
+            "{ const c = import.foo; }\n" ++
+            "class C { m() { return import.foo; } p = import.foo; }\n",
+        .expect = &.{
+            .{ .code = 17012, .start = 17, .end = 20, .message = import_property },
+            .{ .code = 17012, .start = 53, .end = 56, .message = import_property },
+            .{ .code = 17012, .start = 89, .end = 92, .message = import_property },
+            .{ .code = 17012, .start = 115, .end = 118, .message = import_property },
+            .{ .code = 17012, .start = 152, .end = 155, .message = import_property },
+            .{ .code = 17012, .start = 170, .end = 173, .message = import_property },
+        },
+    },
+    .{
+        // ambient：`declare` 让这条语句自己成为 ambient，两条修饰符规则排在 17012 之前
+        // （与 tsc 同序：1120 → 2714 → 17012）
+        .name = "meta/property-ambient",
+        .module = true,
+        .source = "declare export default import.foo;\n",
+        .expect = &.{
+            .{ .code = 1120, .start = 0, .end = 7, .message = export_assignment_modifiers },
+            .{
+                .code = 2714,
+                .start = 23,
+                .end = 33,
+                .message = export_assignment_expression,
+            },
+            .{ .code = 17012, .start = 30, .end = 33, .message = import_property },
+        },
+    },
+    .{
+        // 合法的 `import.meta` 与转义写法都不报：判的是解码后的标识符
+        .name = "meta/property-legal-and-escaped",
+        .module = true,
+        .source = "const a = import.meta;\n" ++
+            "const b = import.m\\u0065ta;\n" ++
+            "function f() { return new.t\\u0061rget; }\n",
+        .expect = &.{},
+    },
+    .{
+        // tag 起不了名字时 tsc 只报语法错：这条路不走 17012，节点也不造
+        .name = "meta/property-without-a-name",
+        .module = true,
+        .source = "import.};\n",
+        .expect = &.{
+            .{
+                .code = 0,
+                .start = 7,
+                .end = 8,
+                .message = "'}' is not a valid meta-property for keyword 'import'",
+            },
+        },
+    },
+    .{
+        // `new.foo` 是同一个 17012，只是关键字不同；放在函数里避开 `new.target` 的定位规则
+        .name = "meta/property-new-in-function",
+        .module = true,
+        .source = "function f() { return new.foo; }\n",
+        .expect = &.{.{ .code = 17012, .start = 26, .end = 29, .message = new_property }},
+    },
+    .{
+        // `.js` 的同一形态：tsc `--allowJs` 也报 17012，位置与文案一致
+        .name = "meta/property-js-unchecked",
+        .source = "const a = import.foo;\n",
+        .lang = .js,
+        .module = false,
+        .expect = &.{
+            .{ .code = 17012, .start = 17, .end = 20, .message = import_property },
+            .{ .code = 0, .start = 10, .end = 20, .message = meta_outside_module },
+        },
+    },
+    .{
+        // `// @ts-check` 不改变这条：它在两处都只是同一份上游文案
+        .name = "meta/property-js-checked",
+        .source = "// @ts-check\nconst a = import.foo;\n",
+        .lang = .js,
+        .module = false,
+        .expect = &.{
+            .{ .code = 17012, .start = 30, .end = 33, .message = import_property },
+            .{ .code = 0, .start = 23, .end = 33, .message = meta_outside_module },
+        },
+    },
+    .{
+        // `with` 的 body 里语义层一条都不报：单语句 body、block、嵌套、函数体、
+        // class 方法体、namespace 体都只剩 with 自己的那条
+        .name = "meta/property-with-body",
+        .module = true,
+        .source = "with ({}) { { import.bogus; } }\n" ++
+            "function f() { with ({}) import.bogus; }\n" ++
+            "class C { m() { with ({}) import.bogus; } }\n" ++
+            "namespace N { with ({}) import.bogus; }\n",
+        .expect = &.{
+            .{ .code = 0, .start = 0, .end = 31, .message = with_strict },
+            .{ .code = 0, .start = 47, .end = 70, .message = with_strict },
+            .{ .code = 0, .start = 89, .end = 112, .message = with_strict },
+            .{ .code = 0, .start = 131, .end = 154, .message = with_strict },
+        },
+    },
+    .{
+        // 单个语句 body 与双层 `with`：内层的条件、body 都不报，只有 body 之后的
+        // `import.outside` 报
+        .name = "meta/property-with-body-single-and-nested",
+        .module = true,
+        .source = "with ({}) { with ({}) import.bogus; } import.outside;\n",
+        .expect = &.{
+            .{ .code = 17012, .start = 45, .end = 52, .message = outside_property },
+            .{ .code = 0, .start = 0, .end = 37, .message = with_strict },
+            .{ .code = 0, .start = 12, .end = 35, .message = with_strict },
+        },
+    },
+    .{
+        // 闸门只压 body：`with` 的 object 不在 body 范围内，照报
+        .name = "meta/property-with-object",
+        .module = true,
+        .source = "with (import.bogus) {}\n",
+        .expect = &.{
+            .{ .code = 17012, .start = 13, .end = 18, .message = bogus_property },
+            .{ .code = 0, .start = 0, .end = 22, .message = with_strict },
+        },
+    },
+    .{
+        // 相反语境：body 里的错在 script 下一条都没有（连 with 自己的严格模式规则也不管）
+        .name = "meta/property-with-body-script",
+        .source = "with ({}) import.bogus;\n",
+        .module = false,
+        .expect = &.{},
+    },
+    .{
+        // `.js` 的 body 同样沉默：闸门按层判，不按语言分
+        .name = "meta/property-with-body-js",
+        .lang = .js,
+        .source = "with ({}) import.foo;\n",
+        .module = false,
+        .expect = &.{},
+    },
+    .{
+        // script 下 object 位置的同一形态照报，模块定位规则也照报
+        .name = "meta/property-with-object-script",
+        .source = "with (import.bogus) {}\n",
+        .module = false,
+        .expect = &.{
+            .{ .code = 17012, .start = 13, .end = 18, .message = bogus_property },
+            .{ .code = 0, .start = 6, .end = 18, .message = meta_outside_module },
+        },
+    },
+    .{
+        // checker 的 `new.target` 定位规则同样让位，body 外的那条照报
+        .name = "meta/new-target-with-body",
+        .module = true,
+        .source = "with ({}) { const a = new.target; }\nnew.target;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 0, .end = 35, .message = with_strict },
+            .{ .code = 0, .start = 36, .end = 46, .message = new_target_placement },
+        },
+    },
+    .{
+        // 反面：body 里的 parse 级失败照报，语义层那一条才被压掉
+        .name = "meta/property-with-body-parse-error",
+        .module = true,
+        .source = "with ({}) { import.}; }\n",
+        .expect = &.{
+            .{
+                .code = 0,
+                .start = 19,
+                .end = 20,
+                .message = "'}' is not a valid meta-property for keyword 'import'",
+            },
+            .{ .code = 0, .start = 0, .end = 23, .message = with_strict },
+        },
+    },
 };
 
 test "the coded rules report the diagnostics tsc reports for them" {
@@ -3592,4 +3782,67 @@ test "a for head keeps the assertion out of its declarator" {
         tree.diagnostics.items[1].message,
         "not allowed in strict mode",
     ));
+}
+
+fn countMetaProperties(tree: *const ast.Tree) usize {
+    var count: usize = 0;
+    var i: u32 = 0;
+    while (i < tree.nodes.len) : (i += 1) {
+        if (std.meta.activeTag(tree.data(@fromBackingInt(i))) == .meta_property) count += 1;
+    }
+    return count;
+}
+
+// 闸门压的是语义层那一条，不压解析：body 里的 meta 属性节点照样完整造出来，同一条
+// 语句放在 body 外就报。只凭「零诊断」证明不了门被走到——门前的任何提前返回都沉默。
+test "a with body keeps the meta property it stays silent on" {
+    var tree = try parser.parse(testing.allocator, "with ({}) import.bogus;\n", .{
+        .lang = .ts,
+        .source_type = .script,
+    });
+    defer tree.deinit();
+    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+    try testing.expectEqual(@as(usize, 1), countMetaProperties(&tree));
+    try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+
+    var outside = try parser.parse(testing.allocator, "import.bogus;\n", .{ .lang = .ts });
+    defer outside.deinit();
+    _ = try parser.semantic.analyze(&outside, .{ .check = true });
+    try testing.expectEqual(@as(usize, 1), outside.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 17012), outside.diagnostics.items[0].code);
+}
+
+// 同一个 `enter_meta_property` 收两条 `new.target`：body 里的那条被门压掉，body 外的
+// 照报。两个节点都在，说明沉默来自 with 语境而不是判定根本没走到。
+test "a with body keeps the new target it stays silent on" {
+    var tree = try parser.parse(testing.allocator, "with ({}) { new.target; }\nnew.target;\n", .{
+        .lang = .ts,
+        .source_type = .script,
+    });
+    defer tree.deinit();
+    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+    try testing.expectEqual(@as(usize, 2), countMetaProperties(&tree));
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u32, 26), tree.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 36), tree.diagnostics.items[0].span.end);
+}
+
+// 模块记录里的 `import.meta` 信号只认合法形态：`import` 关键字本身不是它，合法的那份
+// 才是；写法和 `.js --allowJs` 下 tsc 的模块判定一致。
+test "a module record counts only a legal import meta" {
+    const Sample = struct { source: []const u8, meta: bool };
+    const cases = [_]Sample{
+        .{ .source = "export const v = 1;\nimport.oops;\n", .meta = false },
+        .{ .source = "export const v = 1;\nimport.meta;\n", .meta = true },
+        .{ .source = "export const v = 1;\nimport.m\\u0065ta;\n", .meta = true },
+        .{ .source = "export const v = 1;\nwith ({}) import.meta;\n", .meta = true },
+        .{ .source = "export const v = 1;\nnew.target;\n", .meta = false },
+    };
+    for (cases) |case| {
+        var tree = try parser.parse(testing.allocator, case.source, .{ .lang = .ts });
+        defer tree.deinit();
+        var sem = try parser.semantic.analyze(&tree, .{ .check = false });
+        const records = try parser.semantic.module_record.collect(&tree, &sem);
+        try testing.expectEqual(case.meta, records.flags.uses_import_meta);
+    }
 }

@@ -582,17 +582,24 @@ fn parseMetaProperty(
     comptime property_name: []const u8,
     help: []const u8,
 ) Error!?ast.NodeIndex {
-    if (!std.mem.eql(u8, parser.current_token.text(parser.source), property_name)) {
+    const token = parser.current_token;
+    // 名字按解码后的标识符判：`import.m\u0065ta` 就是 `import.meta`，tsc 两路都不报
+    const named = if (token.tag.isIdentifierLike())
+        std.mem.eql(u8, parser.tree.string(try parser.identifierName(token)), property_name)
+    else
+        false;
+    if (!named) {
         const message = try parser.fmt(
             "{s} is not a valid meta-property for keyword '" ++ keyword ++ "'",
-            .{try parser.describeToken(parser.current_token)},
+            .{try parser.describeToken(token)},
         );
         // tsc 的 parseMetaProperty 只在标记起不了名字时报错并造一个空名字；是名字时
-        // 节点照样完整，TS17012 由 checker 报（语义层）——所以能发出带码的那条。
-        if (!parser.current_token.tag.isIdentifierLike()) {
-            return parser.fail(parser.current_token.span, message, .{ .help = help });
+        // 节点照样完整，那条 17012 是语义层的
+        if (!token.tag.isIdentifierLike()) {
+            return parser.fail(token.span, message, .{ .help = help });
         }
-        try parser.report(parser.current_token.span, message, .{
+        // 语义层诊断受 `with` body 闸门约束：tsc 的 checker 不进入 body，那里一条都不报
+        if (!ts_statements.skipsEarlyErrors(parser)) try parser.report(token.span, message, .{
             .code = 17012,
             .layer = .semantic,
             .help = help,

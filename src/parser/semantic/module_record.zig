@@ -380,10 +380,10 @@ const Collector = struct {
                         .node = index,
                     });
                 },
-                .meta_property => |meta| {
-                    if (meta.meta == .null or tree.data(meta.meta) != .identifier_name) continue;
-                    const head = tree.string(tree.data(meta.meta).identifier_name.name);
-                    if (std.mem.eql(u8, head, "import")) self.flags.uses_import_meta = true;
+                // 只有合法的 `import.meta` 是模块信号：`import.oops` 只是带恢复节点
+                // 的错，tsc 也不把它算成 import.meta
+                .meta_property => |meta| if (isImportMeta(tree, meta)) {
+                    self.flags.uses_import_meta = true;
                 },
                 else => {},
             }
@@ -437,3 +437,15 @@ const Collector = struct {
         };
     }
 };
+
+/// 合法 `import.meta` 的两个名字都按解码后的标识符比，`import.m\u0065ta` 同样算。
+/// 属性名不对的只是带恢复节点的错，不构成模块信号。
+fn isImportMeta(tree: *const ast.Tree, meta: ast.MetaProperty) bool {
+    return std.mem.eql(u8, nameOf(tree, meta.meta), "import") and
+        std.mem.eql(u8, nameOf(tree, meta.property), "meta");
+}
+
+fn nameOf(tree: *const ast.Tree, node: NodeIndex) []const u8 {
+    if (node == .null or tree.data(node) != .identifier_name) return "";
+    return tree.string(tree.data(node).identifier_name.name);
+}
