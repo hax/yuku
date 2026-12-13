@@ -150,7 +150,7 @@ pub fn parseClass(
         heritage_end.charged = parser.current_token.span;
     }
 
-    const body = try parseClassBody(parser, heritage_end, &rules) orelse return null;
+    const body = try parseClassBody(parser, heritage_end) orelse return null;
     try rules.flush();
 
     return try parser.finish(start, .{ .class = .{
@@ -248,8 +248,6 @@ const PendingRules = struct {
     items: std.ArrayList(Rule) = .empty,
     /// 这个类已经报过一条 class 级的：tsc 的 check 报出首条就返回
     reported: bool = false,
-    /// 类自己这里解析不下去：tsc 的 checker 有语法错误时不报 grammar 规则
-    broken: bool = false,
 
     const Rule = struct { span: ast.Span, code: u16 };
 
@@ -268,7 +266,6 @@ const PendingRules = struct {
 
     fn flush(self: *PendingRules) Error!void {
         if (self.items.items.len == 0) return;
-        if (self.broken) return;
         for (self.items.items) |rule| {
             const at = self.parser.insertionBefore(self.from, rule.span);
             try self.parser.reportBefore(at, rule.span, message(rule.code), .{
@@ -381,13 +378,9 @@ pub fn reportedHere(parser: *const Parser, token: ast.Span) bool {
 /// 一条期望。那个位置已经解释过（`[}` 的下标恢复停在这里）时不再叠一条，空 body
 /// 因此零宽。
 ///
-/// 类自己这里解析不下去时记在 `rules` 上：tsc 的 checker 只要有语法错误就不报 grammar
-/// 规则，类头上那几条据此让位。
-fn parseClassBody(
-    parser: *Parser,
-    heritage_end: ts_decl.HeritageIndexEnd,
-    rules: *PendingRules,
-) Error!?ast.NodeIndex {
+/// 类自己这里解析不下去时不再另记一个状态：那条失败本身已经是 `parse_error`，文件
+/// 收尾的闸门据此让位，和文件里别处的语法错误走同一条路径。
+fn parseClassBody(parser: *Parser, heritage_end: ts_decl.HeritageIndexEnd) Error!?ast.NodeIndex {
     var start = parser.prev_token_end;
     const elements = parser.list();
     defer elements.deinit();
@@ -400,7 +393,6 @@ fn parseClassBody(
             if (try parseClassElement(parser)) |element| {
                 try elements.append(element);
             } else {
-                rules.broken = true;
                 try skipBrokenMember(parser);
             }
         }
@@ -411,7 +403,6 @@ fn parseClassBody(
             "Check that every '{' in the class has a matching '}'",
         )) return null;
     } else {
-        rules.broken = true;
         if (!ts_decl.chargedHere(heritage_end, parser.current_token.span)) try parser.reportExpected(
             "Expected '{' to start the class body",
             .{},
