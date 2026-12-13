@@ -6,6 +6,7 @@ const ast = @import("../ast.zig");
 const Parser = @import("../parser.zig").Parser;
 const Error = @import("../parser.zig").Error;
 const Token = @import("../token.zig").Token;
+const TokenTag = @import("../token.zig").TokenTag;
 const Precedence = @import("../token.zig").Precedence;
 
 const jsx = @import("jsx/root.zig");
@@ -541,21 +542,24 @@ fn parseYieldExpression(parser: *Parser, options: ParseExpressionOptions) Error!
     );
 }
 
+/// `super` 能接的后缀只有这三种：缺后缀是「`super` 本身就是一个表达式节点」的事实，
+/// 共享入口与 heritage 的恢复都按它判，不另写一套。
+pub fn hasSuperSuffix(tag: TokenTag) bool {
+    return tag == .left_paren or tag == .dot or tag == .left_bracket;
+}
+
 fn parseSuperExpression(parser: *Parser) Error!?ast.NodeIndex {
     const span = parser.current_token.span;
     _ = try parser.take(.super) orelse return null;
-    switch (parser.current_token.tag) {
-        .left_paren, .dot, .left_bracket => {},
-        else => return parser.fail(
-            parser.current_token.span,
-            "'super' must be followed by an argument list or member access",
-            .{
-                .help = "Call it as 'super()', or access a member as 'super.name' or" ++
-                    " 'super[name]'",
-                .parse_error = true,
-            },
-        ),
-    }
+    if (!hasSuperSuffix(parser.current_token.tag)) return parser.fail(
+        parser.current_token.span,
+        "'super' must be followed by an argument list or member access",
+        .{
+            .help = "Call it as 'super()', or access a member as 'super.name' or" ++
+                " 'super[name]'",
+            .parse_error = true,
+        },
+    );
     return try parser.tree.addNode(.{ .super = .{} }, span);
 }
 
@@ -905,7 +909,12 @@ fn parseAssignmentExpression(
             try parser.report(
                 parser.current_token.span,
                 "Expected ';' after the assertion",
-                .{ .help = "A cast is not an assignment target; parenthesize the whole target" },
+                .{
+                    .help = "A cast is not an assignment target; parenthesize the whole target",
+                    // tsc 在赋值符上报的是 parse 级 "';' expected."，同文件的 grammar
+                    // 规则要让位；binder 那条「必须是变量或属性访问」不在这里
+                    .parse_error = true,
+                },
             );
         }
         target = static_semantics.unwrapParens(&parser.tree, left);
@@ -923,8 +932,14 @@ fn parseAssignmentExpression(
     } else {
         @branchHint(.unlikely);
 
-        // `with` 的 body 里 binder 不跑，TS2779 与同一条赋值目标规则都不报
-        if (!ts_statements.skipsEarlyErrors(parser)) {
+        // 赋值符左边不是 `LeftHandSideExpression` 时 tsc 的 parser 根本不读这个赋值符，
+        // 在操作符上报 parse 级的 "';' expected."；binder 那条「必须是变量或属性访问」
+        // 只留给左值形态的非法目标（`f() += 1`、`1 += 1`、括号包住的组合）。
+        const non_lhs_left = !isLeftHandSideExpression(parser.tree.data(left)) and
+            parser.prev_token_end == left_span.end;
+        // `with` 的 body 里 binder 不跑，TS2779 与同一条赋值目标规则都不报；parse 错
+        // 是 parser 自己的规则，body 里照报
+        if (non_lhs_left or !ts_statements.skipsEarlyErrors(parser)) {
             const chain = isOptionalChainOperand(parser, left);
             try parser.report(
                 left_span,
@@ -934,7 +949,10 @@ fn parseAssignmentExpression(
                 else
                     "The left-hand side of an assignment expression must be a variable or a" ++
                         " property access",
-                .{ .code = if (chain) ts_statements.codes.optional_chain_write else 0 },
+                .{
+                    .code = if (chain) ts_statements.codes.optional_chain_write else 0,
+                    .parse_error = non_lhs_left,
+                },
             );
         }
     }
@@ -1256,6 +1274,13 @@ pub fn parseLeftHandSideExpression(
     }
 
     return expr;
+}
+
+/// ECMAScript 的 `AssignmentExpression` 只让 `LeftHandSideExpression` 站在赋值符左边。
+/// 哪种节点接得上后缀/赋值符由解析器自己的 `maxLeftPrecedence` 定义，这里导出同一张
+/// 表，写位判档不再另抄一份种类清单。
+pub inline fn isLeftHandSideExpression(data: ast.NodeData) bool {
+    return maxLeftPrecedence(data) >= Precedence.Call;
 }
 
 inline fn maxLeftPrecedence(data: ast.NodeData) u8 {

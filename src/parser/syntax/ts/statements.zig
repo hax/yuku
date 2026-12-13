@@ -278,8 +278,9 @@ fn startsExpression(parser: *Parser) bool {
 /// 为止。普通入口与装饰器 / `declare` 入口共用这一条分类 —— 失败之前先认同一个事实，
 /// 两条路才不会在同一个输入上给出两种结果。
 ///
-/// 停在标记上的那个记号由这条语句吃掉：留给下一条语句会让同一个标记再报一次
-/// （`export default const` 在文件结尾只该有 TS1109 一条）。
+/// 停在标记上的那个记号：能起语句/声明的留给下一条语句（tsc 的缺表达式节点不移动
+/// 位置），起不了的由这条语句吃掉，免得同一个标记再报一次（`export default const`
+/// 在文件结尾只该有 TS1109 一条）。
 pub fn parseMissingDefaultExport(
     parser: *Parser,
     start: u32,
@@ -292,7 +293,10 @@ pub fn parseMissingDefaultExport(
         .parse_error = true,
         .help = "Write a declaration or an expression after 'default'",
     });
-    try parser.advance() orelse return null;
+    // tsc 的缺表达式节点停在标记上：能起一条语句或声明的标记归下一条语句，
+    // `export default if (1) { let q; let q; }` 的块与重名因此读得到。只有起不了
+    // 语句的标记由这条语句吃掉，免得同一个标记再报一次。
+    if (!startsStatement(parser)) try parser.advance() orelse return null;
     // 语句本身仍然进树：tsc 留下来的是缺表达式的 export assignment，模块 block 的
     // TS1319 要在它上面报，容器剩下的 `}` 归容器
     return @as(?ast.NodeIndex, try modules.finishDefaultExport(
@@ -302,6 +306,45 @@ pub fn parseMissingDefaultExport(
         true,
         null,
     ));
+}
+
+/// `default` 后面那个标记还能不能起一条语句/声明：能起的留在原地给语句解析，
+/// 起不了的（`else`、`case`、`catch`…）由缺表达式那条语句吃掉。`return` / `break` /
+/// `continue` / `throw` 也吃掉：它们的规则不是让位型的，留成语句会在缺表达式那条
+/// 解析错之外多报一条 tsc 此时不报的错。`const` / `var` / `enum` 保持原来的吃法——
+/// 它们会走到另一套声明恢复（空声明表、枚举合并），超出这条分类要处理的范围。
+fn startsStatement(parser: *Parser) bool {
+    return switch (parser.current_token.tag) {
+        .@"if", .@"for", .@"while", .do, .@"switch", .@"try", .with, .debugger => true,
+        .import => switch (parser.peekAhead().tag) {
+            .string_literal, .star, .left_brace => true,
+            else => |tag| tag.isIdentifierLike(),
+        },
+        .@"export" => switch (parser.peekAhead().tag) {
+            .default,
+            .star,
+            .left_brace,
+            .@"var",
+            .let,
+            .@"const",
+            .function,
+            .class,
+            .async,
+            .type,
+            .interface,
+            .@"enum",
+            .namespace,
+            .module,
+            .global,
+            .declare,
+            .abstract,
+            .import,
+            .at,
+            => true,
+            else => false,
+        },
+        else => false,
+    };
 }
 
 /// `declare export default <expression>`：tsc 把它读成带修饰符的 export assignment，
@@ -429,13 +472,14 @@ pub fn exportHeadIsClass(parser: *Parser) bool {
 
 /// `statement_start` 是整条语句从哪个字节起：`export` / `declare` 包在外面的写法
 /// 里声明节点自己不包含它们，而 tsc 报 TS8002 时锚整条语句。`head` 是语句的第一个
-/// 标记，位置错误（TS1184）锚在它上面。
+/// 标记；位置错误现在只在 `afterStatement` 那一处发射，这里只校验两个起点一致。
 pub fn parseTsDeclaration(
     parser: *Parser,
     placement: Placement,
     statement_start: u32,
     head: ast.Span,
 ) Error!?ast.NodeIndex {
+    std.debug.assert(head.start == statement_start);
     const start = parser.current_token.span.start;
     // 这条语句自己的诊断从哪里开始：import 别名要把 TS1392 按位置插回修饰符诊断之前
     const statement_diagnostics = parser.diagnostics.items.len;
@@ -622,8 +666,8 @@ pub fn parseTsDeclaration(
                 start,
                 statement_start,
                 import_kind,
+                statement_diagnostics,
             );
-            try placeImportTypeAlias(parser, statement_diagnostics, statement_start);
             if (!file_is_ts) if (import_equals) |declaration| try parser.report(
                 .{ .start = statement_start, .end = parser.tree.span(declaration).end },
                 non_ts_import_equals,
@@ -634,19 +678,6 @@ pub fn parseTsDeclaration(
         else => unreachable,
     };
     const node = declaration orelse return null;
-    // 声明头是装饰器时上面那个按声明关键字的判据看不到它，这里按声明本身判：tsc 对
-    // 变量、函数、class、type、interface、enum 报 TS1184，模块、global 与 import
-    // 别名各有自己的位置码。诊断插回本语句的起点，排在声明体的诊断之前。
-    if (placement == .nested and first_modifier != .abstract and fileIsTs(parser) and
-        !skipsEarlyErrors(parser) and (export_span != null or modifiers.declare) and
-        reportsModifiersHere(parser.tree.data(node)))
-    {
-        try parser.reportBefore(statement_diagnostics, head, modifiers_here, .{
-            .code = 1184,
-            .checker_grammar = true,
-            .help = "Remove the modifier",
-        });
-    }
     if (export_span == null) return node;
     if (is_default) return try parser.finishAt(start, node, .{
         .export_default_declaration = .{ .declaration = node },
@@ -1604,51 +1635,23 @@ pub fn reportModifiersHere(parser: *Parser, span: ast.Span) Error!void {
     });
 }
 
-/// tsc 报 TS1184 的声明：变量、函数、class、type、interface、enum。模块、global 与
-/// import 别名各有自己的位置码（TS1234 / TS1235 / TS1232），不报这一条。
-fn reportsModifiersHere(data: ast.NodeData) bool {
-    return switch (data) {
-        .variable_declaration,
-        .function,
-        .class,
-        .ts_type_alias_declaration,
-        .ts_interface_declaration,
-        .ts_enum_declaration,
-        => true,
+/// `.js` 里这条声明本身只有 TypeScript 才有：tsc 在解析期为它报了 TS8002 / TS8006 /
+/// TS8009 / TS8017，同一条语句上的位置规则不再叠加。判据是声明的形态与修饰符。
+/// 只看声明自己，不看声明体里嵌套的声明：外层语句的位置规则与外层形态有关，
+/// 内层的 8xxx 不能替外层让位。
+fn reportsNonTsSyntax(parser: *const Parser, declaration: ast.NodeIndex) bool {
+    if (declaration == .null) return false;
+    return switch (parser.tree.data(declaration)) {
+        .ts_import_equals_declaration, .ts_interface_declaration, .ts_enum_declaration => true,
+        // 字符串名字的 ambient module 在 JS 里不报 TS8006
+        .ts_module_declaration => |module| module.id != .null and
+            parser.tree.data(module.id) != .string_literal,
+        // TS8009：`declare` / `abstract` 只在非 TS 专属的声明形态上报
+        .variable_declaration => |variable| variable.declare,
+        .function => |function| function.declare,
+        .class => |declaration_class| declaration_class.declare or declaration_class.abstract,
         else => false,
     };
-}
-
-/// 同一条语句的 TS1184 已经在声明体之前报过（tsc 的顺序，见 `parseTsDeclaration`
-/// 与 statements.zig 的装饰器入口），这里让位。判据是那一条自己：同一个锚点、同一个码。
-/// 语句自己的诊断都在表尾，往回扫到语句头之前就停，扫过的条目只与本语句有关。
-fn reportedModifiersAt(parser: *const Parser, head: ast.Span) bool {
-    var index = parser.diagnostics.items.len;
-    while (index > 0) : (index -= 1) {
-        const diagnostic = parser.diagnostics.items[index - 1];
-        if (diagnostic.span.start < head.start) break;
-        if (diagnostic.code == 1184 and diagnostic.span.start == head.start and
-            diagnostic.span.end == head.end) return true;
-    }
-    return false;
-}
-
-/// `.js` 里这条语句已经报过「只有 TypeScript 才有」的语法码：TS8002 / TS8006 / TS8009 /
-/// TS8017。tsc 对一条语句只留一条这类错误，同一条语句上的修饰符与位置规则不再报。
-fn reportedNonTsSyntax(parser: *const Parser, statement: ast.Span) bool {
-    // 语句自己的诊断在表尾，解析又按源码顺序：往回扫到上一条语句就停，扫过的条目只与
-    // 本语句有关，不随整份文件的诊断数增长
-    var index = parser.diagnostics.items.len;
-    while (index > 0) : (index -= 1) {
-        const diagnostic = parser.diagnostics.items[index - 1];
-        if (diagnostic.span.start < statement.start) break;
-        switch (diagnostic.code) {
-            8002, 8006, 8009, 8017 => {},
-            else => continue,
-        }
-        if (diagnostic.span.end <= statement.end) return true;
-    }
-    return false;
 }
 
 /// The placement rules of a declaration in a statement position, all anchored on
@@ -1665,12 +1668,11 @@ fn reportNestedPlacement(
 ) Error!void {
     // tsc 的 binder 不进入 `with` 的 body，这里每条都是 binder 规则
     if (skipsEarlyErrors(parser)) return;
-    // `.js` 里这条语句已经报了「只有 TypeScript 才有」那条码，修饰符与位置规则让位：
-    // tsc 对一条语句只报一条语法错误
-    if (!fileIsTs(parser) and reportedNonTsSyntax(parser, parser.tree.span(node))) return;
     const data = parser.tree.data(node);
     const exported = exportedDeclaration(parser, data);
     const declaration = if (exported == .null) node else exported;
+    // `.js` 里这条声明本身报了「只有 TypeScript 才有」那条码时，修饰符与位置规则让位
+    if (!fileIsTs(parser) and reportsNonTsSyntax(parser, declaration)) return;
     const declared = parser.tree.data(declaration);
     // 语句带装饰器时从 `@` 起，而 tsc 的每条位置错误都锚第一个修饰符 token
     const head = placementAnchor(parser, node, head_span, declaration, exported);
@@ -1718,11 +1720,8 @@ fn reportNestedPlacement(
     // tsc 让首修饰符是 `abstract` 的 class 通过：`abstract class` 不分位置报，连
     // 后面跟着的 `declare` 也不补 TS1184（`declare abstract class` 才报）
     if (std.mem.eql(u8, parser.source[head_span.start..head_span.end], "abstract")) return;
-    // 声明体之前报过的那些（`declare` 开头的语句见 `parseTsDeclaration`，装饰器开头的
-    // 见 statements.zig 的装饰器入口）在这里让位：tsc 对一条声明只报一次 TS1184。
-    if (reportedModifiersAt(parser, head)) return;
-    // 语句以装饰器开头、又没有 `export` 包着时，锚点（装饰器后面的第一个修饰符）只有
-    // 声明解析器手里有，那条路径已经在声明体之前报过，这里不补。
+    // 语句以装饰器开头、又没有 `export` 包着时，锚点（装饰器后面的第一个修饰符）
+    // 只有装饰器入口还看得到，那条路径已经在声明体之前报过，这里不补。
     if (exported == .null and decoratedFromHead(parser, head_span, declaration)) return;
     try parser.reportBefore(from, head, modifiers_here, .{
         .code = 1184,
@@ -1989,6 +1988,7 @@ pub fn parseImportEqualsBody(
     start: u32,
     statement_start: u32,
     import_kind: ast.ImportOrExportKind,
+    statement_diagnostics: ?usize,
 ) Error!?ast.NodeIndex {
     const id = try literals.parseBindingIdentifier(parser) orelse return null;
     if (!try parser.expect(
@@ -2006,11 +2006,15 @@ pub fn parseImportEqualsBody(
         !skipsEarlyErrors(parser) and
         parser.tree.data(module_reference) != .ts_external_module_reference)
     {
+        const reported = parser.diagnostics.items.len;
         try parser.report(
             .{ .start = statement_start, .end = end },
             "An import alias cannot use 'import type'",
             .{ .code = 1392, .checker_grammar = true, .help = "Remove 'type', or use 'import type x from \"m\"'" },
         );
+        if (statement_diagnostics) |from| {
+            try placeImportTypeAlias(parser, from, reported, .{ .start = statement_start, .end = end });
+        }
     }
     return try parser.tree.addNode(.{ .ts_import_equals_declaration = .{
         .id = id,
@@ -2023,22 +2027,26 @@ pub fn parseImportEqualsBody(
 /// 起，起点更靠后的修饰符诊断（TS1029 / TS1038 / TS1079）因此排在它后面，
 /// `declare import type x = y` 里起点相同、span 更短的 TS1079 却排在它前面。别名读完
 /// 才报 1392，所以这里把它插回本语句那几条里位置正确的地方。
-fn placeImportTypeAlias(parser: *Parser, from: usize, statement_start: u32) Error!void {
+fn placeImportTypeAlias(
+    parser: *Parser,
+    from: usize,
+    index: usize,
+    span: ast.Span,
+) Error!void {
     const tail = parser.diagnostics.items.len;
-    if (tail <= from) return;
-    const alias = parser.diagnostics.items[tail - 1];
-    if (alias.code != 1392 or alias.span.start != statement_start) return;
+    if (tail <= from or index + 1 != tail) return;
     var at = from;
-    while (at < tail - 1) : (at += 1) {
+    while (at < index) : (at += 1) {
         const head = parser.diagnostics.items[at];
-        if (head.span.start != alias.span.start) {
-            if (head.span.start > alias.span.start) break;
+        if (head.span.start != span.start) {
+            if (head.span.start > span.start) break;
             continue;
         }
-        if (head.span.end > alias.span.end) break;
+        if (head.span.end > span.end) break;
     }
-    if (at == tail - 1) return;
-    _ = parser.diagnostics.orderedRemove(tail - 1);
+    if (at == index) return;
+    const alias = parser.diagnostics.items[index];
+    _ = parser.diagnostics.orderedRemove(index);
     try parser.diagnostics.insert(parser.allocator(), at, alias);
 }
 
@@ -2443,8 +2451,12 @@ fn skipParenthesized(parser: *Parser) Error!void {
 pub fn parseHeritageEntryExpression(parser: *Parser) Error!?ast.NodeIndex {
     const tag = parser.current_token.tag;
     const span = parser.current_token.span;
+    // 缺后缀这个事实要在共享入口消费 `super` 之前取：后缀存在但读不成时整条表达式
+    // 失败，不能补节点——补出来的 `super` 会让类停在空 body 上，后面的声明被提到
+    // 顶层（`class C implements super({}\nlet C;` 的伪重名）。
+    const missing_suffix = tag == .super and !expressions.hasSuperSuffix(parser.peekAhead().tag);
     return try expressions.parseLeftHandSideExpression(parser, .extends_clause) orelse {
-        if (tag != .super) return null;
+        if (!missing_suffix) return null;
         return try parser.tree.addNode(.{ .super = .{} }, span);
     };
 }

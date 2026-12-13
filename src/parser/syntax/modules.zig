@@ -41,6 +41,7 @@ pub fn parseImportDeclaration(
                 start,
                 statement_start orelse start,
                 import_kind,
+                null,
             );
         }
     }
