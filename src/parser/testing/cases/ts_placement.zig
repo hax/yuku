@@ -454,6 +454,60 @@ test "a declared export assignment reports its modifiers" {
     );
 }
 
+// `import.foo` 起得了表达式：tsc 的 parseMetaProperty 照造节点，TS17012 由 checker 报。
+// 语句因此完整，TS1120 与 TS2714 都成立，并且排在表达式自己的诊断之前（tsc 的顺序）。
+test "a meta property with the wrong name keeps the export assignment" {
+    const modifiers_message = "An export assignment cannot have modifiers.";
+    const ambient_message =
+        "The expression of an export assignment must be an identifier or qualified name" ++
+        " in an ambient context.";
+    const import_property = "'foo' is not a valid meta-property for keyword 'import'";
+    const source = "declare export default import.foo;\n";
+    try expectDiagnostics("declared default meta property", source, .{ .lang = .ts }, &.{
+        .{ .start = 0, .end = 7, .code = 1120, .message = modifiers_message },
+        .{ .start = 23, .end = 33, .code = 2714, .message = ambient_message },
+        .{ .start = 30, .end = 33, .code = 17012, .message = import_property },
+    });
+    // 那条 17012 是语义层的：它不挡上面两条修饰符规则（语法层的 parse 错才挡）
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+    defer tree.deinit();
+    try testing.expectEqual(ast.Layer.semantic, tree.diagnostics.items[2].layer);
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .meta_property));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .export_default_declaration));
+
+    // `meta` 本身不报；表达式位置的同一形态只报 17012
+    try expectDiagnostics("a correct meta property", "declare export default import.meta;\n", .{ .lang = .ts }, &.{
+        .{ .start = 0, .end = 7, .code = 1120, .message = modifiers_message },
+        .{ .start = 23, .end = 34, .code = 2714, .message = ambient_message },
+    });
+    try expectDiagnostics("a meta property in an expression", "const a = import.foo;\n", .{ .lang = .ts }, &.{
+        .{ .start = 17, .end = 20, .code = 17012, .message = import_property },
+    });
+    try expectDiagnostics("a new target meta property", "new.foo;\n", .{ .lang = .ts }, &.{
+        .{
+            .start = 4,
+            .end = 7,
+            .code = 17012,
+            .message = "'foo' is not a valid meta-property for keyword 'new'",
+        },
+    });
+
+    // 负例自证：标记起不了名字时 tsc 只报 TS1003、不造节点，这里同样停在标记上——
+    // 闸门判的是「那个标记是不是名字」，不是「属性名对不对」
+    try expectDiagnostics("a meta property without a name", "import.};\n", .{ .lang = .ts }, &.{
+        .{
+            .start = 7,
+            .end = 8,
+            .code = 0,
+            .message = "'}' is not a valid meta-property for keyword 'import'",
+        },
+    });
+    // 单独的 `import` 起不了表达式：语句没有干净的表达式，两条修饰符规则都不报
+    try expectDiagnostics("a bare import", "declare export default import;\n", .{ .lang = .ts }, &.{
+        .{ .start = 23, .end = 29, .code = 1109, .message = "Expression expected." },
+    });
+}
+
 // TS1120 与 TS2714 只在语句读完时成立：`declare export default null const tail=1;`
 // 在 tsc 那边只剩 `';' expected`，残缺语句上的修饰符与 ambient 规则都不算。嵌套位置上
 // 同一条语句报默认导出的位置错误，与 `export default` 开头那条同一个入口。

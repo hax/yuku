@@ -295,21 +295,36 @@ fn parseDefaultExportAssignment(
     // 语句没读完（`declare export default null const tail=1;`）时不报 TS1120 / TS2714：
     // tsc 那时只有缺分号那条，残缺语句上的修饰符与 ambient 规则都不成立
     const end = try parser.eatSemicolon(parser.tree.span(expression).end) orelse return null;
+    // 表达式读成 parse 错（`super;` 起不了表达式）时 tsc 那条 export assignment 没有
+    // 干净的表达式，两条修饰符规则都不报；语法层之上的诊断不算（`import.foo` 的
+    // TS17012 由 checker 报，表达式是完整的）
     if (declares and placement == .file and !skipsEarlyErrors(parser) and
-        parser.diagnostics.items.len == before)
+        !syntaxErrorsSince(parser, before))
     {
-        try parser.report(
+        // tsc 把这两条排在表达式自己的诊断之前（`import.foo` 的 TS17012 在最后）：
+        // 表达式已经读完，插回它那一段的起点
+        try parser.reportBefore(
+            before,
             declare_span,
             export_assignment_modifiers,
             .{ .code = codes.export_assignment_modifiers },
         );
         // TS2714：`declare` 让这条语句自己成为 ambient，而 afterStatement 读的是语境
         // 进入之前的值；语境本来就 ambient（`.d.ts` 顶层）时那边已经报过，这里不重复
-        if (!saved_ambient) try reportAmbientExportAssignment(parser, expression);
+        if (!saved_ambient) try reportAmbientExportAssignment(parser, expression, before + 1);
     }
     return try parser.tree.addNode(.{ .export_default_declaration = .{
         .declaration = expression,
     } }, .{ .start = start, .end = end });
+}
+
+/// 从 `from` 起解析留下的语法层错误：tsc 的 parseError 让语句层的修饰符与 ambient
+/// 规则让位，语法层之上的诊断（checker 报的那批）不在此列。
+fn syntaxErrorsSince(parser: *const Parser, from: usize) bool {
+    for (parser.diagnostics.items[from..]) |diagnostic| {
+        if (diagnostic.layer == .syntax) return true;
+    }
+    return false;
 }
 
 /// `statement_start` 是整条语句从哪个字节起：`export` / `declare` 包在外面的写法
@@ -780,13 +795,13 @@ fn afterDeclarationStatement(
             if (placement == .file and parser.ts_context.ambient and
                 parser.tree.data(default.declaration).isExpression())
             {
-                try reportAmbientExportAssignment(parser, default.declaration);
+                try reportAmbientExportAssignment(parser, default.declaration, null);
             }
         },
         .ts_export_assignment => |assignment| if (placement == .file and
             parser.ts_context.ambient)
         {
-            try reportAmbientExportAssignment(parser, assignment.expression);
+            try reportAmbientExportAssignment(parser, assignment.expression, null);
         },
         .variable_declaration => |declaration| try reportAmbientInitializers(parser, declaration),
         else => {},
@@ -1025,6 +1040,7 @@ fn checkModuleBlockExports(
                 if (kind != .namespace) try reportAmbientExportAssignment(
                     parser,
                     assignment.expression,
+                    null,
                 );
             },
             .export_named_declaration => |named| {
@@ -1078,11 +1094,12 @@ fn checkModuleBlockExports(
                         try parser.report(export_span, exports_in_augmentation, .{
                             .code = codes.exports_in_augmentation,
                         });
-                        try reportAmbientExportAssignment(parser, declaration);
+                        try reportAmbientExportAssignment(parser, declaration, null);
                     },
                     .ambient_module => if (is_expression) try reportAmbientExportAssignment(
                         parser,
                         declaration,
+                        null,
                     ),
                     .bare => {},
                 }
@@ -1134,15 +1151,18 @@ fn declarationHeadEnd(parser: *const Parser, declaration: ast.NodeIndex) u32 {
 /// TS2714：ambient 语境里 `export =` 与 `export default` 的表达式只能是名字。文件
 /// 顶层与模块 block 是同一条规则，入口不同：block 由 `checkModuleBlockExports` 逐条
 /// 判，文件顶层由 `afterDeclarationStatement` 判，两边不会对同一语句都报。
-fn reportAmbientExportAssignment(parser: *Parser, expression: ast.NodeIndex) Error!void {
+fn reportAmbientExportAssignment(
+    parser: *Parser,
+    expression: ast.NodeIndex,
+    at: ?usize,
+) Error!void {
     // `.js` 里 tsc 把 `export =` 报成 TS8003，不跑这条 ambient 规则
     if (!fileIsTs(parser)) return;
     if (isExportAssignmentName(parser, expression)) return;
-    try parser.report(
-        parser.tree.span(expression),
-        ambient_export_assignment,
-        .{ .code = codes.ambient_export_assignment },
-    );
+    const span = parser.tree.span(expression);
+    const opts: Parser.ReportOptions = .{ .code = codes.ambient_export_assignment };
+    if (at) |index| return parser.reportBefore(index, span, ambient_export_assignment, opts);
+    try parser.report(span, ambient_export_assignment, opts);
 }
 
 /// 语句以装饰器开头（`@a class C {}`，第一个装饰器就落在语句起点上）。
