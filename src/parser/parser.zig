@@ -83,6 +83,10 @@ pub const Parser = struct {
     depth: u32 = 0,
     lexer: lexer.Lexer,
     diagnostics: std.ArrayList(ast.Diagnostic) = .empty,
+    /// 解析期错误（期望缺失、词法错误）的条数。tsc 的语法检查在整份文件解析完才跑，
+    /// 那时 `file.parseDiagnostics` 非空就整批让位；yuku 内联报诊断，只看得到「已经
+    /// 报过」的那一半，修饰符那批语法错误据此让位（见 `reportModifiersHere`）。
+    parse_errors: usize = 0,
     tokens: std.ArrayList(Token) = .empty,
 
     current_token: Token,
@@ -626,6 +630,7 @@ pub const Parser = struct {
 
     pub fn reportExpected(self: *Parser, message: []const u8, opts: ReportOptions) Error!void {
         @branchHint(.cold);
+        self.parse_errors += 1;
         const expected_message = try self.fmt("{s}, but found {s}", .{
             message,
             try self.describeToken(self.current_token),
@@ -656,6 +661,7 @@ pub const Parser = struct {
 
     pub noinline fn reportLexicalError(self: *Parser, lex_err: lexer.LexicalError) Error!void {
         @branchHint(.cold);
+        self.parse_errors += 1;
         const cursor = self.lexer.cursor;
         std.debug.assert(cursor <= self.source.len);
         const width: u32 = if (cursor == self.source.len)

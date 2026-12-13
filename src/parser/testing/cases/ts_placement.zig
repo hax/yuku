@@ -620,6 +620,14 @@ test "a declared default export after a decorator is an expression" {
         .{ .lang = .js },
         &.{.{ .start = 0, .end = 2, .code = 1206, .message = decorators_here }},
     );
+    // `.js` 的 TS1206 是 parser 的规则，`with` 的 body 里照报：tsc 的 binder 闸门只管
+    // 它自己那批（下面那条负例是同一道闸门的 TS 一侧）
+    try expectDiagnostics(
+        "decorated variable declaration in a JavaScript with body",
+        "with ({}) { @d const n = 0; }\n",
+        .{ .lang = .js },
+        &.{.{ .start = 12, .end = 14, .code = 1206, .message = decorators_here }},
+    );
     // 负例自证：`with` 的 body 里 binder 不跑，这条一条都不报（同一条判据见
     // `skipsEarlyErrors` 的其它调用点）
     try expectCheckedDiagnostics(
@@ -700,6 +708,27 @@ test "a declared default export reports only once its statement ends" {
             .code = 0,
             .message = "Expected ';' after the statement, but found 'const'",
         }},
+    );
+    // 同一道闸门管 ambient 文件顶层的 TS2714：`.d.ts` 里语句没读完时 tsc 也只有
+    // `';' expected`，那条 ambient 规则让位（17012 是语义层的，不挡语法层那条）
+    try expectDiagnostics(
+        "unterminated declared default expression in a declaration file",
+        "declare export default import.oops const next: 0;\n",
+        .{ .lang = .dts },
+        &.{
+            .{
+                .start = 30,
+                .end = 34,
+                .code = 17012,
+                .message = "'oops' is not a valid meta-property for keyword 'import'",
+            },
+            .{
+                .start = 35,
+                .end = 40,
+                .code = 0,
+                .message = "Expected ';' after the statement, but found 'const'",
+            },
+        },
     );
     // 负例：表达式自己报了 parse 错（`super;` 起不了表达式）时同样沉默
     try expectDiagnostics(
@@ -881,6 +910,47 @@ test "modifier diagnostics follow the language and the source order" {
         "{ declare const x: number; }\n",
         .{ .lang = .ts },
         &.{.{ .start = 2, .end = 9, .code = 1184, .message = modifiers_here }},
+    );
+    // 声明自己的解析出错时 TS1184 让位：tsc 的语法检查在整份文件解析完才跑，那时参数
+    // 恢复已经进表，只有那条解析错误（上面几条负例是同一道闸门的正向一侧）
+    try expectDiagnostics(
+        "nested declare class with a broken parameter",
+        "{ declare class C { method(;) {} } }\n",
+        .{ .lang = .ts },
+        &.{
+            .{
+                .start = 27,
+                .end = 28,
+                .code = 0,
+                .message = "Expected an identifier or a destructuring pattern, but found ';'",
+            },
+            .{
+                .start = 27,
+                .end = 28,
+                .code = 0,
+                .message = "Expected ')' to close the parameter list, but found ';'",
+            },
+        },
+    );
+    // tsc 的闸门是整份文件的：前一条语句的解析错误同样让后面语句的 TS1184 让位
+    try expectDiagnostics(
+        "nested declared const after a broken statement",
+        "{ declare class C { method(;) {} } } { declare const y: number; }\n",
+        .{ .lang = .ts },
+        &.{
+            .{
+                .start = 27,
+                .end = 28,
+                .code = 0,
+                .message = "Expected an identifier or a destructuring pattern, but found ';'",
+            },
+            .{
+                .start = 27,
+                .end = 28,
+                .code = 0,
+                .message = "Expected ')' to close the parameter list, but found ';'",
+            },
+        },
     );
 }
 
@@ -2384,6 +2454,71 @@ test "the class member rules outside the with body" {
                 },
             },
         },
+        // heritage 子句的 checker 语法检查：尾逗号锚在逗号上、空子句锚在关键字之后
+        .{
+            .label = "trailing comma in an implements clause",
+            .source = "class C implements I, {}\n",
+            .expect = &.{.{
+                .start = 20,
+                .end = 21,
+                .code = 1009,
+                .message = "Trailing comma not allowed.",
+            }},
+        },
+        .{
+            .label = "empty implements clause",
+            .source = "class C implements extends B {}\n",
+            .expect = &.{
+                .{
+                    .start = 18,
+                    .end = 18,
+                    .code = 1097,
+                    .message = "'implements' list cannot be empty.",
+                },
+                .{
+                    .start = 19,
+                    .end = 26,
+                    .code = 1173,
+                    .message = "'extends' clause must precede 'implements' clause.",
+                },
+            },
+        },
+        .{
+            .label = "trailing comma in an interface heritage clause",
+            .source = "interface I extends A, {}\n",
+            .expect = &.{.{
+                .start = 21,
+                .end = 22,
+                .code = 1009,
+                .message = "Trailing comma not allowed.",
+            }},
+        },
+        // 负例：`with` 的 body 里 checker 不跑，同一条尾逗号一条都不报（上面几条是同一道
+        // 闸门的正向一侧）
+        .{
+            .label = "trailing comma in a with body",
+            .source = "with ({}) { class C implements I, {} }\n",
+            .expect = &.{},
+        },
+        // 负例：文件里有解析期错误时 tsc 的语法检查整批让位，尾逗号也跟着沉默
+        .{
+            .label = "trailing comma after a broken statement",
+            .source = "class D { m(;) {} } class E implements I, {}\n",
+            .expect = &.{
+                .{
+                    .start = 12,
+                    .end = 13,
+                    .code = 0,
+                    .message = "Expected an identifier or a destructuring pattern, but found ';'",
+                },
+                .{
+                    .start = 12,
+                    .end = 13,
+                    .code = 0,
+                    .message = "Expected ')' to close the parameter list, but found ';'",
+                },
+            },
+        },
     };
     for (cases) |case| {
         try expectDiagnostics(case.label, case.source, .{ .lang = .ts }, case.expect);
@@ -2988,6 +3123,18 @@ test "a block diagnostic lands where its statement sits" {
                 .message = "'foo' is not a valid meta-property for keyword 'import'",
             },
         },
+    );
+    // `.js` 里同一个默认导出只报「只有 TypeScript 才有」那条：TS1319 是 TS 专属规则
+    try expectDiagnostics(
+        "a default export in a js namespace",
+        "namespace N { export default 1; }\n",
+        .{ .lang = .js },
+        &.{.{
+            .start = 10,
+            .end = 11,
+            .code = 8006,
+            .message = "'namespace' declarations can only be used in TypeScript files.",
+        }},
     );
 }
 
