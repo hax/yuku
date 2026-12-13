@@ -259,7 +259,15 @@ noinline fn parseDecoratedStatement(parser: *Parser, body: Parser.BodyKind) Erro
     std.debug.assert(parser.at(.at));
     const start = parser.current_token.span.start;
     const decorators = try class.parseDecorators(parser, .empty) orelse return null;
-    if (parser.at(.@"export")) return modules.parseExportDecorated(parser, decorators);
+    if (parser.at(.@"export")) {
+        // tsc 的声明头里没有 `declare`：`export default declare ...` 是默认导出的表达式
+        // `declare` 加后面的语句。装饰器写在 `export` 前面不改变这条（装饰器本来就不是
+        // 声明头），所以这条语句走与 `declare export default <表达式>` 同一个入口，而不是
+        // 交给 class 那条路读成 declare class。
+        if (ts_decl.isDeclaredDefaultExport(parser))
+            return ts_decl.parseDeclaredDefaultExport(parser, body);
+        return modules.parseExportDecorated(parser, decorators);
+    }
     // tsc 的 TS1184 锚第一个修饰符 token，装饰器不是修饰符：`@a declare class C {}` 报在
     // `declare` 上，而不是 `@a`。那个 span 只有这里还看得到（声明解析完就只剩声明节点），
     // 所以位置错误在声明体之前就在这里报。`@a declare function` 不是声明，tsc 只报

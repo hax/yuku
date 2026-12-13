@@ -454,6 +454,121 @@ test "a declared export assignment reports its modifiers" {
     );
 }
 
+// `import.foo` 起得了表达式：tsc 的 parseMetaProperty 照造节点，TS17012 由 checker 报。
+// 语句因此完整，TS1120 与 TS2714 都成立，并且排在表达式自己的诊断之前（tsc 的顺序）。
+test "a meta property with the wrong name keeps the export assignment" {
+    const modifiers_message = "An export assignment cannot have modifiers.";
+    const ambient_message =
+        "The expression of an export assignment must be an identifier or qualified name" ++
+        " in an ambient context.";
+    const import_property = "'foo' is not a valid meta-property for keyword 'import'";
+    const source = "declare export default import.foo;\n";
+    try expectDiagnostics("declared default meta property", source, .{ .lang = .ts }, &.{
+        .{ .start = 0, .end = 7, .code = 1120, .message = modifiers_message },
+        .{ .start = 23, .end = 33, .code = 2714, .message = ambient_message },
+        .{ .start = 30, .end = 33, .code = 17012, .message = import_property },
+    });
+    // 那条 17012 是语义层的：它不挡上面两条修饰符规则（语法层的 parse 错才挡）
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+    defer tree.deinit();
+    try testing.expectEqual(ast.Layer.semantic, tree.diagnostics.items[2].layer);
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .meta_property));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .export_default_declaration));
+
+    // `meta` 本身不报；表达式位置的同一形态只报 17012
+    try expectDiagnostics("a correct meta property", "declare export default import.meta;\n", .{ .lang = .ts }, &.{
+        .{ .start = 0, .end = 7, .code = 1120, .message = modifiers_message },
+        .{ .start = 23, .end = 34, .code = 2714, .message = ambient_message },
+    });
+    try expectDiagnostics("a meta property in an expression", "const a = import.foo;\n", .{ .lang = .ts }, &.{
+        .{ .start = 17, .end = 20, .code = 17012, .message = import_property },
+    });
+    try expectDiagnostics("a new target meta property", "new.foo;\n", .{ .lang = .ts }, &.{
+        .{
+            .start = 4,
+            .end = 7,
+            .code = 17012,
+            .message = "'foo' is not a valid meta-property for keyword 'new'",
+        },
+    });
+
+    // 负例自证：标记起不了名字时 tsc 只报 TS1003、不造节点，这里同样停在标记上——
+    // 闸门判的是「那个标记是不是名字」，不是「属性名对不对」
+    try expectDiagnostics("a meta property without a name", "import.};\n", .{ .lang = .ts }, &.{
+        .{
+            .start = 7,
+            .end = 8,
+            .code = 0,
+            .message = "'}' is not a valid meta-property for keyword 'import'",
+        },
+    });
+    // 单独的 `import` 起不了表达式：语句没有干净的表达式，两条修饰符规则都不报
+    try expectDiagnostics("a bare import", "declare export default import;\n", .{ .lang = .ts }, &.{
+        .{ .start = 23, .end = 29, .code = 1109, .message = "Expression expected." },
+    });
+}
+
+// 装饰器写在 `export` 前面时，`default` 后面的 `declare` 仍是表达式：tsc 只把 class /
+// function / interface / abstract class 与装饰器读成声明头。改前 yuku 走装饰器那条路把
+// 它读成 declare class，树里留着一条假的声明，还多报一条 TS1184。
+test "a declared default export after a decorator is an expression" {
+    const modifiers_here = "Modifiers cannot appear here.";
+    const default_export =
+        "A default export must be at the top level of a file or module declaration";
+
+    // 正例：语句在 `class` 上缺分号（tsc 的 TS1005 就在这个 span 上），没有任何
+    // 修饰符规则；剩下的 `class C {}` 是另一条语句，`}` 上的恢复错误仍由语句层报
+    try expectDiagnostics(
+        "decorated default export of a name",
+        "{ @dec export default declare class C {} }\n",
+        .{ .lang = .ts },
+        &.{
+            .{
+                .start = 30,
+                .end = 35,
+                .code = 0,
+                .message = "Expected ';' after the statement, but found 'class'",
+            },
+            .{
+                .start = 41,
+                .end = 42,
+                .code = 0,
+                .message = "Expected an expression, but found '}'",
+            },
+        },
+    );
+    // 树里没有 declare class：默认导出的是表达式 `declare`，语句缺分号后恢复把后面的
+    // `class C {}` 一并跳过（与其它残缺语句一样），留下的装饰器节点不可达
+    var tree = try parser.parse(testing.allocator, "{ @dec export default declare class C {} }\n", .{
+        .lang = .ts,
+    });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 0), countTag(&tree, .class));
+    try testing.expectEqual(@as(usize, 0), countTag(&tree, .export_default_declaration));
+    // 语句读得完时它就是一条默认导出的表达式：嵌套位置报 TS1258
+    try expectDiagnostics(
+        "decorated default export of a bare name",
+        "{ @dec export default declare; }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 7, .end = 30, .code = 1258, .message = default_export }},
+    );
+
+    // 负例自证：`abstract` 是声明头，装饰器 + abstract class 照旧安静；没有装饰器时
+    // `declare class` 仍是声明，TS1184 那条判定照旧命中
+    try expectDiagnostics(
+        "decorated abstract class",
+        "@dec export default abstract class C {}\n",
+        .{ .lang = .ts },
+        &.{},
+    );
+    try expectDiagnostics(
+        "decorated declare class",
+        "{ @dec declare class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 7, .end = 14, .code = 1184, .message = modifiers_here }},
+    );
+}
+
 // TS1120 与 TS2714 只在语句读完时成立：`declare export default null const tail=1;`
 // 在 tsc 那边只剩 `';' expected`，残缺语句上的修饰符与 ambient 规则都不算。嵌套位置上
 // 同一条语句报默认导出的位置错误，与 `export default` 开头那条同一个入口。
@@ -2711,6 +2826,71 @@ test "a batch of js declarations keeps one ts-only code each" {
     );
     defer plain.deinit();
     try testing.expectEqual(@as(usize, 200), plain.diagnostics.items.len);
+}
+
+// 块级的判定在块解析完之后才跑，诊断按语句在块里的位置插回去：TS1319 属于前面那条
+// 语句，就排在后面语句早已进表的 TS1029 之前（tsc 按源码顺序报）。
+test "a block diagnostic lands where its statement sits" {
+    const namespace_message = "A default export can only be used in an ECMAScript-style module.";
+    const order_message = "'export' modifier must precede 'declare' modifier.";
+
+    // 正例：位置错误与块级诊断交错的两条语句
+    try expectDiagnostics(
+        "default export then a misplaced modifier",
+        "namespace N { export default class A {} declare export default class B {} }\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 21, .end = 28, .code = 1319, .message = namespace_message },
+            .{ .start = 48, .end = 54, .code = 1029, .message = order_message },
+        },
+    );
+    // 同一段顺序再来一次，只是后面那条的错是解析错误：插入点按位置取，不是整表排序
+    try expectDiagnostics(
+        "default export then a parse error",
+        "namespace N { export default class A {} let bad = ; }\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 21, .end = 28, .code = 1319, .message = namespace_message },
+            .{
+                .start = 50,
+                .end = 51,
+                .code = 0,
+                .message = "Expected an expression, but found ';'",
+            },
+        },
+    );
+    // 块级诊断之间的相对顺序不变：两条报在各自语句的位置上，第三条修饰符错误在后
+    try expectDiagnostics(
+        "two block diagnostics and a modifier error",
+        "namespace N { export default class A {} export default class B {}" ++
+            " declare export default class C {} }\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 21, .end = 28, .code = 1319, .message = namespace_message },
+            .{ .start = 47, .end = 54, .code = 1319, .message = namespace_message },
+            .{ .start = 74, .end = 80, .code = 1029, .message = order_message },
+        },
+    );
+
+    // 同一条语句内部也按位置：ambient 模块的 TS2714 锚在那条语句的表达式起点上，
+    // 排在表达式自己进的 TS17012 之前（追加到表尾会反过来）。
+    const ambient_message =
+        "The expression of an export assignment must be an identifier or qualified name" ++
+        " in an ambient context.";
+    try expectDiagnostics(
+        "an ambient module keeps the export assignment rule first",
+        "declare module \"m\" { export default import.foo; }\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 36, .end = 46, .code = 2714, .message = ambient_message },
+            .{
+                .start = 43,
+                .end = 46,
+                .code = 17012,
+                .message = "'foo' is not a valid meta-property for keyword 'import'",
+            },
+        },
+    );
 }
 
 // 模块 block 里 TS1319 让位给语句头上的修饰符诊断：块里第 K 条语句只看自己那几条，

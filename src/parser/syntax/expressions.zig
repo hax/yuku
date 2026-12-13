@@ -583,14 +583,20 @@ fn parseMetaProperty(
     help: []const u8,
 ) Error!?ast.NodeIndex {
     if (!std.mem.eql(u8, parser.current_token.text(parser.source), property_name)) {
-        return parser.fail(
-            parser.current_token.span,
-            try parser.fmt(
-                "{s} is not a valid meta-property for keyword '" ++ keyword ++ "'",
-                .{try parser.describeToken(parser.current_token)},
-            ),
-            .{ .help = help },
+        const message = try parser.fmt(
+            "{s} is not a valid meta-property for keyword '" ++ keyword ++ "'",
+            .{try parser.describeToken(parser.current_token)},
         );
+        // tsc 的 parseMetaProperty 只在标记起不了名字时报错并造一个空名字；是名字时
+        // 节点照样完整，TS17012 由 checker 报（语义层）——所以能发出带码的那条。
+        if (!parser.current_token.tag.isIdentifierLike()) {
+            return parser.fail(parser.current_token.span, message, .{ .help = help });
+        }
+        try parser.report(parser.current_token.span, message, .{
+            .code = 17012,
+            .layer = .semantic,
+            .help = help,
+        });
     }
 
     const property = try literals.parseIdentifierName(parser) orelse return null;
