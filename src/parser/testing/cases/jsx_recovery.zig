@@ -1,0 +1,120 @@
+const std = @import("std");
+const parser = @import("parser");
+const ast = parser.ast;
+const helpers = @import("../helpers.zig");
+const testing = std.testing;
+
+fn body(tree: *const ast.Tree) []const ast.NodeIndex {
+    return tree.extra(tree.data(tree.root).program.body);
+}
+
+fn attributes(tree: *const ast.Tree, statement: ast.NodeIndex) []const ast.NodeIndex {
+    const declaration = tree.extra(tree.data(statement).variable_declaration.declarators)[0];
+    const element = tree.data(declaration).variable_declarator.init;
+    const opening = tree.data(element).jsx_element.opening_element;
+    return tree.extra(tree.data(opening).jsx_opening_element.attributes);
+}
+
+fn name(tree: *const ast.Tree, attribute: ast.NodeIndex) []const u8 {
+    const id = tree.data(attribute).jsx_attribute.name;
+    return tree.string(tree.data(id).jsx_identifier.name);
+}
+
+test "a rejected nested jsx value keeps its own tokens and not its attributes" {
+    const source = "const e=<div a=1 b=<D k=\"&amp;\"/> @ keep />; let tail;";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .tsx, .tokens = true });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 2), body(&tree).len);
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expectEqual(ast.Span{ .start = 15, .end = 16 }, tree.diagnostics.items[0].span);
+    const kept = attributes(&tree, body(&tree)[0]);
+    try testing.expectEqual(@as(usize, 2), kept.len);
+    try testing.expectEqualStrings("a", name(&tree, kept[0]));
+    try testing.expectEqualStrings("keep", name(&tree, kept[1]));
+    try testing.expectEqualStrings("", tree.strings.extra.items);
+    const discarded = tree.tokensIn(.{ .start = 19, .end = 33 });
+    try testing.expect(discarded.len > 0);
+    try testing.expectEqualStrings("<", discarded[0].text(source));
+    try testing.expectEqualStrings(">", discarded[discarded.len - 1].text(source));
+}
+
+test "a spread candidate after a missing jsx value is kept at an attribute boundary" {
+    const source = "const x=<D a=1 {...<E k=\"&amp;\" />} keep />; let tail;";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .tsx });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 2), body(&tree).len);
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    const kept = attributes(&tree, body(&tree)[0]);
+    try testing.expectEqual(@as(usize, 3), kept.len);
+    try testing.expectEqualStrings("a", name(&tree, kept[0]));
+    const argument = tree.data(kept[1]).jsx_spread_attribute.argument;
+    try testing.expect(tree.data(argument) == .jsx_element);
+    try testing.expectEqualStrings("keep", name(&tree, kept[2]));
+    try testing.expectEqualStrings("&", tree.strings.extra.items);
+}
+
+test "a chain of rejected jsx spread candidates keeps real group boundaries" {
+    const depth = 10;
+    const source = "const x=" ++ helpers.repeat("<D a=1 {...", depth) ++ "<D />" ++
+        helpers.repeat("} @ />", depth) ++ "; let tail;";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .tsx, .tokens = true });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 2), body(&tree).len);
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 1), attributes(&tree, body(&tree)[0]).len);
+    var open: usize = 0;
+    var close: usize = 0;
+    for (tree.tokens) |token| switch (token.tag) {
+        .left_brace => {
+            try testing.expectEqualStrings("{", token.text(source));
+            open += 1;
+        },
+        .right_brace => close += 1,
+        else => {},
+    };
+    try testing.expectEqual(@as(usize, depth), open);
+    try testing.expectEqual(open, close);
+}
+
+test "failed jsx group expressions retain their original closing brace" {
+    const cases = [_][]const u8{
+        "const x=<D a=1 {/[{]/+} keep />; let tail;",
+        "const x=<D a=1 {({ x: /[}]/ + })} keep />; let tail;",
+        "const x=<D a=1 {`t${/[{]/ + }x`} keep />; let tail;",
+        "const x=<D a=1 `t${/[{]/ + }x` keep />; let tail;",
+        "const x=<D a=1 {({ x: <E>}</E> + }), /[}]/} keep />; let tail;",
+    };
+    for (cases) |source| {
+        // 不要求公开 token 时，恢复的临时记录也不能改变结果。
+        for ([_]bool{ false, true }) |with_tokens| {
+            var tree = try parser.parse(testing.allocator, source, .{ .lang = .tsx, .tokens = with_tokens });
+            defer tree.deinit();
+            try testing.expectEqual(@as(usize, 2), body(&tree).len);
+            try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+            try testing.expectEqual(ast.Span{ .start = 13, .end = 14 }, tree.diagnostics.items[0].span);
+            const kept = attributes(&tree, body(&tree)[0]);
+            try testing.expectEqual(@as(usize, 2), kept.len);
+            try testing.expectEqualStrings("keep", name(&tree, kept[1]));
+        }
+    }
+}
+
+test "an unclosed regex in a rejected jsx group does not own the next line" {
+    const source = "const x=<D a=1 {/[ } keep />;\nlet tail;";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .tsx, .tokens = true });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 1), body(&tree).len);
+    const statement = body(&tree)[0];
+    try testing.expect(tree.data(statement) == .variable_declaration);
+    const span = tree.span(statement);
+    try testing.expectEqualStrings("let tail;", source[span.start..span.end]);
+}
+
+test "jsx group followed by eof still anchors the missing tag on eof" {
+    const source = "let x; let x = <div a=1 {`t${1/2}`}";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .tsx });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    try testing.expectEqual(ast.Span{ .start = source.len, .end = source.len }, tree.diagnostics.items[1].span);
+}
