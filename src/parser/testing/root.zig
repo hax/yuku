@@ -17,4 +17,5 @@ test {
     _ = @import("cases/resolve_names.zig");
     _ = @import("cases/arrow_type_suffix.zig");
     _ = @import("cases/stray_else_recovery.zig");
+    _ = @import("cases/split_tail_recovery.zig");
 }

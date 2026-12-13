@@ -305,10 +305,16 @@ pub fn parseMissingDefaultExport(
         .parse_error = true,
         .help = "Write a declaration or an expression after 'default'",
     });
-    // tsc 的缺表达式节点停在标记上：能起一条语句或声明的标记归下一条语句，
-    // `export default if (1) { let q; let q; }` 的块与重名因此读得到。只有起不了
-    // 语句的标记由这条语句吃掉，免得同一个标记再报一次。
-    if (!startsStatement(parser)) try parser.advance() orelse return null;
+    switch (missingDefaultTail(parser)) {
+        .statement => {},
+        .consume => try parser.advance() orelse return null,
+        .declaration => |separator| {
+            try parser.advance() orelse return null;
+            try parser.report(separator.span, try parser.fmt("Expected ';' after the statement, but found {s}", .{
+                try parser.describeToken(separator),
+            }), .{ .help = "Add ';' or a line break before it", .parse_error = true });
+        },
+    }
     // 语句本身仍然进树：tsc 留下来的是缺表达式的 export assignment，模块 block 的
     // TS1319 要在它上面报，容器剩下的 `}` 归容器
     return @as(?ast.NodeIndex, try modules.finishDefaultExport(
@@ -320,13 +326,31 @@ pub fn parseMissingDefaultExport(
     ));
 }
 
-/// `default` 后面那个标记还能不能起一条语句/声明：能起的留在原地给语句解析，
-/// 起不了的（`else`、`case`、`catch`…）由缺表达式那条语句吃掉。`return` / `break` /
-/// `continue` / `throw` 也吃掉：留成语句会在缺表达式之外多报一条 tsc 此时不报的错。
-fn startsStatement(parser: *Parser) bool {
-    return switch (parser.current_token.tag) {
+const MissingDefaultTail = union(enum) {
+    consume,
+    statement,
+    declaration: Token,
+};
+
+/// 起不了下一条语句的标记由缺表达式的导出吃掉，避免在同一位置再报一次。
+fn missingDefaultTail(parser: *Parser) MissingDefaultTail {
+    const starts = switch (parser.current_token.tag) {
         .@"const", .@"var" => blk: {
-            const next = parser.peekAhead();
+            var peek = parser.beginPeek();
+            defer peek.end();
+            const next = peek.next();
+            // 跨行的名字也可能是下一条声明的头。如果当绑定读会撞上缺分隔符，
+            // 留下整条声明，让列表读它，而不是把它交给通用跳过恢复。
+            if (parser.tree.isTs() and next.hasLineTerminatorBefore() and !next.isEscaped() and
+                variables.canStartBindingIdentifier(next.tag))
+            {
+                const after_head = parser.beginPeek();
+                if (declarationHead(next, &peek, .ts_declaration)) {
+                    after_head.end();
+                    const separator = peek.next();
+                    if (!separator.hasLineTerminatorBefore()) return .{ .declaration = separator };
+                }
+            }
             break :blk variables.canEndEmptyVariableDeclaration(parser, next) or
                 variables.startsVariableDeclarator(parser, next.tag) or
                 (parser.at(.@"const") and isConstEnumHead(next));
@@ -347,6 +371,7 @@ fn startsStatement(parser: *Parser) bool {
         },
         else => false,
     };
+    return if (starts) .statement else .consume;
 }
 
 /// 空变量表紧跟缺表达式的导出时，关键字上已经有这次恢复的诊断。单语句容器
@@ -395,9 +420,13 @@ fn recoverStrayClausesAfterSplit(parser: *Parser, node: ast.NodeIndex, body: Par
     };
     if (next.span.start != head.start) return;
 
-    // 拆出的空声明已经收尾，尾部关键字没有所属语句。只越过关键字，后继语句留给列表。
-    while (isClauseKeyword(parser.current_token.tag)) {
-        try parser.report(parser.current_token.span, "Declaration or statement expected", .{ .parse_error = true });
+    // 尾部没有所属子句；冒号也不能起语句。只越过这些标记，后继语句留给列表。
+    while (true) {
+        if (isClauseKeyword(parser.current_token.tag)) {
+            try parser.report(parser.current_token.span, "Declaration or statement expected", .{ .parse_error = true });
+        } else if (parser.at(.colon)) {
+            try parser.reportExpected("Expected an expression", .{});
+        } else return;
         try parser.advanceWithoutEscapeCheck() orelse {
             try parser.recover(if (body == .program) null else .right_brace);
             return;
