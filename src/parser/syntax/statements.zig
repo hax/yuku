@@ -251,9 +251,10 @@ fn checkImportExportPosition(
     // 即便声明规则会为同一个 `export` 修饰符另报一条
     const nested = switch (data) {
         .import_declaration => "An import declaration can only be used at the top level of a module",
-        .export_named_declaration => "An export declaration can only be used at the top level of a module",
+        // tsc 对没有声明的 export 声明（`export {}`、`export * from`）用 TS1233 这一句，
+        // 锚语句的第一个标记；带上声明的那些走修饰符那条（TS1184）
+        .export_named_declaration, .export_all_declaration => "An export declaration can only be used at the top level of a namespace or module",
         .export_default_declaration => "A default export must be at the top level of a file or module declaration",
-        .export_all_declaration => "An 'export *' declaration can only be used at the top level of a module",
         else => return node,
     };
 
@@ -281,9 +282,17 @@ fn checkImportExportPosition(
                     );
                 },
                 // tsc 的 TS1233 只给没有声明的 export：带声明的那条由修饰符规则报
-                // （TS1184），两条不并存
+                // （TS1184），两条不并存。锚点是语句的第一个标记 —— 装饰器写在前面时
+                // 就是那个 `@`
                 .export_named_declaration => |named| if (named.declaration == .null)
-                    try parser.report(span, nested, .{ .checker_grammar = true }),
+                    try parser.report(head_span, nested, .{
+                        .code = ts_decl.codes.export_declaration_placement,
+                        .checker_grammar = true,
+                    }),
+                .export_all_declaration => try parser.report(head_span, nested, .{
+                    .code = ts_decl.codes.export_declaration_placement,
+                    .checker_grammar = true,
+                }),
                 else => try parser.report(span, nested, .{ .checker_grammar = true }),
             }
         },
@@ -312,10 +321,13 @@ noinline fn parseDecoratedStatement(
     if (!head_is_class) {
         const list = parser.tree.extra(decorators);
         if (decoratedHeadStartsDeclaration(parser)) {
+            // 没有声明的 export 声明自己报位置规则（TS1233，锚这个装饰器的 `@`）：
+            // 同一个标记 tsc 只给一条，TS1206 在那里让位
+            const bare_export = parser.at(.@"export") and decoratedBareExportDeclaration(parser);
             const default_expression = parser.at(.@"export") and
                 (ts_decl.isDeclaredDefaultExport(parser) or ts_decl.exportDefaultExpression(parser));
-            if (!ts_decl.fileIsTs(parser) or
-                !default_expression or ts_decl.placementOf(body) == .file)
+            if (!bare_export and (!ts_decl.fileIsTs(parser) or
+                !default_expression or ts_decl.placementOf(body) == .file))
             {
                 try ts_decl.reportDecoratorsHere(parser, parser.tree.span(list[0]));
             }
@@ -328,6 +340,16 @@ noinline fn parseDecoratedStatement(
         }
     }
     if (parser.at(.@"export")) {
+        // 装饰器后面是没有声明的 export 声明（`@dec export {}`）：那条语句自己报位置规则
+        // （TS1233，锚语句第一个标记，也就是这个装饰器），TS1206 让位——同一个标记 tsc
+        // 只给一条
+        if (decoratedBareExportDeclaration(parser)) return checkImportExportPosition(
+            parser,
+            try modules.parseExportDeclaration(parser, body),
+            body,
+            head_span,
+            statement_diagnostics,
+        );
         // tsc 的声明头里没有 `declare`：`export default declare ...` 是默认导出的表达式
         // `declare` 加后面的语句。装饰器写在 `export` 前面不改变这条（装饰器本来就不是
         // 声明头），所以这条语句走与 `declare export default <表达式>` 同一个入口，而不是
@@ -387,6 +409,24 @@ noinline fn parseDecoratedStatement(
 /// 声明，tsc 报 TS1146 而不是 TS1206——两个语言共用这一处分类。判定按标记而不是按读完
 /// 的节点：`@dec let;` 与 `@dec import.meta;` 里 tsc 照样把 `let` / `import` 当声明头
 /// （实测 7.1.0-beta）。
+/// `@dec export {}` / `@dec export * from "m"`：装饰器后面那条 export 声明没有声明本体，
+/// 位置规则与它共用同一条判据（TS1233 的锚点就是装饰器那个 `@`），TS1206 不再另报。
+fn decoratedBareExportDeclaration(parser: *Parser) bool {
+    std.debug.assert(parser.at(.@"export"));
+    var peek = parser.beginPeek();
+    defer peek.end();
+    const default_or_type = peek.next();
+    return switch (default_or_type.tag) {
+        .left_brace, .star => true,
+        // `export type {}` / `export type * from`：`type` 后面才是那句 export 声明
+        .type => switch (peek.next().tag) {
+            .left_brace, .star => true,
+            else => false,
+        },
+        else => false,
+    };
+}
+
 fn decoratedHeadStartsDeclaration(parser: *Parser) bool {
     return switch (parser.current_token.tag) {
         .@"var", .let, .@"const", .using, .function, .class => true,

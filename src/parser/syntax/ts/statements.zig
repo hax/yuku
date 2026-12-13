@@ -713,6 +713,7 @@ const export_assignment_modifiers = "An export assignment cannot have modifiers.
 /// （`grammar.zig`、`syntax/expressions.zig`）报的是同一批规则，码值只在这里出现一次。
 pub const codes = struct {
     pub const default_export_placement: u16 = 1258;
+    pub const export_declaration_placement: u16 = 1233;
     pub const decorators_here: u16 = 1206;
     pub const optional_chain_write: u16 = 2779;
 

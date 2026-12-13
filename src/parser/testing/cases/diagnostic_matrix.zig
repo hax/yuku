@@ -2109,6 +2109,10 @@ const only_extend = "An interface can only extend an identifier/qualified-name w
 const implements_only_in_ts = "'implements' clauses can only be used in TypeScript files.";
 const default_export_in_namespace =
     "A default export can only be used in an ECMAScript-style module.";
+const export_declaration_placement =
+    "An export declaration can only be used at the top level of a namespace or module";
+const decorators_here = "Decorators are not valid here.";
+const export_in_namespace = "Export declarations are not permitted in a namespace.";
 const trailing_comma_not_allowed = "Trailing comma not allowed.";
 const class_body_expected = "Expected '{' to start the class body, but found end of file";
 const parameter_expected = "Expected an identifier or a destructuring pattern, but found ';'";
@@ -2678,6 +2682,36 @@ const parser_code_cases = [_]CodedCase{
         .source = "export default 1;\n",
         .module = true,
         .expect = &.{},
+    },
+    // ---- 没有声明的 export 声明（`export {}`、`export * from`）在嵌套位置归 TS1233，
+    // 锚语句的第一个标记；装饰器写在前面时那条位置规则自己报，TS1206 让位 ----
+    .{
+        .name = "ts1233/nested-named",
+        .source = "function f() { export {}; }\n",
+        .expect = &.{.{ .code = 1233, .start = 15, .end = 21, .message = export_declaration_placement }},
+    },
+    .{
+        .name = "ts1233/nested-all",
+        .source = "function f() { export * from \"m\"; }\n",
+        .expect = &.{.{ .code = 1233, .start = 15, .end = 21, .message = export_declaration_placement }},
+    },
+    .{
+        // 装饰器写在前面：锚点是语句第一个标记，也就是那个 `@`
+        .name = "ts1233/decorated-bare",
+        .source = "{ @dec export {}; }\n",
+        .expect = &.{.{ .code = 1233, .start = 2, .end = 3, .message = export_declaration_placement }},
+    },
+    .{
+        // 反面：同一个装饰器挡住带声明的 export 时仍是 TS1206，位置规则那条不成立
+        .name = "ts1233/decorated-declaration-keeps-1206",
+        .source = "{ @dec export const x = 1; }\n",
+        .expect = &.{.{ .code = 1206, .start = 2, .end = 3, .message = decorators_here }},
+    },
+    .{
+        // 反面：命名空间里的 `export {}` 归自己的 TS1194，不是嵌套位置那条
+        .name = "ts1233/namespace-keeps-1194",
+        .source = "namespace N { export {} }\n",
+        .expect = &.{.{ .code = 1194, .start = 14, .end = 23, .message = export_in_namespace }},
     },
     // tsc 的 binder 不进入 `with` 的 body，四条 export / import 位置规则在那里都不报，
     // 只剩 with 自己那条；同一形状在 ts1258/function-body 与 ts1258/block 里照报。
