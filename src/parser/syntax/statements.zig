@@ -332,12 +332,16 @@ noinline fn parseDecoratedStatement(
     if (!head_is_class) {
         const list = parser.tree.extra(decorators);
         if (decoratedHeadStartsDeclaration(parser)) {
-            // 没有声明的 export 声明自己报位置规则（TS1233，锚这个装饰器的 `@`）：
-            // 同一个标记 tsc 只给一条，TS1206 在那里让位
-            const bare_export = parser.at(.@"export") and decoratedBareExportDeclaration(parser);
+            // 没有声明的 export 声明在嵌套位置归模块元素规则（TS1233，锚这个装饰器的 `@`）：
+            // tsc 的 `checkSourceElement` 在那条规则上报出后返回，同一个节点的装饰器检查
+            // （TS1206）不再跑，同一个标记因此只有一条。让位的是**那条规则真的报了**这件事：
+            // `.js` 的 TS1206 是 parser 报的，命名空间里报的是另一条（TS1194），两处都照报。
+            const bare_export_placement = parser.at(.@"export") and
+                decoratedBareExportDeclaration(parser) and
+                ts_decl.fileIsTs(parser) and ts_decl.placementOf(body) == .nested;
             const default_expression = parser.at(.@"export") and
                 (ts_decl.isDeclaredDefaultExport(parser) or ts_decl.exportDefaultExpression(parser));
-            if (!bare_export and (!ts_decl.fileIsTs(parser) or
+            if (!bare_export_placement and (!ts_decl.fileIsTs(parser) or
                 !default_expression or ts_decl.placementOf(body) == .file))
             {
                 try ts_decl.reportDecoratorsHere(parser, parser.tree.span(list[0]));
@@ -351,9 +355,9 @@ noinline fn parseDecoratedStatement(
         }
     }
     if (parser.at(.@"export")) {
-        // 装饰器后面是没有声明的 export 声明（`@dec export {}`）：那条语句自己报位置规则
-        // （TS1233，锚语句第一个标记，也就是这个装饰器），TS1206 让位——同一个标记 tsc
-        // 只给一条
+        // 装饰器后面是没有声明的 export 声明（`@dec export {}`）：语句照常读，位置规则由
+        // `checkImportExportPosition` 报（嵌套位置锚语句第一个标记，也就是这个装饰器）；
+        // TS1206 在那边报出模块元素规则时让位，其余位置照报（见上面那条判据）
         if (decoratedBareExportDeclaration(parser)) return checkImportExportPosition(
             parser,
             try modules.parseExportDeclaration(parser, body),
