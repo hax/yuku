@@ -99,6 +99,33 @@ test "failed jsx group expressions retain their original closing brace" {
     }
 }
 
+test "a bad escape in rejected jsx junk retains the lexical error and the tag boundary" {
+    const source = "const x=<D a=1 {\"\\u00QX\"} keep />;\nlet tail;";
+    for ([_]bool{ false, true }) |with_tokens| {
+        var tree = try parser.parse(testing.allocator, source, .{ .lang = .tsx, .tokens = with_tokens });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 2), body(&tree).len);
+        const kept = attributes(&tree, body(&tree)[0]);
+        try testing.expectEqual(@as(usize, 2), kept.len);
+        try testing.expectEqualStrings("keep", name(&tree, kept[1]));
+        try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+        const lexical = tree.diagnostics.items[1];
+        try testing.expect(lexical.parse_error);
+        try testing.expectEqual(.lexical, lexical.layer);
+        try testing.expectEqualStrings("u", source[lexical.span.start..lexical.span.end]);
+        try testing.expectEqualStrings("", tree.strings.extra.items);
+        if (with_tokens) {
+            const tokens = tree.tokensIn(.{ .start = 15, .end = 25 });
+            try testing.expectEqual(@as(usize, 3), tokens.len);
+            try testing.expectEqual(.left_brace, tokens[0].tag);
+            try testing.expectEqual(.string_literal, tokens[1].tag);
+            try testing.expect(tokens[1].hasInvalidEscape());
+            try testing.expectEqualStrings("\"\\u00QX\"", tokens[1].text(source));
+            try testing.expectEqual(.right_brace, tokens[2].tag);
+        }
+    }
+}
+
 test "an unclosed regex in a rejected jsx group does not own the next line" {
     const source = "const x=<D a=1 {/[ } keep />;\nlet tail;";
     var tree = try parser.parse(testing.allocator, source, .{ .lang = .tsx, .tokens = true });

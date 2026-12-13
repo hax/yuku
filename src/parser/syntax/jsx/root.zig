@@ -451,6 +451,7 @@ fn discardJsxCandidate(parser: *Parser, start: Checkpoint) void {
     var keep = start;
     keep.current_token = end.current_token;
     keep.prev_token_end = end.prev_token_end;
+    // 普通字符串的坏转义也跟词法游标一起保留，不属于被丢弃的语法诊断。
     keep.lexer_cursor = end.lexer_cursor;
     keep.lexer_state = end.lexer_state;
     keep.lexer_mode = end.lexer_mode;

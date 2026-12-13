@@ -77,6 +77,38 @@ test "discarded jsx groups keep each original token" {
     try std.testing.expectEqual(.right_brace, tokens[4].tag);
 }
 
+test "string recovery shares quote termination with the normal scanner" {
+    const cases = [_]struct { raw: []const u8, broken: bool }{
+        .{ .raw = "\"\\xQ\\\"}<>\"", .broken = true },
+        .{ .raw = "\"\\x41\\\"}<>\"", .broken = false },
+        .{ .raw = "'\\u{Q\\'}<>'", .broken = true },
+        .{ .raw = "'\\u{41}\\'}<>'", .broken = false },
+    };
+    inline for (cases) |case| {
+        const prefix = "const x = ";
+        const source = prefix ++ case.raw ++ ";\nlet tail;";
+        var tree = try parser.parse(std.testing.allocator, source, .{ .lang = .ts, .tokens = true });
+        defer tree.deinit();
+        const range: ast.Span = .{ .start = prefix.len, .end = prefix.len + case.raw.len };
+        try expectTexts(&tree, range, &.{case.raw});
+        const token = tree.tokensIn(range)[0];
+        try std.testing.expectEqual(.string_literal, token.tag);
+        try std.testing.expectEqual(case.broken, token.hasInvalidEscape());
+        try std.testing.expect(token.isEscaped());
+        try std.testing.expectEqual(@as(usize, @intFromBool(case.broken)), tree.diagnostics.items.len);
+        const body = tree.extra(tree.data(tree.root).program.body);
+        try std.testing.expectEqual(@as(usize, 2), body.len);
+        const decl = tree.extra(tree.data(body[0]).variable_declaration.declarators)[0];
+        const value = tree.data(tree.data(decl).variable_declarator.init).string_literal.value;
+        try std.testing.expectEqualStrings(if (case.broken)
+            case.raw[1 .. case.raw.len - 1]
+        else if (case.raw[0] == '"')
+            "A\"}<>"
+        else
+            "A'}<>", tree.string(value));
+    }
+}
+
 fn expectTexts(tree: *const ast.Tree, range: ast.Span, expected: []const []const u8) !void {
     const tokens = tree.tokensIn(range);
     try std.testing.expectEqual(expected.len, tokens.len);
