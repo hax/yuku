@@ -2638,11 +2638,11 @@ const parser_code_cases = [_]CodedCase{
         .expect = &.{.{ .code = 2779, .start = 6, .end = 10, .message = optional_write }},
     },
     .{
-        // 反面：for 头有自己的 2780 / 2781 文案，同一条链在这两处不带 2779
+        // 反面：for 头有自己的 2780 / 2781 文案与码，同一条链在这两处不带 2779
         .name = "ts2779/for-in-head",
         .source = "for (a?.b in {}) {}\n",
         .expect = &.{.{
-            .code = 0,
+            .code = 2780,
             .start = 5,
             .end = 9,
             .message = "The left-hand side of a 'for...in' statement may not be an optional" ++
@@ -2653,7 +2653,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "ts2779/for-of-head",
         .source = "for (a?.b of []) {}\n",
         .expect = &.{.{
-            .code = 0,
+            .code = 2781,
             .start = 5,
             .end = 9,
             .message = "The left-hand side of a 'for...of' statement may not be an optional" ++
@@ -3043,15 +3043,55 @@ const parser_code_cases = [_]CodedCase{
     },
 
     // ---- TS2780 / TS2781：for 头的可选链写位 ----
+    // 语句头的码跟着头走：`for...in` 是 2780，`for...of` 是 2781，文案与 span 都不变。
+    .{
+        .name = "ts2780/head-codes",
+        .source = "declare const x: any;\nfor (x?.p in x) {}\nfor (x?.p of x) {}\n",
+        .expect = &.{
+            .{ .code = 2780, .start = 27, .end = 31, .message = optional_for_in },
+            .{ .code = 2781, .start = 46, .end = 50, .message = optional_for_of },
+        },
+    },
+    .{
+        // 反面：同一个码在 namespace、函数体与 block 里都不变，位置随容器平移
+        .name = "ts2780/head-codes-nested",
+        .source = "declare const x: any;\nnamespace N { for (x?.p in x) {} }\n" ++
+            "function f() { for (x?.p of x) {} }\n{ for (x?.p in x) {} }\n",
+        .expect = &.{
+            .{ .code = 2780, .start = 41, .end = 45, .message = optional_for_in },
+            .{ .code = 2781, .start = 77, .end = 81, .message = optional_for_of },
+            .{ .code = 2780, .start = 100, .end = 104, .message = optional_for_in },
+        },
+    },
+    .{
+        // ambient 语境只多一条 1036，2780 的码与位置不变
+        .name = "ts2780/head-code-ambient",
+        .source = "declare const x: any;\ndeclare namespace N { for (x?.p in x) {} }\n",
+        .expect = &.{
+            .{ .code = 2780, .start = 49, .end = 53, .message = optional_for_in },
+            .{ .code = 1036, .start = 44, .end = 47, .message = ambient_statement },
+        },
+    },
+    .{
+        // `// @ts-check` 下 `.js` 与 `.ts` 同码；未检查的 `.js` 是既有的差异面
+        .name = "ts2780/head-codes-js-checked",
+        .source = "// @ts-check\nfor (x?.p in x) {}\nfor (x?.p of x) {}\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{
+            .{ .code = 2780, .start = 18, .end = 22, .message = optional_for_in },
+            .{ .code = 2781, .start = 37, .end = 41, .message = optional_for_of },
+        },
+    },
     .{
         .name = "ts2780/statement",
         .source = "for (a?.b in xs) {}\nfor (a?.b of xs) {}\n" ++
             "for ((a?.b) in xs) {}\nfor (a?.b.c of xs) {}\n",
         .expect = &.{
-            .{ .code = 0, .start = 5, .end = 9, .message = optional_for_in },
-            .{ .code = 0, .start = 25, .end = 29, .message = optional_for_of },
-            .{ .code = 0, .start = 45, .end = 51, .message = optional_for_in },
-            .{ .code = 0, .start = 67, .end = 73, .message = optional_for_of },
+            .{ .code = 2780, .start = 5, .end = 9, .message = optional_for_in },
+            .{ .code = 2781, .start = 25, .end = 29, .message = optional_for_of },
+            .{ .code = 2780, .start = 45, .end = 51, .message = optional_for_in },
+            .{ .code = 2781, .start = 67, .end = 73, .message = optional_for_of },
         },
     },
     .{
@@ -3096,9 +3136,9 @@ const parser_code_cases = [_]CodedCase{
             "namespace N { for (a?.b in xs) {} }\n",
         .module = true,
         .expect = &.{
-            .{ .code = 0, .start = 20, .end = 24, .message = optional_for_in },
-            .{ .code = 0, .start = 44, .end = 48, .message = optional_for_of },
-            .{ .code = 0, .start = 80, .end = 84, .message = optional_for_in },
+            .{ .code = 2780, .start = 20, .end = 24, .message = optional_for_in },
+            .{ .code = 2781, .start = 44, .end = 48, .message = optional_for_of },
+            .{ .code = 2780, .start = 80, .end = 84, .message = optional_for_in },
         },
     },
     .{
@@ -3108,7 +3148,7 @@ const parser_code_cases = [_]CodedCase{
         .lang = .js,
         .module = true,
         .expect = &.{
-            .{ .code = 0, .start = 5, .end = 9, .message = optional_for_in },
+            .{ .code = 2780, .start = 5, .end = 9, .message = optional_for_in },
             .{ .code = 0, .start = 20, .end = 52, .message = with_strict },
         },
     },
