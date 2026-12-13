@@ -90,7 +90,15 @@ pub fn parseVariableDeclarator(
 
     if (parser.tree.isTs()) {
         if (parser.at(.logical_not) and !parser.current_token.hasLineTerminatorBefore()) {
-            definite = true;
+            // tsc 的 for 头不接受 `!`，那里报的是解析错误而不是这三条断言规则；
+            // 确定赋值断言只在变量声明与类字段上成立
+            if (context == .for_loop) {
+                try parser.report(
+                    parser.current_token.span,
+                    "A 'for' loop head cannot have a definite assignment assertion",
+                    .{ .help = "Remove the '!'" },
+                );
+            } else definite = true;
             end = parser.current_token.span.end;
             try parser.advance() orelse return null;
         }
