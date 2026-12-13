@@ -552,6 +552,9 @@ pub const Checker = struct {
         node: NodeIndex,
         ctx: *Ctx,
     ) Error!void {
+        // tsc 的 checker 不进入 `with` 的 body：那里的语义诊断一条都不报，
+        // `new.target` 与 `import.meta` 的定位规则同样让位
+        if (insideWithBody(ctx, node)) return;
         const meta = ctx.tree.data(prop.meta);
         if (meta != .identifier_name) return;
         const name = ctx.tree.string(meta.identifier_name.name);
@@ -1360,6 +1363,20 @@ pub const Checker = struct {
 
 inline fn isStrict(ctx: *const Ctx) bool {
     return ctx.scope.get(ctx.scope.current).flags.strict;
+}
+
+/// 节点是否落在某个 `with` 语句的 body 里。tsc 的 checker 不进 body，那里的语义诊断
+/// 一条都不报；`with (import.meta) {}` 的 object 不在 body 范围内，照报。
+fn insideWithBody(ctx: *const Ctx, node: NodeIndex) bool {
+    const span = ctx.tree.span(node);
+    var iter = ctx.path.ancestors();
+    while (iter.next()) |ancestor| {
+        const data = ctx.tree.data(ancestor);
+        if (data != .with_statement) continue;
+        const body = ctx.tree.span(data.with_statement.body);
+        if (span.start >= body.start and span.end <= body.end) return true;
+    }
+    return false;
 }
 
 fn enclosing(ctx: *const Ctx, comptime tags: []const ast.NodeTag) ?ast.NodeData {
