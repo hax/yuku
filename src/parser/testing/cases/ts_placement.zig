@@ -2574,6 +2574,48 @@ test "the class member rules outside the with body" {
             .source = "class C extends /=/ {}\n",
             .expect = &.{},
         },
+        // `async x;` 是 checker 的 grammar 规则，不是解析错误：同一条 heritage 规则照报
+        .{
+            .label = "an async modifier on a field",
+            .source = "class C extends A, B { async x; }\n",
+            .expect = &.{
+                .{
+                    .start = 19,
+                    .end = 20,
+                    .code = 1174,
+                    .message = "Classes can only extend a single class.",
+                },
+                .{
+                    .start = 23,
+                    .end = 28,
+                    .code = 1042,
+                    .message = "'async' modifier cannot be used here.",
+                },
+            },
+        },
+        // 负例：文件里有解析错误时 tsc 让位，上面那两条都不报 —— 证明 1042 走到了判定
+        // 而不是碰巧沉默（成对的两条）
+        .{
+            .label = "an async modifier on a field yields to a parse error",
+            .source = "class C extends A, B { async x; }\nconst malformed = ;\n",
+            .expect = &.{.{
+                .start = 52,
+                .end = 53,
+                .code = 0,
+                .message = "Expected an expression, but found ';'",
+            }},
+        },
+        // `*x;` 不是同一回事：tsc 读到名字后要 `(`（parse 级 TS1005），这里照旧报解析错误
+        .{
+            .label = "a generator modifier without parameters",
+            .source = "class C { *x; }\n",
+            .expect = &.{.{
+                .start = 12,
+                .end = 13,
+                .code = 0,
+                .message = "Expected '(' to start the method parameters, but found ';'",
+            }},
+        },
     };
     for (cases) |case| {
         try expectDiagnostics(case.label, case.source, .{ .lang = .ts }, case.expect);
@@ -3431,6 +3473,47 @@ test "a batch of js declarations keeps one ts-only code each" {
                 .end = 44,
                 .code = 8005,
                 .message = "'implements' clauses can only be used in TypeScript files.",
+            },
+        },
+    );
+
+    // 没有 body 的成员在 `.js` 里是 TS8017（tsc 的 jsDiagnostic），不是解析错误：同一
+    // 文件里前面那个类合法的 TS1174 照报。成对的两条：真有解析错误时它让位（再下一条）
+    try expectDiagnostics(
+        "a javascript method signature yields to nothing",
+        "class C extends A, B { m(); }\n",
+        .{ .lang = .js },
+        &.{
+            .{
+                .start = 19,
+                .end = 20,
+                .code = 1174,
+                .message = "Classes can only extend a single class.",
+            },
+            .{
+                .start = 23,
+                .end = 27,
+                .code = 8017,
+                .message = "Signature declarations can only be used in TypeScript files.",
+            },
+        },
+    );
+    try expectDiagnostics(
+        "a javascript method signature keeps the code past a parse error",
+        "class C { m(); }\nconst malformed = ;\n",
+        .{ .lang = .js },
+        &.{
+            .{
+                .start = 10,
+                .end = 14,
+                .code = 8017,
+                .message = "Signature declarations can only be used in TypeScript files.",
+            },
+            .{
+                .start = 35,
+                .end = 36,
+                .code = 0,
+                .message = "Expected an expression, but found ';'",
             },
         },
     );
