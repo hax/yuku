@@ -1617,3 +1617,51 @@ test "the write gate reads one left-hand-side table for compound and asserted wr
     try testing.expectEqual(ast.Span{ .start = 29, .end = 30 }, cast.span);
     try testing.expect(cast.parse_error);
 }
+
+test "rewinding an async call with many fresh strings preserves earlier ids" {
+    const source =
+        \\function async(x: unknown) {}
+        \\let a: unknown;
+        \\const before = "X\x26";
+        \\async(a = ["\x41", "\x42", "\x43", "\x44", "\x45", "\x46", "\x47",
+        \\           "\x48", "\x49", "\x4A", "\x4B", "\x4C", "\x4D", "\x4E",
+        \\           "\x4F", "\x50", "\x51", "\x52", "\x53", "\x54", "\x55",
+        \\           "\x56", "\x57", "\x58", "\x59", "\x5A", "\x30", "\x31",
+        \\           "\x32", "\x33", "\x34", "\x35", "\x36"]);
+        \\const after = "X\u0026";
+    ;
+    var tree = try parseRecovering(source);
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+    const retained: ast.String = .{ .start = source.len, .end = source.len + 2 };
+    var references: usize = 0;
+    for (tree.nodes.items(.data)) |data| {
+        if (data != .string_literal or !std.mem.eql(u8, tree.string(data.string_literal.value), "X&")) continue;
+        try testing.expectEqual(retained, data.string_literal.value);
+        references += 1;
+    }
+    try testing.expectEqual(@as(usize, 2), references);
+    try testing.expectEqualStrings("X&ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456", tree.strings.extra.items);
+}
+
+test "discarded JSX strings do not publish bytes or block later interning" {
+    const rejected = "const e=<div a= b=\"X&amp;\" @ c />;";
+    var discarded = try parseRecoveringTsx(rejected);
+    defer discarded.deinit();
+    try testing.expect(discarded.hasErrors());
+    try testing.expectEqualStrings("", discarded.strings.extra.items);
+
+    const source = rejected ++ " const f=<div d=\"X&amp;\" />; const g=<div d=\"X&#38;\" />;";
+    var retained = try parseRecoveringTsx(source);
+    defer retained.deinit();
+    try testing.expectEqualStrings("X&", retained.strings.extra.items);
+    const id: ast.String = .{ .start = source.len, .end = source.len + 2 };
+    var references: usize = 0;
+    for (retained.nodes.items(.data)) |data| {
+        if (data != .string_literal) continue;
+        try testing.expectEqual(id, data.string_literal.value);
+        try testing.expectEqualStrings("X&", retained.string(data.string_literal.value));
+        references += 1;
+    }
+    try testing.expectEqual(@as(usize, 2), references);
+}
