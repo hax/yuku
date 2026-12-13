@@ -22,6 +22,9 @@ pub const DeclaratorContext = enum {
     for_loop,
 };
 
+/// for 头的 `!` 不是断言位，tsc 在同一个标记上报 TS1005 的分隔符期望。
+const for_head_comma_code: u16 = 1005;
+
 pub fn parseVariableDeclaration(
     parser: *Parser,
     options: ParseVariableDeclarationOptions,
@@ -90,14 +93,13 @@ pub fn parseVariableDeclarator(
 
     if (parser.tree.isTs()) {
         if (parser.at(.logical_not) and !parser.current_token.hasLineTerminatorBefore()) {
-            // tsc 的 for 头不接受 `!`，那里报的是解析错误而不是这三条断言规则；
-            // 确定赋值断言只在变量声明与类字段上成立
+            // 确定赋值断言只在变量声明与类字段上成立，for 头没有这个位：tsc 在同一个
+            // 标记上报的是分隔符那条 parse 级错误（TS1005），不是断言规则
             if (context == .for_loop) {
-                try parser.report(
-                    parser.current_token.span,
-                    "A 'for' loop head cannot have a definite assignment assertion",
-                    .{ .help = "Remove the '!'" },
-                );
+                try parser.report(parser.current_token.span, "',' expected.", .{
+                    .code = for_head_comma_code,
+                    .help = "Remove the '!'",
+                });
             } else definite = true;
             end = parser.current_token.span.end;
             try parser.advance() orelse return null;

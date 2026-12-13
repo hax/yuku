@@ -2098,7 +2098,7 @@ const computed_name = "Expected ']' to close the computed property name, but fou
 const index_signature_modifiers = "Index signatures only accept 'readonly', 'static', and" ++
     " accessibility modifiers";
 const index_signature_decorator = "Decorators cannot be applied to index signatures";
-const for_head_assertion = "A 'for' loop head cannot have a definite assignment assertion";
+const for_head_comma = "',' expected.";
 const definite_with_initializer = "Declarations with initializers cannot also have definite" ++
     " assignment assertions";
 const loop_initializer_expected = "Expected ';' after the loop initializer, but found '!'";
@@ -3253,45 +3253,52 @@ const parser_code_cases = [_]CodedCase{
         },
     },
 
-    // ---- for 头里的 `!`：tsc 不接受，报的是 parse 级错误 ----
-    // 确定赋值断言只在变量声明与 class 字段上成立，for 头连同一个空体都不算。
+    // ---- for 头里的 `!`：tsc 不接受，那里报的是分隔符那条 parse 级错误 ----
+    // 确定赋值断言只在变量声明与 class 字段上成立；for 头没有这个位，tsc 在同一个标记
+    // 上报 TS1005（`',' expected.`），所以这里跟着码而不是自造一条断言规则。
     .{
         .name = "for-head/definite-let",
         .source = "for (let a!: number = 0;;);\n",
-        .expect = &.{.{ .code = 0, .start = 10, .end = 11, .message = for_head_assertion }},
+        .expect = &.{.{ .code = 1005, .start = 10, .end = 11, .message = for_head_comma }},
     },
     .{
         .name = "for-head/definite-var",
         .source = "for (var a!: number = 0;;);\n",
-        .expect = &.{.{ .code = 0, .start = 10, .end = 11, .message = for_head_assertion }},
+        .expect = &.{.{ .code = 1005, .start = 10, .end = 11, .message = for_head_comma }},
     },
     .{
         // 声明位在 `of` 头里也一样
         .name = "for-head/definite-const-of",
         .source = "for (const a! of x);\n",
-        .expect = &.{.{ .code = 0, .start = 12, .end = 13, .message = for_head_assertion }},
+        .expect = &.{.{ .code = 1005, .start = 12, .end = 13, .message = for_head_comma }},
     },
     .{
         .name = "for-head/definite-const-init",
         .source = "for (const a! = 1;;);\n",
-        .expect = &.{.{ .code = 0, .start = 12, .end = 13, .message = for_head_assertion }},
+        .expect = &.{.{ .code = 1005, .start = 12, .end = 13, .message = for_head_comma }},
     },
     .{
         .name = "for-head/definite-let-in",
         .source = "for (let a! in x);\n",
-        .expect = &.{.{ .code = 0, .start = 10, .end = 11, .message = for_head_assertion }},
+        .expect = &.{.{ .code = 1005, .start = 10, .end = 11, .message = for_head_comma }},
     },
     .{
         // 解构掉的绑定位也要报，不比它前面的模式更可疑
         .name = "for-head/definite-destructuring",
         .source = "for (let [a]! of x);\n",
-        .expect = &.{.{ .code = 0, .start = 12, .end = 13, .message = for_head_assertion }},
+        .expect = &.{.{ .code = 1005, .start = 12, .end = 13, .message = for_head_comma }},
     },
     .{
         // 反面：声明与 class 字段上的同一条断言仍然成立
         .name = "for-head/declaration-keeps-assertion",
         .source = "let a!: number;\n",
         .expect = &.{},
+    },
+    .{
+        // 同一个文件里两段同样的文本：声明位沉默、for 头照报 —— 闸门确实按语境走
+        .name = "for-head/mixed-declaration-and-head",
+        .source = "let a!: number;\nfor (let a!: number = 0;;);\n",
+        .expect = &.{.{ .code = 1005, .start = 26, .end = 27, .message = for_head_comma }},
     },
     .{
         .name = "for-head/class-field-keeps-assertion",
@@ -3310,7 +3317,7 @@ const parser_code_cases = [_]CodedCase{
         .module = true,
         .source = "with (o) { for (let a!: number = 0;;); }\n",
         .expect = &.{
-            .{ .code = 0, .start = 21, .end = 22, .message = for_head_assertion },
+            .{ .code = 1005, .start = 21, .end = 22, .message = for_head_comma },
             .{ .code = 0, .start = 0, .end = 40, .message = with_strict },
         },
     },
@@ -3585,8 +3592,8 @@ test "a for head keeps the assertion out of its declarator" {
     try testing.expect(tree.data(inside[0]).variable_declarator.definite);
 
     try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
-    try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
-    try testing.expect(std.mem.eql(u8, tree.diagnostics.items[0].message, for_head_assertion));
+    try testing.expectEqual(@as(u16, 1005), tree.diagnostics.items[0].code);
+    try testing.expect(std.mem.eql(u8, tree.diagnostics.items[0].message, for_head_comma));
     try testing.expect(std.mem.endsWith(
         u8,
         tree.diagnostics.items[1].message,
