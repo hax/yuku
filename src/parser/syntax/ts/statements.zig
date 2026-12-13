@@ -15,6 +15,10 @@ const class = @import("../class.zig");
 const types = @import("types.zig");
 const modules = @import("../modules.zig");
 
+test {
+    _ = @import("../../testing/cases/stray_else_recovery.zig");
+}
+
 pub const Modifiers = struct {
     declare: bool = false,
     abstract: bool = false,
@@ -352,8 +356,12 @@ fn startsStatement(parser: *Parser) bool {
 /// 空变量表紧跟缺表达式的导出时，关键字上已经有这次恢复的诊断。单语句容器
 /// （例如 if）也可能在同一位置收尾；只回看共享这个边界的节点。
 pub fn followsMissingDefaultExport(parser: *const Parser, boundary: u32) bool {
+    return hasMissingDefaultExportAt(parser, parser.tree.nodes.len, boundary);
+}
+
+fn hasMissingDefaultExportAt(parser: *const Parser, limit: usize, boundary: u32) bool {
     const spans = parser.tree.nodes.items(.span);
-    var i = spans.len;
+    var i = limit;
     while (i != 0 and spans[i - 1].end == boundary) {
         i -= 1;
         const node: ast.NodeIndex = @fromBackingInt(@as(u32, @intCast(i)));
@@ -363,6 +371,42 @@ pub fn followsMissingDefaultExport(parser: *const Parser, boundary: u32) bool {
         }
     }
     return false;
+}
+
+fn isClauseKeyword(tag: TokenTag) bool {
+    return switch (tag) {
+        .@"else", .@"catch", .finally, .case, .default => true,
+        else => false,
+    };
+}
+
+fn recoverStrayClausesAfterSplit(parser: *Parser, node: ast.NodeIndex, body: Parser.BodyKind, head: ast.Span) Error!void {
+    // 单语句位置和 switch 子句列表共用 .single，尾部标记仍可能属于外层容器。
+    if (body == .single or !isClauseKeyword(parser.current_token.tag)) return;
+    const limit = @backingInt(node);
+    if (limit == 0) return;
+    const previous = parser.tree.nodes.items(.span)[limit - 1];
+    if (!hasMissingDefaultExportAt(parser, limit, previous.end)) return;
+
+    // 恢复丢掉的语句可能不留节点；节点相邻不代表标记相邻。
+    var lexer = parser.lexer;
+    lexer.cursor = previous.end;
+    lexer.collect_comments = false;
+    lexer.blocks = .{};
+    const next = lexer.nextToken() catch |err| switch (err) {
+        error.OutOfMemory => return error.OutOfMemory,
+        else => return,
+    };
+    if (next.span.start != head.start) return;
+
+    // 拆出的空声明已经收尾，尾部关键字没有所属语句。只越过关键字，后继语句留给列表。
+    while (isClauseKeyword(parser.current_token.tag)) {
+        try parser.report(parser.current_token.span, "Declaration or statement expected", .{ .parse_error = true });
+        try parser.advanceWithoutEscapeCheck() orelse {
+            try parser.recover(if (body == .program) null else .right_brace);
+            return;
+        };
+    }
 }
 
 /// `declare export default <expression>`：tsc 把它读成带修饰符的 export assignment，
@@ -981,7 +1025,10 @@ fn afterDeclarationStatement(
                 .before = parser.insertionBefore(from, parser.tree.span(assignment.expression)),
             });
         },
-        .variable_declaration => |declaration| try reportAmbientInitializers(parser, declaration),
+        .variable_declaration => |declaration| {
+            try reportAmbientInitializers(parser, declaration);
+            if (declaration.declarators.len == 0) try recoverStrayClausesAfterSplit(parser, node, body, head_span);
+        },
         else => {},
     }
 
