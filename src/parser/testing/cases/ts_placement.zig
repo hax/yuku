@@ -2518,6 +2518,50 @@ test "the class member rules outside the with body" {
                 .message = "Expected an identifier or a destructuring pattern, but found ';'",
             }},
         },
+        // 空 extends 列表：tsc 照样建一条空子句报 TS1097，`{}` 留给类体
+        .{
+            .label = "empty extends list",
+            .source = "class D extends {}\n",
+            .expect = &.{.{
+                .start = 15,
+                .end = 15,
+                .code = 1097,
+                .message = "'extends' list cannot be empty.",
+            }},
+        },
+        // 负例：`{}` 后面就是类体时它是尾逗号，不是第二个父类（上面那条判据的另一侧）
+        .{
+            .label = "trailing comma instead of a second super class",
+            .source = "class C extends A, {}\n",
+            .expect = &.{.{
+                .start = 17,
+                .end = 18,
+                .code = 1009,
+                .message = "Trailing comma not allowed.",
+            }},
+        },
+        // 正例：`{}` 后面还跟着子句项时它是列表项，TS1174 锚在它上面
+        .{
+            .label = "object literal as a second super class",
+            .source = "class C extends A, {}, B {}\n",
+            .expect = &.{.{
+                .start = 19,
+                .end = 20,
+                .code = 1174,
+                .message = "Classes can only extend a single class.",
+            }},
+        },
+        // 负例：子句顺序错之后 tsc 返回，后面子句的尾逗号不再报
+        .{
+            .label = "trailing comma after a repeated extends clause",
+            .source = "class C extends A extends B implements I, {}\n",
+            .expect = &.{.{
+                .start = 18,
+                .end = 25,
+                .code = 1172,
+                .message = "'extends' clause already seen.",
+            }},
+        },
     };
     for (cases) |case| {
         try expectDiagnostics(case.label, case.source, .{ .lang = .ts }, case.expect);
@@ -3106,8 +3150,8 @@ test "a batch of nested declarations reports one modifier error each" {
         &.{
             .{ .start = 0, .end = 4, .code = 1206, .message = "Decorators are not valid here." },
             .{
-                .start = 34,
-                .end = 35,
+                .start = 39,
+                .end = 40,
                 .code = 0,
                 .message = "Expected an expression, but found ';'",
             },
@@ -3118,8 +3162,8 @@ test "a batch of nested declarations reports one modifier error each" {
         "@tag function f() {}\nconst malformed = ;\n",
         .{ .lang = .ts },
         &.{.{
-            .start = 34,
-            .end = 35,
+            .start = 39,
+            .end = 40,
             .code = 0,
             .message = "Expected an expression, but found ';'",
         }},
@@ -3150,14 +3194,38 @@ test "a batch of nested declarations reports one modifier error each" {
         }},
     );
 
+    // 空 extends 列表那条也是 checker 的 grammar 规则：有解析错误时让位，没有时照报。
+    // 两条成对，证明闸门确实走到了这个发射点而不是碰巧沉默。
+    try expectDiagnostics(
+        "an empty extends list yields to a parse error",
+        "class D extends {}\nconst malformed = ;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 37,
+            .end = 38,
+            .code = 0,
+            .message = "Expected an expression, but found ';'",
+        }},
+    );
+    try expectDiagnostics(
+        "the same empty extends list without a parse error reports",
+        "class D extends {}\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 15,
+            .end = 15,
+            .code = 1097,
+            .message = "'extends' list cannot be empty.",
+        }},
+    );
     // 复核实测少压的三条：tsc 在文件有解析错误时让位，旧表里没有这几个码。
     try expectDiagnostics(
         "an augmentation export yields to a parse error",
         "export {};\ndeclare global { export {}; }\nconst malformed = ;\n",
         .{ .lang = .ts },
         &.{.{
-            .start = 54,
-            .end = 55,
+            .start = 59,
+            .end = 60,
             .code = 0,
             .message = "Expected an expression, but found ';'",
         }},
@@ -3178,8 +3246,8 @@ test "a batch of nested declarations reports one modifier error each" {
         "{ export default 7; }\nconst malformed = ;\n",
         .{ .lang = .ts },
         &.{.{
-            .start = 35,
-            .end = 36,
+            .start = 40,
+            .end = 41,
             .code = 0,
             .message = "Expected an expression, but found ';'",
         }},
@@ -3200,8 +3268,8 @@ test "a batch of nested declarations reports one modifier error each" {
         "{ export = X; }\nconst malformed = ;\n",
         .{ .lang = .ts },
         &.{.{
-            .start = 29,
-            .end = 30,
+            .start = 34,
+            .end = 35,
             .code = 0,
             .message = "Expected an expression, but found ';'",
         }},
@@ -3225,8 +3293,8 @@ test "a batch of nested declarations reports one modifier error each" {
         "type T = [a: string?];\nconst malformed = ;\n",
         .{ .lang = .ts },
         &.{.{
-            .start = 36,
-            .end = 37,
+            .start = 41,
+            .end = 42,
             .code = 0,
             .message = "Expected an expression, but found ';'",
         }},
@@ -3248,8 +3316,8 @@ test "a batch of nested declarations reports one modifier error each" {
         "import.bad;\nconst malformed = ;\n",
         .{ .lang = .js },
         &.{.{
-            .start = 25,
-            .end = 26,
+            .start = 30,
+            .end = 31,
             .code = 0,
             .message = "Expected an expression, but found ';'",
         }},
@@ -3290,6 +3358,46 @@ test "a batch of js declarations keeps one ts-only code each" {
     );
     defer plain.deinit();
     try testing.expectEqual(@as(usize, 100), plain.diagnostics.items.len);
+
+    // TS8005：`.js` 的 implements 子句整段一条；同一份输入在 `.ts` 里沉默（负例）。
+    // 它是 tsc 的 jsDiagnostic，不进 parseDiagnostics，所以不打开文件闸门 —— 同一个
+    // 文件里前一个类合法的 TS1174 照报，这一条就是「闸门没被打开」的实证。
+    try expectDiagnostics(
+        "an implements clause in a javascript class",
+        "class D implements I {}\n",
+        .{ .lang = .js },
+        &.{.{
+            .start = 8,
+            .end = 20,
+            .code = 8005,
+            .message = "'implements' clauses can only be used in TypeScript files.",
+        }},
+    );
+    try expectDiagnostics(
+        "the same implements clause in a typescript class",
+        "class D implements I {}\n",
+        .{ .lang = .ts },
+        &.{},
+    );
+    try expectDiagnostics(
+        "a javascript implements clause leaves the file gate closed",
+        "class A extends X, Y {}\nclass B implements Z {}\n",
+        .{ .lang = .js },
+        &.{
+            .{
+                .start = 19,
+                .end = 20,
+                .code = 1174,
+                .message = "Classes can only extend a single class.",
+            },
+            .{
+                .start = 32,
+                .end = 44,
+                .code = 8005,
+                .message = "'implements' clauses can only be used in TypeScript files.",
+            },
+        },
+    );
 }
 
 // 块级的判定在块解析完之后才跑，诊断按语句在块里的位置插回去：TS1319 属于前面那条

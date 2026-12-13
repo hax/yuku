@@ -20,15 +20,6 @@ pub const ParseClassOptions = struct {
     decorators: ast.IndexRange = .empty,
 };
 
-/// 子句顺序、两种子句各有的条数与尾逗号都是 tsc 的 grammar check，报在 checker 层：
-/// `with` 的 body 里 binder 不跑，这几条在那里一条都不报；文件里有语法错误时 tsc
-/// 也不报它们（见 `PendingRules`）。
-const extends_clause_seen: u16 = 1172;
-const extends_after_implements: u16 = 1173;
-const single_super_class: u16 = 1174;
-const implements_clause_seen: u16 = 1175;
-const trailing_comma: u16 = 1009;
-
 pub fn parseDecorators(parser: *Parser, leading: ast.IndexRange) Error!?ast.IndexRange {
     const decorators = parser.list();
     defer decorators.deinit();
@@ -102,7 +93,7 @@ pub fn parseClass(
         return parser.fail(
             parser.current_token.span,
             "A class declaration without the 'default' modifier must have a name",
-            .{ .help = "Add a name after 'class'" },
+            .{ .help = "Add a name after 'class'", .checker_grammar = true },
         );
     }
 
@@ -115,16 +106,24 @@ pub fn parseClass(
     // 子句都读，读到什么顺序都进树，错位与重复只在这里报
     var super_class: ast.NodeIndex = .null;
     var super_type_arguments: ast.NodeIndex = .null;
+    // 一个类只留一条 `implements` 列表（tsc 的树里各子句分开）。一条子句时直接用子句
+    // 自己的列表，第二条起才按源码顺序攒进临时表、最后进一次 extras：每读一条子句就
+    // 并一次会按子句数平方复制索引。
     var implements: ast.IndexRange = .empty;
+    var implements_items: std.ArrayList(ast.NodeIndex) = .empty;
+    var merging = false;
+    defer implements_items.deinit(parser.allocator());
     var heritage_end: ts_decl.HeritageIndexEnd = .{};
     var seen_extends = false;
     var seen_implements = false;
-    while (parser.at(.extends) or (is_ts and parser.at(.implements))) {
+    // `.js` 里也读 `implements` 子句：tsc 的 parser 不看文件类型，读完由 `checkJSSyntax`
+    // 报 TS8005。不读的话关键字后面的标记会被当成类体，连合法的 `extends` 规则一起丢
+    while (parser.at(.extends) or parser.at(.implements)) {
         if (parser.at(.extends)) {
             if (seen_extends) {
-                try rules.add(parser.current_token.span, extends_clause_seen);
+                try rules.add(parser.current_token.span, .extends_clause_seen);
             } else if (seen_implements) {
-                try rules.add(parser.current_token.span, extends_after_implements);
+                try rules.add(parser.current_token.span, .extends_after_implements);
             }
             seen_extends = true;
             try parseExtendsClause(parser, &super_class, &super_type_arguments, &rules) orelse
@@ -132,15 +131,49 @@ pub fn parseClass(
         } else {
             // tsc 的 `checkGrammarClassDeclarationHeritageClauses` 按源码顺序逐条看子句，
             // 第二条 `implements` 报 TS1175 就返回：后面的 `extends` 错位因此不再报
-            if (seen_implements) try rules.add(parser.current_token.span, implements_clause_seen);
-            seen_implements = true;
+            if (seen_implements) try rules.add(parser.current_token.span, .implements_clause_seen);
+            const clause_start = parser.current_token.span.start;
+            const clause_from = parser.diagnostics.items.len;
+            var clause_rules: ts_decl.HeritageClauseRules = .{};
             const clause = try ts_decl.parseHeritageClause(
                 parser,
                 .implements,
                 .ts_class_implements,
                 &heritage_end,
+                &clause_rules,
             ) orelse return null;
-            implements = try mergeImplements(parser, implements, clause);
+            // TS8005：JS 文件里子句整段。这是 tsc 的 jsDiagnostic，不进 parseDiagnostics，
+            // 因此不打开 `checker_grammar` 那道闸门（同 TS1206 的 JS 那条）。它排在子句内
+            // 部那几条之前：tsc 按位置印，子句的头在它们前面。
+            if (!is_ts) {
+                const span: ast.Span = .{ .start = clause_start, .end = parser.prev_token_end };
+                try parser.reportBefore(
+                    parser.insertionBefore(clause_from, span),
+                    span,
+                    "'implements' clauses can only be used in TypeScript files.",
+                    .{ .code = implements_only_in_ts },
+                );
+            }
+            // 子句自己的 TS1009 / TS1097 与 117x 排在同一条序列里：`extends` 那条先成立
+            // 之后，tsc 已经返回，后面子句的这两条不再报
+            if (clause_rules.list_empty) |at| try rules.add(at, .implements_list_empty);
+            if (clause_rules.trailing_comma) |comma| try rules.add(comma, .trailing_comma);
+            if (!seen_implements) {
+                implements = clause;
+            } else {
+                if (!merging) {
+                    merging = true;
+                    for (parser.tree.extra(implements)) |item| try implements_items.append(
+                        parser.allocator(),
+                        item,
+                    );
+                }
+                for (parser.tree.extra(clause)) |item| try implements_items.append(
+                    parser.allocator(),
+                    item,
+                );
+            }
+            seen_implements = true;
         }
     }
 
@@ -150,7 +183,9 @@ pub fn parseClass(
         heritage_end.charged = parser.current_token.span;
     }
 
-    const body = try parseClassBody(parser, heritage_end, &rules) orelse return null;
+    if (merging) implements = try parser.tree.addExtra(implements_items.items);
+
+    const body = try parseClassBody(parser, heritage_end) orelse return null;
     try rules.flush();
 
     return try parser.finish(start, .{ .class = .{
@@ -170,6 +205,9 @@ pub fn parseClass(
 /// `extends A` 或 `extends A, B`：tsc 把子句读成列表，首条目是 super class，其余由
 /// checker 报 TS1174。逗号后面没有子句项时那是尾逗号（TS1009），不是又一个父类 ——
 /// 没有这一条，`class C extends A, {}` 会把类体当成第二个父类，再为缺 body 报一条。
+///
+/// 「下一个标记能不能起子句项」只有一条判据：`implements` 子句与接口读同一份列表，
+/// 那道规则在 `isStartOfHeritageItem` 里（`{}` 与类体同形，看它后面那个标记）。
 fn parseExtendsClause(
     parser: *Parser,
     super_class: *ast.NodeIndex,
@@ -178,6 +216,14 @@ fn parseExtendsClause(
 ) Error!?void {
     std.debug.assert(parser.at(.extends));
     try parser.advance() orelse return null;
+
+    // 空列表（`extends {}` 把 `{}` 当类体、`extends` 后面直接收在容器结尾）：tsc 照样
+    // 建一条空子句，checker 报 TS1097，类体照常读 —— 不能拿 `{` 当父类读掉
+    if (!canStartSuperClass(parser)) {
+        const at = parser.prev_token_end;
+        try rules.add(.{ .start = at, .end = at }, .extends_list_empty);
+        return;
+    }
 
     const first = try parseExtendsEntry(parser) orelse return null;
     if (super_class.* == .null) {
@@ -188,59 +234,22 @@ fn parseExtendsClause(
     while (true) {
         const comma = parser.current_token.span;
         if (!(try parser.eat(.comma) orelse return null)) return;
-        if (endsHeritageList(parser)) {
-            try rules.add(comma, trailing_comma);
+        if (!canStartSuperClass(parser)) {
+            try rules.add(comma, .trailing_comma);
             return;
         }
         // tsc 的锚点是多出来那条的第一个标记，不是整条表达式：`ns.B` 只盖住 `ns`
         const extra_start = parser.current_token.span;
         _ = try parseExtendsEntry(parser) orelse return null;
-        try rules.add(extra_start, single_super_class);
+        try rules.add(extra_start, .single_super_class);
     }
-}
-
-/// 逗号后面这个标记能不能起一条子句项。tsc 的列表在类体 `{`、下一个子句与容器结尾处
-/// 收尾；`{}` 与类体同形，没有后续类语法时 tsc 读成类体（`extends A, {}` 是尾逗号），
-/// 跟着类体或子句时才是子句项（`extends A, {} {}` 的 1174 落在第一个 `{}` 上）。
-fn endsHeritageList(parser: *Parser) bool {
-    return switch (parser.current_token.tag) {
-        .eof, .right_brace, .implements, .extends => true,
-        .left_brace => classBodyHere(parser),
-        else => false,
-    };
-}
-
-fn classBodyHere(parser: *Parser) bool {
-    std.debug.assert(parser.at(.left_brace));
-    var peek = parser.beginPeek();
-    defer peek.end();
-    if (peek.next().tag != .right_brace) return false;
-    return switch (peek.next().tag) {
-        .left_brace, .implements, .extends => false,
-        else => true,
-    };
-}
-
-/// 一个类只留一条 `implements` 列表。tsc 的树里是各读各的子句，这里的字段只有一个：
-/// 按源码顺序并起来，好让后面按同一条列表查类型。
-fn mergeImplements(
-    parser: *Parser,
-    first: ast.IndexRange,
-    second: ast.IndexRange,
-) Error!ast.IndexRange {
-    if (first.len == 0) return second;
-    const list = parser.list();
-    defer list.deinit();
-    for (parser.tree.extra(first)) |item| try list.append(item);
-    for (parser.tree.extra(second)) |item| try list.append(item);
-    return try list.finish();
 }
 
 /// 类头上那几条 tsc 的 grammar check 先攒着，body 读完再决定发不发。
 ///
 /// tsc 的 checker 在文件有语法错误时一条 grammar 规则都不报（语法层的诊断还在），
-/// 所以这几条不能像 parse 错那样当场进表。类自己范围里看得见的语法错误在这里够用；
-/// 文件里别处的语法错误要等文件收尾时判 —— 那道闸门不归这个文件。
+/// 所以这几条不能像 parse 错那样当场进表：它们打 `checker_grammar`，由文件收尾那道
+/// 闸门统一让位 —— 类自己范围里看得见的语法错误和文件里别处的语法错误是同一条事实。
 const PendingRules = struct {
     parser: *Parser,
     /// 本类第一条诊断的位置：报告插在这里，tsc 把类的 grammar check 排在成员之前
@@ -248,52 +257,94 @@ const PendingRules = struct {
     items: std.ArrayList(Rule) = .empty,
     /// 这个类已经报过一条 class 级的：tsc 的 check 报出首条就返回
     reported: bool = false,
-    /// 类自己这里解析不下去：tsc 的 checker 有语法错误时不报 grammar 规则
-    broken: bool = false,
 
-    const Rule = struct { span: ast.Span, code: u16 };
+    const Rule = struct { span: ast.Span, kind: Kind };
+
+    /// 类头上这几条 tsc 的 grammar 规则，报在 checker 层：`with` 的 body 里 binder 不跑，
+    /// 它们在那里一条都不报；文件里有语法错误时也不报（见 `flush`）。空列表一个码两条
+    /// 文案（`extends` / `implements`），所以按规则列而不按码列。
+    const Kind = enum {
+        extends_clause_seen,
+        extends_after_implements,
+        single_super_class,
+        implements_clause_seen,
+        trailing_comma,
+        extends_list_empty,
+        implements_list_empty,
+
+        fn tscCode(self: Kind) u16 {
+            return switch (self) {
+                .extends_clause_seen => 1172,
+                .extends_after_implements => 1173,
+                .single_super_class => 1174,
+                .implements_clause_seen => 1175,
+                .trailing_comma => 1009,
+                .extends_list_empty, .implements_list_empty => 1097,
+            };
+        }
+
+        fn message(self: Kind) []const u8 {
+            return switch (self) {
+                .extends_clause_seen => "'extends' clause already seen.",
+                .extends_after_implements => "'extends' clause must precede 'implements' clause.",
+                .single_super_class => "Classes can only extend a single class.",
+                .implements_clause_seen => "'implements' clause already seen.",
+                .trailing_comma => "Trailing comma not allowed.",
+                .extends_list_empty => "'extends' list cannot be empty.",
+                .implements_list_empty => "'implements' list cannot be empty.",
+            };
+        }
+
+        /// 这一位不是按码查表，而是 tsc 那条 check 的两种调用形状：子句顺序错是
+        /// `return grammarErrorOnFirstToken(...)`，返回之后整个循环结束；尾逗号与空列表
+        /// 走 `checkGrammarHeritageClause(...)`，返回值被丢掉，后面的子句照看。所以它
+        /// 是每个发射点自带的控制流事实，和 `checker_grammar` 一样属于发射点。
+        fn stopsLaterClauses(self: Kind) bool {
+            return switch (self) {
+                .trailing_comma, .extends_list_empty, .implements_list_empty => false,
+                else => true,
+            };
+        }
+    };
 
     fn deinit(self: *PendingRules) void {
         self.items.deinit(self.parser.allocator());
     }
 
-    fn add(self: *PendingRules, span: ast.Span, code: u16) Error!void {
+    fn add(self: *PendingRules, span: ast.Span, kind: Kind) Error!void {
         // `with` 的 body 里 binder 不跑，这几条在那里一条都不报
         if (ts_decl.skipsEarlyErrors(self.parser)) return;
-        // class 级的规则一条之后就返回；尾逗号按子句各报一条，不占这个位置
         if (self.reported) return;
-        if (code != trailing_comma) self.reported = true;
-        try self.items.append(self.parser.allocator(), .{ .span = span, .code = code });
+        if (kind.stopsLaterClauses()) self.reported = true;
+        try self.items.append(self.parser.allocator(), .{ .span = span, .kind = kind });
     }
 
     fn flush(self: *PendingRules) Error!void {
-        if (self.items.items.len == 0) return;
-        if (self.broken) return;
         for (self.items.items) |rule| {
             const at = self.parser.insertionBefore(self.from, rule.span);
-            try self.parser.reportBefore(at, rule.span, message(rule.code), .{
-                .code = rule.code,
+            try self.parser.reportBefore(at, rule.span, rule.kind.message(), .{
+                .code = rule.kind.tscCode(),
                 .layer = .semantic,
+                .checker_grammar = true,
             });
         }
     }
-
-    fn message(code: u16) []const u8 {
-        return switch (code) {
-            extends_clause_seen => "'extends' clause already seen.",
-            extends_after_implements => "'extends' clause must precede 'implements' clause.",
-            single_super_class => "Classes can only extend a single class.",
-            implements_clause_seen => "'implements' clause already seen.",
-            trailing_comma => "Trailing comma not allowed.",
-            else => unreachable,
-        };
-    }
 };
+
+/// tsc 的 TS8005，只在非 TS 文件里发
+const implements_only_in_ts: u16 = 8005;
 
 const ExtendsEntry = struct {
     expression: ast.NodeIndex,
     type_arguments: ast.NodeIndex,
 };
+
+/// super class 那个位置还能从哪起。子句项判据是共享的（见 `isStartOfHeritageItem`），
+/// 但 `extends` 的元素位是表达式：`<` 起类型断言或 JSX，`parseExtendsEntry` 读得了，
+/// 而 `implements` / 接口的类型引用位只读名字。这一条只在这里加，别处不动。
+fn canStartSuperClass(parser: *Parser) bool {
+    return parser.at(.less_than) or ts_decl.isStartOfHeritageItem(parser);
+}
 
 /// `extends Base<T>` 里 tsc 把 instance 化成 `Base` + 类型实参：这里同样拆开，好让
 /// super class 与它自己的类型实参分开进树。
@@ -380,13 +431,9 @@ pub fn reportedHere(parser: *const Parser, token: ast.Span) bool {
 /// 一条期望。那个位置已经解释过（`[}` 的下标恢复停在这里）时不再叠一条，空 body
 /// 因此零宽。
 ///
-/// 类自己这里解析不下去时记在 `rules` 上：tsc 的 checker 只要有语法错误就不报 grammar
-/// 规则，类头上那几条据此让位。
-fn parseClassBody(
-    parser: *Parser,
-    heritage_end: ts_decl.HeritageIndexEnd,
-    rules: *PendingRules,
-) Error!?ast.NodeIndex {
+/// 类自己这里解析不下去时不再另记一个状态：那条失败本身已经是 `parse_error`，文件
+/// 收尾的闸门据此让位，和文件里别处的语法错误走同一条路径。
+fn parseClassBody(parser: *Parser, heritage_end: ts_decl.HeritageIndexEnd) Error!?ast.NodeIndex {
     var start = parser.prev_token_end;
     const elements = parser.list();
     defer elements.deinit();
@@ -399,7 +446,6 @@ fn parseClassBody(
             if (try parseClassElement(parser)) |element| {
                 try elements.append(element);
             } else {
-                rules.broken = true;
                 try skipBrokenMember(parser);
             }
         }
@@ -410,7 +456,6 @@ fn parseClassBody(
             "Check that every '{' in the class has a matching '}'",
         )) return null;
     } else {
-        rules.broken = true;
         if (!ts_decl.chargedHere(heritage_end, parser.current_token.span)) try parser.reportExpected(
             "Expected '{' to start the class body",
             .{},
@@ -465,12 +510,12 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
         if (modifiers.accessor and !ts_decl.skipsEarlyErrors(parser)) return parser.fail(
             parser.current_token.span,
             "'accessor' modifier can only appear on a property declaration",
-            .{ .help = "Remove 'accessor', or remove the parameter list" },
+            .{ .help = "Remove 'accessor', or remove the parameter list", .checker_grammar = true },
         );
         if (modifiers.definite) try parser.report(
             parser.tree.span(key),
             "A method cannot have a definite assignment assertion",
-            .{ .help = "Remove the '!'" },
+            .{ .help = "Remove the '!'", .parse_error = true },
         );
         return parseMethodDefinition(parser, start, decorators, key, computed, modifiers);
     }
@@ -479,11 +524,16 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
         return parser.failExpected("Expected '(' to start the method parameters", .{});
     }
     if (modifiers.kind == .constructor) {
-        if (reportsConstructorFieldName(parser, key)) return parser.fail(
-            parser.tree.span(key),
-            "Classes may not have a field named 'constructor'",
-            .{ .help = "Rename the field" },
-        );
+        // 裸标识符写法在 tsc 里是 parse 级 TS1005（读成构造函数、缺 `(`），字符串名字
+        // 才是 checker 的 TS18006；两者对文件闸门的作用相反
+        if (reportsConstructorFieldName(parser, key)) {
+            const named = parser.tree.data(key) == .string_literal;
+            return parser.fail(
+                parser.tree.span(key),
+                "Classes may not have a field named 'constructor'",
+                .{ .help = "Rename the field", .checker_grammar = named, .parse_error = !named },
+            );
+        }
         // tsc 把字符串名字的这个成员当普通字段读，`with` 的 body 里按字段建树
         modifiers.kind = .method;
     }
@@ -502,7 +552,7 @@ fn parseIndexSignatureElement(
     if (decorators.len != 0 and !ts_decl.skipsEarlyErrors(parser)) try parser.report(
         parser.tree.span(parser.tree.extra(decorators)[0]),
         "Decorators cannot be applied to index signatures",
-        .{ .help = "Remove the decorator" },
+        .{ .help = "Remove the decorator", .checker_grammar = true },
     );
 
     if ((modifiers.async or modifiers.accessor or modifiers.declare or
@@ -511,7 +561,7 @@ fn parseIndexSignatureElement(
         try parser.report(
             .{ .start = start, .end = parser.current_token.span.end },
             "Index signatures only accept 'readonly', 'static', and accessibility modifiers",
-            .{},
+            .{ .checker_grammar = true },
         );
     }
 
@@ -604,7 +654,7 @@ fn tryStaticBlock(parser: *Parser, decorators: ast.IndexRange) Error!?ast.NodeIn
     if (decorators.len != 0 and !ts_decl.skipsEarlyErrors(parser)) try parser.report(
         parser.tree.span(parser.tree.extra(decorators)[0]),
         "Decorators cannot be applied to static blocks",
-        .{ .help = "Remove the decorator, or apply it to a method or field instead" },
+        .{ .help = "Remove the decorator, or apply it to a method or field instead", .checker_grammar = true },
     );
     const start = try parser.take(.static) orelse return null;
     if (!try parser.expect(.left_brace, "Expected '{' to start the static block", null)) {
@@ -663,7 +713,7 @@ fn parseMethodDefinition(
         try parser.report(
             parser.tree.span(type_parameters),
             "Type parameters cannot appear on a constructor declaration",
-            .{ .help = "Declare the type parameters on the class instead" },
+            .{ .help = "Declare the type parameters on the class instead", .checker_grammar = true },
         );
     }
 
@@ -697,6 +747,7 @@ fn parseMethodDefinition(
             .{
                 .code = functions.ambient_implementation_code,
                 .help = "Remove the body, or the surrounding 'declare' modifier",
+                .checker_grammar = true,
             },
         );
         // an abstract constructor is already reported as a misplaced modifier
@@ -710,7 +761,7 @@ fn parseMethodDefinition(
                 )
             else
                 "An abstract accessor cannot have an implementation",
-            .{ .help = "Remove the body, or remove the 'abstract' modifier" },
+            .{ .help = "Remove the body, or remove the 'abstract' modifier", .checker_grammar = true },
         );
     } else if (is_ts) {
         // a parameter property declares a field, which only a constructor
@@ -808,13 +859,13 @@ fn parsePropertyDefinition(
                 try parser.report(
                     parser.tree.span(value),
                     ts_decl.ambient_initializer,
-                    .{ .code = 1039 },
+                    .{ .code = 1039, .checker_grammar = true },
                 );
             } else if (!ts_decl.isAmbientConstInitializer(&parser.tree, value)) {
                 try parser.report(
                     parser.tree.span(value),
                     ts_decl.ambient_const_initializer,
-                    .{ .code = 1254 },
+                    .{ .code = 1254, .checker_grammar = true },
                 );
             }
         }
@@ -825,7 +876,7 @@ fn parsePropertyDefinition(
                 "Property '{s}' cannot have an initializer because it is marked abstract",
                 .{parser.spanText(parser.tree.span(key))},
             ),
-            .{ .help = "Remove the initializer, or remove the 'abstract' modifier" },
+            .{ .help = "Remove the initializer, or remove the 'abstract' modifier", .checker_grammar = true },
         );
     }
 
@@ -881,7 +932,7 @@ fn detectConstructor(parser: *Parser, key: ast.NodeIndex, modifiers: *Modifiers)
         .get, .set => if (!ts_decl.skipsEarlyErrors(parser)) try parser.report(
             prop.span,
             "Class constructor may not be an accessor",
-            .{ .help = "Remove the 'get' or 'set' keyword" },
+            .{ .help = "Remove the 'get' or 'set' keyword", .checker_grammar = true },
         ),
         .constructor => {},
     }
@@ -896,7 +947,7 @@ fn validateMethodModifiers(parser: *Parser, key: ast.NodeIndex, modifiers: Modif
         if (modifiers.declare) try parser.report(
             modifiers.declare_span.?,
             "'declare' modifier cannot appear on class elements of this kind",
-            .{ .help = "Remove 'declare'" },
+            .{ .help = "Remove 'declare'", .checker_grammar = true },
         );
         const checks = [_]struct { bool, []const u8, []const u8 }{
             .{
@@ -921,7 +972,10 @@ fn validateMethodModifiers(parser: *Parser, key: ast.NodeIndex, modifiers: Modif
             },
         };
         for (checks) |check| {
-            if (check[0]) try parser.report(parser.tree.span(key), check[1], .{ .help = check[2] });
+            if (check[0]) try parser.report(parser.tree.span(key), check[1], .{
+                .help = check[2],
+                .checker_grammar = true,
+            });
         }
     }
     // `*get` / `*set` 不在上面这批：tsc 那边是 parse 错误，`with` 的 body 里照报
@@ -931,7 +985,7 @@ fn validateMethodModifiers(parser: *Parser, key: ast.NodeIndex, modifiers: Modif
             "A 'get' accessor cannot be a generator"
         else
             "A 'set' accessor cannot be a generator",
-        .{ .help = "Remove the '*'" },
+        .{ .help = "Remove the '*'", .parse_error = true },
     );
 }
 
@@ -949,18 +1003,19 @@ fn validateElementName(
         if (!ts_decl.skipsEarlyErrors(parser)) try parser.report(
             prop.span,
             "Classes may not have a static property named 'prototype'",
-            .{ .help = "Rename the property, or remove 'static'" },
+            .{ .help = "Rename the property, or remove 'static'", .checker_grammar = true },
         );
     } else if (kind == .field and prop.eql("constructor") and
         reportsConstructorFieldName(parser, key))
     {
+        const named = parser.tree.data(key) == .string_literal;
         try parser.report(
             prop.span,
             if (is_static)
                 "Classes may not have a static field named 'constructor'"
             else
                 "Classes may not have a field named 'constructor'",
-            .{ .help = "Rename the field" },
+            .{ .help = "Rename the field", .checker_grammar = named, .parse_error = !named },
         );
     }
 }
