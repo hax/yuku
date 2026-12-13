@@ -2099,6 +2099,9 @@ const index_signature_modifiers = "Index signatures only accept 'readonly', 'sta
     " accessibility modifiers";
 const index_signature_decorator = "Decorators cannot be applied to index signatures";
 const for_head_comma = "',' expected.";
+const extends_clause_seen = "'extends' clause already seen.";
+const extends_after_implements = "'extends' clause must precede 'implements' clause.";
+const single_super_class = "Classes can only extend a single class.";
 const definite_with_initializer = "Declarations with initializers cannot also have definite" ++
     " assignment assertions";
 const loop_initializer_expected = "Expected ';' after the loop initializer, but found '!'";
@@ -3353,6 +3356,132 @@ const parser_code_cases = [_]CodedCase{
         .source = "for (let a!: number = 0;;);\n",
         .lang = .js,
         .expect = &.{.{ .code = 0, .start = 10, .end = 11, .message = loop_initializer_expected }},
+    },
+
+    // ---- heritage 子句的顺序与条数：tsc 两种顺序都读进树，规则在 checker 层 ----
+    // `with` 的 body 里 binder 不跑，TS1172 / TS1173 / TS1174 在那里一条都不报；同一个
+    // 文件里 body 外的同一条照报，闸门按位置分岔而不是没跑到。
+    .{
+        .name = "heritage/extends-after-implements",
+        .source = "class C implements B extends A {}\n",
+        .expect = &.{.{ .code = 1173, .start = 21, .end = 28, .message = extends_after_implements }},
+    },
+    .{
+        .name = "heritage/extends-after-implements-ambient",
+        .source = "declare class C implements B extends A {}\n",
+        .expect = &.{.{ .code = 1173, .start = 29, .end = 36, .message = extends_after_implements }},
+    },
+    .{
+        .name = "heritage/extends-after-implements-namespace",
+        .source = "namespace N { class C implements B extends A {} }\n",
+        .expect = &.{.{ .code = 1173, .start = 35, .end = 42, .message = extends_after_implements }},
+    },
+    .{
+        .name = "heritage/extends-after-implements-function",
+        .source = "function f() { class C implements B extends A {} }\n",
+        .expect = &.{.{ .code = 1173, .start = 36, .end = 43, .message = extends_after_implements }},
+    },
+    .{
+        .name = "heritage/extends-after-implements-block",
+        .source = "{ class C implements B extends A {} }\n",
+        .expect = &.{.{ .code = 1173, .start = 23, .end = 30, .message = extends_after_implements }},
+    },
+    .{
+        .name = "heritage/extends-after-implements-class-method",
+        .source = "class O { m() { class C implements B extends A {} } }\n",
+        .expect = &.{.{ .code = 1173, .start = 37, .end = 44, .message = extends_after_implements }},
+    },
+    .{
+        // body 里沉默，body 外照报 —— 两段同形，闸门确实走到了
+        .name = "heritage/extends-after-implements-outside-and-inside",
+        .module = true,
+        .source = "class C implements B extends A {}\n" ++
+            "with (o) { class D implements B extends A {} }\n",
+        .expect = &.{
+            .{ .code = 1173, .start = 21, .end = 28, .message = extends_after_implements },
+            .{ .code = 0, .start = 34, .end = 80, .message = with_strict },
+        },
+    },
+    .{
+        .name = "heritage/extends-after-implements-with-body",
+        .module = true,
+        .source = "with (o) { class C implements B extends A {} }\n",
+        .expect = &.{.{ .code = 0, .start = 0, .end = 46, .message = with_strict }},
+    },
+    .{
+        // 第二条 `extends` 子句：tsc 先报 already seen，不再叠 single class
+        .name = "heritage/extends-clause-twice",
+        .source = "class C extends A extends B {}\n",
+        .expect = &.{.{ .code = 1172, .start = 18, .end = 25, .message = extends_clause_seen }},
+    },
+    .{
+        // 一个类只报一条 heritage 规则：第一条子句的 single class 成立后，重复的
+        // `extends` 不再叠一条，tsc 的 grammar check 报出第一条就返回
+        .name = "heritage/extends-list-then-duplicate",
+        .source = "class C extends A, B extends D {}\n",
+        .expect = &.{.{ .code = 1174, .start = 19, .end = 20, .message = single_super_class }},
+    },
+    .{
+        // 反过来：重复子句在前，它的列表里那几条不再报
+        .name = "heritage/extends-duplicate-with-list",
+        .source = "class C extends A extends B, C {}\n",
+        .expect = &.{.{ .code = 1172, .start = 18, .end = 25, .message = extends_clause_seen }},
+    },
+    .{
+        // 错位的 extends 后面再跟一条 extends：仍只报错位那一条
+        .name = "heritage/misplaced-then-duplicate",
+        .source = "class C implements I extends A extends B {}\n",
+        .expect = &.{.{ .code = 1173, .start = 21, .end = 28, .message = extends_after_implements }},
+    },
+    .{
+        .name = "heritage/extends-list",
+        .source = "class C extends A, B {}\n",
+        .expect = &.{.{ .code = 1174, .start = 19, .end = 20, .message = single_super_class }},
+    },
+    .{
+        .name = "heritage/extends-list-ambient",
+        .source = "declare class C extends A, B {}\n",
+        .expect = &.{.{ .code = 1174, .start = 27, .end = 28, .message = single_super_class }},
+    },
+    .{
+        .name = "heritage/extends-list-namespace",
+        .source = "namespace N { class C extends A, B {} }\n",
+        .expect = &.{.{ .code = 1174, .start = 33, .end = 34, .message = single_super_class }},
+    },
+    .{
+        .name = "heritage/extends-list-function",
+        .source = "function f() { class C extends A, B {} }\n",
+        .expect = &.{.{ .code = 1174, .start = 34, .end = 35, .message = single_super_class }},
+    },
+    .{
+        .name = "heritage/extends-list-block",
+        .source = "{ class C extends A, B {} }\n",
+        .expect = &.{.{ .code = 1174, .start = 21, .end = 22, .message = single_super_class }},
+    },
+    .{
+        // 三条里只报一次，锚点是多出来那条的第一个标记（`B<C>` 只盖 `B`）
+        .name = "heritage/extends-list-three",
+        .source = "class C extends A, B<C>, D {}\n",
+        .expect = &.{.{ .code = 1174, .start = 19, .end = 20, .message = single_super_class }},
+    },
+    .{
+        .name = "heritage/extends-list-with-body",
+        .module = true,
+        .source = "with (o) { class C extends A, B {} }\n",
+        .expect = &.{.{ .code = 0, .start = 0, .end = 36, .message = with_strict }},
+    },
+    .{
+        // `extends` 是 JS 语法，这条规则在 `.js` 里也成立
+        .name = "heritage/extends-list-js",
+        .source = "class C extends A, B {}\n",
+        .lang = .js,
+        .expect = &.{.{ .code = 1174, .start = 19, .end = 20, .message = single_super_class }},
+    },
+    .{
+        // 反面：正常的顺序与合法的 implements 列表一条都不报
+        .name = "heritage/legal-clauses",
+        .source = "class C extends A implements I {}\nclass D implements A, B {}\n",
+        .expect = &.{},
     },
 };
 

@@ -20,6 +20,12 @@ pub const ParseClassOptions = struct {
     decorators: ast.IndexRange = .empty,
 };
 
+/// 子句顺序与 `extends` 条数的三条规则都是 tsc 的 grammar check，报在 checker 层：
+/// `with` 的 body 里 binder 不跑，这三条在那里一条都不报。
+const extends_clause_seen: u16 = 1172;
+const extends_after_implements: u16 = 1173;
+const single_super_class: u16 = 1174;
+
 pub fn parseDecorators(parser: *Parser, leading: ast.IndexRange) Error!?ast.IndexRange {
     const decorators = parser.list();
     defer decorators.deinit();
@@ -94,23 +100,16 @@ pub fn parseClass(
 
     const type_parameters: ast.NodeIndex = if (is_ts) try ts.parseTypeParameters(parser) else .null;
 
-    // `extends Base<T> {` rewinds the instantiation expression and leaves `<T>` here
+    // `extends Base<T> {` rewinds the instantiation expression and leaves `<T>` here.
+    // 子句顺序与条数由 tsc 的 grammar check 报（TS1172 / TS1173 / TS1174），那条 rule
+    // 在 checker 层、`with` 的 body 里不报，而且一个类只报第一条：所以 `reported` 跟着
+    // 整个 heritage 走，谁先成立谁报
+    var reported = false;
     var super_class: ast.NodeIndex = .null;
     var super_type_arguments: ast.NodeIndex = .null;
-
-    if (try parser.eat(.extends) orelse return null) {
-        super_class = try expressions.parseLeftHandSideExpression(parser, .extends_clause) orelse
+    if (parser.at(.extends)) {
+        try parseExtendsClause(parser, &super_class, &super_type_arguments, &reported) orelse
             return null;
-
-        if (is_ts) switch (parser.tree.data(super_class)) {
-            .ts_instantiation_expression => |inst| {
-                super_class = inst.expression;
-                super_type_arguments = inst.type_arguments;
-            },
-            else => if (ts.isAngleOpen(parser.current_token.tag)) {
-                super_type_arguments = try ts.parseTypeArguments(parser);
-            },
-        };
     }
 
     var heritage_end: ts_decl.HeritageIndexEnd = .{};
@@ -123,6 +122,30 @@ pub fn parseClass(
         ) orelse return null
     else
         .empty;
+
+    // tsc 的 `parseHeritageClauses` 两种子句都读，错位与重复留在这里报
+    while (is_ts and parser.at(.extends)) {
+        if (!reported) {
+            reported = true;
+            const seen = super_class != .null;
+            if (!ts_decl.skipsEarlyErrors(parser)) try parser.report(
+                parser.current_token.span,
+                if (seen)
+                    "'extends' clause already seen."
+                else
+                    "'extends' clause must precede 'implements' clause.",
+                .{ .code = if (seen) extends_clause_seen else extends_after_implements },
+            );
+        }
+        try parseExtendsClause(parser, &super_class, &super_type_arguments, &reported) orelse
+            return null;
+    }
+
+    // `implements A<` 把类型实参的期望停在 `}` 上：那个起点已经解释过了，缺 body 的
+    // 期望照 tsc 的 `parseErrorAtPosition` 让位，同一个起点只留第一条错误
+    if (heritage_end.charged == null and reportedHere(parser, parser.current_token.span)) {
+        heritage_end.charged = parser.current_token.span;
+    }
 
     const body = try parseClassBody(parser, heritage_end) orelse return null;
 
@@ -138,6 +161,64 @@ pub fn parseClass(
         .declare = is_declare,
         .abstract = is_abstract,
     } });
+}
+
+/// `extends A` 或 `extends A, B`：tsc 把子句读成列表，首条目是 super class，其余由
+/// checker 报 TS1174。`reported` 收下「这个类已经报过一条 heritage 规则」，后来那条
+/// 不再出现 —— tsc 的 grammar check 报出第一条就返回。
+fn parseExtendsClause(
+    parser: *Parser,
+    super_class: *ast.NodeIndex,
+    super_type_arguments: *ast.NodeIndex,
+    reported: *bool,
+) Error!?void {
+    std.debug.assert(parser.at(.extends));
+    try parser.advance() orelse return null;
+
+    const first = try parseExtendsEntry(parser) orelse return null;
+    if (super_class.* == .null) {
+        super_class.* = first.expression;
+        super_type_arguments.* = first.type_arguments;
+    }
+
+    if (!(try parser.eat(.comma) orelse return null)) return;
+    // tsc 的锚点是多出来那条的第一个标记，不是整条表达式：`ns.B` 只盖住 `ns`
+    const extra_start = parser.current_token.span;
+    _ = try parseExtendsEntry(parser) orelse return null;
+    if (!reported.*) {
+        reported.* = true;
+        if (!ts_decl.skipsEarlyErrors(parser)) try parser.report(
+            extra_start,
+            "Classes can only extend a single class.",
+            .{ .code = single_super_class },
+        );
+    }
+    while (try parser.eat(.comma) orelse return null) {
+        _ = try parseExtendsEntry(parser) orelse return null;
+    }
+}
+
+const ExtendsEntry = struct {
+    expression: ast.NodeIndex,
+    type_arguments: ast.NodeIndex,
+};
+
+/// `extends Base<T>` 里 tsc 把 instance 化成 `Base` + 类型实参：这里同样拆开，好让
+/// super class 与它自己的类型实参分开进树。
+fn parseExtendsEntry(parser: *Parser) Error!?ExtendsEntry {
+    var expression = try expressions.parseLeftHandSideExpression(parser, .extends_clause) orelse
+        return null;
+    var type_arguments: ast.NodeIndex = .null;
+    if (parser.tree.isTs()) switch (parser.tree.data(expression)) {
+        .ts_instantiation_expression => |inst| {
+            expression = inst.expression;
+            type_arguments = inst.type_arguments;
+        },
+        else => if (ts.isAngleOpen(parser.current_token.tag)) {
+            type_arguments = try ts.parseTypeArguments(parser);
+        },
+    };
+    return .{ .expression = expression, .type_arguments = type_arguments };
 }
 
 pub fn isClassModifiersNext(parser: *Parser) bool {
@@ -175,6 +256,15 @@ inline fn canStartClassName(parser: *Parser) bool {
         return !parser.peekAhead().tag.isIdentifierLike();
     }
     return true;
+}
+
+/// 上一条诊断就落在当前标记上：同一个起点只留第一条错误（tsc 的
+/// `parseErrorAtPosition`），缺 body 的期望据此让位。只看最后一条 —— 解释过这个起点
+/// 的诊断总是紧邻的那条，遍历整张表会让坏文件上的报告变成二次复杂度。
+fn reportedHere(parser: *const Parser, token: ast.Span) bool {
+    const diagnostics = parser.diagnostics.items;
+    if (diagnostics.len == 0) return false;
+    return diagnostics[diagnostics.len - 1].span.start == token.start;
 }
 
 /// tsc 的 `parseClassBody` 不让声明消失：缺 body 时类照样进树，只在挡路的标记上报
