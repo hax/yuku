@@ -471,12 +471,15 @@ pub fn exportHeadIsClass(parser: *Parser) bool {
 }
 
 /// `statement_start` 是整条语句从哪个字节起：`export` / `declare` 包在外面的写法
-/// 里声明节点自己不包含它们，而 tsc 报 TS8002 时锚整条语句。
+/// 里声明节点自己不包含它们，而 tsc 报 TS8002 时锚整条语句。`head` 是语句的第一个
+/// 标记；位置错误现在只在 `afterStatement` 那一处发射，这里只校验两个起点一致。
 pub fn parseTsDeclaration(
     parser: *Parser,
     placement: Placement,
     statement_start: u32,
+    head: ast.Span,
 ) Error!?ast.NodeIndex {
+    std.debug.assert(head.start == statement_start);
     const start = parser.current_token.span.start;
     // 这条语句自己的诊断从哪里开始：import 别名要把 TS1392 按位置插回修饰符诊断之前
     const statement_diagnostics = parser.diagnostics.items.len;

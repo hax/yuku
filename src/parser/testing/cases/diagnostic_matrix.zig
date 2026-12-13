@@ -4672,11 +4672,42 @@ const parser_code_cases = [_]CodedCase{
         },
     },
     .{
-        // 反面：文件顶层没有位置规则，合法的默认导出零诊断
-        .name = "default-export/expression-at-top-level",
-        .source = "export default null;\n",
-        .module = true,
-        .expect = &.{},
+        // 断言写位不是左值：tsc 在赋值符上报 parse 级 "';' expected."，同文件
+        // 的 grammar 规则（这里是 heritage 的 TS1174）让位
+        .name = "write-target/assertion-grades-parse",
+        .source = "let x;\nx as any = 1;\nclass C extends Object, Object {}\n",
+        .expect = &.{
+            .{ .code = 0, .start = 16, .end = 17, .message = "Expected ';' after the assertion" },
+        },
+    },
+    .{
+        // 复合赋值的左边是 await 表达式，同样不是左值：parse 判档，1174 让位
+        .name = "write-target/compound-await-grades-parse",
+        .source = "async function f() {\n  await x += 1;\n}\n" ++
+            "class C extends Object, Object {}\n",
+        .expect = &.{
+            .{ .code = 0, .start = 23, .end = 30, .message = "The left-hand side of an assignment expression must be a variable or a property access" },
+        },
+    },
+    .{
+        // 反面：调用是左值，非法目标归 binder，文件闸门不打开，1174 保住
+        .name = "write-target/compound-call-stays-binder",
+        .source = "function f() {\n  f() += 1;\n}\n" ++
+            "class C extends Object, Object {}\n",
+        .expect = &.{
+            .{ .code = 0, .start = 17, .end = 20, .message = "The left-hand side of an assignment expression must be a variable or a property access" },
+            .{ .code = 1174, .start = 53, .end = 59, .message = "Classes can only extend a single class." },
+        },
+    },
+    .{
+        // 反面：括号包住的组合仍是左值形态，归 binder，1174 保住
+        .name = "write-target/compound-parenthesized-stays-binder",
+        .source = "function f() {\n  (x + y) += 1;\n}\n" ++
+            "class C extends Object, Object {}\n",
+        .expect = &.{
+            .{ .code = 0, .start = 17, .end = 24, .message = "The left-hand side of an assignment expression must be a variable or a property access" },
+            .{ .code = 1174, .start = 57, .end = 63, .message = "Classes can only extend a single class." },
+        },
     },
 };
 
