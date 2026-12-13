@@ -53,7 +53,7 @@ fn parseStatementHead(
         // JS 里的 `import x = ...` 走 TS 的 import 别名声明，好让 TS8002 落在码上
         .import => checkImportExportPosition(parser, if (!parser.tree.isTs() and
             ts_decl.isStartOfDeclaration(parser))
-            try ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span)
+            try ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start)
         else switch (parser.peekAhead().tag) {
             .left_paren, .dot => try parseExpressionStatement(parser),
             else => try modules.parseImportDeclaration(parser, null, null),
@@ -61,18 +61,18 @@ fn parseStatementHead(
         .async => parseAsyncFunctionOrExpression(parser),
         // `.js` 里带注解的变量声明按 TS 声明读，好让 TS8010 落在码上
         .@"var" => if (ts_decl.isJsAnnotatedVariableHead(parser))
-            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span)
+            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start)
         else
             variables.parseVariableDeclaration(parser, .{}, null),
         .@"const" => if (ts_decl.isConstEnumHead(parser.peekAhead()) or
             ts_decl.isJsAnnotatedVariableHead(parser))
-            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span)
+            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start)
         else
             variables.parseVariableDeclaration(parser, .{}, null),
         .let => if (variables.isLetIdentifier(parser))
             parseExpressionStatement(parser)
         else if (ts_decl.isJsAnnotatedVariableHead(parser))
-            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span)
+            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start)
         else
             variables.parseVariableDeclaration(parser, .{}, null),
         .using => if (variables.isUsingIdentifier(parser))
@@ -90,7 +90,6 @@ fn parseStatementHead(
                     parser,
                     ts_decl.placementOf(body),
                     head_span.start,
-                    head_span,
                 ) orelse break :blk null;
                 // 默认导出的表达式与 `export default` 开头那条同一条位置规则，走同一个
                 // 入口；默认导出的是声明时位置错误归修饰符那条（见 parseTsDeclaration）

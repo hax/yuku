@@ -4634,6 +4634,44 @@ const parser_code_cases = [_]CodedCase{
         },
     },
     .{
+        // `if` 起得了语句：缺表达式停在标记上，后面的 if 语句归语句解析，
+        // 块里的两个 `q` 才建得出来，重名诊断跟着回来
+        .name = "default-export/missing-expression-followed-by-if",
+        .source = "namespace N { export default if (1) { let q; let q; } }\n",
+        .expect = &.{
+            .{ .code = 1319, .start = 14, .end = 28, .message = "A default export can only be used in an ECMAScript-style module." },
+            .{ .code = 1109, .start = 29, .end = 31, .message = "Expression expected." },
+            .{ .code = 0, .start = 49, .end = 50, .message = "Cannot redeclare block-scoped variable 'q'" },
+        },
+    },
+    .{
+        // 反面：`else` 起不了语句，标记仍由缺表达式那条吃掉，只报一次 TS1109
+        .name = "default-export/missing-expression-followed-by-else",
+        .source = "namespace N { export default else; }\n",
+        .expect = &.{
+            .{ .code = 1319, .start = 14, .end = 34, .message = "A default export can only be used in an ECMAScript-style module." },
+            .{ .code = 1109, .start = 29, .end = 33, .message = "Expression expected." },
+        },
+    },
+    .{
+        // 后缀存在但读不成：整条 heritage 表达式失败，类不进树，`let C` 也不被提到顶层
+        .name = "heritage/super-suffix-failure-drops-the-class",
+        .source = "class C implements super({}\nlet C;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 28, .end = 31, .message = "Expected ')' to close the call arguments, but found 'let'" },
+        },
+    },
+    .{
+        // 反面：`super` 真缺后缀时仍补节点，类与第二个 `C` 的重名都成立
+        .name = "heritage/super-without-suffix-keeps-the-class",
+        .source = "class C implements super {}\nlet C;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 25, .end = 26, .message = "'super' must be followed by an argument list or member access" },
+            .{ .code = 2500, .start = 19, .end = 24, .message = "A class can only implement an identifier/qualified-name with optional type arguments." },
+            .{ .code = 0, .start = 32, .end = 33, .message = "Duplicate identifier 'C'" },
+        },
+    },
+    .{
         // 反面：文件顶层没有位置规则，合法的默认导出零诊断
         .name = "default-export/expression-at-top-level",
         .source = "export default null;\n",
@@ -4661,6 +4699,45 @@ test "a failed heritage entry keeps its class in the tree" {
     try expectNodeTag(&tree, expression, .super);
     try testing.expectEqual(@as(u32, 19), tree.span(expression).start);
     try testing.expectEqual(@as(u32, 24), tree.span(expression).end);
+}
+
+// 后缀存在但读不成时，fallback 不能补 `super` 节点：补出来的类会停在空 body 上，
+// 后面的 `let C` 被提到顶层，造出 tsc 没有的伪重名。
+test "a broken super suffix does not fabricate a class body" {
+    var tree = try parseChecked("class C implements super({}\nlet C;\n");
+    defer tree.deinit();
+    // 类与 `let C` 都不进 program：heritage 表达式失败后语句边界停在 `let` 之前
+    try testing.expectEqual(@as(usize, 0), tree.extra(tree.data(tree.root).program.body).len);
+    // 唯一诊断是后缀自己那条解析错；没有 2500，也没有伪重名
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expect(tree.diagnostics.items[0].parse_error);
+    try testing.expectEqual(@as(u32, 28), tree.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 31), tree.diagnostics.items[0].span.end);
+}
+
+// 缺表达式的默认导出停在 `default` 末尾；`if` 起得了语句，整条 if 与块里的声明
+// 必须归下一条语句，块里的两个 `q` 都在树里，重名诊断才成立。
+test "a missing default expression leaves the next if to the statement parser" {
+    var tree = try parseChecked("namespace N { export default if (1) { let q; let q; } }\n");
+    defer tree.deinit();
+    const statement = tree.extra(tree.data(tree.root).program.body)[0];
+    const module = tree.data(statement).ts_module_declaration;
+    const statements = tree.extra(tree.data(module.body).ts_module_block.body);
+    try testing.expectEqual(@as(usize, 2), statements.len);
+    try expectNodeTag(&tree, statements[0], .export_default_declaration);
+    try expectNodeTag(&tree, statements[1], .if_statement);
+    const if_statement = tree.data(statements[1]).if_statement;
+    const block = tree.data(if_statement.consequent).block_statement;
+    const block_statements = tree.extra(block.body);
+    try testing.expectEqual(@as(usize, 2), block_statements.len);
+    var declarations: usize = 0;
+    for (block_statements) |item| {
+        if (std.meta.activeTag(tree.data(item)) == .variable_declaration) declarations += 1;
+    }
+    try testing.expectEqual(@as(usize, 2), declarations);
+    // 1319 与 1109 之外只有第二个 `q` 的重名（yuku 的块级重名规则只报后一处）
+    try testing.expectEqual(@as(usize, 3), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u32, 49), tree.diagnostics.items[2].span.start);
 }
 
 test "a heritage entry reads what it stands for and classifies by shape" {

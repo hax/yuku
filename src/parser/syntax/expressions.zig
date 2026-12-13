@@ -6,6 +6,7 @@ const ast = @import("../ast.zig");
 const Parser = @import("../parser.zig").Parser;
 const Error = @import("../parser.zig").Error;
 const Token = @import("../token.zig").Token;
+const TokenTag = @import("../token.zig").TokenTag;
 const Precedence = @import("../token.zig").Precedence;
 
 const jsx = @import("jsx/root.zig");
@@ -541,21 +542,24 @@ fn parseYieldExpression(parser: *Parser, options: ParseExpressionOptions) Error!
     );
 }
 
+/// `super` 能接的后缀只有这三种：缺后缀是「`super` 本身就是一个表达式节点」的事实，
+/// 共享入口与 heritage 的恢复都按它判，不另写一套。
+pub fn hasSuperSuffix(tag: TokenTag) bool {
+    return tag == .left_paren or tag == .dot or tag == .left_bracket;
+}
+
 fn parseSuperExpression(parser: *Parser) Error!?ast.NodeIndex {
     const span = parser.current_token.span;
     _ = try parser.take(.super) orelse return null;
-    switch (parser.current_token.tag) {
-        .left_paren, .dot, .left_bracket => {},
-        else => return parser.fail(
-            parser.current_token.span,
-            "'super' must be followed by an argument list or member access",
-            .{
-                .help = "Call it as 'super()', or access a member as 'super.name' or" ++
-                    " 'super[name]'",
-                .parse_error = true,
-            },
-        ),
-    }
+    if (!hasSuperSuffix(parser.current_token.tag)) return parser.fail(
+        parser.current_token.span,
+        "'super' must be followed by an argument list or member access",
+        .{
+            .help = "Call it as 'super()', or access a member as 'super.name' or" ++
+                " 'super[name]'",
+            .parse_error = true,
+        },
+    );
     return try parser.tree.addNode(.{ .super = .{} }, span);
 }
 
