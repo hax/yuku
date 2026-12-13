@@ -559,7 +559,8 @@ pub const Checker = struct {
         if (meta != .identifier_name) return;
         const name = ctx.tree.string(meta.identifier_name.name);
 
-        if (eql(u8, name, "import") and !ctx.tree.isModule()) {
+        // 无效的 `import.<x>` 不是 `import.meta`：tsc 只报 17012，定位规则让位
+        if (binder.isImportMeta(ctx.tree, prop) and !ctx.tree.isModule()) {
             try self.report(node, "Cannot use 'import.meta' outside a module", .{});
         }
 

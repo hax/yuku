@@ -2243,16 +2243,27 @@ pub fn hasModuleSyntax(tree: *const ast.Tree, statements: []const NodeIndex) boo
     };
     // `import.meta` 出现在文件任何位置（含函数体）都让文件成为模块；动态
     // `import(...)` 不算。这是整棵树的事实，所以扫一遍节点而不是只看顶层语句。
+    // 只有合法的 `import.meta` 算：属性名不对的那条是带恢复节点的错。
     var i: u32 = 0;
     while (i < tree.nodes.len) : (i += 1) {
         const data = tree.data(@fromBackingInt(i));
         if (std.meta.activeTag(data) != .meta_property) continue;
-        const meta = data.meta_property.meta;
-        if (meta == .null or tree.data(meta) != .identifier_name) continue;
-        const name = tree.string(tree.data(meta).identifier_name.name);
-        if (std.mem.eql(u8, name, "import")) return true;
+        if (isImportMeta(tree, data.meta_property)) return true;
     }
     return false;
+}
+
+/// 合法 `import.meta` 的两个名字都按解码后的标识符比，`import.m\u0065ta` 同样算。
+/// 属性名不对的只是带恢复节点的错，不构成模块信号。模块判定、检查器与模块记录
+/// 共用这一份判据。
+pub fn isImportMeta(tree: *const ast.Tree, meta: ast.MetaProperty) bool {
+    return std.mem.eql(u8, identifierNameOf(tree, meta.meta), "import") and
+        std.mem.eql(u8, identifierNameOf(tree, meta.property), "meta");
+}
+
+fn identifierNameOf(tree: *const ast.Tree, node: NodeIndex) []const u8 {
+    if (node == .null or tree.data(node) != .identifier_name) return "";
+    return tree.string(tree.data(node).identifier_name.name);
 }
 
 // `export default function` is a declaration
