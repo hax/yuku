@@ -2102,6 +2102,11 @@ const for_head_comma = "',' expected.";
 const extends_clause_seen = "'extends' clause already seen.";
 const extends_after_implements = "'extends' clause must precede 'implements' clause.";
 const single_super_class = "Classes can only extend a single class.";
+const only_implement = "A class can only implement an identifier/qualified-name with optional" ++
+    " type arguments.";
+const only_extend = "An interface can only extend an identifier/qualified-name with optional" ++
+    " type arguments.";
+const implements_only_in_ts = "'implements' clauses can only be used in TypeScript files.";
 const trailing_comma_not_allowed = "Trailing comma not allowed.";
 const class_body_expected = "Expected '{' to start the class body, but found end of file";
 const parameter_expected = "Expected an identifier or a destructuring pattern, but found ';'";
@@ -3778,6 +3783,80 @@ const parser_code_cases = [_]CodedCase{
         .source = "class C extends A implements I {}\nclass D implements A, B {}\n",
         .expect = &.{},
     },
+    // ---- 子句条目位是表达式位：`null` / `true` / `this` / `new A()` 在这里首先是表达式，
+    // tsc 读得出来、只是读出来的东西不是名字，报的是 2499 / 2500 而不是解析错 ----
+    .{
+        .name = "heritage/implements-literal",
+        .source = "class C implements null {}\n",
+        .expect = &.{.{ .code = 2500, .start = 19, .end = 23, .message = only_implement }},
+    },
+    .{
+        .name = "heritage/implements-boolean",
+        .source = "class C implements true {}\n",
+        .expect = &.{.{ .code = 2500, .start = 19, .end = 23, .message = only_implement }},
+    },
+    .{
+        .name = "heritage/implements-this",
+        .source = "class C implements this {}\n",
+        .expect = &.{.{ .code = 2500, .start = 19, .end = 23, .message = only_implement }},
+    },
+    .{
+        .name = "heritage/implements-new",
+        .source = "class C implements new A() {}\n",
+        .expect = &.{.{ .code = 2500, .start = 19, .end = 26, .message = only_implement }},
+    },
+    .{
+        .name = "heritage/implements-string",
+        .source = "class C implements 's' {}\n",
+        .expect = &.{.{ .code = 2500, .start = 19, .end = 22, .message = only_implement }},
+    },
+    .{
+        .name = "heritage/implements-array",
+        .source = "class C implements [1] {}\n",
+        .expect = &.{.{ .code = 2500, .start = 19, .end = 22, .message = only_implement }},
+    },
+    .{
+        .name = "heritage/interface-extends-literal",
+        .source = "interface I extends null {}\n",
+        .expect = &.{.{ .code = 2499, .start = 20, .end = 24, .message = only_extend }},
+    },
+    .{
+        // 表达式位不再产出一条 tsc 没有的解析错误，TS1174 因此不再跟着让位
+        .name = "heritage/extends-list-then-implements-literal",
+        .source = "class C extends Object, Object implements null {}\n",
+        .expect = &.{
+            .{ .code = 1174, .start = 24, .end = 30, .message = single_super_class },
+            .{ .code = 2500, .start = 42, .end = 46, .message = only_implement },
+        },
+    },
+    .{
+        // 同一条上多一条真解析错误：1174 是 checker grammar 规则、让位；2500 不是，照报
+        .name = "heritage/implements-literal-parse-error",
+        .source = "class C extends Object, Object implements null {}\nconst t = ;\n",
+        .expect = &.{
+            .{ .code = 2500, .start = 42, .end = 46, .message = only_implement },
+            .{
+                .code = 0,
+                .start = 60,
+                .end = 61,
+                .message = "Expected an expression, but found ';'",
+            },
+        },
+    },
+    .{
+        // `.js` 里整个 heritage 类型不判，只剩子句自己那条 TS8005
+        .name = "heritage/implements-literal-js",
+        .source = "class C implements null {}\n",
+        .lang = .js,
+        .expect = &.{.{ .code = 8005, .start = 8, .end = 23, .message = implements_only_in_ts }},
+    },
+    .{
+        // 反面：读得出来且就是名字的条目沉默。它与上面几条走同一个判定，
+        // 沉默的判据是节点形状（名字链），不是提前返回
+        .name = "heritage/implements-and-extends-names",
+        .source = "class C implements A.B<C> {}\ninterface I extends A.B {}\n",
+        .expect = &.{},
+    },
     // ---- 尾逗号：`extends A,` 后面没有子句项时 tsc 读成尾逗号（TS1009，锚在逗号上），
     // 不把类体当第二个父类。同一条规则在 `with` 的 body 里沉默，body 外照报 ----
     .{
@@ -4311,6 +4390,43 @@ const parser_code_cases = [_]CodedCase{
         },
     },
 };
+
+test "a heritage entry reads what it stands for and classifies by shape" {
+    const ast_heritage = struct {
+        fn first(tree: *const ast.Tree) ast.NodeIndex {
+            for (tree.nodes.items(.data)) |data| switch (data) {
+                .ts_class_implements => |entry| return entry.expression,
+                .ts_interface_heritage => |entry| return entry.expression,
+                else => {},
+            };
+            return .null;
+        }
+    };
+    // 正向：字面量读成字面量节点，名字读成标识符——两种都走同一条 2499 / 2500 判定，
+    // 沉默与报错的分岔来自节点形状本身，不是判定之前就返回
+    const cases = [_]struct {
+        source: []const u8,
+        code: u16,
+        tag: ast.NodeTag,
+    }{
+        .{ .source = "class C implements null {}\n", .code = 2500, .tag = .null_literal },
+        .{ .source = "class C implements true {}\n", .code = 2500, .tag = .boolean_literal },
+        .{ .source = "class C implements this {}\n", .code = 2500, .tag = .this_expression },
+        .{ .source = "class C implements new A() {}\n", .code = 2500, .tag = .new_expression },
+        .{ .source = "interface I extends null {}\n", .code = 2499, .tag = .null_literal },
+        .{ .source = "class C implements A {}\n", .code = 0, .tag = .identifier_reference },
+        .{ .source = "class C implements A.B {}\n", .code = 0, .tag = .member_expression },
+    };
+    for (cases) |case| {
+        var tree = try parseChecked(case.source);
+        defer tree.deinit();
+        const entry = ast_heritage.first(&tree);
+        try testing.expect(entry != .null);
+        try testing.expectEqual(case.tag, std.meta.activeTag(tree.data(entry)));
+        try testing.expectEqual(@as(usize, if (case.code == 0) 0 else 1), tree.diagnostics.items.len);
+        if (case.code != 0) try testing.expectEqual(case.code, tree.diagnostics.items[0].code);
+    }
+}
 
 test "the coded rules report the diagnostics tsc reports for them" {
     for (coded_cases ++ parser_code_cases) |case| {

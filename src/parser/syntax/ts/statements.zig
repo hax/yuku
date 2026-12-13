@@ -2416,17 +2416,26 @@ fn skipParenthesized(parser: *Parser) Error!void {
     }
 }
 
+/// heritage 子句的条目位是**表达式位**：tsc 的 `parseExpressionWithTypeArguments` 从
+/// `parseLeftHandSideExpressionOrHigher` 起读，`null` / `this` / `new A()` 这些标记在这里
+/// 首先是表达式，不是「被误用作名字的保留字」——把它们交给标识符解析会报出一条 tsc 没有
+/// 的解析错误，整份文件的 checker grammar 规则（TS1174 / TS2499 / TS2500）跟着一起让位。
+/// 读出来的东西是不是名字由调用方按节点形状判。
 fn parseHeritageExpression(parser: *Parser, misplaced: *bool) Error!?ast.NodeIndex {
-    if (parser.at(.left_paren)) {
+    const tag = parser.current_token.tag;
+    if (tag == .left_paren) {
         // `extends (typeof A)`: parse the parenthesized expression; the caller
         // reports the placement (TS2499).
         misplaced.* = true;
         return try expressions.parseAssignment(parser);
     }
-    var expression = try (if (parser.at(.this))
-        parser.leaf(.{ .this_expression = .{} })
-    else
-        literals.parseIdentifier(parser)) orelse return null;
+    // 只有能当名字读的标记走标识符解析（`yield` / `await` 这类 contextual keyword 也算，
+    // 它们的保留字判定另有规则）；其余表达式形态整段按表达式读
+    if (!tag.isIdentifierLike() or tag.isUnconditionallyReserved()) {
+        misplaced.* = true;
+        return try expressions.parseLeftHandSideExpression(parser, .extends_clause);
+    }
+    var expression = try literals.parseIdentifier(parser) orelse return null;
 
     while (try parser.eat(.dot) orelse return null) {
         if (!parser.current_token.tag.isIdentifierLike()) return parser.failExpected(
