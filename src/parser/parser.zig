@@ -208,6 +208,9 @@ pub const Parser = struct {
     /// `checkGrammarModuleElementContext` 的 `error()`，实测不随解析错误让位，同一个码
     /// 两种路径 —— 按码压会误吞。TS1005 / TS1109 / TS1146 是 tsc 的 parser 规则（本身就在
     /// `parseDiagnostics` 里），TS2300 / TS2499 / TS2500 是 binder 或普通检查，都不让位。
+    ///
+    /// TS1175 的发射点在 `syntax/class.zig`（`implements` 子句重复），本表的判定与发射点
+    /// 无关：码留在这里，合并后同一条闸门直接覆盖。
     fn checkerGrammarCode(code: u16) bool {
         return switch (code) {
             1009, // Trailing comma not allowed.
@@ -223,6 +226,7 @@ pub const Parser = struct {
             1172, // 'extends' clause already seen.
             1173, // 'extends' clause must precede 'implements' clause.
             1174, // Classes can only extend a single class.
+            1175, // 'implements' clause already seen.
             1183, // An implementation cannot be declared in ambient contexts.
             1184, // Modifiers cannot appear here.
             1206, // Decorators are not valid here.
