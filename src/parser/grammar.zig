@@ -254,6 +254,39 @@ inline fn skipsWriteReport(parser: *const Parser, comptime context: PatternConte
     return context == .assignable and ts_statements.skipsEarlyErrors(parser);
 }
 
+/// ECMAScript 的 `AssignmentExpression` 只让 `LeftHandSideExpression` 站在赋值符左边。
+/// 哪些种类算左值由解析器的左值优先级定义（`expressions.zig` 的 `maxLeftPrecedence`）：
+/// 下面这些压在 unary 以下，既接不上 `.` / `(`，也接不上赋值符。
+fn isLeftHandSide(data: ast.NodeData) bool {
+    return switch (data) {
+        .arrow_function_expression,
+        .yield_expression,
+        .conditional_expression,
+        .assignment_expression,
+        .sequence_expression,
+        .update_expression,
+        .unary_expression,
+        .await_expression,
+        .binary_expression,
+        .logical_expression,
+        .ts_as_expression,
+        .ts_satisfies_expression,
+        => false,
+        else => true,
+    };
+}
+
+/// 这个表达式此刻是不是当前赋值符的左操作数，而它又不是 `LeftHandSideExpression`。
+/// 两者同时成立时 tsc 的 parser 根本不读那个赋值符，在赋值符上发 parse 级错误
+/// （1005），不走 binder 那条「必须是变量或属性访问」。`prev_token_end` 是刚吃掉
+/// 的 token 的结尾：图案元素（`[a + b] = x` 的 `a + b`）转换时逗号与收尾括号已经
+/// 读过，达不到这里；`for (a + b of x)` 的当前 token 是 `of`，同样进不来。
+fn isNonLeftHandSideAssignmentLeft(parser: *const Parser, expr: ast.NodeIndex) bool {
+    return parser.at(.assign) and
+        parser.prev_token_end == parser.tree.span(expr).end and
+        !isLeftHandSide(parser.tree.data(expr));
+}
+
 pub fn expressionToPattern(
     parser: *Parser,
     expr: ast.NodeIndex,
@@ -450,18 +483,25 @@ pub fn expressionToPattern(
         },
 
         // 同一条赋值目标规则：`with` 的 body 里 binder 不跑，这里也不报；绑定位置那条
-        // 归 parser，body 里照报
-        else => if (!skipsWriteReport(parser, context)) try parser.report(
-            parser.tree.span(expr),
-            if (context == .binding)
-                "Binding patterns can only contain identifiers and nested patterns"
-            else
-                "The left-hand side of an assignment expression must be a variable or a" ++
-                    " property access",
-            // 绑定图案里的非法元素在 tsc 是 parse 错（1181/1005）；赋值目标位的 2364
-            // 归 binder，文件有解析错误时照报
-            .{ .parse_error = context == .binding },
-        ),
+        // 归 parser，body 里照报。赋值符左边不是 `LeftHandSideExpression` 时 tsc 报的
+        // 是 parse 级错误而不是 binder 那条，它连 `with` 的 body 里也照报。
+        else => {
+            const non_lhs_left = context == .assignable and
+                isNonLeftHandSideAssignmentLeft(parser, expr);
+            if (!non_lhs_left and skipsWriteReport(parser, context)) return;
+            try parser.report(
+                parser.tree.span(expr),
+                if (context == .binding)
+                    "Binding patterns can only contain identifiers and nested patterns"
+                else
+                    "The left-hand side of an assignment expression must be a variable or a" ++
+                        " property access",
+                // 绑定图案里的非法元素在 tsc 是 parse 错（1181/1005）；赋值目标位的 2364
+                // 归 binder，文件有解析错误时照报 —— 除非赋值符左边根本不是左值表达式，
+                // 那一位在 tsc 的 parseDiagnostics 里，要进文件闸门
+                .{ .parse_error = context == .binding or non_lhs_left },
+            );
+        },
     }
 }
 

@@ -1439,3 +1439,147 @@ test "the rest property records stay off the public tree" {
         try testing.expectEqual(@as(u32, 17), diagnostic.span.end - @as(u32, @intCast(i)) * 23);
     }
 }
+
+// 第十二轮 P1-4：`await using[0] = 1`。AssignmentExpression 只允许
+// LeftHandSideExpression 站在赋值符左边，`await using[0]` 不是，tsc 的 parser 于是
+// 不吃这个赋值符、在赋值符上报 parse 级的 1005，文件进解析错误闸门。写位原先按
+// 「不是声明」降成 binder 那条，就放出了同文件本应让位的 1174。
+test "a write on a non-left-hand-side operand opens the parse error gate" {
+    var tree = try parseRecovering(
+        \\let using = [0];
+        \\await using[0] = 1;
+        \\class C extends Object, Object {}
+        \\
+    );
+    defer tree.deinit();
+    const write = findDiagnostic(
+        &tree,
+        "The left-hand side of an assignment expression must be a variable or a property access",
+    ).?;
+    try testing.expectEqual(ast.Span{ .start = 17, .end = 31 }, write.span);
+    try testing.expect(write.parse_error);
+    try testing.expect(!write.checker_grammar);
+    // 负例自证：这一条真进了闸门 —— 同文件的 1174 让位
+    try testing.expect(findDiagnostic(&tree, "Classes can only extend a single class.") == null);
+    // 写位读成元素访问，不是被丢掉的声明
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .variable_declaration));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .expression_statement));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .member_expression));
+
+    // `.js` 同一条规则：`await` 与 `using` 在那里都是普通名字，写位同样是解析错
+    var js = try parser.parse(
+        testing.allocator,
+        "let using = [0]; await using[0] = 1;\nclass C extends Object, Object {}\n",
+        .{ .lang = .js },
+    );
+    defer js.deinit();
+    const js_write = findDiagnostic(
+        &js,
+        "The left-hand side of an assignment expression must be a variable or a property access",
+    ).?;
+    try testing.expect(js_write.parse_error);
+    try testing.expect(findDiagnostic(&js, "Classes can only extend a single class.") == null);
+}
+
+// `with` 的 body 里 tsc 的 binder 不跑，写位那条的 binder 版在那里不报；parse 级那条
+// 照报（body 里仍有 1005），所以这条判档不跟 `skipsWriteReport` 走。
+test "a non-left-hand-side write inside a with body keeps its parse error" {
+    var tree = try parseRecovering(
+        \\let o: any;
+        \\let x = 1;
+        \\with (o) { x + 1 = 2; }
+        \\class C extends Object, Object {}
+        \\
+    );
+    defer tree.deinit();
+    const write = findDiagnostic(
+        &tree,
+        "The left-hand side of an assignment expression must be a variable or a property access",
+    ).?;
+    try testing.expectEqual(ast.Span{ .start = 34, .end = 39 }, write.span);
+    try testing.expect(write.parse_error);
+    try testing.expect(findDiagnostic(&tree, "Classes can only extend a single class.") == null);
+}
+
+// 左值本来就是 LeftHandSideExpression 时 tsc 照吃赋值符：写位那条归 binder 的
+// 2364，与解析错不一同让位，同文件的 1174 保留。
+test "a left-hand-side write target keeps the binder rule" {
+    var literal = try parseRecovering(
+        \\1 = 2;
+        \\class C extends Object, Object {}
+        \\
+    );
+    defer literal.deinit();
+    const number = findDiagnostic(
+        &literal,
+        "The left-hand side of an assignment expression must be a variable or a property access",
+    ).?;
+    try testing.expect(!number.parse_error);
+    try testing.expect(findDiagnostic(&literal, "Classes can only extend a single class.") != null);
+
+    var call = try parseRecovering(
+        \\function f() { return 1; }
+        \\f() = 1;
+        \\class C extends Object, Object {}
+        \\
+    );
+    defer call.deinit();
+    const invoked = findDiagnostic(
+        &call,
+        "The left-hand side of an assignment expression must be a variable or a property access",
+    ).?;
+    try testing.expectEqual(ast.Span{ .start = 27, .end = 30 }, invoked.span);
+    try testing.expect(!invoked.parse_error);
+    try testing.expect(findDiagnostic(&call, "Classes can only extend a single class.") != null);
+}
+
+// 图案元素与 for 头走同一个入口，但不是赋值符的左操作数：tsc 这两处分别是 binder 的
+// 2364 与 for 头那条，都不让位；括号让 `await x` 重新成为 LeftHandSideExpression。
+test "a pattern element and a for head keep the binder rule" {
+    var element = try parseRecovering(
+        \\let x: any;
+        \\[x + 1] = x;
+        \\class C extends Object, Object {}
+        \\
+    );
+    defer element.deinit();
+    const pattern = findDiagnostic(
+        &element,
+        "The left-hand side of an assignment expression must be a variable or a property access",
+    ).?;
+    try testing.expectEqual(ast.Span{ .start = 13, .end = 18 }, pattern.span);
+    try testing.expect(!pattern.parse_error);
+    try testing.expect(findDiagnostic(&element, "Classes can only extend a single class.") != null);
+
+    var head = try parseRecovering(
+        \\let x: any;
+        \\for (x + 1 of []) {}
+        \\class C extends Object, Object {}
+        \\
+    );
+    defer head.deinit();
+    const loop = findDiagnostic(
+        &head,
+        "The left-hand side of an assignment expression must be a variable or a property access",
+    ).?;
+    try testing.expectEqual(ast.Span{ .start = 17, .end = 22 }, loop.span);
+    try testing.expect(!loop.parse_error);
+    try testing.expect(findDiagnostic(&head, "Classes can only extend a single class.") != null);
+
+    var paren = try parseRecovering(
+        \\async function g() {
+        \\    let x = 1;
+        \\    (await x) = 2;
+        \\}
+        \\class C extends Object, Object {}
+        \\
+    );
+    defer paren.deinit();
+    const wrapper = findDiagnostic(
+        &paren,
+        "A parenthesized assignment target must be a variable or a property access",
+    ).?;
+    try testing.expectEqual(ast.Span{ .start = 40, .end = 49 }, wrapper.span);
+    try testing.expect(!wrapper.parse_error);
+    try testing.expect(findDiagnostic(&paren, "Classes can only extend a single class.") != null);
+}
