@@ -319,6 +319,24 @@ fn parseJsxAttributes(parser: *Parser) Error!?ast.IndexRange {
     while (parser.at(.jsx_identifier) or parser.at(.left_brace)) {
         try attributes.append(try parseJsxAttribute(parser) orelse return null);
     }
+    // TS17000 是元素级的：tsc 对整个属性表只报一次，锚在第一个空值上，属性本身照留
+    for (attributes.items()) |attribute| {
+        if (parser.tree.data(attribute) != .jsx_attribute) continue;
+        const value = parser.tree.data(attribute).jsx_attribute.value;
+        if (value == .null or parser.tree.data(value) != .jsx_expression_container) continue;
+        const expression = parser.tree.data(value).jsx_expression_container.expression;
+        if (parser.tree.data(expression) != .jsx_empty_expression) continue;
+        try parser.report(
+            parser.tree.span(value),
+            "A JSX attribute value cannot be an empty expression",
+            // TS17000 走 checker 的 grammar 路径
+            .{
+                .help = "Add an expression inside the braces, or use a string",
+                .checker_grammar = true,
+            },
+        );
+        break;
+    }
     return try attributes.finish();
 }
 
@@ -355,18 +373,8 @@ fn parseJsxAttributeValue(parser: *Parser) Error!?ast.NodeIndex {
             } }, span);
         },
         .left_brace => {
-            const container = try parseJsxBraces(parser, .attribute_value) orelse return null;
-            const expression = parser.tree.data(container).jsx_expression_container.expression;
-            if (parser.tree.data(expression) == .jsx_empty_expression) return parser.fail(
-                parser.tree.span(container),
-                "A JSX attribute value cannot be an empty expression",
-                // TS17000 走 checker 的 grammar 路径
-                .{
-                    .help = "Add an expression inside the braces, or use a string",
-                    .checker_grammar = true,
-                },
-            );
-            return container;
+            // 空值也返回容器：属性、元素和声明都要留在树里，元素级规则随后才报
+            return try parseJsxBraces(parser, .attribute_value) orelse return null;
         },
         .less_than => return parseJsxElement(parser, .attribute),
         else => return parser.failExpected(

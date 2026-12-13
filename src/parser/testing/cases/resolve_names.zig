@@ -276,6 +276,153 @@ test "every allocation failure while sharing a merged body frees what it took (c
     try testing.checkAllAllocationFailures(testing.allocator, sweepMergedBody, .{true});
 }
 
+// 恢复路径留下的声明也要按源码顺序排进来：节点按建表顺序不一定是源码顺序
+fn declarations(tree: *const ast.Tree, buf: []ast.NodeIndex) []ast.NodeIndex {
+    var len: usize = 0;
+    var i: u32 = 0;
+    while (i < tree.nodes.len) : (i += 1) {
+        const index: ast.NodeIndex = @fromBackingInt(i);
+        if (tree.data(index) != .variable_declaration) continue;
+        std.debug.assert(len < buf.len);
+        buf[len] = index;
+        len += 1;
+    }
+    const Edge = struct {
+        fn startsBefore(t: *const ast.Tree, x: ast.NodeIndex, y: ast.NodeIndex) bool {
+            return t.span(x).start < t.span(y).start;
+        }
+    };
+    std.sort.insertion(ast.NodeIndex, buf[0..len], tree, Edge.startsBefore);
+    return buf[0..len];
+}
+
+fn declaratorInit(tree: *const ast.Tree, declaration: ast.NodeIndex) ast.NodeIndex {
+    const declarators = tree.extra(tree.data(declaration).variable_declaration.declarators);
+    return tree.data(declarators[0]).variable_declarator.init;
+}
+
+// 让位的 grammar 规则不能顺手把声明删掉：绑定不在了，同文件的重名就永远看不到第二次声明
+test "a broken rest parameter keeps the arrow declaration and its duplicate name" {
+    const source = "let x; let x = (...a,) => 1;\nconst t = ;\n";
+    var a = try helpers.analyzeAllowErrors(source, .{ .lang = .ts });
+    defer a.deinit();
+
+    var buf: [2]ast.NodeIndex = undefined;
+    const decls = declarations(&a.tree, &buf);
+    try testing.expectEqual(@as(usize, 2), decls.len);
+    const init = declaratorInit(&a.tree, decls[1]);
+    try testing.expectEqual(
+        ast.NodeTag.arrow_function_expression,
+        std.meta.activeTag(a.tree.data(init)),
+    );
+    const params = a.tree.data(init).arrow_function_expression.params;
+    try testing.expect(a.tree.data(params).formal_parameters.rest != .null);
+
+    // 解析错 + 重声明两条：恢复不该把让位的 rest 规则再放出来
+    try testing.expectEqual(@as(usize, 2), a.tree.diagnostics.items.len);
+    const parse_error = a.tree.diagnostics.items[0];
+    try testing.expectEqual(@as(u16, 0), parse_error.code);
+    try testing.expectEqual(ast.Span{ .start = 39, .end = 40 }, parse_error.span);
+    try testing.expectEqualStrings("Expected an expression, but found ';'", parse_error.message);
+    const redeclaration = a.tree.diagnostics.items[1];
+    try testing.expectEqual(@as(u16, 0), redeclaration.code);
+    try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, redeclaration.span);
+    try testing.expectEqualStrings(
+        "Cannot redeclare block-scoped variable 'x'",
+        redeclaration.message,
+    );
+}
+
+test "a broken jsx attribute value keeps the element and its duplicate name" {
+    const source = "let x; let x = <div a={} />;\nconst t = ;\n";
+    var a = try helpers.analyzeAllowErrors(source, .{ .lang = .tsx });
+    defer a.deinit();
+
+    var buf: [2]ast.NodeIndex = undefined;
+    const decls = declarations(&a.tree, &buf);
+    try testing.expectEqual(@as(usize, 2), decls.len);
+    const init = declaratorInit(&a.tree, decls[1]);
+    try testing.expectEqual(ast.NodeTag.jsx_element, std.meta.activeTag(a.tree.data(init)));
+    // 空值容器留在属性上：元素级规则随后按它判
+    const opening = a.tree.data(init).jsx_element.opening_element;
+    const attributes = a.tree.extra(a.tree.data(opening).jsx_opening_element.attributes);
+    try testing.expectEqual(@as(usize, 1), attributes.len);
+    const value = a.tree.data(attributes[0]).jsx_attribute.value;
+    try testing.expectEqual(
+        ast.NodeTag.jsx_expression_container,
+        std.meta.activeTag(a.tree.data(value)),
+    );
+    try testing.expectEqual(
+        ast.NodeTag.jsx_empty_expression,
+        std.meta.activeTag(a.tree.data(a.tree.data(value).jsx_expression_container.expression)),
+    );
+
+    try testing.expectEqual(@as(usize, 2), a.tree.diagnostics.items.len);
+    try testing.expectEqual(
+        ast.Span{ .start = 39, .end = 40 },
+        a.tree.diagnostics.items[0].span,
+    );
+    try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, a.tree.diagnostics.items[1].span);
+    try testing.expectEqualStrings(
+        "Cannot redeclare block-scoped variable 'x'",
+        a.tree.diagnostics.items[1].message,
+    );
+}
+
+// tsc 的 17000 是元素级规则：一个元素多个空值也只报一次，锚在第一个空值上
+test "one jsx element reports one empty attribute value" {
+    const source = "const e = <div a={} b={} />;\n";
+    var a = try helpers.analyzeAllowErrors(source, .{ .lang = .tsx });
+    defer a.deinit();
+
+    var buf: [1]ast.NodeIndex = undefined;
+    try testing.expectEqual(@as(usize, 1), declarations(&a.tree, &buf).len);
+    try testing.expectEqual(@as(usize, 1), a.tree.diagnostics.items.len);
+    const diagnostic = a.tree.diagnostics.items[0];
+    try testing.expectEqual(ast.Span{ .start = 17, .end = 19 }, diagnostic.span);
+    try testing.expectEqualStrings(
+        "A JSX attribute value cannot be an empty expression",
+        diagnostic.message,
+    );
+}
+
+// 负例自证：只有一处绑定时重名规则沉默；沉默不能来自声明丢失 —— 声明和箭头都在树里
+test "a single broken declaration keeps its binding without a duplicate name" {
+    const source = "const f = (...a,) => 1;\n";
+    var a = try helpers.analyzeAllowErrors(source, .{ .lang = .ts });
+    defer a.deinit();
+
+    var buf: [1]ast.NodeIndex = undefined;
+    const decls = declarations(&a.tree, &buf);
+    try testing.expectEqual(@as(usize, 1), decls.len);
+    try testing.expectEqual(
+        ast.NodeTag.arrow_function_expression,
+        std.meta.activeTag(a.tree.data(declaratorInit(&a.tree, decls[0]))),
+    );
+    try testing.expectEqual(@as(usize, 1), a.tree.diagnostics.items.len);
+    try testing.expectEqualStrings(
+        "A rest parameter cannot have a trailing comma",
+        a.tree.diagnostics.items[0].message,
+    );
+}
+
+test "a duplicate name is still reported when the file has a parse error" {
+    const source = "let x; let x;\nconst t = ;\n";
+    var a = try helpers.analyzeAllowErrors(source, .{ .lang = .ts });
+    defer a.deinit();
+
+    try testing.expectEqual(@as(usize, 2), a.tree.diagnostics.items.len);
+    try testing.expectEqualStrings(
+        "Expected an expression, but found ';'",
+        a.tree.diagnostics.items[0].message,
+    );
+    try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, a.tree.diagnostics.items[1].span);
+    try testing.expectEqualStrings(
+        "Cannot redeclare block-scoped variable 'x'",
+        a.tree.diagnostics.items[1].message,
+    );
+}
+
 fn countNamed(a: *const helpers.Analyzed, name: []const u8) usize {
     var count: usize = 0;
     for (a.sem.symbols) |symbol| {
