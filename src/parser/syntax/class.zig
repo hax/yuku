@@ -106,7 +106,13 @@ pub fn parseClass(
     // 子句都读，读到什么顺序都进树，错位与重复只在这里报
     var super_class: ast.NodeIndex = .null;
     var super_type_arguments: ast.NodeIndex = .null;
+    // 一个类只留一条 `implements` 列表（tsc 的树里各子句分开）。一条子句时直接用子句
+    // 自己的列表，第二条起才按源码顺序攒进临时表、最后进一次 extras：每读一条子句就
+    // 并一次会按子句数平方复制索引。
     var implements: ast.IndexRange = .empty;
+    var implements_items: std.ArrayList(ast.NodeIndex) = .empty;
+    var merging = false;
+    defer implements_items.deinit(parser.allocator());
     var heritage_end: ts_decl.HeritageIndexEnd = .{};
     var seen_extends = false;
     var seen_implements = false;
@@ -124,7 +130,6 @@ pub fn parseClass(
             // tsc 的 `checkGrammarClassDeclarationHeritageClauses` 按源码顺序逐条看子句，
             // 第二条 `implements` 报 TS1175 就返回：后面的 `extends` 错位因此不再报
             if (seen_implements) try rules.add(parser.current_token.span, .implements_clause_seen);
-            seen_implements = true;
             var clause_rules: ts_decl.HeritageClauseRules = .{};
             const clause = try ts_decl.parseHeritageClause(
                 parser,
@@ -137,7 +142,22 @@ pub fn parseClass(
             // 之后，tsc 已经返回，后面子句的这两条不再报
             if (clause_rules.list_empty) |at| try rules.add(at, .implements_list_empty);
             if (clause_rules.trailing_comma) |comma| try rules.add(comma, .trailing_comma);
-            implements = try mergeImplements(parser, implements, clause);
+            if (!seen_implements) {
+                implements = clause;
+            } else {
+                if (!merging) {
+                    merging = true;
+                    for (parser.tree.extra(implements)) |item| try implements_items.append(
+                        parser.allocator(),
+                        item,
+                    );
+                }
+                for (parser.tree.extra(clause)) |item| try implements_items.append(
+                    parser.allocator(),
+                    item,
+                );
+            }
+            seen_implements = true;
         }
     }
 
@@ -146,6 +166,8 @@ pub fn parseClass(
     if (heritage_end.charged == null and reportedHere(parser, parser.current_token.span)) {
         heritage_end.charged = parser.current_token.span;
     }
+
+    if (merging) implements = try parser.tree.addExtra(implements_items.items);
 
     const body = try parseClassBody(parser, heritage_end) orelse return null;
     try rules.flush();
@@ -205,21 +227,6 @@ fn parseExtendsClause(
         _ = try parseExtendsEntry(parser) orelse return null;
         try rules.add(extra_start, .single_super_class);
     }
-}
-
-/// 一个类只留一条 `implements` 列表。tsc 的树里是各读各的子句，这里的字段只有一个：
-/// 按源码顺序并起来，好让后面按同一条列表查类型。
-fn mergeImplements(
-    parser: *Parser,
-    first: ast.IndexRange,
-    second: ast.IndexRange,
-) Error!ast.IndexRange {
-    if (first.len == 0) return second;
-    const list = parser.list();
-    defer list.deinit();
-    for (parser.tree.extra(first)) |item| try list.append(item);
-    for (parser.tree.extra(second)) |item| try list.append(item);
-    return try list.finish();
 }
 
 /// 类头上那几条 tsc 的 grammar check 先攒着，body 读完再决定发不发。
