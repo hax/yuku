@@ -374,8 +374,9 @@ pub fn parseDeclaredDefaultExport(
 /// 装饰器只能贴在 class 声明上。TS 里 tsc 从 checker 报这条，锚第一个装饰器的 `@`；
 /// `.js` 里是 parser 的规则，锚整个装饰器——两处的位置与层都照 tsc 分。
 pub fn reportDecoratorsHere(parser: *Parser, decorator: ast.Span) Error!void {
-    // tsc 的 binder 不进入 `with` 的 body，这条在那里不报
-    if (skipsEarlyErrors(parser)) return;
+    // tsc 的 binder 不进入 `with` 的 body，TS 里那条（checker 报的）在那里不报；
+    // `.js` 里的 TS1206 是 parser 的规则，body 里照报
+    if (fileIsTs(parser) and skipsEarlyErrors(parser)) return;
     if (!fileIsTs(parser)) {
         return parser.report(decorator, decorators_here, .{ .code = codes.decorators_here });
     }

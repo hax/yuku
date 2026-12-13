@@ -620,6 +620,14 @@ test "a declared default export after a decorator is an expression" {
         .{ .lang = .js },
         &.{.{ .start = 0, .end = 2, .code = 1206, .message = decorators_here }},
     );
+    // `.js` 的 TS1206 是 parser 的规则，`with` 的 body 里照报：tsc 的 binder 闸门只管
+    // 它自己那批（下面那条负例是同一道闸门的 TS 一侧）
+    try expectDiagnostics(
+        "decorated variable declaration in a JavaScript with body",
+        "with ({}) { @d const n = 0; }\n",
+        .{ .lang = .js },
+        &.{.{ .start = 12, .end = 14, .code = 1206, .message = decorators_here }},
+    );
     // 负例自证：`with` 的 body 里 binder 不跑，这条一条都不报（同一条判据见
     // `skipsEarlyErrors` 的其它调用点）
     try expectCheckedDiagnostics(
