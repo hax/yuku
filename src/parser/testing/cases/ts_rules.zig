@@ -89,6 +89,27 @@ const cases = [_]Case{
             .{ .message = "Duplicate identifier 'm'", .code = 2300 },
         },
     },
+    // 让位看的是整份文件，不看到字面量为止的前缀：解析错误在字面量前面时同样让位。
+    .{
+        .name = "object literal duplicate property after an earlier parse error",
+        .source = "const tail = ;\nconst o = { a: 1, a: 2, m() {}, m() {} };\n",
+        .expect = &.{
+            .{ .message = "Duplicate identifier 'm'", .code = 2300 },
+            .{ .message = "Duplicate identifier 'm'", .code = 2300 },
+        },
+    },
+    // 同一份事实由每个字面量共用：每个字面量都让位，各自的重名标识符照报。
+    .{
+        .name = "object literals beside a parse error share the same answer",
+        .source = "const o = { a: 1, a: 2, m() {}, m() {} };\n" ++
+            "const p = { b: 1, b: 2, n() {}, n() {} };\nconst tail = ;\n",
+        .expect = &.{
+            .{ .message = "Duplicate identifier 'm'", .code = 2300 },
+            .{ .message = "Duplicate identifier 'm'", .code = 2300 },
+            .{ .message = "Duplicate identifier 'n'", .code = 2300 },
+            .{ .message = "Duplicate identifier 'n'", .code = 2300 },
+        },
+    },
     .{
         .name = "overload implementation name",
         .source = "function f(): void;\nfunction g(): void {}\n",
