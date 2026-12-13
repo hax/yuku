@@ -990,6 +990,57 @@ test "the with body keeps only the parser placement rules" {
     );
 }
 
+// tsc 的 checker 不进入 `with` 的 body，TS1035 与 TS1036 在那里没有发射点：带引号的
+// 模块与 ambient 里的普通语句都只剩 with 自己那条。`with` 语句本身仍按外层容器判，
+// 它进来报 TS1036 时 body 的标志已经复原。
+test "a with body silences the ambient module and statement errors" {
+    const quoted = "Only ambient modules can use quoted names.";
+    const statements_in_ambient = "Statements are not allowed in ambient contexts.";
+    const body =
+        \\with ({}) { namespace N { module "x" {} } }
+        \\with ({}) { declare namespace N { 1; } }
+        \\
+    ;
+    try expectDiagnostics("with body", body, .{ .lang = .ts }, &.{});
+    // 沉默来自闸门而不是解析放弃：两条声明与那条语句都在树上
+    var tree = try parser.parse(testing.allocator, body, .{ .lang = .ts });
+    defer tree.deinit();
+    // 两条 namespace 与那条带引号的模块都在树上，ambient 里的 `1;` 也在
+    try testing.expectEqual(@as(usize, 3), countTag(&tree, .ts_module_declaration));
+    try testing.expectEqual(@as(usize, 3), countTag(&tree, .ts_module_block));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .expression_statement));
+
+    // 正例：同一对声明移出 `with` 各报自己那条，同一条判定的闸门确实走到了
+    try expectDiagnostics(
+        "ambient module outside the with body",
+        "namespace N { module \"x\" {} }\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 21, .end = 24, .code = 1035, .message = quoted },
+            .{
+                .start = 21,
+                .end = 24,
+                .code = 2435,
+                .message = "Ambient modules cannot be nested in other modules or namespaces.",
+            },
+        },
+    );
+    try expectDiagnostics(
+        "ambient statement outside the with body",
+        "declare namespace N { 1; }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 22, .end = 23, .code = 1036, .message = statements_in_ambient }},
+    );
+
+    // 反向：`with` 语句自己处在 ambient 容器里时那条 TS1036 照报，body 里的 `1;` 不报
+    try expectDiagnostics(
+        "an ambient container keeps the statement error of its with",
+        "declare namespace N { with (o) { 1; } }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 22, .end = 26, .code = 1036, .message = statements_in_ambient }},
+    );
+}
+
 // 闸门只跳过报告：body 里的声明体与 import 别名照常在树上，沉默因此来自闸门，
 // 而不是解析提前放弃。
 test "the with body still parses the declarations it silences" {

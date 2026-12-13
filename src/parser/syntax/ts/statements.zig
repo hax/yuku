@@ -838,6 +838,9 @@ fn reportAmbientStatement(
     data: ast.NodeData,
     head_span: ast.Span,
 ) Error!void {
+    // tsc 的 checker 不进入 `with` 的 body，那条容器规则在 body 里没有发射点；
+    // `with` 语句自己仍按外层容器报，它进来时 body 的标志已经复原
+    if (skipsEarlyErrors(parser)) return;
     if (!parser.ts_context.ambient) return;
     if (declaresSomething(data)) return;
     if (parser.ts_context.statement_reported) return;
@@ -2216,9 +2219,11 @@ fn parseModuleDeclaration(
     }
     // TS1035: a quoted name says the declaration is an ambient module, so only an
     // ambient one may use it. tsc stops at a placement error, which the rule below
-    // reports as TS1234 for a nested statement.
+    // reports as TS1234 for a nested statement. tsc 的 checker 不进入 `with` 的 body，
+    // 那里没有这条发射点（同位置的 TS2435 也让它闭嘴）。
     if (kind == .module and parser.tree.data(id) == .string_literal and
-        !parser.ts_context.ambient and placement != .nested and fileIsTs(parser))
+        !parser.ts_context.ambient and placement != .nested and fileIsTs(parser) and
+        !skipsEarlyErrors(parser))
     {
         try parser.report(parser.tree.span(id), quoted_module_name, .{
             .code = codes.quoted_module_name,
