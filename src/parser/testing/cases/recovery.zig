@@ -712,14 +712,14 @@ test "a class implements index in a with body reports only the parse error" {
     try testing.expectEqual(@as(u16, 2500), outside.diagnostics.items[1].code);
 }
 
-// `.js` 里 implements 子句不解析，缺 body 的期望照报：让位判的是下标停下的位置，
-// 与语言无关。类留在树上，后面的语句照常进树。
+// `.js` 里 implements 子句照读（tsc 的 parser 不看文件类型），读不下去时下标停在 `}`
+// 上报自己的错误。TS8005 之外那条是解析错误：类留在树上，后面的语句照常进树。
 test "a class implements index in a js file keeps the class" {
     var tree = try parser.parse(testing.allocator, "class C implements A[}\nconst keep = 1;\n", .{
         .lang = .js,
     });
     defer tree.deinit();
-    try expectDiagnosticLooksLike(&tree, "Expected '{' to start the class body");
+    try expectDiagnosticLooksLike(&tree, "Expression expected.");
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .class));
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .variable_declaration));
 
@@ -1003,11 +1003,11 @@ test "an implementation outside ambient contexts stays silent" {
 test "a failed tagged template after type arguments ends the expression" {
     var tree = try parseRecoveringTsx("coc<>`${}`onst o = ");
     defer tree.deinit();
-    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
-    try testing.expectEqual(@as(u32, 4), tree.diagnostics.items[0].span.start);
-    try testing.expectEqualStrings("Type argument list cannot be empty", tree.diagnostics.items[0].message);
-    try testing.expectEqual(@as(u32, 8), tree.diagnostics.items[1].span.start);
-    try testing.expectEqualStrings("Expected an expression, but found '}'", tree.diagnostics.items[1].message);
+    // 空类型实参那条是 checker 的 grammar 规则：这份文件有解析错误时让位（实测
+    // `class C<> {}` + 坏语句同样只剩坏语句那条）
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u32, 8), tree.diagnostics.items[0].span.start);
+    try testing.expectEqualStrings("Expected an expression, but found '}'", tree.diagnostics.items[0].message);
     // the type arguments were read and the template failed, so no tagged template
     // survives; the file still parses to a program
     try testing.expectEqual(@as(usize, 0), countTag(&tree, .tagged_template_expression));
