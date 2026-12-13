@@ -102,7 +102,7 @@ pub fn parseClass(
         return parser.fail(
             parser.current_token.span,
             "A class declaration without the 'default' modifier must have a name",
-            .{ .help = "Add a name after 'class'" },
+            .{ .help = "Add a name after 'class'", .checker_grammar = true },
         );
     }
 
@@ -239,8 +239,8 @@ fn mergeImplements(
 /// 类头上那几条 tsc 的 grammar check 先攒着，body 读完再决定发不发。
 ///
 /// tsc 的 checker 在文件有语法错误时一条 grammar 规则都不报（语法层的诊断还在），
-/// 所以这几条不能像 parse 错那样当场进表。类自己范围里看得见的语法错误在这里够用；
-/// 文件里别处的语法错误要等文件收尾时判 —— 那道闸门不归这个文件。
+/// 所以这几条不能像 parse 错那样当场进表：它们打 `checker_grammar`，由文件收尾那道
+/// 闸门统一让位 —— 类自己范围里看得见的语法错误和文件里别处的语法错误是同一条事实。
 const PendingRules = struct {
     parser: *Parser,
     /// 本类第一条诊断的位置：报告插在这里，tsc 把类的 grammar check 排在成员之前
@@ -274,6 +274,7 @@ const PendingRules = struct {
             try self.parser.reportBefore(at, rule.span, message(rule.code), .{
                 .code = rule.code,
                 .layer = .semantic,
+                .checker_grammar = true,
             });
         }
     }
@@ -465,12 +466,12 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
         if (modifiers.accessor and !ts_decl.skipsEarlyErrors(parser)) return parser.fail(
             parser.current_token.span,
             "'accessor' modifier can only appear on a property declaration",
-            .{ .help = "Remove 'accessor', or remove the parameter list" },
+            .{ .help = "Remove 'accessor', or remove the parameter list", .checker_grammar = true },
         );
         if (modifiers.definite) try parser.report(
             parser.tree.span(key),
             "A method cannot have a definite assignment assertion",
-            .{ .help = "Remove the '!'" },
+            .{ .help = "Remove the '!'", .parse_error = true },
         );
         return parseMethodDefinition(parser, start, decorators, key, computed, modifiers);
     }
@@ -479,11 +480,16 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
         return parser.failExpected("Expected '(' to start the method parameters", .{});
     }
     if (modifiers.kind == .constructor) {
-        if (reportsConstructorFieldName(parser, key)) return parser.fail(
-            parser.tree.span(key),
-            "Classes may not have a field named 'constructor'",
-            .{ .help = "Rename the field" },
-        );
+        // 裸标识符写法在 tsc 里是 parse 级 TS1005（读成构造函数、缺 `(`），字符串名字
+        // 才是 checker 的 TS18006；两者对文件闸门的作用相反
+        if (reportsConstructorFieldName(parser, key)) {
+            const named = parser.tree.data(key) == .string_literal;
+            return parser.fail(
+                parser.tree.span(key),
+                "Classes may not have a field named 'constructor'",
+                .{ .help = "Rename the field", .checker_grammar = named, .parse_error = !named },
+            );
+        }
         // tsc 把字符串名字的这个成员当普通字段读，`with` 的 body 里按字段建树
         modifiers.kind = .method;
     }
@@ -502,7 +508,7 @@ fn parseIndexSignatureElement(
     if (decorators.len != 0 and !ts_decl.skipsEarlyErrors(parser)) try parser.report(
         parser.tree.span(parser.tree.extra(decorators)[0]),
         "Decorators cannot be applied to index signatures",
-        .{ .help = "Remove the decorator" },
+        .{ .help = "Remove the decorator", .checker_grammar = true },
     );
 
     if ((modifiers.async or modifiers.accessor or modifiers.declare or
@@ -511,7 +517,7 @@ fn parseIndexSignatureElement(
         try parser.report(
             .{ .start = start, .end = parser.current_token.span.end },
             "Index signatures only accept 'readonly', 'static', and accessibility modifiers",
-            .{},
+            .{ .checker_grammar = true },
         );
     }
 
@@ -604,7 +610,7 @@ fn tryStaticBlock(parser: *Parser, decorators: ast.IndexRange) Error!?ast.NodeIn
     if (decorators.len != 0 and !ts_decl.skipsEarlyErrors(parser)) try parser.report(
         parser.tree.span(parser.tree.extra(decorators)[0]),
         "Decorators cannot be applied to static blocks",
-        .{ .help = "Remove the decorator, or apply it to a method or field instead" },
+        .{ .help = "Remove the decorator, or apply it to a method or field instead", .checker_grammar = true },
     );
     const start = try parser.take(.static) orelse return null;
     if (!try parser.expect(.left_brace, "Expected '{' to start the static block", null)) {
@@ -663,7 +669,7 @@ fn parseMethodDefinition(
         try parser.report(
             parser.tree.span(type_parameters),
             "Type parameters cannot appear on a constructor declaration",
-            .{ .help = "Declare the type parameters on the class instead" },
+            .{ .help = "Declare the type parameters on the class instead", .checker_grammar = true },
         );
     }
 
@@ -697,6 +703,7 @@ fn parseMethodDefinition(
             .{
                 .code = functions.ambient_implementation_code,
                 .help = "Remove the body, or the surrounding 'declare' modifier",
+                .checker_grammar = true,
             },
         );
         // an abstract constructor is already reported as a misplaced modifier
@@ -710,7 +717,7 @@ fn parseMethodDefinition(
                 )
             else
                 "An abstract accessor cannot have an implementation",
-            .{ .help = "Remove the body, or remove the 'abstract' modifier" },
+            .{ .help = "Remove the body, or remove the 'abstract' modifier", .checker_grammar = true },
         );
     } else if (is_ts) {
         // a parameter property declares a field, which only a constructor
@@ -808,13 +815,13 @@ fn parsePropertyDefinition(
                 try parser.report(
                     parser.tree.span(value),
                     ts_decl.ambient_initializer,
-                    .{ .code = 1039 },
+                    .{ .code = 1039, .checker_grammar = true },
                 );
             } else if (!ts_decl.isAmbientConstInitializer(&parser.tree, value)) {
                 try parser.report(
                     parser.tree.span(value),
                     ts_decl.ambient_const_initializer,
-                    .{ .code = 1254 },
+                    .{ .code = 1254, .checker_grammar = true },
                 );
             }
         }
@@ -825,7 +832,7 @@ fn parsePropertyDefinition(
                 "Property '{s}' cannot have an initializer because it is marked abstract",
                 .{parser.spanText(parser.tree.span(key))},
             ),
-            .{ .help = "Remove the initializer, or remove the 'abstract' modifier" },
+            .{ .help = "Remove the initializer, or remove the 'abstract' modifier", .checker_grammar = true },
         );
     }
 
@@ -881,7 +888,7 @@ fn detectConstructor(parser: *Parser, key: ast.NodeIndex, modifiers: *Modifiers)
         .get, .set => if (!ts_decl.skipsEarlyErrors(parser)) try parser.report(
             prop.span,
             "Class constructor may not be an accessor",
-            .{ .help = "Remove the 'get' or 'set' keyword" },
+            .{ .help = "Remove the 'get' or 'set' keyword", .checker_grammar = true },
         ),
         .constructor => {},
     }
@@ -896,7 +903,7 @@ fn validateMethodModifiers(parser: *Parser, key: ast.NodeIndex, modifiers: Modif
         if (modifiers.declare) try parser.report(
             modifiers.declare_span.?,
             "'declare' modifier cannot appear on class elements of this kind",
-            .{ .help = "Remove 'declare'" },
+            .{ .help = "Remove 'declare'", .checker_grammar = true },
         );
         const checks = [_]struct { bool, []const u8, []const u8 }{
             .{
@@ -921,7 +928,10 @@ fn validateMethodModifiers(parser: *Parser, key: ast.NodeIndex, modifiers: Modif
             },
         };
         for (checks) |check| {
-            if (check[0]) try parser.report(parser.tree.span(key), check[1], .{ .help = check[2] });
+            if (check[0]) try parser.report(parser.tree.span(key), check[1], .{
+                .help = check[2],
+                .checker_grammar = true,
+            });
         }
     }
     // `*get` / `*set` 不在上面这批：tsc 那边是 parse 错误，`with` 的 body 里照报
@@ -931,7 +941,7 @@ fn validateMethodModifiers(parser: *Parser, key: ast.NodeIndex, modifiers: Modif
             "A 'get' accessor cannot be a generator"
         else
             "A 'set' accessor cannot be a generator",
-        .{ .help = "Remove the '*'" },
+        .{ .help = "Remove the '*'", .parse_error = true },
     );
 }
 
@@ -949,18 +959,19 @@ fn validateElementName(
         if (!ts_decl.skipsEarlyErrors(parser)) try parser.report(
             prop.span,
             "Classes may not have a static property named 'prototype'",
-            .{ .help = "Rename the property, or remove 'static'" },
+            .{ .help = "Rename the property, or remove 'static'", .checker_grammar = true },
         );
     } else if (kind == .field and prop.eql("constructor") and
         reportsConstructorFieldName(parser, key))
     {
+        const named = parser.tree.data(key) == .string_literal;
         try parser.report(
             prop.span,
             if (is_static)
                 "Classes may not have a static field named 'constructor'"
             else
                 "Classes may not have a field named 'constructor'",
-            .{ .help = "Rename the field" },
+            .{ .help = "Rename the field", .checker_grammar = named, .parse_error = !named },
         );
     }
 }
