@@ -4771,6 +4771,70 @@ test "a missing default expression leaves the next if to the statement parser" {
     try testing.expectEqual(@as(u32, 49), tree.diagnostics.items[2].span.start);
 }
 
+test "a missing default expression separates async expressions from exported functions" {
+    const cases = [_]struct { source: []const u8, tags: []const ast.NodeTag }{
+        .{ .source = "export default export async;", .tags = &.{ .export_default_declaration, .expression_statement } },
+        .{ .source = "export default export async /*\n*/ function f() {}", .tags = &.{ .export_default_declaration, .expression_statement, .function } },
+        .{ .source = "export default export async /* c */ function f() {}", .tags = &.{ .export_default_declaration, .export_named_declaration } },
+    };
+    for (cases) |case| {
+        var tree = try parseChecked(case.source);
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        const diagnostic = tree.diagnostics.items[0];
+        try testing.expectEqual(@as(u16, 1109), diagnostic.code);
+        try testing.expect(diagnostic.parse_error);
+        try testing.expectEqual(ast.Span{ .start = 15, .end = 21 }, diagnostic.span);
+        const statements = tree.extra(tree.data(tree.root).program.body);
+        try testing.expectEqual(case.tags.len, statements.len);
+        for (statements, case.tags) |statement, tag| {
+            try testing.expectEqual(tag, std.meta.activeTag(tree.data(statement)));
+        }
+        const next = tree.data(statements[1]);
+        // 否定分支保留 `async` 表达式；肯定分支保留完整导出与函数的 async 标志。
+        if (next == .expression_statement) {
+            try expectNodeTag(&tree, next.expression_statement.expression, .identifier_reference);
+            try testing.expectEqual(ast.Span{ .start = 22, .end = 27 }, tree.span(next.expression_statement.expression));
+        } else {
+            const declaration = next.export_named_declaration.declaration;
+            try expectNodeTag(&tree, declaration, .function);
+            try testing.expect(tree.data(declaration).function.async);
+        }
+    }
+}
+
+test "nested class modifiers keep their token placement and grammar gate" {
+    const cases = [_]struct { source: []const u8, start: ?u32, abstract: bool, decorated: bool }{
+        .{ .source = "{ abstract declare class C {} }", .start = null, .abstract = true, .decorated = false },
+        .{ .source = "{ declare abstract class C {} }", .start = 2, .abstract = true, .decorated = false },
+        .{ .source = "{ @dec declare class C {} }", .start = 7, .abstract = false, .decorated = true },
+        .{ .source = "{ @dec declare class C {} }\nconst t = ;", .start = null, .abstract = false, .decorated = true },
+    };
+    for (cases) |case| {
+        var tree = try parseChecked(case.source);
+        defer tree.deinit();
+        const block = tree.extra(tree.data(tree.root).program.body)[0];
+        const declaration = tree.extra(tree.data(block).block_statement.body)[0];
+        try expectNodeTag(&tree, declaration, .class);
+        const data = tree.data(declaration).class;
+        try testing.expect(data.declare);
+        try testing.expectEqual(case.abstract, data.abstract);
+        try testing.expectEqual(case.decorated, data.decorators.len != 0);
+        var actual: ?u32 = null;
+        var has_parse_error = false;
+        for (tree.diagnostics.items) |diagnostic| {
+            has_parse_error = has_parse_error or diagnostic.parse_error;
+            if (diagnostic.code != 1184) continue;
+            try testing.expectEqual(@as(?u32, null), actual);
+            actual = diagnostic.span.start;
+            try testing.expectEqual(diagnostic.span.start + 7, diagnostic.span.end);
+            try testing.expect(diagnostic.checker_grammar);
+        }
+        try testing.expectEqual(case.start, actual);
+        try testing.expectEqual(case.start == null and case.decorated, has_parse_error);
+    }
+}
+
 test "a heritage entry reads what it stands for and classifies by shape" {
     const ast_heritage = struct {
         fn first(tree: *const ast.Tree) ast.NodeIndex {
