@@ -2107,6 +2107,8 @@ const only_implement = "A class can only implement an identifier/qualified-name 
 const only_extend = "An interface can only extend an identifier/qualified-name with optional" ++
     " type arguments.";
 const implements_only_in_ts = "'implements' clauses can only be used in TypeScript files.";
+const default_export_in_namespace =
+    "A default export can only be used in an ECMAScript-style module.";
 const trailing_comma_not_allowed = "Trailing comma not allowed.";
 const class_body_expected = "Expected '{' to start the class body, but found end of file";
 const parameter_expected = "Expected an identifier or a destructuring pattern, but found ';'";
@@ -2575,6 +2577,90 @@ const parser_code_cases = [_]CodedCase{
         .name = "ts1258/block",
         .source = "{ export default 1; }\n",
         .expect = &.{.{ .code = 1258, .start = 2, .end = 8, .message = default_export }},
+    },
+    // ---- `export default` 的恢复与 TS1319：两条入口（普通 / 装饰器与 `declare` 前置）
+    // 共用同一条收尾判定，缺表达式、坏声明、语句边界都只有一种结果 ----
+    .{
+        // 声明分支失败留下的是声明，不是表达式：TS1319 按声明形态让位，只剩那条解析错
+        .name = "default-export/declaration-fails",
+        .source = "namespace N { export default function ; }\n",
+        .expect = &.{.{
+            .code = 0,
+            .start = 38,
+            .end = 39,
+            .message = "Expected '(' to start the parameter list, but found ';'",
+        }},
+    },
+    .{
+        // 表达式缺失才是那条 export assignment：TS1319 照报（表达式形态不让位）
+        .name = "default-export/expression-missing",
+        .source = "namespace N { export default }\n",
+        .expect = &.{
+            .{ .code = 1319, .start = 14, .end = 28, .message = default_export_in_namespace },
+            .{
+                .code = 0,
+                .start = 29,
+                .end = 30,
+                .message = "Expected an expression, but found '}'",
+            },
+        },
+    },
+    .{
+        // 装饰器前置的同一条语句与普通那条同形：语句从装饰器起，TS1319 覆盖到 `default`
+        .name = "default-export/expression-missing-decorated",
+        .source = "namespace N { @d export default }\n",
+        .expect = &.{
+            .{ .code = 1319, .start = 14, .end = 31, .message = default_export_in_namespace },
+            .{
+                .code = 0,
+                .start = 32,
+                .end = 33,
+                .message = "Expected an expression, but found '}'",
+            },
+        },
+    },
+    .{
+        // 语句头已经报过一条让位型规则（TS1029）：TS1319 不再补一条
+        .name = "default-export/modifier-error-yields",
+        .source = "namespace N { declare export default function f() {} }\n",
+        .expect = &.{
+            .{
+                .code = 1029,
+                .start = 22,
+                .end = 28,
+                .message = "'export' modifier must precede 'declare' modifier.",
+            },
+            .{
+                .code = 1183,
+                .start = 50,
+                .end = 51,
+                .message = "An implementation cannot be declared in ambient contexts",
+            },
+        },
+    },
+    .{
+        // 反面：同一个命名空间里表达式形态的默认导出照报 TS1319，语句头没有规则报过
+        .name = "default-export/modifier-error-keeps-expression",
+        .source = "namespace N { declare export default f; }\n",
+        .expect = &.{.{ .code = 1319, .start = 14, .end = 39, .message = default_export_in_namespace }},
+    },
+    .{
+        // 反面：声明内部的规则（heritage 的 TS1174）不算语句头，TS1319 照报
+        .name = "default-export/anonymous-class-keeps-1319",
+        .source = "namespace N { export default class extends A, B {} }\n",
+        .expect = &.{
+            .{ .code = 1319, .start = 21, .end = 28, .message = default_export_in_namespace },
+            .{ .code = 1174, .start = 46, .end = 47, .message = single_super_class },
+        },
+    },
+    .{
+        // 保留字起不了表达式：TS1109 落在标记上，语句仍进树，TS1319 覆盖到 `default`
+        .name = "default-export/reserved-after-default-decorated",
+        .source = "namespace N { @d export default const x = 1; }\n",
+        .expect = &.{
+            .{ .code = 1319, .start = 14, .end = 31, .message = default_export_in_namespace },
+            .{ .code = 1109, .start = 32, .end = 37, .message = "Expression expected." },
+        },
     },
     .{
         // 反面：namespace 里同一语句归 TS1319，不是 1258

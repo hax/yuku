@@ -400,8 +400,32 @@ fn parseExportDefaultDeclaration(parser: *Parser, start: u32) Error!?ast.NodeInd
     // 表达式缺失（`export default }`）：tsc 只报表达式那条错误，语句本身仍然进树——模块
     // block 的 TS1319 要在语句上报，容器剩下的 `}` 归容器，不被 recovery 吞掉。占位的
     // 名字节点零宽，落在 `default` 之后：tsc 的语句到那里为止，名字也让 TS2714 自然让位。
+    return @as(?ast.NodeIndex, try finishDefaultExport(
+        parser,
+        start,
+        default_end,
+        is_expression,
+        parsed,
+    ));
+}
+
+/// `export default` 之后那一段读完：缺的、坏的那一半由这里补齐成 tsc 树里的那一条
+/// export assignment，两条入口（普通 `export default` 与装饰器 / `declare` 前置的
+/// 表达式形态）共用这一条判定，占位形态与语句边界因此只有一处。
+///
+/// 占位分两种形态：表达式分支失败时占一个表达式名字（tsc 那边是缺表达式的
+/// ExportAssignment，TS1319 按表达式形态报）；声明分支失败时 tsc 留下的仍是声明
+/// （`export default function ;` 是一条没有名字和体的函数声明），占成名字节点，
+/// 那一侧的 TS1319 按声明形态让位。
+pub fn finishDefaultExport(
+    parser: *Parser,
+    start: u32,
+    default_end: u32,
+    is_expression: bool,
+    parsed: ?ast.NodeIndex,
+) Error!ast.NodeIndex {
     const declaration = parsed orelse try parser.tree.addNode(
-        .{ .identifier_reference = .{} },
+        if (is_expression) .{ .identifier_reference = .{} } else .{ .identifier_name = .{} },
         .{ .start = default_end, .end = default_end },
     );
 
