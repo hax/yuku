@@ -206,7 +206,11 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
 
     if (key == .null) modifiers.generator = try parser.eat(.star) orelse return null;
 
-    if (key == .null and is_ts and parser.at(.left_bracket) and ts.isIndexSignatureStart(parser)) {
+    // `get` / `set` / `*` 在索引签名之前就定下了成员种类；带它们的 `[x: T]` 是计算
+    // 属性名，缺 `]` 要照报解析错误，只有其余修饰符才落到索引签名上（报 TS1071）
+    if (key == .null and modifiers.kind == .method and !modifiers.generator and
+        is_ts and parser.at(.left_bracket) and ts.isIndexSignatureStart(parser))
+    {
         return parseIndexSignatureElement(parser, start, decorators, modifiers);
     }
 
@@ -273,9 +277,8 @@ fn parseIndexSignatureElement(
         .{ .help = "Remove the decorator" },
     );
 
-    if ((modifiers.async or modifiers.generator or modifiers.accessor or
-        modifiers.kind != .method or modifiers.declare or modifiers.abstract or
-        modifiers.override) and !ts_decl.skipsEarlyErrors(parser))
+    if ((modifiers.async or modifiers.accessor or modifiers.declare or
+        modifiers.abstract or modifiers.override) and !ts_decl.skipsEarlyErrors(parser))
     {
         try parser.report(
             .{ .start = start, .end = parser.current_token.span.end },
