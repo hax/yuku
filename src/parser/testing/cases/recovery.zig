@@ -1306,3 +1306,136 @@ test "a using declaration whose next token is a binding list stays silent" {
     try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
     try testing.expectEqual(@as(usize, 2), countTag(&tree, .variable_declaration));
 }
+
+// 第十一轮 P1-1：`using` 起始位上的 `[` 不是绑定列表的开头 —— `using[0]` 在 tsc
+// 是元素访问（CLI / sync 都无诊断），按声明读会把 `0` 当绑定元素报解析错。
+// 判据与 `let` 共用，只有 `[` 这一项按声明种类分。
+test "a subscript after using is an element access, not a binding list" {
+    var tree = try parseRecovering("const using = [4]; using[0];\n");
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+    // 负例自证：第二条真按表达式读成了成员访问，不是被丢掉；`using` 仍是引用
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .variable_declaration));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .expression_statement));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .member_expression));
+
+    var awaited = try parseRecovering("const using = [4];\nawait using[0];\n");
+    defer awaited.deinit();
+    try testing.expectEqual(@as(usize, 0), awaited.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 1), countTag(&awaited, .expression_statement));
+    try testing.expectEqual(@as(usize, 1), countTag(&awaited, .member_expression));
+}
+
+// 闸门证据：错读成声明会在 `0` 上报解析错，把后面语句的 1174 一起压掉（基线即如此）。
+test "a using subscript leaves the file out of the parse error gate" {
+    var tree = try parseRecovering(
+        \\const using = [4];
+        \\using[0];
+        \\class C extends Object, Object {}
+        \\
+    );
+    defer tree.deinit();
+    const diagnostic = findDiagnostic(&tree, "Classes can only extend a single class.").?;
+    try testing.expectEqual(@as(u32, 53), diagnostic.span.start);
+    try testing.expectEqual(@as(u32, 59), diagnostic.span.end);
+}
+
+test "only let takes a bracket as the start of a binding list" {
+    // `{` 两侧都算：`using {y}` 仍是带图案的声明，TS1492 照报
+    var object = try parseRecovering("using {y} = {} as any;\n");
+    defer object.deinit();
+    try testing.expect(findDiagnostic(&object, "'using' declarations may not have binding patterns") != null);
+
+    // `[` 只有 `let` 算：`using [y] = x` 是元素访问赋值，没有任何诊断
+    var using_bracket = try parseRecovering("using [y] = {} as any;\n");
+    defer using_bracket.deinit();
+    try testing.expectEqual(@as(usize, 0), using_bracket.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 0), countTag(&using_bracket, .variable_declaration));
+
+    var let_bracket = try parseRecovering("let [y] = [] as any;\n");
+    defer let_bracket.deinit();
+    try testing.expectEqual(@as(usize, 0), let_bracket.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 1), countTag(&let_bracket, .variable_declaration));
+    try testing.expectEqual(@as(usize, 1), countTag(&let_bracket, .array_pattern));
+}
+
+// 第十一轮 P1-2（漏收回）：`:` 右侧的名字可以是嵌套图案，内层那条规则要跟着收回。
+// 漏一条就把文件推进解析错误闸门，把两条 2566 和后面的 1174 全压掉。
+test "a nested object as the rest property name keeps every binding rule" {
+    var tree = try parseRecovering(
+        \\let x: any;
+        \\let {...a: {...c: d}} = x;
+        \\class C extends Object, Object {}
+        \\
+    );
+    defer tree.deinit();
+    var starts: [2]u32 = undefined;
+    var named: usize = 0;
+    for (tree.diagnostics.items) |diagnostic| {
+        if (!std.mem.eql(u8, diagnostic.message, "A rest element cannot have a property name")) continue;
+        try testing.expect(diagnostic.checker_grammar);
+        try testing.expect(!diagnostic.parse_error);
+        try testing.expect(named < starts.len);
+        starts[named] = diagnostic.span.start;
+        named += 1;
+    }
+    try testing.expectEqual(@as(usize, 2), named);
+    // 名字分别是 `d` 与整个内层图案：内层那条在解析期先发射
+    try testing.expectEqual(@as(u32, 30), starts[0]);
+    try testing.expectEqual(@as(u32, 23), starts[1]);
+    try testing.expect(findDiagnostic(&tree, "Classes can only extend a single class.") != null);
+}
+
+// 第十一轮 P1-2（误收回）：名字位置不是绑定名时这个对象不是绑定图案。tsc 在同一位
+// 置报解析错（`0` 是 1003、`b.c` 停在 `.`），规则整批让位。
+test "a rest property whose name is not a binding name stays a parse error" {
+    var literal = try parseRecovering(
+        \\let x: any;
+        \\let {...a: 0} = x;
+        \\class C extends Object, Object {}
+        \\
+    );
+    defer literal.deinit();
+    // 负例自证：名字真按绑定名转换过（图案元素那条规则报在 `0` 上）
+    const invalid = findDiagnostic(&literal, "Binding patterns can only contain identifiers and nested patterns").?;
+    try testing.expectEqual(@as(u32, 23), invalid.span.start);
+    try testing.expect(invalid.parse_error);
+    // 它让整个文件进了闸门：2566 与 1174 都让位
+    try testing.expect(findDiagnostic(&literal, "A rest element cannot have a property name") == null);
+    try testing.expect(findDiagnostic(&literal, "Classes can only extend a single class.") == null);
+
+    var member = try parseRecovering(
+        \\let x: any;
+        \\let {...a: b.c} = x;
+        \\class C extends Object, Object {}
+        \\
+    );
+    defer member.deinit();
+    try testing.expect(findDiagnostic(&member, "Member expressions are not allowed in binding patterns") != null);
+    try testing.expect(findDiagnostic(&member, "A rest element cannot have a property name") == null);
+    try testing.expect(findDiagnostic(&member, "Classes can only extend a single class.") == null);
+}
+
+// 第十一轮 P2-3：`{ ...a: b }` 的记录是解析期脚手架 —— 不进公开 `Tree`，随
+// checkpoint/rewind 回退，解析结束时在诊断表压缩之前清空。
+test "the rest property records stay off the public tree" {
+    try testing.expect(!@hasField(ast.Tree, "rest_property_names"));
+    try testing.expect(!@hasDecl(ast, "RestPropertyName"));
+
+    // 每次 cover 回退只留一条诊断：重复计数的残留会让同一对象报两次
+    const source = comptime blk: {
+        const line = "const f = ({...a: b});\n";
+        var repeated: [line.len * 64]u8 = undefined;
+        for (0..64) |i| @memcpy(repeated[i * line.len ..][0..line.len], line);
+        break :blk repeated;
+    };
+    var tree = try parser.parse(testing.allocator, &source, .{ .lang = .ts });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 64), tree.diagnostics.items.len);
+    for (tree.diagnostics.items, 0..) |diagnostic, i| {
+        try testing.expect(diagnostic.parse_error);
+        // 每行 `const f = ({...a: b});\n`：表达式位的解析错误报在 `:` 上
+        try testing.expectEqual(@as(u32, 16), diagnostic.span.start - @as(u32, @intCast(i)) * 23);
+        try testing.expectEqual(@as(u32, 17), diagnostic.span.end - @as(u32, @intCast(i)) * 23);
+    }
+}

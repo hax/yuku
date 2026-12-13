@@ -1,6 +1,7 @@
 const std = @import("std");
 const Parser = @import("parser.zig").Parser;
 const Error = @import("parser.zig").Error;
+const RestPropertyName = @import("parser.zig").RestPropertyName;
 const ast = @import("ast.zig");
 const TokenTag = @import("token.zig").TokenTag;
 
@@ -75,7 +76,7 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
     var end = start + 1;
     var has_trailing_comma = false;
     // 本对象里 `{ ...a: b }` 的记录：对象的 span 到收尾括号才知道，先攒着
-    var rest_records: ?std.ArrayListUnmanaged(ast.RestPropertyName) = null;
+    var rest_records: ?std.ArrayListUnmanaged(RestPropertyName) = null;
 
     while (!parser.at(bracket.close) and !parser.at(.eof)) {
         if (kind == .array and parser.at(.comma)) {
@@ -97,15 +98,17 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
             // 记下位置；真按绑定图案转换时由 `restoreRestPropertyName` 收回。
             const colon_start = parser.current_token.span.start;
             try parser.advance() orelse return null;
+            // `:` 右侧在绑定图案里是名字（`...a: b` 的名字是 `b`），在表达式位是普通
+            // 赋值表达式：两边读到的节点形状不同，位置等转换时再定
             const value = try expressions.parseAssignment(parser) orelse return null;
             try parser.report(.{ .start = colon_start, .end = colon_start + 1 }, rest_property_message, .{
                 .help = rest_property_help,
                 .parse_error = true,
             });
-            const record: ast.RestPropertyName = .{
+            const record: RestPropertyName = .{
                 .object = .{ .start = start, .end = 0 },
                 .colon_start = colon_start,
-                .value = parser.tree.span(value),
+                .value = value,
                 .diagnostic = @intCast(parser.diagnostics.items.len - 1),
             };
             if (rest_records == null) rest_records = .empty;
@@ -137,12 +140,10 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
 
     const object_end = parser.prev_token_end;
     if (rest_records) |*list| {
-        // 重解析（checkpoint/rewind）会留下收尾更晚的旧记录：丢掉它们，列表才保持按
-        // 收尾位置递增——查找与判档都靠这个不变量
-        const records = &parser.tree.rest_property_names;
-        while (records.items.len > 0 and records.items[records.items.len - 1].object.end > object_end) {
-            _ = records.pop();
-        }
+        // 记录按收尾位置递增：同一层的对象先于外层收尾，试解析的残留由 rewind 回退
+        const records = &parser.rest_property_names;
+        std.debug.assert(records.items.len == 0 or
+            records.items[records.items.len - 1].object.end <= object_end);
         for (list.items) |record| {
             var placed = record;
             placed.object = .{ .start = start, .end = object_end };
@@ -163,9 +164,10 @@ const rest_property_help = "Remove the name after the rest element";
 
 /// 对象按绑定图案转换时，把表达式位那条解析错误收回成 tsc 的 grammar 规则：
 /// `{ ...a: b }` 在绑定图案里报在名字上（TS2566）。判据只有「这个对象是不是按绑定
-/// 图案转换」，不看码也不看层。
-pub fn restoreRestPropertyName(parser: *Parser, literal_span: ast.Span) void {
-    const records = parser.tree.rest_property_names.items;
+/// 图案转换」，不看码也不看层。`:` 右侧的节点这时按绑定名递归转换 —— 名字本身可以是
+/// 嵌套图案（`{ ...a: { ...b: c } }`），里面记的规则也要一起收回。
+pub fn restoreRestPropertyName(parser: *Parser, literal_span: ast.Span) Error!void {
+    const records = parser.rest_property_names.items;
     // 记录按收尾位置递增：二分到本对象那一段，代价与文件里别的对象无关
     var lo: usize = 0;
     var hi: usize = records.len;
@@ -176,18 +178,27 @@ pub fn restoreRestPropertyName(parser: *Parser, literal_span: ast.Span) void {
     var i = lo;
     while (i < records.len and records[i].object.end == literal_span.end) : (i += 1) {
         if (records[i].object.start != literal_span.start) continue;
-        restPropertyToGrammar(parser, records[i]);
+        try restPropertyToGrammar(parser, records[i]);
     }
 }
 
-fn restPropertyToGrammar(parser: *Parser, record: ast.RestPropertyName) void {
+fn restPropertyToGrammar(parser: *Parser, record: RestPropertyName) Error!void {
     // 重解析会把记录与它那条诊断一起丢掉：下标在列表外、位置或内容对不上，说明这条
     // 记录是上一遍读出来的，不能再改判
     if (record.diagnostic >= parser.diagnostics.items.len) return;
+    const before = parser.diagnostics.items[record.diagnostic];
+    if (before.span.start != record.colon_start or !before.parse_error) return;
+    if (!std.mem.eql(u8, before.message, rest_property_message)) return;
+    // 名字位置不是合法绑定名（`0`、`b.c`）时这一步自己报解析错，下面改档的规则
+    // 仍按 grammar 记，文件级让位会把它压掉 —— 与 tsc 的分类一致
+    try expressionToPattern(parser, record.value, .binding);
+    // 转换可能追加诊断、让切片搬家，改档前重新取下标
     const diagnostic = &parser.diagnostics.items[record.diagnostic];
-    if (diagnostic.span.start != record.colon_start or !diagnostic.parse_error) return;
-    if (!std.mem.eql(u8, diagnostic.message, rest_property_message)) return;
-    diagnostic.span = record.value;
+    // 规则报在名字上：绑定元素的默认值（`...a: b = 1`）不属于名字
+    diagnostic.span = switch (parser.tree.data(record.value)) {
+        .assignment_pattern => |pattern| parser.tree.span(pattern.left),
+        else => parser.tree.span(record.value),
+    };
     diagnostic.parse_error = false;
     diagnostic.checker_grammar = true;
 }
@@ -424,7 +435,7 @@ pub fn expressionToPattern(
         .object_pattern => |pattern| if (context == .binding) {
             // 先按赋值目标位转换过一遍的对象已经是图案：绑定图案这一遍仍要把它记的
             // `{ ...a: b }` 收回成名字上那条规则
-            restoreRestPropertyName(parser, parser.tree.span(expr));
+            try restoreRestPropertyName(parser, parser.tree.span(expr));
             for (parser.tree.extra(pattern.properties)) |property| {
                 const property_data = parser.tree.data(property);
                 // a method or accessor keeps its object_property shape and is already diagnosed
@@ -538,7 +549,7 @@ pub fn objectToPattern(
 ) Error!ast.ObjectPattern {
     // 绑定图案里的 `{ ...a: b }` 报在名字上，表达式位与赋值目标位报 `:` 上的解析错误：
     // 解析时先按后者报，走到这里才定得下来是不是图案
-    if (context == .binding) restoreRestPropertyName(parser, literal_span);
+    if (context == .binding) try restoreRestPropertyName(parser, literal_span);
     // 同 arrayToPattern：rest 之后的属性仍要转换进图案。rest 不进 properties
     // （那里只收 binding_property），列表按源码顺序重建，rest 的位置看 span。
     var rest: ast.NodeIndex = .null;
