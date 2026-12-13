@@ -392,6 +392,153 @@ test "an empty heritage index recovers as tsc reads it" {
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .ts_interface_body));
 }
 
+/// 第一个接口体的 span：缺 body 时是零宽，真读到了 `{` 才有宽度。
+fn firstInterfaceBodySpan(tree: *const ast.Tree) ast.Span {
+    var i: u32 = 0;
+    while (i < tree.nodes.len) : (i += 1) {
+        const node: ast.NodeIndex = @fromBackingInt(i);
+        if (std.meta.activeTag(tree.data(node)) == .ts_interface_body) return tree.span(node);
+    }
+    return .{ .start = 0, .end = 0 };
+}
+
+// `[` 后面是 `}` 时 tsc 把那个标记留给外层：只报一条 TS1109，2499 的 span 盖到
+// `[` 为止，下一条声明照常解析。第三轮曾把下一行的声明当成下标参数吃掉。
+test "a heritage index stopped at a closing brace keeps the next declaration" {
+    var tree = try parseRecovering(
+        \\interface I extends A[}
+        \\interface Tail {}
+        \\const keep = 1;
+        \\
+    );
+    defer tree.deinit();
+    // 前两条是 tsc 的 1109 与 2499；第三条来自语句层回收留下的 `}`，tsc 在同一位置
+    // 已有错误、按 parseErrorAtPosition 让位，所以它不在 tsc 的输出面里
+    try testing.expectEqual(@as(usize, 3), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u32, 22), tree.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 23), tree.diagnostics.items[0].span.end);
+    try testing.expectEqual(@as(u16, 1109), tree.diagnostics.items[0].code);
+    const heritage = tree.diagnostics.items[1];
+    try testing.expectEqual(@as(u32, 20), heritage.span.start);
+    try testing.expectEqual(@as(u32, 22), heritage.span.end);
+    try testing.expectEqual(@as(u16, 2499), heritage.code);
+    try testing.expectEqual(@as(u32, 22), tree.diagnostics.items[2].span.start);
+    // 接口自己留在树上（body 零宽），后面两条声明也在
+    try testing.expectEqual(@as(usize, 2), countTag(&tree, .ts_interface_declaration));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .variable_declaration));
+    const body = firstInterfaceBodySpan(&tree);
+    try testing.expectEqual(body.start, body.end);
+}
+
+test "a heritage index stopped at a closing brace keeps a class and a function after it" {
+    var tree = try parseRecovering(
+        \\interface I extends A[}
+        \\class Tail {}
+        \\function after() {}
+        \\const keep = 1;
+        \\
+    );
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .ts_interface_declaration));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .class));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .function));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .variable_declaration));
+}
+
+// 负例自证：参数真的读到了的时候走的是另一条路——报的是缺 `]`（没有 1109），2499 的
+// span 盖住参数；接口体照常读 `{`，不合成空 body。
+test "a heritage index with an argument still expects its closing bracket" {
+    var tree = try parseRecovering("interface I extends A[0}\ninterface Tail {}\n");
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 3), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u32, 23), tree.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 24), tree.diagnostics.items[0].span.end);
+    try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
+    try expectDiagnosticLooksLike(&tree, "Expected ']' to close the index access");
+    const heritage = tree.diagnostics.items[1];
+    try testing.expectEqual(@as(u32, 20), heritage.span.start);
+    try testing.expectEqual(@as(u32, 23), heritage.span.end);
+    try testing.expectEqual(@as(u16, 2499), heritage.code);
+    try testing.expectEqual(@as(usize, 2), countTag(&tree, .ts_interface_declaration));
+}
+
+test "an empty heritage index keeps the interface after its body goes missing" {
+    var tree = try parseRecovering("interface I extends A[]}\ninterface Tail {}\nconst keep = 1;\n");
+    defer tree.deinit();
+    try testing.expectEqual(@as(u32, 22), tree.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 22), tree.diagnostics.items[0].span.end);
+    try testing.expectEqual(@as(u16, 1011), tree.diagnostics.items[0].code);
+    const heritage = tree.diagnostics.items[1];
+    try testing.expectEqual(@as(u32, 20), heritage.span.start);
+    try testing.expectEqual(@as(u32, 23), heritage.span.end);
+    try testing.expectEqual(@as(u16, 2499), heritage.code);
+    try testing.expectEqual(@as(usize, 2), countTag(&tree, .ts_interface_declaration));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .variable_declaration));
+}
+
+// 嵌套与 ambient：`}` 关掉容器后剩下的那个 `}` 落在语句层，后一条声明照常解析。
+test "a heritage index stopped at a closing brace keeps the statement after the body" {
+    var tree = try parseRecovering(
+        \\function f() {
+        \\  interface I extends A[}
+        \\}
+        \\const keep = 1;
+        \\
+    );
+    defer tree.deinit();
+    try testing.expectEqual(@as(u32, 39), tree.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u16, 1109), tree.diagnostics.items[0].code);
+    const heritage = tree.diagnostics.items[1];
+    try testing.expectEqual(@as(u32, 37), heritage.span.start);
+    try testing.expectEqual(@as(u32, 39), heritage.span.end);
+    try testing.expectEqual(@as(u32, 41), tree.diagnostics.items[2].span.start);
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .function));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .variable_declaration));
+
+    var ambient = try parseRecovering(
+        \\declare namespace N {
+        \\  interface I extends A[}
+        \\}
+        \\const keep = 1;
+        \\
+    );
+    defer ambient.deinit();
+    try testing.expectEqual(@as(u32, 46), ambient.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u16, 1109), ambient.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 44), ambient.diagnostics.items[1].span.start);
+    try testing.expectEqual(@as(u16, 2499), ambient.diagnostics.items[1].code);
+    try testing.expectEqual(@as(usize, 1), countTag(&ambient, .ts_module_declaration));
+    try testing.expectEqual(@as(usize, 1), countTag(&ambient, .variable_declaration));
+}
+
+// `with` 的 body 里 tsc 的 binder 不跑：2499 / 2500 一条都不报，parser 自己的 1109
+// 照报。同一形态移出 `with` 立刻回到 2499，负例因此确实走到了那条判定。
+test "a heritage index in a with body reports only the parse error" {
+    var tree = try parseRecovering("with ({}) { interface I extends A[0] {} }\n");
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+
+    var outside = try parseRecovering("interface I extends A[0] {}\n");
+    defer outside.deinit();
+    try testing.expectEqual(@as(usize, 1), outside.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 2499), outside.diagnostics.items[0].code);
+
+    var recovered = try parseRecovering("with ({}) { interface I extends A[0] {} }\nconst keep = 1;\n");
+    defer recovered.deinit();
+    try testing.expectEqual(@as(usize, 0), recovered.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 1), countTag(&recovered, .variable_declaration));
+}
+
+// 负例：下标正常收在 `]` 上时接口体照常读 `{`，空 body 的合成不触发。
+test "a heritage index that closes normally keeps a real body" {
+    var tree = try parseRecovering("interface I extends A[0] { x: number }\n");
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 2499), tree.diagnostics.items[0].code);
+    const body = firstInterfaceBodySpan(&tree);
+    try testing.expect(body.start < body.end);
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .ts_interface_body));
+}
 // #11: a heritage expression, an object rest property name and a statement-level
 // destructuring assignment keep their declarations and the statements after them.
 test "a heritage call or optional chain keeps the declaration" {

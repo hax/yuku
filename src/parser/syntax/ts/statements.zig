@@ -248,6 +248,21 @@ fn isDefaultDeclarationHead(parser: *Parser) bool {
     };
 }
 
+/// `default` 后面能起表达式的保留字：字面量、`this`、`super`、`new`、`import` 与一元
+/// 算子。其余保留字（`const`、`enum`、`in` …）tsc 那边也起不了表达式，停在标记上报
+/// TS1109；能起表达式的那些照常解析，`null` 之类的结果由 TS2714 判。
+fn startsExpression(parser: *Parser) bool {
+    return switch (parser.current_token.tag) {
+        .null_literal, .true, .false, .this, .super, .new => true,
+        // 只有动态 `import()` 与 `import.meta` 是表达式：单独一个 `import` 起不了
+        .import => switch (parser.peekAhead().tag) {
+            .left_paren, .dot => true,
+            else => false,
+        },
+        else => parser.current_token.tag.isUnaryOperator(),
+    };
+}
+
 /// `declare export default <expression>`：tsc 把它读成带修饰符的 export assignment，
 /// 不读成声明。保留字连表达式都起不了（TS1109），停在语句边界；其余按表达式解析。
 /// `declare` 的 TS1120 只在文件顶层报——block 里的 TS1258 与模块 block 里的 TS1319
@@ -260,7 +275,7 @@ fn parseDefaultExportAssignment(
     modifiers: Modifiers,
 ) Error!?ast.NodeIndex {
     const token = parser.current_token;
-    if (token.tag.isUnconditionallyReserved()) {
+    if (token.tag.isUnconditionallyReserved() and !startsExpression(parser)) {
         try parser.report(token.span, expression_expected, .{
             .code = codes.expression_expected,
             .help = "Write a declaration or an expression after 'default'",
@@ -270,16 +285,25 @@ fn parseDefaultExportAssignment(
     }
     const saved_ambient = parser.ts_context.ambient;
     defer parser.ts_context.ambient = saved_ambient;
-    if (modifiers.declare and fileIsTs(parser)) {
-        // 这条按 ambient 报：`export default` 的表达式在 ambient 语境里只能是名字
-        parser.ts_context.ambient = true;
-        if (placement == .file and !skipsEarlyErrors(parser)) try parser.report(
+    const declares = modifiers.declare and fileIsTs(parser);
+    // 这条按 ambient 报：`export default` 的表达式在 ambient 语境里只能是名字
+    if (declares) parser.ts_context.ambient = true;
+    // 表达式读不成（`new;`、`typeof;`、单独一个 `import`）时 tsc 那条 export assignment
+    // 只有残缺表达式，TS1120 与 TS2714 都不报，留下的只有表达式自己那条错误
+    const before = parser.diagnostics.items.len;
+    const expression = try expressions.parseAssignment(parser) orelse return null;
+    if (declares and placement == .file and !skipsEarlyErrors(parser) and
+        parser.diagnostics.items.len == before)
+    {
+        try parser.report(
             declare_span,
             export_assignment_modifiers,
             .{ .code = codes.export_assignment_modifiers },
         );
+        // TS2714：`declare` 让这条语句自己成为 ambient，而 afterStatement 读的是语境
+        // 进入之前的值；语境本来就 ambient（`.d.ts` 顶层）时那边已经报过，这里不重复
+        if (!saved_ambient) try reportAmbientExportAssignment(parser, expression);
     }
-    const expression = try expressions.parseAssignment(parser) orelse return null;
     const end = try parser.eatSemicolon(parser.tree.span(expression).end) orelse return null;
     return try parser.tree.addNode(.{ .export_default_declaration = .{
         .declaration = expression,
@@ -296,6 +320,8 @@ pub fn parseTsDeclaration(
     head: ast.Span,
 ) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
+    // 这条语句自己的诊断从哪里开始：import 别名要把 TS1392 按位置插回修饰符诊断之前
+    const statement_diagnostics = parser.diagnostics.items.len;
     // 这条语句所在的语境是不是已经 ambient：下面的 `declare` 会改 ambient 标志，
     // 而 TS1029 / TS1079 判的是「语境自己有没有报错」，读的是进入之前的那个值。
     const parent_ambient = parser.ts_context.ambient;
@@ -357,8 +383,8 @@ pub fn parseTsDeclaration(
         return parseDefaultExportAssignment(parser, placement, start, declare_span, modifiers);
     }
     // tsc 在解析声明体之前就报这条，但语境自己报错时它让位（见
-    // `contextErrorSuppressesModifiers`）
-    if (misplaced_export) |span| if (fileIsTs(parser) and
+    // `contextErrorSuppressesModifiers`），`with` 的 body 里 binder 不跑也不报
+    if (misplaced_export) |span| if (fileIsTs(parser) and !skipsEarlyErrors(parser) and
         !contextErrorSuppressesModifiers(parent_ambient, placement, first_modifier))
         try parser.report(
             span,
@@ -469,8 +495,10 @@ pub fn parseTsDeclaration(
                 try parser.advance() orelse return null;
             }
             // TS 里 `declare` 只能用在 import 别名上报 TS1079；错位的 `export` 让 tsc
-            // 改报 TS1029，语境自己报错时也让位（实测 7.1.0-beta）
+            // 改报 TS1029，语境自己报错时也让位（实测 7.1.0-beta）。两条都是 binder
+            // 的规则，`with` 的 body 里一条都不报
             if (file_is_ts and modifiers.declare and misplaced_export == null and
+                !skipsEarlyErrors(parser) and
                 !contextErrorSuppressesModifiers(parent_ambient, placement, first_modifier))
             {
                 try parser.report(
@@ -485,6 +513,7 @@ pub fn parseTsDeclaration(
                 statement_start,
                 import_kind,
             );
+            try placeImportTypeAlias(parser, statement_diagnostics, statement_start);
             if (!file_is_ts) if (import_equals) |declaration| try parser.report(
                 .{ .start = statement_start, .end = parser.tree.span(declaration).end },
                 non_ts_import_equals,
@@ -617,6 +646,13 @@ fn reportedAlready(parser: *const Parser, message: []const u8) bool {
         if (diagnostic.message.ptr == message.ptr) return true;
     }
     return false;
+}
+
+/// tsc 的 `parseErrorAtPosition` 在同一起点只留第一条错误，缺 `{` 这类级联期望因此
+/// 让位给下标的恢复；这里比对的是下标停下时记下的那个位置。
+fn chargedHere(end: HeritageIndexEnd, token: ast.Span) bool {
+    const charged = end.charged orelse return false;
+    return charged.start == token.start;
 }
 
 /// tsc 的修饰符诊断有优先级：语境自己报错时，同一条语句上的修饰符诊断让位。
@@ -909,10 +945,17 @@ fn checkModuleBlockExports(
     parser: *Parser,
     block: ast.NodeIndex,
     kind: ModuleBlockExports,
+    from: usize,
 ) Error!void {
     if (skipsEarlyErrors(parser)) return;
+    // 块里的语句按源码顺序过，诊断也按源码顺序进表：游标从块体解析的起点只往前推，
+    // 每条语句因此只看得到自己那几条诊断（TS1319 让位的判据），与块的大小和嵌套深度无关
+    var cursor = from;
     for (parser.tree.extra(parser.tree.data(block).ts_module_block.body)) |statement| {
         const span = parser.tree.span(statement);
+        while (cursor < parser.diagnostics.items.len and
+            parser.diagnostics.items[cursor].span.start < span.start) : (cursor += 1)
+        {}
         // TS1316 是 parser 的规则，与 block 是哪种语境无关，所以先于语境判定报；
         // tsc 的 TS2666 只锚 `export` 关键字，而 export 节点的 span 覆盖整条语句
         const export_span = exportKeywordSpan(span);
@@ -983,6 +1026,7 @@ fn checkModuleBlockExports(
                         parser,
                         span,
                         declarationHeadEnd(parser, declaration),
+                        cursor,
                     )) try parser.report(
                         if (is_expression)
                             span
@@ -1011,12 +1055,18 @@ fn checkModuleBlockExports(
 
 /// tsc 对一条声明的修饰符错误只报一条：`export` 写错位置（TS1029）或 `declare` 重复
 /// （TS1038）之后，同一声明上的 TS1319 让位。修饰符诊断落在语句头里，也就是语句起点
-/// 到声明第一个子节点之间；从诊断表尾部往前扫，遇到上一条语句就停。
-fn modifierErrorOnStatement(parser: *const Parser, statement: ast.Span, head_end: u32) bool {
-    var index = parser.diagnostics.items.len;
-    while (index > 0) : (index -= 1) {
-        const diagnostic = parser.diagnostics.items[index - 1];
-        if (diagnostic.span.start < statement.start) break;
+/// 到声明第一个子节点之间。`from` 是块里第一条属于本语句的诊断：调用方按源码顺序走，
+/// 游标只往前推，所以这里扫的是本语句自己的那几条，与诊断表长度无关。
+fn modifierErrorOnStatement(
+    parser: *const Parser,
+    statement: ast.Span,
+    head_end: u32,
+    from: usize,
+) bool {
+    var index = from;
+    while (index < parser.diagnostics.items.len) : (index += 1) {
+        const diagnostic = parser.diagnostics.items[index];
+        if (diagnostic.span.start >= statement.end) break;
         if (diagnostic.span.start >= head_end) continue;
         if (diagnostic.code == codes.modifier_order or
             diagnostic.code == codes.redundant_declare) return true;
@@ -1233,23 +1283,17 @@ fn reportGlobalPlacement(
 /// `.js` 里这条语句已经报过「只有 TypeScript 才有」的语法码：TS8002 / TS8006 / TS8009 /
 /// TS8017。tsc 对一条语句只留一条这类错误，同一条语句上的修饰符与位置规则不再报。
 fn reportedNonTsSyntax(parser: *const Parser, statement: ast.Span) bool {
-    for (parser.diagnostics.items) |diagnostic| {
+    // 语句自己的诊断在表尾，解析又按源码顺序：往回扫到上一条语句就停，扫过的条目只与
+    // 本语句有关，不随整份文件的诊断数增长
+    var index = parser.diagnostics.items.len;
+    while (index > 0) : (index -= 1) {
+        const diagnostic = parser.diagnostics.items[index - 1];
+        if (diagnostic.span.start < statement.start) break;
         switch (diagnostic.code) {
             8002, 8006, 8009, 8017 => {},
             else => continue,
         }
-        if (diagnostic.span.start >= statement.start and
-            diagnostic.span.end <= statement.end) return true;
-    }
-    return false;
-}
-
-/// 同一处位置的 TS1184 已经报过：声明形态的修饰符位置错误在解析声明体之前就报，
-/// 这里查一下好让两条路径不重复。
-fn reportedModifiers(parser: *const Parser, head: ast.Span) bool {
-    for (parser.diagnostics.items) |diagnostic| {
-        if (diagnostic.code == 1184 and diagnostic.span.start == head.start and
-            diagnostic.span.end == head.end) return true;
+        if (diagnostic.span.end <= statement.end) return true;
     }
     return false;
 }
@@ -1310,8 +1354,9 @@ fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex, head_span: ast.Sp
     // tsc 让首修饰符是 `abstract` 的 class 通过：`abstract class` 不分位置报，连
     // 后面跟着的 `declare` 也不补 TS1184（`declare abstract class` 才报）
     if (std.mem.eql(u8, parser.source[head_span.start..head_span.end], "abstract")) return;
-    // 声明形态的那批已经在解析声明体之前报过（tsc 的顺序），这里只补 export 语句
-    if (reportedModifiers(parser, head)) return;
+    // 带 `declare` 的那条已经在解析声明体之前报过（tsc 的顺序，见 parseTsDeclaration）：
+    // 两条路径的判据在这里重合，只留前者。JS 里那条判定不跑，`declare` 仍由这里报。
+    if (fileIsTs(parser) and hasDeclareModifier(declared)) return;
     try parser.report(head, modifiers_here, .{
         .code = 1184,
         .help = "Remove the modifier",
@@ -1606,6 +1651,29 @@ pub fn parseImportEqualsBody(
     } }, .{ .start = start, .end = end });
 }
 
+/// tsc 的输出按位置排（`sortAndDeduplicateDiagnostics`）：TS1392 的 span 从语句起点
+/// 起，起点更靠后的修饰符诊断（TS1029 / TS1038 / TS1079）因此排在它后面，
+/// `declare import type x = y` 里起点相同、span 更短的 TS1079 却排在它前面。别名读完
+/// 才报 1392，所以这里把它插回本语句那几条里位置正确的地方。
+fn placeImportTypeAlias(parser: *Parser, from: usize, statement_start: u32) Error!void {
+    const tail = parser.diagnostics.items.len;
+    if (tail <= from) return;
+    const alias = parser.diagnostics.items[tail - 1];
+    if (alias.code != 1392 or alias.span.start != statement_start) return;
+    var at = from;
+    while (at < tail - 1) : (at += 1) {
+        const head = parser.diagnostics.items[at];
+        if (head.span.start != alias.span.start) {
+            if (head.span.start > alias.span.start) break;
+            continue;
+        }
+        if (head.span.end > alias.span.end) break;
+    }
+    if (at == tail - 1) return;
+    _ = parser.diagnostics.orderedRemove(tail - 1);
+    try parser.diagnostics.insert(parser.allocator(), at, alias);
+}
+
 fn parseModuleReference(parser: *Parser) Error!?ast.NodeIndex {
     if (!parser.at(.require) or parser.peekAhead().tag != .left_paren) {
         const head = try literals.parseIdentifier(parser) orelse return null;
@@ -1657,15 +1725,26 @@ pub fn parseInterfaceDeclaration(
     const id = try literals.parseBindingIdentifier(parser) orelse return null;
     try reportNonTsDeclaration(parser, id, non_ts_interface, codes.non_ts_interface);
     const type_parameters = try types.parseTypeParameters(parser);
-    const extends = try parseHeritageClause(parser, .extends, .ts_interface_heritage) orelse
-        return null;
+    var heritage_end: HeritageIndexEnd = .{};
+    const extends = try parseHeritageClauseEnding(
+        parser,
+        .extends,
+        .ts_interface_heritage,
+        &heritage_end,
+    ) orelse return null;
 
-    if (!parser.at(.left_brace)) return parser.failExpected(
+    // tsc 的 `parseObjectTypeMembers` 不让声明消失：缺 body 时声明照样进树，只在挡路
+    // 的标记上报一条期望。那个位置已经解释过（`[}` 的下标恢复停在这里）时不再叠一条，
+    // 空 body 因此零宽。
+    var body_start = parser.prev_token_end;
+    var members = ast.IndexRange.empty;
+    if (parser.at(.left_brace)) {
+        body_start = parser.current_token.span.start;
+        members = try types.parseObjectTypeMembers(parser) orelse return null;
+    } else if (!chargedHere(heritage_end, parser.current_token.span)) try parser.reportExpected(
         "Expected '{' to start the interface body",
         .{ .help = "Write an interface body as '{ name: Type; }'" },
     );
-    const body_start = parser.current_token.span.start;
-    const members = try types.parseObjectTypeMembers(parser) orelse return null;
     const body = try parser.finish(body_start, .{ .ts_interface_body = .{ .body = members } });
 
     return try parser.finish(start, .{ .ts_interface_declaration = .{
@@ -1682,17 +1761,36 @@ pub fn parseHeritageClause(
     comptime keyword: TokenTag,
     comptime tag: std.meta.Tag(ast.NodeData),
 ) Error!?ast.IndexRange {
+    return parseHeritageClauseEnding(parser, keyword, tag, null);
+}
+
+/// 下标没能自己收尾时停在哪：`]` 的期望报在那个标记上（`}` / EOF 处是 TS1109），
+/// 缺 body 的期望据此让位。空表示下标正常收在 `]` 上。
+const HeritageIndexEnd = struct {
+    charged: ?ast.Span = null,
+};
+
+/// `end` 收下最后一段下标停下的位置；类那边只读子句本身。
+fn parseHeritageClauseEnding(
+    parser: *Parser,
+    comptime keyword: TokenTag,
+    comptime tag: std.meta.Tag(ast.NodeData),
+    end: ?*HeritageIndexEnd,
+) Error!?ast.IndexRange {
     if (!(try parser.eat(keyword) orelse return null)) return .empty;
 
+    var ending: HeritageIndexEnd = .{};
     const list = parser.list();
     defer list.deinit();
-    try list.parseSeparated(null, parseHeritage, .{tag}) orelse return null;
+    try list.parseSeparated(null, parseHeritage, .{ tag, &ending }) orelse return null;
+    if (end) |out| out.* = ending;
     return try list.finish();
 }
 
 fn parseHeritage(
     parser: *Parser,
     comptime tag: std.meta.Tag(ast.NodeData),
+    end: *HeritageIndexEnd,
 ) Error!?ast.NodeIndex {
     var misplaced = false;
     var expression = try parseHeritageExpression(parser, &misplaced) orelse return null;
@@ -1714,7 +1812,7 @@ fn parseHeritage(
             .optional_chaining => {
                 try parser.advance() orelse return null;
                 if (parser.at(.left_bracket)) {
-                    try parseHeritageIndex(parser);
+                    end.* = try parseHeritageIndex(parser);
                     misplaced = true;
                 } else if (parser.at(.left_paren)) {
                     try skipParenthesized(parser);
@@ -1734,7 +1832,7 @@ fn parseHeritage(
                 }
             },
             .left_bracket => {
-                try parseHeritageIndex(parser);
+                end.* = try parseHeritageIndex(parser);
                 misplaced = true;
             },
             .left_paren => {
@@ -1744,7 +1842,8 @@ fn parseHeritage(
             else => break,
         }
     }
-    if (misplaced) try parser.report(
+    // tsc 的 binder 不进入 `with` 的 body，接口与实现子句的判定在那里一条都不报
+    if (misplaced and !skipsEarlyErrors(parser)) try parser.report(
         .{ .start = expression_start, .end = parser.prev_token_end },
         if (tag == .ts_interface_heritage)
             "An interface can only extend an identifier/qualified-name with optional type arguments."
@@ -1774,11 +1873,16 @@ fn parseHeritage(
 /// 缺参数时 tsc 报自己的码并把 `]` 收进整段 heritage 表达式，好让 2499 / 2500 的
 /// span 盖住它：空下标（`ns.A[]`）是零宽的 TS1011，逗号两侧缺参数是 TS1109。解析器
 /// 自己那条通用错误在这里让位——同一个位置只能有一种说法。
-fn parseHeritageIndex(parser: *Parser) Error!void {
+///
+/// `[}` 与 `[` 后面直接 EOF 是另一回事：`}` 属于外层容器、EOF 后面没有标记可吃，tsc
+/// 在这两处都停在报错的标记上，`]` 的期望让位给它，后面的声明因此照常解析。只有能
+/// 当噪声丢掉的标记才吃掉继续找参数。
+fn parseHeritageIndex(parser: *Parser) Error!HeritageIndexEnd {
     std.debug.assert(parser.at(.left_bracket));
-    try parser.advance() orelse return;
+    try parser.advance() orelse return .{};
     var count: u32 = 0;
     var after_comma = false;
+    // 下标已经在下标内部收尾（`]` 自己出错、`}` 或 EOF 处停下）：外层不再期望 `]`
     var closed = false;
     while (true) {
         if (parser.at(.right_bracket)) {
@@ -1802,7 +1906,11 @@ fn parseHeritageIndex(parser: *Parser) Error!void {
             // 没解析出参数：锚在挡路的那个标记上，吃掉它继续
             const token = parser.current_token;
             try parser.report(token.span, expression_expected, .{ .code = codes.expression_expected });
-            try parser.advance() orelse return;
+            // `}` 与 EOF 都留给外层：再往下读只会把下一条声明当下标吃掉
+            if (token.tag == .right_brace or token.tag == .eof) {
+                return .{ .charged = token.span };
+            }
+            try parser.advance() orelse return .{};
             count += 1;
             // `]` 自己当了出错的那个标记，下标就到此为止
             if (token.tag == .right_bracket) {
@@ -1814,18 +1922,23 @@ fn parseHeritageIndex(parser: *Parser) Error!void {
             continue;
         }
         count += 1;
-        if (try parser.eat(.comma) orelse return) {
+        if (try parser.eat(.comma) orelse return .{}) {
             after_comma = true;
             continue;
         }
         break;
     }
-    if (closed) return;
-    if (!try parser.expect(
-        .right_bracket,
-        "Expected ']' to close the index access",
-        "Check that every '[' in the heritage name has a matching ']'",
-    )) return;
+    if (closed) return .{};
+    if (!parser.at(.right_bracket)) {
+        const span = parser.current_token.span;
+        try parser.reportExpected(
+            "Expected ']' to close the index access",
+            .{ .help = "Check that every '[' in the heritage name has a matching ']'" },
+        );
+        return .{ .charged = span };
+    }
+    _ = try parser.take(.right_bracket) orelse return .{};
+    return .{};
 }
 
 /// Consumes a parenthesized run (recovery for `extends color()`): the clause only
@@ -2072,6 +2185,7 @@ fn parseModuleDeclaration(
     // declaration of a script file as a module augmentation, and an augmentation
     // may nest.
     if (placement == .module_block and !parser.ts_context.augmentation_block and
+        !skipsEarlyErrors(parser) and
         kind == .module and parser.tree.data(id) == .string_literal)
     {
         try parser.report(parser.tree.span(id), ambient_module_nesting, .{
@@ -2082,6 +2196,8 @@ fn parseModuleDeclaration(
     // 才知道（见 checkFilePlacement）：这里先按 ambient module 声明解析它的 block。
     const augmentation_block = placement == .file and
         kind == .module and parser.tree.data(id) == .string_literal;
+    // 块体的诊断从这里开始进表：checkModuleBlockExports 的游标也从这里起
+    const body_diagnostics = parser.diagnostics.items.len;
     const body: ast.NodeIndex = if (parser.at(.left_brace))
         try parseModuleBlock(parser, augmentation_block) orelse return null
     else
@@ -2103,6 +2219,7 @@ fn parseModuleDeclaration(
             parser,
             body,
             if (!quoted) .namespace else if (ambient_module) .ambient_module else .bare,
+            body_diagnostics,
         );
         // 只有「文件顶层、且确实是 ambient module 声明」的 block 才是 global augmentation
         // 的合法容器；嵌套位置与模块增强都要报 TS2669（增强那半在 checkFilePlacement）。
@@ -2138,8 +2255,9 @@ fn parseGlobalDeclaration(
     // exempts a nested module declaration the same way at the top level of a script
     // 顶层 global 块在解析阶段按 ambient module 的形状读：文件是不是模块只有整份文件
     // 读完才知道，嵌套的带引号模块那条由 checkFilePlacement 补。
+    const body_diagnostics = parser.diagnostics.items.len;
     const body = try parseModuleBlock(parser, placement == .file) orelse return null;
-    try checkModuleBlockExports(parser, body, .augmentation);
+    try checkModuleBlockExports(parser, body, .augmentation, body_diagnostics);
     // 直接嵌套的 global 块不合法（TS2669），与其父块是不是相同的形状无关
     try checkModuleBlockGlobals(parser, body, false);
     return try parser.finish(start, .{
