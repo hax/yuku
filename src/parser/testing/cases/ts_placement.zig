@@ -701,6 +701,27 @@ test "a declared default export reports only once its statement ends" {
             .message = "Expected ';' after the statement, but found 'const'",
         }},
     );
+    // 同一道闸门管 ambient 文件顶层的 TS2714：`.d.ts` 里语句没读完时 tsc 也只有
+    // `';' expected`，那条 ambient 规则让位（17012 是语义层的，不挡语法层那条）
+    try expectDiagnostics(
+        "unterminated declared default expression in a declaration file",
+        "declare export default import.oops const next: 0;\n",
+        .{ .lang = .dts },
+        &.{
+            .{
+                .start = 30,
+                .end = 34,
+                .code = 17012,
+                .message = "'oops' is not a valid meta-property for keyword 'import'",
+            },
+            .{
+                .start = 35,
+                .end = 40,
+                .code = 0,
+                .message = "Expected ';' after the statement, but found 'const'",
+            },
+        },
+    );
     // 负例：表达式自己报了 parse 错（`super;` 起不了表达式）时同样沉默
     try expectDiagnostics(
         "declared default expression that is not an expression",

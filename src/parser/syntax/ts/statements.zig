@@ -897,15 +897,18 @@ fn afterDeclarationStatement(
                 try reportDecoratorsHere(parser, head_span);
             }
             // 顶层 `export default <expression>` 与 `export =` 同一条规则；tsc 的
-            // TS2714 排在表达式自己的诊断之前，而后者在解析表达式时就已进表
-            if (placement == .file and parser.ts_context.ambient) {
+            // TS2714 排在表达式自己的诊断之前，而后者在解析表达式时就已进表。
+            // 语句没读完（缺分号）时 tsc 只有那条解析错误，ambient 规则不成立
+            if (placement == .file and parser.ts_context.ambient and
+                !parser.ts_context.unterminated)
+            {
                 try reportAmbientExportAssignment(parser, default.declaration, .{
                     .before = parser.insertionBefore(from, parser.tree.span(default.declaration)),
                 });
             }
         },
         .ts_export_assignment => |assignment| if (placement == .file and
-            parser.ts_context.ambient)
+            parser.ts_context.ambient and !parser.ts_context.unterminated)
         {
             try reportAmbientExportAssignment(parser, assignment.expression, .{
                 .before = parser.insertionBefore(from, parser.tree.span(assignment.expression)),
