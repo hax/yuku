@@ -2767,6 +2767,71 @@ test "a batch of js declarations keeps one ts-only code each" {
     try testing.expectEqual(@as(usize, 200), plain.diagnostics.items.len);
 }
 
+// 块级的判定在块解析完之后才跑，诊断按语句在块里的位置插回去：TS1319 属于前面那条
+// 语句，就排在后面语句早已进表的 TS1029 之前（tsc 按源码顺序报）。
+test "a block diagnostic lands where its statement sits" {
+    const namespace_message = "A default export can only be used in an ECMAScript-style module.";
+    const order_message = "'export' modifier must precede 'declare' modifier.";
+
+    // 正例：位置错误与块级诊断交错的两条语句
+    try expectDiagnostics(
+        "default export then a misplaced modifier",
+        "namespace N { export default class A {} declare export default class B {} }\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 21, .end = 28, .code = 1319, .message = namespace_message },
+            .{ .start = 48, .end = 54, .code = 1029, .message = order_message },
+        },
+    );
+    // 同一段顺序再来一次，只是后面那条的错是解析错误：插入点按位置取，不是整表排序
+    try expectDiagnostics(
+        "default export then a parse error",
+        "namespace N { export default class A {} let bad = ; }\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 21, .end = 28, .code = 1319, .message = namespace_message },
+            .{
+                .start = 50,
+                .end = 51,
+                .code = 0,
+                .message = "Expected an expression, but found ';'",
+            },
+        },
+    );
+    // 块级诊断之间的相对顺序不变：两条报在各自语句的位置上，第三条修饰符错误在后
+    try expectDiagnostics(
+        "two block diagnostics and a modifier error",
+        "namespace N { export default class A {} export default class B {}" ++
+            " declare export default class C {} }\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 21, .end = 28, .code = 1319, .message = namespace_message },
+            .{ .start = 47, .end = 54, .code = 1319, .message = namespace_message },
+            .{ .start = 74, .end = 80, .code = 1029, .message = order_message },
+        },
+    );
+
+    // 同一条语句内部也按位置：ambient 模块的 TS2714 锚在那条语句的表达式起点上，
+    // 排在表达式自己进的 TS17012 之前（追加到表尾会反过来）。
+    const ambient_message =
+        "The expression of an export assignment must be an identifier or qualified name" ++
+        " in an ambient context.";
+    try expectDiagnostics(
+        "an ambient module keeps the export assignment rule first",
+        "declare module \"m\" { export default import.foo; }\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 36, .end = 46, .code = 2714, .message = ambient_message },
+            .{
+                .start = 43,
+                .end = 46,
+                .code = 17012,
+                .message = "'foo' is not a valid meta-property for keyword 'import'",
+            },
+        },
+    );
+}
+
 // 模块 block 里 TS1319 让位给语句头上的修饰符诊断：块里第 K 条语句只看自己那几条，
 // 前面语句的诊断再多也不影响判定。
 test "a batch of default exports in a namespace keeps its modifier errors" {
