@@ -364,11 +364,11 @@ pub const Semantic = struct {
     use_ids: []const ReferenceId,
     use_ranges: []const Range,
     scope_maps: []const ScopeMap,
-    scope_names: []const u64,
+    scope_names: []const NameMask,
     /// Per scope, the `scope_names` bits a resolution from it could find: the scope
     /// itself, its ancestors, and the bodies those merge with.
     /// 一个名字在整条链上都没绑定时，逐层走一遍也找不到，这里一次判断就跳过。
-    reachable_names: []const u64,
+    reachable_names: []const NameMask,
     hoisting_variables: []const ScopeMap,
     /// Per scope, the next body of the same namespace or enum in a cycle, or `.none`.
     next_bodies: []const ScopeId,
@@ -511,7 +511,7 @@ pub const Semantic = struct {
         const name = at.tree.string(ref.name);
         const hash: NameHash = .of(name);
         const space = ref.flags.space;
-        const bit = hash.bit();
+        const mask = hash.mask();
 
         var scope = ref.scope;
         if ((space == .value or space == .typeof) and lexical.isArguments(name)) {
@@ -519,10 +519,10 @@ pub const Semantic = struct {
         }
         // 引用数乘以链深就是逐层查的成本，链由输入的点分层数决定；整条链都没有这个名字时
         // 提前收工，代价与链深无关
-        if (self.reachable_names[@backingInt(scope)] & bit == 0) return .none;
+        if (!self.reachable_names[@backingInt(scope)].mayHold(mask)) return .none;
         while (scope != .none) : (scope = named_above[@backingInt(scope)]) {
             const index = @backingInt(scope);
-            if (self.scope_names[index] & bit == 0) continue;
+            if (!self.scope_names[index].mayHold(mask)) continue;
             if (self.scope_maps[index].get(self.symbols, name, hash)) |id| {
                 if (plainlyVisible(self.symbols[@backingInt(id)].flags, ref.flags)) return id;
                 break;
@@ -542,7 +542,9 @@ pub const Semantic = struct {
     ) ?SymbolId {
         const hash: NameHash = .of(name);
         // 链上没有任何一层绑定这个名字时，逐层走一遍只会得到 null，代价却随链深增长
-        if (start == .none or self.reachable_names[@backingInt(start)] & hash.bit() == 0) return null;
+        if (start == .none or !self.reachable_names[@backingInt(start)].mayHold(hash.mask())) {
+            return null;
+        }
         const members = self.bodies();
         // an implicit arguments object hides outer bindings but not its own scope's (10.2.11)
         const arguments_barrier = position != null and
@@ -686,6 +688,27 @@ const Bodies = struct {
     }
 };
 
+/// 一层或一条链上出现过哪些名字：同一份名字哈希取两段独立的 6 位投影。
+/// 只用于「这一层/这条链上不可能有这个名字」的提前收工，两道都命中才当成可能有，
+/// 随机名字同时撞上的概率约 1/4096；位只决定做多少工作，不决定答案。
+const NameMask = struct {
+    low: u64 = 0,
+    high: u64 = 0,
+
+    inline fn mayHold(self: NameMask, mask: NameMask) bool {
+        return self.low & mask.low != 0 and self.high & mask.high != 0;
+    }
+
+    inline fn merge(self: NameMask, other: NameMask) NameMask {
+        return .{ .low = self.low | other.low, .high = self.high | other.high };
+    }
+
+    const full: NameMask = .{
+        .low = std.math.maxInt(u64),
+        .high = std.math.maxInt(u64),
+    };
+};
+
 const NameHash = struct {
     value: u64,
 
@@ -716,8 +739,11 @@ const NameHash = struct {
         return @as(u64, @truncate(product)) ^ @as(u64, @truncate(product >> 64));
     }
 
-    inline fn bit(self: NameHash) u64 {
-        return @as(u64, 1) << @intCast(self.value >> 58);
+    inline fn mask(self: NameHash) NameMask {
+        return .{
+            .low = @as(u64, 1) << @intCast(self.value >> 58),
+            .high = @as(u64, 1) << @intCast((self.value >> 52) & 63),
+        };
     }
 
     inline fn tag(self: NameHash) u32 {
@@ -728,16 +754,22 @@ const NameHash = struct {
     inline fn find(
         self: NameHash,
         maps: []const ScopeMap,
-        names: []const u64,
+        names: []const NameMask,
         symbols: []const Symbol,
         scope: ScopeId,
         name: []const u8,
     ) ?SymbolId {
         const index = @backingInt(scope);
-        if (names[index] & self.bit() == 0) return null;
+        if (!names[index].mayHold(self.mask())) return null;
         return maps[index].get(symbols, name, self);
     }
 };
+
+// 这一层有没有名字位：没有名字的层在链上可以整层跳过
+inline fn namedAbove(names: []const NameMask, scope: ScopeId) bool {
+    const mask = names[@backingInt(scope)];
+    return mask.low != 0 or mask.high != 0;
+}
 
 inline fn nameEql(a: []const u8, b: []const u8) bool {
     if (a.len != b.len) return false;
@@ -781,7 +813,7 @@ pub const SymbolTracker = struct {
     first_decls: std.ArrayList(NodeIndex) = .empty,
     scope_maps: std.ArrayList(ScopeMap) = .empty,
     // per scope, one bit per name hash bound there, so a resolution skips most maps
-    scope_names: std.ArrayList(u64) = .empty,
+    scope_names: std.ArrayList(NameMask) = .empty,
     hoisting_variables: std.ArrayList(ScopeMap) = .empty,
     next_bodies: std.ArrayList(ScopeId) = .empty,
     export_contexts: std.ArrayList(bool) = .empty,
@@ -1422,7 +1454,8 @@ pub const SymbolTracker = struct {
         const map = &self.scope_maps.items[@backingInt(scope)];
         std.debug.assert(map.find(self.symbols.items, name, hash) == null);
         try map.putNew(self.allocator, name, hash, id);
-        self.scope_names.items[@backingInt(scope)] |= hash.bit();
+        const index = @backingInt(scope);
+        self.scope_names.items[index] = self.scope_names.items[index].merge(hash.mask());
     }
 
     // a hoisting name is visible in every scope it passes through, so redeclarations see it
@@ -1449,7 +1482,7 @@ pub const SymbolTracker = struct {
 
     noinline fn growScopeMaps(self: *SymbolTracker, count: usize) Allocator.Error!void {
         try padTo(ScopeMap, &self.scope_maps, self.allocator, count, .empty);
-        try padTo(u64, &self.scope_names, self.allocator, count, 0);
+        try padTo(NameMask, &self.scope_names, self.allocator, count, .{});
         try padTo(ScopeMap, &self.hoisting_variables, self.allocator, count, .empty);
     }
 
@@ -1749,21 +1782,22 @@ pub const SymbolTracker = struct {
         // 引用解析只看链上每层自己的绑定，和命名空间合并时兄弟体里的绑定；这处的名字位并集
         // 只跟作用域树有关，算一次就够，整条链都没有这个名字时不必逐层走一遍点分层作用域。
         // 用体合并之前的真实位：下面把体作用域改成满位是给单层判断用的，不是名字事实。
-        const reachable_names = try allocator.alloc(u64, scopes.list.len);
+        const reachable_names = try allocator.alloc(NameMask, scopes.list.len);
         for (scopes.list, 0..) |scope, index| {
             const id: ScopeId = @fromBackingInt(@intCast(index));
             var names = scope_names[index];
             var body = self.next_bodies.items[index];
             while (body != .none and body != id) : (body = self.next_bodies.items[@backingInt(body)]) {
-                names |= scope_names[@backingInt(body)];
+                names = names.merge(scope_names[@backingInt(body)]);
             }
             const parent = scope.parent;
-            reachable_names[index] = names |
-                if (parent == .none) 0 else reachable_names[@backingInt(parent)];
+            reachable_names[index] = names.merge(
+                if (parent == .none) .{} else reachable_names[@backingInt(parent)],
+            );
         }
         if (self.shares_members) {
             for (self.next_bodies.items, scope_names) |next, *names| {
-                if (next != .none) names.* = std.math.maxInt(u64);
+                if (next != .none) names.* = NameMask.full;
             }
         }
         const gpa = self.tree.arena.child_allocator;
@@ -1771,7 +1805,7 @@ pub const SymbolTracker = struct {
         defer gpa.free(named_above);
         for (scopes.list, named_above) |scope, *above| {
             const parent = scope.parent;
-            above.* = if (parent == .none or scope_names[@backingInt(parent)] != 0)
+            above.* = if (parent == .none or namedAbove(scope_names, parent))
                 parent
             else
                 named_above[@backingInt(parent)];
