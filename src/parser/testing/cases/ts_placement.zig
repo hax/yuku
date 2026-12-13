@@ -2562,10 +2562,46 @@ test "the class member rules outside the with body" {
                 .message = "'extends' clause already seen.",
             }},
         },
+        // `extends` 的元素位是表达式：`/` 与 `/=` 从运算符标记直接起正则（tsc 的
+        // syntactic 为空，只在 checker 里报 TS2507）。负例的节点证据见循环之后
+        .{
+            .label = "a regular expression super class",
+            .source = "class C extends /x/ {}\n",
+            .expect = &.{},
+        },
+        .{
+            .label = "a slash assign regular expression super class",
+            .source = "class C extends /=/ {}\n",
+            .expect = &.{},
+        },
     };
     for (cases) |case| {
         try expectDiagnostics(case.label, case.source, .{ .lang = .ts }, case.expect);
     }
+
+    // 正则进的是表达式位：`.regexp_literal` 成为类的 super class，没有留在标记流里
+    // （否则下面这份输入会多出「Expected '{' to start the class body」那一条）。
+    // `.js` 与 `.ts` 同形：tsc 的 parser 不看文件语言
+    for ([_]ast.Lang{ .ts, .js }) |lang| {
+        var tree = try parser.parse(testing.allocator, "class C extends /x/ {}\n", .{ .lang = lang });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+        try testing.expectEqual(@as(usize, 1), countTag(&tree, .regexp_literal));
+        try testing.expectEqual(@as(usize, 1), countTag(&tree, .class));
+    }
+
+    // 正则那个类不再打开让位闸门：前面那个类合法的 TS1174 照报（`.js` 侧同一条）
+    try expectDiagnostics(
+        "a regular expression super class keeps an earlier heritage rule",
+        "class A extends B, C {}\nclass D extends /x/ {}\n",
+        .{ .lang = .js },
+        &.{.{
+            .start = 19,
+            .end = 20,
+            .code = 1174,
+            .message = "Classes can only extend a single class.",
+        }},
+    );
 }
 
 // parse 级的那几条在 with body 里照报：tsc 的 parser 照样解析整个 body

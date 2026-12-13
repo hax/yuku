@@ -340,10 +340,20 @@ const ExtendsEntry = struct {
 };
 
 /// super class 那个位置还能从哪起。子句项判据是共享的（见 `isStartOfHeritageItem`），
-/// 但 `extends` 的元素位是表达式：`<` 起类型断言或 JSX，`parseExtendsEntry` 读得了，
-/// 而 `implements` / 接口的类型引用位只读名字。这一条只在这里加，别处不动。
+/// 但 `extends` 的元素位是表达式：`parseExtendsEntry` 走
+/// `parseLeftHandSideExpression`，`implements` / 接口的类型引用位只读名字。两处差三个
+/// 标记，都在这里补：
+///
+/// - `.slash` / `.slash_assign`：这个位置从运算符标记直接起正则表达式
+///   （`expressions.zig` 的 `.slash, .slash_assign => parseRegExpLiteral`，`/x/` 与
+///   `/=/` 都算）。共享判据里列的是**重扫过**的 `.regex_literal`：`implements` 那边先
+///   读名字、到不了正则，这一条只在这里成立。
+/// - `.less_than`：类型断言与 JSX 只在表达式位成立，同样读不了名字。
 fn canStartSuperClass(parser: *Parser) bool {
-    return parser.at(.less_than) or ts_decl.isStartOfHeritageItem(parser);
+    return parser.at(.less_than) or
+        parser.at(.slash) or
+        parser.at(.slash_assign) or
+        ts_decl.isStartOfHeritageItem(parser);
 }
 
 /// `extends Base<T>` 里 tsc 把 instance 化成 `Base` + 类型实参：这里同样拆开，好让
