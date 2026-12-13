@@ -658,6 +658,32 @@ test "a class implements index in a js file keeps the class" {
     try expectDiagnosticLooksLike(&tree, "Expected '{' to start the class body");
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .class));
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .variable_declaration));
+
+    // 装饰器后面读不成声明头时 tsc 报 TS1146（`Declaration expected.`），锚装饰器末尾
+    // 那个零宽位置；那条语句照常读成 `if`，不是 class 的 TS1206
+    var if_statement = try parser.parse(testing.allocator, "@dec if (true) {}\n", .{ .lang = .js });
+    defer if_statement.deinit();
+    try testing.expectEqual(@as(usize, 1), if_statement.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1146), if_statement.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 4), if_statement.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 4), if_statement.diagnostics.items[0].span.end);
+    try testing.expectEqualStrings("Declaration expected.", if_statement.diagnostics.items[0].message);
+    try testing.expectEqual(@as(usize, 1), countTag(&if_statement, .if_statement));
+
+    // 负例：读得成声明头（`var`）时仍是 TS1206，锚整个装饰器——同一处判定取另一支，
+    // 所以这两条证明 TS1146 那支真的按标记分类过，而不是碰巧沉默
+    var declares = try parser.parse(testing.allocator, "@dec var x = 1;\n", .{ .lang = .js });
+    defer declares.deinit();
+    try testing.expectEqual(@as(usize, 1), declares.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1206), declares.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 0), declares.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 4), declares.diagnostics.items[0].span.end);
+
+    // 负例：class 头一条都不报
+    var decorated_class = try parser.parse(testing.allocator, "@dec class C {}\n", .{ .lang = .js });
+    defer decorated_class.deinit();
+    try testing.expectEqual(@as(usize, 0), decorated_class.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 1), countTag(&decorated_class, .class));
 }
 
 // 负例：下标正常收在 `]` 上时接口体照常读 `{`，空 body 的合成不触发。

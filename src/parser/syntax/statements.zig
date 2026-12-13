@@ -305,7 +305,17 @@ noinline fn parseDecoratedStatement(
     else
         parser.at(.class) or class.isClassModifiersNext(parser);
     if (!head_is_class and !ts_decl.fileIsTs(parser)) {
-        try ts_decl.reportDecoratorsHere(parser, parser.tree.span(parser.tree.extra(decorators)[0]));
+        // 装饰器后面读不成声明头时 tsc 走的是 TS1146（`@dec if (true) {}`），锚装饰器
+        // 末尾那个零宽位置；读得成声明头才是 TS1206 那条。
+        const list = parser.tree.extra(decorators);
+        if (decoratedHeadStartsDeclaration(parser)) {
+            try ts_decl.reportDecoratorsHere(parser, parser.tree.span(list[0]));
+        } else {
+            const after = parser.tree.span(list[list.len - 1]).end;
+            try parser.report(.{ .start = after, .end = after }, "Declaration expected.", .{
+                .code = 1146,
+            });
+        }
     }
     if (parser.at(.@"export")) {
         // tsc 的声明头里没有 `declare`：`export default declare ...` 是默认导出的表达式
@@ -359,6 +369,31 @@ noinline fn parseDecoratedStatement(
     }
     // 装饰器贴在别的语句上：语句照常读，TS1206 与位置规则在 afterStatement 报
     return parseStatementHead(parser, body, head_span, statement_diagnostics);
+}
+
+/// 装饰器后面 tsc 还读成声明头的标记：`parseDeclaration` 认得的关键字，以及 yuku 在
+/// `.js` 里照 TS 读的那几个声明（好让 TS8006 / TS8008 / TS8009 落在码上）。其余标记
+/// 起不了声明，tsc 报 TS1146 而不是 TS1206。判定按标记而不是按读完的节点：`@dec let;`
+/// 与 `@dec import.meta;` 里 tsc 照样把 `let` / `import` 当声明头（实测 7.1.0-beta）。
+fn decoratedHeadStartsDeclaration(parser: *Parser) bool {
+    return switch (parser.current_token.tag) {
+        .@"var", .let, .@"const", .using, .function, .class => true,
+        .type, .interface, .@"enum", .namespace, .module, .global => true,
+        .import, .@"export" => true,
+        // `declare` 只有后面跟着一个声明头时才是修饰符（`@dec declare var n;`）；
+        // 单独一个 `declare` 起不了声明，tsc 报 TS1146（实测 7.1.0-beta）
+        .declare => ts_decl.isStartOfDeclaration(parser),
+        // `abstract` 只给 class：`abstract class` 由 head_is_class 挡掉，走到这里的是
+        // `@dec abstract foo;` 那种，tsc 报 TS1146
+        .abstract => false,
+        // `async` 只和函数一起构成声明头；`await` 只在 `using` 前面
+        .async => blk: {
+            const next = parser.peekAhead();
+            break :blk next.tag == .function and !next.hasLineTerminatorBefore();
+        },
+        .await => parser.peekAhead().tag == .using,
+        else => false,
+    };
 }
 
 fn parseExpressionOrLabeledStatementOrDirective(parser: *Parser) Error!?ast.NodeIndex {
