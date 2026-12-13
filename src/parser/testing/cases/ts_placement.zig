@@ -687,6 +687,71 @@ test "a decorated export anchors the modifiers error at export" {
     }});
 }
 
+// 声明头是装饰器时 TS1184 仍然锚第一个修饰符——`declare export default @dec class`
+// 报在 `declare` 上、`export @dec declare class` 报在 `export` 上、`@dec declare class`
+// 报在 `declare` 上——并且和 tsc 一样排在声明体的诊断之前（文中 `m() {}` 的 TS1183）。
+test "a decorated declaration reports the modifiers error on the first modifier" {
+    const modifiers_here = "Modifiers cannot appear here.";
+    const top_level = "An export declaration can only be used at the top level of a module";
+    const implementation = "An implementation cannot be declared in ambient contexts.";
+    const cases = [_]struct { source: []const u8, expect: []const Diag }{
+        .{
+            .source = "{ declare export default @dec class C {} }\n",
+            .expect = &.{.{ .start = 2, .end = 9, .code = 1184, .message = modifiers_here }},
+        },
+        .{
+            .source = "{ export @dec declare class C {} }\n",
+            .expect = &.{
+                .{ .start = 2, .end = 32, .code = 0, .message = top_level },
+                .{ .start = 2, .end = 8, .code = 1184, .message = modifiers_here },
+            },
+        },
+        .{
+            .source = "{ @dec export declare class C {} }\n",
+            .expect = &.{
+                .{ .start = 7, .end = 32, .code = 0, .message = top_level },
+                .{ .start = 7, .end = 13, .code = 1184, .message = modifiers_here },
+            },
+        },
+        .{
+            .source = "{ @dec declare class C { m() {} } }\n",
+            .expect = &.{
+                .{ .start = 7, .end = 14, .code = 1184, .message = modifiers_here },
+                .{ .start = 29, .end = 30, .code = 1183, .message = implementation },
+            },
+        },
+        .{
+            .source = "function f() { declare export default @dec class C {} }\n",
+            .expect = &.{.{ .start = 15, .end = 22, .code = 1184, .message = modifiers_here }},
+        },
+    };
+    for (cases) |case| {
+        try expectDiagnostics(case.source, case.source, .{ .lang = .ts }, case.expect);
+    }
+
+    // 负例与上面只差一个修饰符或位置：没有修饰符的 `@dec class`、首修饰符是
+    // `abstract` 的 class、以及模块 block 里的同一条都沉默。装饰器形态照样进树，
+    // 说明沉默的是位置判定而不是解析。
+    const silent =
+        \\{ @dec class C {} }
+        \\{ @dec abstract class C {} }
+        \\namespace N { @dec declare class C {} }
+        \\
+    ;
+    try expectDiagnostics("decorated declarations without a misplaced modifier", silent, .{ .lang = .ts }, &.{});
+    var tree = try parser.parse(testing.allocator, silent, .{ .lang = .ts });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 3), countTag(&tree, .class));
+    var decorated: usize = 0;
+    var i: u32 = 0;
+    while (i < tree.nodes.len) : (i += 1) {
+        const data = tree.data(@fromBackingInt(i));
+        if (std.meta.activeTag(data) != .class) continue;
+        if (tree.extra(data.class.decorators).len > 0) decorated += 1;
+    }
+    try testing.expectEqual(@as(usize, 3), decorated);
+}
+
 test "an ambient file reports the export assignment expression" {
     const Declare = "declare const A: number;\n";
     const message =

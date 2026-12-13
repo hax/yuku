@@ -420,21 +420,10 @@ pub fn parseTsDeclaration(
     }
 
     // tsc 把修饰符位置错误报在声明体之前：`declare class C { m() {} }` 里 TS1184
-    // 排在 TS1183 之前。只有 `export` 语句那条路径（`export class C {}`）留到
+    // 排在 TS1183 之前。锚点是语句的第一个修饰符 token，而声明头可能是装饰器
+    // （`declare export default @dec class`），所以判定放在声明读完之后，再按位置插回
+    // 本语句诊断的起点。只有 `export` 语句那条路径（`export class C {}`）留到
     // afterStatement 报——它的声明体不报别的码，顺序无从错开。
-    if (placement == .nested and first_modifier != .abstract and fileIsTs(parser) and
-        !skipsEarlyErrors(parser) and (export_span != null or modifiers.declare))
-    {
-        switch (parser.current_token.tag) {
-            .@"var", .let, .@"const", .function, .async, .class, .type, .interface, .@"enum" => try parser.report(
-                head,
-                modifiers_here,
-                .{ .code = 1184, .help = "Remove the modifier" },
-            ),
-            // 模块、global 与 import 别名各有自己的位置码，不报 TS1184
-            else => {},
-        }
-    }
 
     const saved_ambient = parser.ts_context.ambient;
     defer parser.ts_context.ambient = saved_ambient;
@@ -524,6 +513,18 @@ pub fn parseTsDeclaration(
         else => unreachable,
     };
     const node = declaration orelse return null;
+    // 声明头是装饰器时上面那个按声明关键字的判据看不到它，这里按声明本身判：tsc 对
+    // 变量、函数、class、type、interface、enum 报 TS1184，模块、global 与 import
+    // 别名各有自己的位置码。诊断插回本语句的起点，排在声明体的诊断之前。
+    if (placement == .nested and first_modifier != .abstract and fileIsTs(parser) and
+        !skipsEarlyErrors(parser) and (export_span != null or modifiers.declare) and
+        reportsModifiersHere(parser.tree.data(node)))
+    {
+        try parser.reportBefore(statement_diagnostics, head, modifiers_here, .{
+            .code = 1184,
+            .help = "Remove the modifier",
+        });
+    }
     if (export_span == null) return node;
     if (is_default) return try parser.finishAt(start, node, .{
         .export_default_declaration = .{ .declaration = node },
@@ -1106,6 +1107,21 @@ fn reportAmbientExportAssignment(parser: *Parser, expression: ast.NodeIndex) Err
     );
 }
 
+/// 语句以装饰器开头（`@a class C {}`，第一个装饰器就落在语句起点上）。
+fn decoratedFromHead(
+    parser: *const Parser,
+    head_span: ast.Span,
+    declaration: ast.NodeIndex,
+) bool {
+    const declaration_class = switch (parser.tree.data(declaration)) {
+        .class => |declaration_class| declaration_class,
+        else => return false,
+    };
+    const decorators = parser.tree.extra(declaration_class.decorators);
+    if (decorators.len == 0) return false;
+    return parser.tree.span(decorators[0]).start == head_span.start;
+}
+
 /// 位置错误锚语句的第一个修饰符 token，装饰器不是修饰符：语句以装饰器开头时 tsc
 /// 锚 `export` 关键字。export 关键字正是 export 节点的起点（`@a export @b` 的
 /// 后置装饰器也留在 class 的装饰器列表里，不能从列表末尾推断），所以从节点起点取。
@@ -1117,15 +1133,7 @@ fn placementAnchor(
     exported: ast.NodeIndex,
 ) ast.Span {
     if (exported == .null) return head_span;
-    const decorated_from_head = switch (parser.tree.data(declaration)) {
-        .class => |declaration_class| blk: {
-            const decorators = parser.tree.extra(declaration_class.decorators);
-            if (decorators.len == 0) break :blk false;
-            break :blk parser.tree.span(decorators[0]).start == head_span.start;
-        },
-        else => false,
-    };
-    if (!decorated_from_head) return head_span;
+    if (!decoratedFromHead(parser, head_span, declaration)) return head_span;
     return exportKeywordSpan(parser.tree.span(node));
 }
 
@@ -1280,6 +1288,44 @@ fn reportGlobalPlacement(
     }
 }
 
+/// TS1184，锚在语句的第一个修饰符 token 上（装饰器不是修饰符）。语句以装饰器开头时
+/// 那个 span 只有装饰器入口还看得到，所以在那里报，后置那条按锚点让位。
+pub fn reportModifiersHere(parser: *Parser, span: ast.Span) Error!void {
+    try parser.report(span, modifiers_here, .{
+        .code = 1184,
+        .help = "Remove the modifier",
+    });
+}
+
+/// tsc 报 TS1184 的声明：变量、函数、class、type、interface、enum。模块、global 与
+/// import 别名各有自己的位置码（TS1234 / TS1235 / TS1232），不报这一条。
+fn reportsModifiersHere(data: ast.NodeData) bool {
+    return switch (data) {
+        .variable_declaration,
+        .function,
+        .class,
+        .ts_type_alias_declaration,
+        .ts_interface_declaration,
+        .ts_enum_declaration,
+        => true,
+        else => false,
+    };
+}
+
+/// 同一条语句的 TS1184 已经在声明体之前报过（tsc 的顺序，见 `parseTsDeclaration`
+/// 与 statements.zig 的装饰器入口），这里让位。判据是那一条自己：同一个锚点、同一个码。
+/// 语句自己的诊断都在表尾，往回扫到语句头之前就停，扫过的条目只与本语句有关。
+fn reportedModifiersAt(parser: *const Parser, head: ast.Span) bool {
+    var index = parser.diagnostics.items.len;
+    while (index > 0) : (index -= 1) {
+        const diagnostic = parser.diagnostics.items[index - 1];
+        if (diagnostic.span.start < head.start) break;
+        if (diagnostic.code == 1184 and diagnostic.span.start == head.start and
+            diagnostic.span.end == head.end) return true;
+    }
+    return false;
+}
+
 /// `.js` 里这条语句已经报过「只有 TypeScript 才有」的语法码：TS8002 / TS8006 / TS8009 /
 /// TS8017。tsc 对一条语句只留一条这类错误，同一条语句上的修饰符与位置规则不再报。
 fn reportedNonTsSyntax(parser: *const Parser, statement: ast.Span) bool {
@@ -1354,9 +1400,12 @@ fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex, head_span: ast.Sp
     // tsc 让首修饰符是 `abstract` 的 class 通过：`abstract class` 不分位置报，连
     // 后面跟着的 `declare` 也不补 TS1184（`declare abstract class` 才报）
     if (std.mem.eql(u8, parser.source[head_span.start..head_span.end], "abstract")) return;
-    // 带 `declare` 的那条已经在解析声明体之前报过（tsc 的顺序，见 parseTsDeclaration）：
-    // 两条路径的判据在这里重合，只留前者。JS 里那条判定不跑，`declare` 仍由这里报。
-    if (fileIsTs(parser) and hasDeclareModifier(declared)) return;
+    // 声明体之前报过的那些（`declare` 开头的语句见 `parseTsDeclaration`，装饰器开头的
+    // 见 statements.zig 的装饰器入口）在这里让位：tsc 对一条声明只报一次 TS1184。
+    if (reportedModifiersAt(parser, head)) return;
+    // 语句以装饰器开头、又没有 `export` 包着时，锚点（装饰器后面的第一个修饰符）只有
+    // 声明解析器手里有，那条路径已经在声明体之前报过，这里不补。
+    if (exported == .null and decoratedFromHead(parser, head_span, declaration)) return;
     try parser.report(head, modifiers_here, .{
         .code = 1184,
         .help = "Remove the modifier",
