@@ -35,6 +35,8 @@ pub const Checker = struct {
     ts_exports: ts_rules.Exports = .{},
     /// 同容器同名字的 class / enum / namespace / function，合并规则归 ts_rules
     ts_merged: ts_rules.Merged = .{},
+    /// 整份文件有没有解析错误，让位判据只读这一份结果；`null` 表示还没算
+    parse_error: ?bool = null,
 
     const ExportedName = struct {
         first: NodeIndex,
@@ -441,6 +443,25 @@ pub const Checker = struct {
         return self.ts_rules == .on or (self.ts_rules == .auto and ctx.tree.isTs());
     }
 
+    /// 整份文件有没有解析/词法错误，`parse_error` 就是这一事实。tsc 的
+    /// `grammarError*` 第一件事就是 `hasParseDiagnostics(sourceFile)`，所以让位判据看
+    /// 整份文件，而不是当前节点。解析结束时它已经定下来（`parse_error` 只由语法层打），
+    /// 检查阶段不会再变，所以在这里算一次：每个对象字面量都自己扫一遍诊断表，等于把
+    /// 诊断数乘进对象数。
+    fn hasParseError(self: *Self) bool {
+        if (self.parse_error == null) {
+            var has = false;
+            for (self.tree.diagnostics.items) |diagnostic| {
+                if (diagnostic.parse_error) {
+                    has = true;
+                    break;
+                }
+            }
+            self.parse_error = has;
+        }
+        return self.parse_error.?;
+    }
+
     pub fn enter_object_expression(
         self: *Self,
         obj: ast.ObjectExpression,
@@ -449,7 +470,14 @@ pub const Checker = struct {
     ) Error!void {
         try self.checkProtoProperties(obj, ctx);
         // the duplicate name rules belong to tsc; `.auto` follows the language
-        if (self.tsRulesOn(ctx)) try ts_rules.checkDuplicateProperties(self.tree, self.allocator, obj);
+        if (self.tsRulesOn(ctx)) {
+            try ts_rules.checkDuplicateProperties(
+                self.tree,
+                self.allocator,
+                obj,
+                self.hasParseError(),
+            );
+        }
     }
 
     /// https://tc39.es/ecma262/#sec-__proto__-property-names-in-object-initializers
