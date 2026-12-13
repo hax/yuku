@@ -83,9 +83,10 @@ pub const Parser = struct {
     depth: u32 = 0,
     lexer: lexer.Lexer,
     diagnostics: std.ArrayList(ast.Diagnostic) = .empty,
-    /// 解析期错误（期望缺失、词法错误）的条数。tsc 的语法检查在整份文件解析完才跑，
-    /// 那时 `file.parseDiagnostics` 非空就整批让位；yuku 内联报诊断，只看得到「已经
-    /// 报过」的那一半，修饰符那批语法错误据此让位（见 `reportModifiersHere`）。
+    /// 解析期错误（期望缺失、词法错误）的条数。tsc 的 checker 语法规则在整份文件解析
+    /// 完才跑，那时 `file.parseDiagnostics` 非空就整批让位：yuku 内联报诊断，所以等文件
+    /// 读完再看这个计数，把 tsc 那批规则整批丢掉（见 `dropCheckerGrammarDiagnostics`）。
+    /// 计数与诊断同进同退，`rewind` 也要复原，否则被回滚的推测会让闸门误开。
     parse_errors: usize = 0,
     tokens: std.ArrayList(Token) = .empty,
 
@@ -133,6 +134,7 @@ pub const Parser = struct {
 
         const body = try self.parseBody(null, .program);
         if (self.state.cover_init_names > 0) try grammar.reportCoverInitializedNames(self);
+        if (self.hasParseError()) self.dropCheckerGrammarDiagnostics();
 
         std.debug.assert(self.at(.eof));
         if (collect_tokens) try self.tokens.append(self.allocator(), self.current_token);
@@ -152,6 +154,91 @@ pub const Parser = struct {
         self.tree.comments = collected;
         if (collect_tokens) self.tree.tokens = self.tokens.items;
         return self.tree;
+    }
+
+    /// 整份文件有没有解析/词法错误。tsc 的判据是 `file.parseDiagnostics` 非空；yuku 的
+    /// 解析错误有两种来路：期望缺失与词法错误经过 `reportExpected` / `reportLexicalError`
+    /// 计数，另外几条 tsc 的 parser 规则码由调用点直接报，按码补齐。
+    fn hasParseError(self: *const Parser) bool {
+        @branchHint(.cold);
+        if (self.parse_errors > 0) return true;
+        for (self.diagnostics.items) |diagnostic| {
+            if (parserErrorCode(diagnostic.code)) return true;
+        }
+        return false;
+    }
+
+    /// tsc 在 parser 里报的码，yuku 直接报（不经 `reportExpected`）的那几条：同一个码在
+    /// tsc 那边只出现在 `parseDiagnostics` 里，够进闸门。实测 7.1.0-beta：TS1005 在 for
+    /// 头的 `!` 上、TS1109 在缺表达式的 default 导出上、TS1146 在 `.js` 的装饰器语句上
+    /// 都是 syntactic。
+    fn parserErrorCode(code: u16) bool {
+        return switch (code) {
+            1005, // '{0}' expected.
+            1109, // Expression expected.
+            1146, // Declaration expected.
+            => true,
+            else => false,
+        };
+    }
+
+    /// tsc 的 checker 语法规则整批让位。这些规则都走 checker 的 `grammarError*`，而
+    /// `grammarError*` 的第一件事就是 `hasParseDiagnostics(sourceFile)`：整份文件只要
+    /// 有一条解析/词法错误，那批规则一条都不报。tsc 在整份文件读完才跑 checker，所以
+    /// **后面语句**的解析错误同样压掉前面已经攒下的语法规则 —— 这是单点让位做不到的
+    /// 那一半，判据只能放在这里。
+    fn dropCheckerGrammarDiagnostics(self: *Parser) void {
+        @branchHint(.cold);
+        const items = self.diagnostics.items;
+        var kept: usize = 0;
+        for (items) |diagnostic| {
+            if (checkerGrammarCode(diagnostic.code)) continue;
+            items[kept] = diagnostic;
+            kept += 1;
+        }
+        self.diagnostics.shrinkRetainingCapacity(kept);
+    }
+
+    /// tsc 的 checker 语法规则码。只列 yuku 会在解析期发的那些；判定不看 `layer` ——
+    /// yuku 把一部分这类规则标成 `.syntax`（TS1183）、一部分标成 `.semantic`（TS1172），
+    /// 按层判会连解析错误本身一起吞掉。
+    ///
+    /// 每一条都按 tsc 7.1.0-beta 的 sync 双口径核过：同一份输入追加一条语法错误后，语义
+    /// 侧这条整批消失。TS1319 不在表里：它的 `export default <表达式>` 形态走
+    /// `checkGrammarModuleElementContext` 的 `error()`，实测不随解析错误让位，同一个码
+    /// 两种路径 —— 按码压会误吞。TS1005 / TS1109 / TS1146 是 tsc 的 parser 规则（本身就在
+    /// `parseDiagnostics` 里），TS2300 / TS2499 / TS2500 是 binder 或普通检查，都不让位。
+    ///
+    /// TS1175 的发射点在 `syntax/class.zig`（`implements` 子句重复），本表的判定与发射点
+    /// 无关：码留在这里，合并后同一条闸门直接覆盖。
+    fn checkerGrammarCode(code: u16) bool {
+        return switch (code) {
+            1009, // Trailing comma not allowed.
+            1029, // '{0}' modifier must precede '{1}' modifier.
+            1035, // Only ambient modules can use quoted names.
+            1036, // Statements are not allowed in ambient contexts.
+            1038, // A 'declare' modifier cannot be used in an already ambient context.
+            1039, // Initializers are not allowed in ambient contexts.
+            1046, // Top-level declarations in .d.ts files must start with either ...
+            1079, // A '{0}' modifier cannot be used with an import declaration.
+            1097, // '{0}' list cannot be empty.
+            1120, // An export assignment cannot have modifiers.
+            1172, // 'extends' clause already seen.
+            1173, // 'extends' clause must precede 'implements' clause.
+            1174, // Classes can only extend a single class.
+            1175, // 'implements' clause already seen.
+            1183, // An implementation cannot be declared in ambient contexts.
+            1184, // Modifiers cannot appear here.
+            1206, // Decorators are not valid here.
+            1254, // A 'const' initializer in an ambient context must be ...
+            1392, // An import alias cannot use 'import type'
+            2714, // The expression of an export assignment must be ...
+            17012, // '{0}' is not a valid meta-property for keyword '{1}'. ...
+            18058, // Default imports are not allowed in a deferred import.
+            18059, // Named imports are not allowed in a deferred import.
+            => true,
+            else => false,
+        };
     }
 
     inline fn commitToken(self: *Parser, token: Token) Error!void {
@@ -436,6 +523,7 @@ pub const Parser = struct {
             .nodes_len = self.tree.nodes.len,
             .extras_len = self.tree.extras.items.len,
             .diagnostics_len = self.diagnostics.items.len,
+            .parse_errors = self.parse_errors,
             .tokens_len = self.tokens.items.len,
             .context = self.context,
             .ts_context = self.ts_context,
@@ -453,6 +541,8 @@ pub const Parser = struct {
         self.tree.nodes.shrinkRetainingCapacity(cp.nodes_len);
         self.tree.extras.shrinkRetainingCapacity(cp.extras_len);
         self.diagnostics.shrinkRetainingCapacity(cp.diagnostics_len);
+        // 回滚掉的诊断不能再留着计数：文件级闸门只看存活的那批
+        self.parse_errors = cp.parse_errors;
         self.tokens.shrinkRetainingCapacity(cp.tokens_len);
         self.context = cp.context;
         self.ts_context = cp.ts_context;
@@ -765,6 +855,7 @@ pub const Checkpoint = struct {
     nodes_len: usize,
     extras_len: usize,
     diagnostics_len: usize,
+    parse_errors: usize,
     tokens_len: usize,
 
     context: Context,

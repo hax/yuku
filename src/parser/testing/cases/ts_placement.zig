@@ -452,6 +452,35 @@ test "a declared export assignment reports its modifiers" {
         .{ .lang = .js },
         &.{},
     );
+
+    // block ambient 的 TS2714 也走文件级闸门：后面那个 `class` 让语句缺分号，tsc 只剩
+    // `';' expected`，这条 ambient 规则让位；语句完好时它照报（下一条），沉默确实来自
+    // 闸门而不是判定没跑。
+    const ambient_message =
+        "The expression of an export assignment must be an identifier or qualified name" ++
+        " in an ambient context.";
+    try expectCheckedDiagnostics(
+        "unterminated default export in an ambient block",
+        "declare module \"x\" { export default 1 class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 38,
+            .end = 43,
+            .code = 0,
+            .message = "Expected ';' after the statement, but found 'class'",
+        }},
+    );
+    try expectCheckedDiagnostics(
+        "well formed default export in an ambient block",
+        "declare module \"x\" { export default 1; }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 36,
+            .end = 37,
+            .code = 2714,
+            .message = ambient_message,
+        }},
+    );
 }
 
 // `import.foo` 起得了表达式：tsc 的 parseMetaProperty 照造节点，TS17012 由 checker 报。
@@ -710,25 +739,19 @@ test "a declared default export reports only once its statement ends" {
         }},
     );
     // 同一道闸门管 ambient 文件顶层的 TS2714：`.d.ts` 里语句没读完时 tsc 也只有
-    // `';' expected`，那条 ambient 规则让位（17012 是语义层的，不挡语法层那条）
+    // `';' expected`，那条 ambient 规则让位。TS17012 也一样：它是 checker 的语法规则，
+    // 整份文件有解析错误时与 TS2714 / TS1120 一批让位（tsc 7.1.0-beta 实测只剩
+    // `';' expected`，语义侧为空）
     try expectDiagnostics(
         "unterminated declared default expression in a declaration file",
         "declare export default import.oops const next: 0;\n",
         .{ .lang = .dts },
-        &.{
-            .{
-                .start = 30,
-                .end = 34,
-                .code = 17012,
-                .message = "'oops' is not a valid meta-property for keyword 'import'",
-            },
-            .{
-                .start = 35,
-                .end = 40,
-                .code = 0,
-                .message = "Expected ';' after the statement, but found 'const'",
-            },
-        },
+        &.{.{
+            .start = 35,
+            .end = 40,
+            .code = 0,
+            .message = "Expected ';' after the statement, but found 'const'",
+        }},
     );
     // 负例：表达式自己报了 parse 错（`super;` 起不了表达式）时同样沉默
     try expectDiagnostics(
@@ -3003,6 +3026,8 @@ test "the with body drops the accessor arity rules in a javascript file" {
 
 // 修饰符诊断的查重不再回扫诊断表：同一形态重复 200 次时每条声明各报一条 TS1184，
 // 既不漏也不互相压制；带 `declare` 的那条由解析声明体之前的判定报，这里只数一次。
+// 末尾几例是文件级闸门：整份文件有一条解析错误时，tsc 那批 checker 语法规则整批让位，
+// 解析错误在前在后都一样。
 test "a batch of nested declarations reports one modifier error each" {
     var tree = try parser.parse(
         testing.allocator,
@@ -3034,6 +3059,67 @@ test "a batch of nested declarations reports one modifier error each" {
         if (diagnostic.code == 1184) modifier_errors += 1;
     }
     try testing.expectEqual(@as(usize, 200), modifier_errors);
+
+    // 文件级闸门：tsc 的 checker 语法规则在整份文件读完才跑，只要有一条解析/词法错误，
+    // 这批规则就整批让位 —— **后面**语句的解析错误同样压掉前面已经报过的语法规则。
+    // 同一份输入去掉尾部那条解析错误后规则照报，沉默确实来自闸门而不是判定没跑到。
+    try expectDiagnostics(
+        "a later parse error drops the modifier rules",
+        "{ declare class C {} }\nconst malformed = ;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 41,
+            .end = 42,
+            .code = 0,
+            .message = "Expected an expression, but found ';'",
+        }},
+    );
+    try expectDiagnostics(
+        "the same block without a parse error keeps the modifier rule",
+        "{ declare class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 2,
+            .end = 9,
+            .code = 1184,
+            .message = "Modifiers cannot appear here.",
+        }},
+    );
+    // 解析错误在前的形态：单点让位时代已经成立，文件级闸门要照样覆盖
+    try expectDiagnostics(
+        "an earlier parse error drops the modifier rules too",
+        "const malformed = ;\n{ declare class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 18,
+            .end = 19,
+            .code = 0,
+            .message = "Expected an expression, but found ';'",
+        }},
+    );
+    // 复评原例：heritage 的 TS1172 与后面语句的解析错误同文件
+    try expectDiagnostics(
+        "a later parse error drops the heritage rules",
+        "class A {} class B extends A extends A {}\nconst malformed = ;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 60,
+            .end = 61,
+            .code = 0,
+            .message = "Expected an expression, but found ';'",
+        }},
+    );
+    try expectDiagnostics(
+        "the same heritage without a parse error keeps the rule",
+        "class A {} class B extends A extends A {}\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 29,
+            .end = 36,
+            .code = 1172,
+            .message = "'extends' clause already seen.",
+        }},
+    );
 }
 
 // `.js` 里每条语句只留一条「只有 TypeScript 才有」的码：同一条语句上的修饰符与位置
