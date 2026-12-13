@@ -830,6 +830,200 @@ test "a brace group after a broken jsx attribute value keeps both attributes" {
     );
 }
 
+/// 元素属性表里的属性节点，按源序
+fn jsxAttributes(tree: *const ast.Tree, element: ast.NodeIndex) []const ast.NodeIndex {
+    const opening = tree.data(element).jsx_element.opening_element;
+    return tree.extra(tree.data(opening).jsx_opening_element.attributes);
+}
+
+fn attributeName(a: *const helpers.Analyzed, attribute: ast.NodeIndex) []const u8 {
+    return a.tree.string(a.tree.data(a.tree.data(attribute).jsx_attribute.name).jsx_identifier.name);
+}
+
+// 坏值里的 `{…}` 的组尾只能由语法判：`/[{]/`、`/}/`、`/[}]/` 里的括号不是成对标记。
+// 旧恢复按标记计括号，`/{/` 把组拖到文件尾、`/}/` 提前收组，两种都让下一行的语句消失。
+test "a regex in a broken jsx value keeps the group and the next statement" {
+    const sources = [_][]const u8{
+        "let x; let x = <div a=1 {/[{]/} />;\nlet tail;\n",
+        "let x; let x = <div a=1 {/}/} />;\nlet tail;\n",
+        "let x; let x = <div a=1 {/[}]/} b={4} />;\nlet tail;\n",
+    };
+    for (sources) |source| {
+        var a = try helpers.analyzeAllowErrors(source, .{ .lang = .tsx });
+        defer a.deinit();
+
+        // 三条语句都在：丢了 `let tail` 就是分组吞过了行尾
+        const stmts = a.tree.extra(a.tree.data(a.tree.root).program.body);
+        try testing.expectEqual(@as(usize, 3), stmts.len);
+        var count: usize = 0;
+        for (a.tree.nodes.items(.data)) |data| {
+            if (data == .binding_identifier and
+                std.mem.eql(u8, a.tree.string(data.binding_identifier.name), "tail")) count += 1;
+        }
+        try testing.expectEqual(@as(usize, 1), count);
+
+        // 元素自己也留着：坏值只丢值位，不丢属性表和标记
+        var buf: [3]ast.NodeIndex = undefined;
+        const decls = declarations(&a.tree, &buf);
+        try testing.expectEqual(@as(usize, 3), decls.len);
+        try testing.expectEqual(ast.NodeTag.jsx_element, initTag(&a, decls[1]));
+
+        // 只有坏值那一条：没有「期望 >」的收尾诊断，说明分组没被正则内容拆开
+        try testing.expectEqual(@as(usize, 2), a.tree.diagnostics.items.len);
+        const parse_error = a.tree.diagnostics.items[0];
+        try testing.expectEqual(ast.Span{ .start = 22, .end = 23 }, parse_error.span);
+        try testing.expectEqualStrings(
+            "Expected an attribute value, but found '1'",
+            parse_error.message,
+        );
+        try testing.expectEqualStrings(
+            "Cannot redeclare block-scoped variable 'x'",
+            a.tree.diagnostics.items[1].message,
+        );
+    }
+}
+
+// 连续缺值：每一条都按「属性没有值」收下，恢复停在下一个属性名上，
+// 不能让中间那条被前一条的坏值吞掉（tsc 在 b、c 上各报一次）
+test "consecutive missing jsx attribute values keep every attribute" {
+    const source = "let x; let x = <div a= b= c={x} />; let tail;\n";
+    var a = try helpers.analyzeAllowErrors(source, .{ .lang = .tsx });
+    defer a.deinit();
+
+    var buf: [3]ast.NodeIndex = undefined;
+    const decls = declarations(&a.tree, &buf);
+    try testing.expectEqual(@as(usize, 3), decls.len);
+    const element = declaratorInit(&a.tree, decls[1]);
+    try testing.expectEqual(ast.NodeTag.jsx_element, std.meta.activeTag(a.tree.data(element)));
+    const attributes = jsxAttributes(&a.tree, element);
+    try testing.expectEqual(@as(usize, 3), attributes.len);
+    try testing.expectEqualStrings("a", attributeName(&a, attributes[0]));
+    try testing.expectEqualStrings("b", attributeName(&a, attributes[1]));
+    try testing.expectEqualStrings("c", attributeName(&a, attributes[2]));
+    try testing.expect(a.tree.data(attributes[0]).jsx_attribute.value == .null);
+    // 中间那条也是「没有值」，不是被跳过
+    try testing.expect(a.tree.data(attributes[1]).jsx_attribute.value == .null);
+    const container = a.tree.data(a.tree.data(attributes[2]).jsx_attribute.value)
+        .jsx_expression_container;
+    try testing.expectEqualStrings(
+        "x",
+        a.tree.string(a.tree.data(container.expression).identifier_reference.name),
+    );
+
+    try testing.expectEqual(@as(usize, 3), a.tree.diagnostics.items.len);
+    try testing.expectEqual(ast.Span{ .start = 23, .end = 24 }, a.tree.diagnostics.items[0].span);
+    try testing.expectEqualStrings(
+        "Expected an attribute value, but found 'b'",
+        a.tree.diagnostics.items[0].message,
+    );
+    try testing.expectEqual(ast.Span{ .start = 26, .end = 27 }, a.tree.diagnostics.items[1].span);
+    try testing.expectEqualStrings(
+        "Expected an attribute value, but found 'c'",
+        a.tree.diagnostics.items[1].message,
+    );
+}
+
+test "a missing jsx attribute value right before the tag end reports once" {
+    const source = "let x; let x = <div a= b= />; let tail;\n";
+    var a = try helpers.analyzeAllowErrors(source, .{ .lang = .tsx });
+    defer a.deinit();
+
+    try testing.expectEqual(@as(usize, 3), a.tree.diagnostics.items.len);
+    try testing.expectEqual(ast.Span{ .start = 23, .end = 24 }, a.tree.diagnostics.items[0].span);
+    try testing.expectEqual(ast.Span{ .start = 26, .end = 27 }, a.tree.diagnostics.items[1].span);
+    try testing.expectEqualStrings(
+        "Expected an attribute value, but found '/'",
+        a.tree.diagnostics.items[1].message,
+    );
+}
+
+// 试读的节点、诊断随 rewind 消失，解出来的字符串也要一起消失：`X&` 只存在于
+// 那条没读成的属性里，留在 `Tree.strings` 就等于把试读结果带进了公开的树
+test "a failed jsx attribute leaves no decoded string in the tree" {
+    const source = "const e=<div a= b=\"X&amp;\" @ c />;\n";
+    var a = try helpers.analyzeAllowErrors(source, .{ .lang = .tsx });
+    defer a.deinit();
+
+    try testing.expectEqual(
+        @as(?usize, null),
+        std.mem.indexOf(u8, a.tree.strings.extra.items, "X&"),
+    );
+    try testing.expectEqual(@as(usize, 1), a.tree.diagnostics.items.len);
+    try testing.expectEqual(ast.Span{ .start = 16, .end = 17 }, a.tree.diagnostics.items[0].span);
+
+    var buf: [1]ast.NodeIndex = undefined;
+    const decls = declarations(&a.tree, &buf);
+    try testing.expectEqual(@as(usize, 1), decls.len);
+    const element = declaratorInit(&a.tree, decls[0]);
+    const attributes = jsxAttributes(&a.tree, element);
+    try testing.expectEqual(@as(usize, 2), attributes.len);
+    try testing.expectEqualStrings("a", attributeName(&a, attributes[0]));
+    try testing.expectEqualStrings("c", attributeName(&a, attributes[1]));
+}
+
+// 负例自证：回退只退试读读出来的那一段，保留下来的属性里的实体字符串照旧进池，
+// 同一文本之后还能正常驻留（退掉字节后驻留表里的旧键必须一起清）
+test "a kept jsx attribute still interns its decoded string after a rollback" {
+    const source = "const e=<div a= b=\"X&amp;\" @ c />;\nconst f = <div d=\"X&amp;\" />;\n" ++
+        "const g = <p q=\"X&amp;\" />;\n";
+    var a = try helpers.analyzeAllowErrors(source, .{ .lang = .tsx });
+    defer a.deinit();
+
+    try testing.expectEqualStrings("X&", a.tree.strings.extra.items);
+    var buf: [3]ast.NodeIndex = undefined;
+    const decls = declarations(&a.tree, &buf);
+    try testing.expectEqual(@as(usize, 3), decls.len);
+    for (decls[1..]) |decl| {
+        const attributes = jsxAttributes(&a.tree, declaratorInit(&a.tree, decl));
+        try testing.expectEqual(@as(usize, 1), attributes.len);
+        const value = a.tree.data(attributes[0]).jsx_attribute.value;
+        try testing.expectEqualStrings("X&", a.tree.string(a.tree.data(value).string_literal.value));
+    }
+}
+
+// 跳过的坏值组里的注释是源码的注释，不随组一起丢，也不因跳过而重复收
+test "a comment inside a skipped jsx brace group survives once" {
+    const source = "let x; let x = <div a=1 {/[{]/ /* c */} b={2} />;\nlet tail;\n";
+    var a = try helpers.analyzeAllowErrors(source, .{ .lang = .tsx });
+    defer a.deinit();
+
+    try testing.expectEqual(@as(usize, 1), a.tree.comments.len);
+    try testing.expectEqual(ast.Span{ .start = 31, .end = 38 }, a.tree.comments[0].span);
+    try testing.expectEqual(ast.Comment.Type.block, a.tree.comments[0].type);
+}
+
+// 每层坏值跟着一个嵌套元素值：试读不能把内层再读一遍，否则深度每加四层约 ×16。
+// 行为下限是每层都还在 —— 属性、值位元素和各自的诊断一条不少
+test "a chain of nested broken jsx attributes keeps every level" {
+    const alloc = testing.allocator;
+    const depth: usize = 20;
+    var source: std.ArrayList(u8) = .empty;
+    defer source.deinit(alloc);
+    try source.appendSlice(alloc, "let x; let x = ");
+    for (0..depth - 1) |_| try source.appendSlice(alloc, "<D a=1 b=");
+    try source.appendSlice(alloc, "<D />");
+    for (0..depth - 1) |_| try source.appendSlice(alloc, " />");
+    try source.appendSlice(alloc, ";\nlet tail;\n");
+
+    var a = try helpers.analyzeAllowErrors(source.items, .{ .lang = .tsx });
+    defer a.deinit();
+
+    // 每层一个 `a=1` 的坏值；最深那层没有
+    try testing.expectEqual(depth, a.tree.diagnostics.items.len);
+    var elements: usize = 0;
+    var attributes: usize = 0;
+    for (a.tree.nodes.items(.data)) |data| {
+        switch (data) {
+            .jsx_element => elements += 1,
+            .jsx_attribute => attributes += 1,
+            else => {},
+        }
+    }
+    try testing.expectEqual(depth, elements);
+    // 每层 `a` 与 `b`；最内层没有
+    try testing.expectEqual((depth - 1) * 2, attributes);
+}
+
 fn countNamed(a: *const helpers.Analyzed, name: []const u8) usize {
     var count: usize = 0;
     for (a.sem.symbols) |symbol| {

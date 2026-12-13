@@ -480,6 +480,7 @@ pub const Parser = struct {
             .diagnostics_len = self.diagnostics.items.len,
             .tokens_len = self.tokens.items.len,
             .rest_property_names_len = self.rest_property_names.items.len,
+            .strings_extra_len = self.tree.strings.extra.items.len,
             .context = self.context,
             .ts_context = self.ts_context,
             .state = self.state,
@@ -500,9 +501,39 @@ pub const Parser = struct {
         // 试解析读出来的 `{ ...a: b }` 记录跟着一起回退：不然后面同一收尾位置的
         // 对象会拿到上一遍留下的重复记录
         self.rest_property_names.shrinkRetainingCapacity(cp.rest_property_names_len);
+        // 试读解出来的字符串（实体、转义）也在池里：不回退就会留在 `Tree.strings`
+        // 里进 transfer，成为试读的可观察残留
+        self.dropStringsAfter(cp.strings_extra_len);
         self.context = cp.context;
         self.ts_context = cp.ts_context;
         self.state = cp.state;
+    }
+
+    /// 把 `Tree.strings` 退到 `extra` 只有 `extra_len` 字节的那一点。键是偏移，
+    /// 退掉字节以后指向界外的键必须一起删：留着会让后一次驻留拿到越界的 id。
+    fn dropStringsAfter(self: *Parser, extra_len: usize) void {
+        const pool = &self.tree.strings;
+        if (pool.extra.items.len == extra_len) return;
+        pool.extra.shrinkRetainingCapacity(extra_len);
+
+        const source_len: u64 = pool.source.len;
+        const keep: u64 = source_len + extra_len;
+        // 一次回退的字符串很少：攒下来按指针删，删键不移动别的键
+        const room = 32;
+        var stale: [room]*const ast.String = undefined;
+        var count: usize = 0;
+        var it = pool.dedup.iterator();
+        while (it.next()) |entry| {
+            if (entry.key_ptr.start < keep) continue;
+            if (count == room) {
+                // 一次退这么多：清表比逐个删省事，之后同文本重新驻留只是多占一份字节
+                pool.dedup.clearRetainingCapacity();
+                return;
+            }
+            stale[count] = entry.key_ptr;
+            count += 1;
+        }
+        for (stale[0..count]) |key| pool.dedup.removeByPtr(key);
     }
 
     pub fn advanceWithRescannedToken(self: *Parser, token: Token) Error!?void {
@@ -825,6 +856,7 @@ pub const Checkpoint = struct {
     diagnostics_len: usize,
     tokens_len: usize,
     rest_property_names_len: usize,
+    strings_extra_len: usize,
 
     context: Context,
     ts_context: TsContext,
