@@ -13,7 +13,7 @@ pub const ASTStringPool = struct {
     extra: std.ArrayList(u8) = .empty,
     dedup: DedupMap = .empty,
 
-    const DedupMap = std.HashMapUnmanaged(String, void, TextContext, 80);
+    const DedupMap = std.ArrayHashMapUnmanaged(String, void, TextContext, true);
 
     /// Returns the string content for a `String`.
     pub inline fn get(self: *const ASTStringPool, id: String) []const u8 {
@@ -49,20 +49,37 @@ pub const ASTStringPool = struct {
         if (gop.found_existing) return gop.key_ptr.*;
 
         const start = src_len + @as(u32, @intCast(self.extra.items.len));
+        const id: String = .{ .start = start, .end = start + @as(u32, @intCast(str.len)) };
+        gop.key_ptr.* = id;
+        errdefer _ = self.dedup.pop();
         try self.extra.appendSlice(alloc, str);
-        gop.key_ptr.* = .{ .start = start, .end = start + @as(u32, @intCast(str.len)) };
-        return gop.key_ptr.*;
+        return id;
+    }
+
+    /// 回退到先前的 `extra` 字节数，撤销试读产生的键和值。
+    pub fn truncate(self: *ASTStringPool, len: usize) void {
+        if (self.extra.items.len == len) return;
+        std.debug.assert(len < self.extra.items.len);
+
+        // 键按首次驻留顺序排列，与字节区中的区间一一对应，只需检查后缀。
+        const end = self.source.len + len;
+        const keys = self.dedup.keys();
+        var keep = keys.len;
+        while (keep != 0 and keys[keep - 1].start >= end) keep -= 1;
+        std.debug.assert(if (keep == 0) len == 0 else keys[keep - 1].end == end);
+        self.dedup.shrinkRetainingCapacity(keep);
+        self.extra.shrinkRetainingCapacity(len);
     }
 
     const TextContext = struct {
         extra: []const u8,
         src_len: u32,
 
-        pub fn hash(ctx: TextContext, key: anytype) u64 {
-            return std.hash.Wyhash.hash(0, ctx.text(key));
+        pub fn hash(ctx: TextContext, key: anytype) u32 {
+            return @truncate(std.hash.Wyhash.hash(0, ctx.text(key)));
         }
 
-        pub fn eql(ctx: TextContext, a: anytype, b: String) bool {
+        pub fn eql(ctx: TextContext, a: anytype, b: String, _: usize) bool {
             return std.mem.eql(u8, ctx.text(a), ctx.text(b));
         }
 
