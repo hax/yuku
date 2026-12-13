@@ -33,7 +33,7 @@ pub noinline fn parseForStatement(parser: *Parser) Error!?ast.NodeIndex {
             parser.current_token.span,
             "'for await' loops are only allowed within async functions and at the top levels" ++
                 " of modules",
-            .{},
+            .{ .checker_grammar = true },
         );
         try parser.advance() orelse return null;
     }
@@ -105,7 +105,10 @@ pub noinline fn parseForStatement(parser: *Parser) Error!?ast.NodeIndex {
                         " declaration",
                     .{ if (kind == .using) "a" else "an", kind.toString() },
                 ),
-                .{ .help = "Use a 'for...of' statement instead" },
+                .{
+                    .help = "Use a 'for...of' statement instead",
+                    .checker_grammar = true,
+                },
             );
             try validateForInOfDeclarators(parser, declarators, kind, tag);
             return parseForInOfStatementRest(parser, start, decl, is_for_await, tag);
@@ -142,7 +145,10 @@ fn parseForWithExpression(parser: *Parser, start: u32, is_for_await: bool) Error
                 if (head_is_let) try parser.report(
                     head.span,
                     "The left-hand side of a 'for...of' statement may not start with 'let'",
-                    .{ .help = "Wrap 'let' in parentheses, such as 'for ((let).x of y)'" },
+                    .{
+                        .help = "Wrap 'let' in parentheses, such as 'for ((let).x of y)'",
+                        .checker_grammar = true,
+                    },
                 );
                 // for ( [lookahead ∉ { async of }] LeftHandSideExpression of ... )
                 // raw source, escaped `async` must not match
@@ -150,7 +156,10 @@ fn parseForWithExpression(parser: *Parser, start: u32, is_for_await: bool) Error
                     std.mem.eql(u8, parser.spanText(span), "async")) try parser.report(
                     span,
                     "The left-hand side of a 'for...of' statement may not be 'async'",
-                    .{ .help = "Wrap 'async' in parentheses, such as 'for ((async) of y)'" },
+                    .{
+                        .help = "Wrap 'async' in parentheses, such as 'for ((async) of y)'",
+                        .checker_grammar = true,
+                    },
                 );
             }
             // 可选链在 for 头是链写位，tsc 为此有 2780 / 2781 的专用文案；解构模式里
@@ -258,7 +267,7 @@ fn validateForInOfDeclarators(
             parser.tree.span(declarator),
             "The variable declaration of a 'for..." ++ @tagName(tag) ++
                 "' statement cannot have an initializer",
-            .{ .help = "Remove the initializer" },
+            .{ .help = "Remove the initializer", .checker_grammar = true },
         );
     }
 }
@@ -287,7 +296,10 @@ inline fn validateRegularForDeclarators(
                 "Add an initializer with the resource to dispose",
             } else continue;
 
-        try parser.report(parser.tree.span(data.id), message, .{ .help = help });
+        try parser.report(parser.tree.span(data.id), message, .{
+            .help = help,
+            .checker_grammar = true,
+        });
         return false;
     }
     return true;

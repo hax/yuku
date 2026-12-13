@@ -287,6 +287,7 @@ fn parseDefaultExportAssignment(
     if (token.tag.isUnconditionallyReserved() and !startsExpression(parser)) {
         try parser.report(token.span, expression_expected, .{
             .code = codes.expression_expected,
+            .parse_error = true,
             .help = "Write a declaration or an expression after 'default'",
         });
         // 语句剩下的标记交给 parseBody 的 recover：它在语句边界停住，后一条照常进树
@@ -318,7 +319,7 @@ fn parseDefaultExportAssignment(
             before,
             declare_span,
             export_assignment_modifiers,
-            .{ .code = codes.export_assignment_modifiers },
+            .{ .code = codes.export_assignment_modifiers, .checker_grammar = true },
         );
         // TS2714：`declare` 让这条语句自己成为 ambient，而 afterStatement 读的是语境
         // 进入之前的值；语境本来就 ambient（`.d.ts` 顶层）时那边已经报过，这里不重复
@@ -384,7 +385,7 @@ pub fn reportDecoratorsHere(parser: *Parser, decorator: ast.Span) Error!void {
     try parser.report(
         .{ .start = decorator.start, .end = decorator.start + 1 },
         decorators_here,
-        .{ .code = codes.decorators_here, .layer = .semantic },
+        .{ .code = codes.decorators_here, .layer = .semantic, .checker_grammar = true },
     );
 }
 
@@ -490,7 +491,7 @@ pub fn parseTsDeclaration(
         try parser.report(
             span,
             try parser.fmt(modifier_order, .{preceding_modifier}),
-            .{ .code = codes.modifier_order },
+            .{ .code = codes.modifier_order, .checker_grammar = true },
         );
     if (parser.at(.@"const") and isConstEnumHead(parser.peekAhead())) {
         modifiers.is_const = true;
@@ -594,7 +595,7 @@ pub fn parseTsDeclaration(
                 try parser.report(
                     declare_span,
                     declare_with_import,
-                    .{ .code = codes.declare_with_import },
+                    .{ .code = codes.declare_with_import, .checker_grammar = true },
                 );
             }
             const import_equals = try parseImportEqualsBody(
@@ -623,6 +624,7 @@ pub fn parseTsDeclaration(
     {
         try parser.reportBefore(statement_diagnostics, head, modifiers_here, .{
             .code = 1184,
+            .checker_grammar = true,
             .help = "Remove the modifier",
         });
     }
@@ -787,7 +789,7 @@ fn reportRedundantDeclare(parser: *Parser, placement: Placement, span: ast.Span)
     try parser.report(
         span,
         redundant_declare,
-        .{ .code = codes.redundant_declare },
+        .{ .code = codes.redundant_declare, .checker_grammar = true },
     );
 }
 
@@ -865,6 +867,7 @@ fn afterDeclarationStatement(
         try parser.report(head_span, dts_top_level_declaration, .{
             .help = "Write 'declare' before the declaration, or export it",
             .code = codes.dts_top_level_declaration,
+            .checker_grammar = true,
         });
     }
 
@@ -964,7 +967,7 @@ fn reportAmbientInitializers(parser: *Parser, declaration: ast.VariableDeclarati
             try parser.report(
                 parser.tree.span(declared.init),
                 ambient_initializer,
-                .{ .code = codes.ambient_initializer },
+                .{ .code = codes.ambient_initializer, .checker_grammar = true },
             );
             continue;
         }
@@ -974,13 +977,13 @@ fn reportAmbientInitializers(parser: *Parser, declaration: ast.VariableDeclarati
             try parser.report(
                 parser.tree.span(declared.init),
                 ambient_initializer,
-                .{ .code = codes.ambient_initializer },
+                .{ .code = codes.ambient_initializer, .checker_grammar = true },
             );
         } else if (!isAmbientConstInitializer(&parser.tree, declared.init)) {
             try parser.report(
                 parser.tree.span(declared.init),
                 ambient_const_initializer,
-                .{ .code = codes.ambient_const_initializer },
+                .{ .code = codes.ambient_const_initializer, .checker_grammar = true },
             );
         }
     }
@@ -1003,6 +1006,7 @@ fn reportAmbientStatement(
     parser.ts_context.statement_reported = true;
     try parser.report(head_span, statements_in_ambient, .{
         .code = codes.statements_in_ambient,
+        .checker_grammar = true,
     });
 }
 
@@ -1220,7 +1224,7 @@ fn checkModuleBlockExports(
                         slot,
                         export_span,
                         exports_in_augmentation,
-                        .{ .code = codes.exports_in_augmentation },
+                        .{ .code = codes.exports_in_augmentation, .checker_grammar = true },
                     ),
                     .ambient_module, .bare => {},
                 }
@@ -1248,7 +1252,7 @@ fn checkModuleBlockExports(
                         slot,
                         export_span,
                         exports_in_augmentation,
-                        .{ .code = codes.exports_in_augmentation },
+                        .{ .code = codes.exports_in_augmentation, .checker_grammar = true },
                     ),
                     .ambient_module, .bare => {},
                 }
@@ -1265,7 +1269,7 @@ fn checkModuleBlockExports(
                     slot,
                     export_span,
                     exports_in_augmentation,
-                    .{ .code = codes.exports_in_augmentation },
+                    .{ .code = codes.exports_in_augmentation, .checker_grammar = true },
                 ),
                 .ambient_module, .bare => {},
             },
@@ -1286,11 +1290,12 @@ fn checkModuleBlockExports(
                         else
                             defaultKeywordSpan(parser, span, parser.tree.span(declaration).start),
                         export_default_in_namespace,
-                        .{ .code = codes.export_default_in_namespace },
+                        .{ .code = codes.export_default_in_namespace, .checker_grammar = !is_expression },
                     ),
                     .augmentation => if (is_expression) {
                         try reports.report(slot, export_span, exports_in_augmentation, .{
                             .code = codes.exports_in_augmentation,
+                            .checker_grammar = true,
                         });
                         try reportAmbientExportAssignment(parser, declaration, .{
                             .block = .{ .reports = &reports, .at = slot },
@@ -1367,7 +1372,7 @@ fn reportAmbientExportAssignment(
     if (!fileIsTs(parser)) return;
     if (isExportAssignmentName(parser, expression)) return;
     const span = parser.tree.span(expression);
-    const opts: Parser.ReportOptions = .{ .code = codes.ambient_export_assignment };
+    const opts: Parser.ReportOptions = .{ .code = codes.ambient_export_assignment, .checker_grammar = true };
     switch (target) {
         // 文件顶层：tsc 把它排在表达式自己的诊断之前
         .before => |index| try parser.reportBefore(index, span, ambient_export_assignment, opts),
@@ -1584,6 +1589,7 @@ fn reportGlobalPlacement(
 pub fn reportModifiersHere(parser: *Parser, span: ast.Span) Error!void {
     try parser.report(span, modifiers_here, .{
         .code = 1184,
+        .checker_grammar = true,
         .help = "Remove the modifier",
     });
 }
@@ -1665,7 +1671,7 @@ fn reportNestedPlacement(
             from,
             head,
             ambient_module_placement,
-            .{ .code = 1234 },
+            .{ .code = 1234, .checker_grammar = true },
         ),
         .ts_module_declaration => |module| return parser.reportBefore(
             from,
@@ -1675,13 +1681,13 @@ fn reportNestedPlacement(
             else
                 namespace_nesting,
             .{ .code = if (module.kind == .module and
-                parser.tree.data(module.id) == .string_literal) 1234 else 1235 },
+                parser.tree.data(module.id) == .string_literal) 1234 else 1235, .checker_grammar = true },
         ),
         .ts_import_equals_declaration => return parser.reportBefore(
             from,
             head,
             import_nesting,
-            .{ .code = 1232 },
+            .{ .code = 1232, .checker_grammar = true },
         ),
         .ts_export_assignment => {
             // TS1231 是本批新加的码，tsc 的 binder 不进入 with 的 body，那里不报；
@@ -1690,7 +1696,7 @@ fn reportNestedPlacement(
                 from,
                 head,
                 export_assignment_placement,
-                .{ .code = codes.export_assignment_placement },
+                .{ .code = codes.export_assignment_placement, .checker_grammar = true },
             );
             return;
         },
@@ -1710,6 +1716,7 @@ fn reportNestedPlacement(
     if (exported == .null and decoratedFromHead(parser, head_span, declaration)) return;
     try parser.reportBefore(from, head, modifiers_here, .{
         .code = 1184,
+        .checker_grammar = true,
         .help = "Remove the modifier",
     });
 }
@@ -1992,7 +1999,7 @@ pub fn parseImportEqualsBody(
         try parser.report(
             .{ .start = statement_start, .end = end },
             "An import alias cannot use 'import type'",
-            .{ .code = 1392, .help = "Remove 'type', or use 'import type x from \"m\"'" },
+            .{ .code = 1392, .checker_grammar = true, .help = "Remove 'type', or use 'import type x from \"m\"'" },
         );
     }
     return try parser.tree.addNode(.{ .ts_import_equals_declaration = .{
@@ -2203,7 +2210,7 @@ fn reportHeritageListEmpty(parser: *Parser, comptime keyword: TokenTag) Error!vo
     try parser.report(.{ .start = at, .end = at }, try parser.fmt(
         "'{s}' list cannot be empty.",
         .{@tagName(keyword)},
-    ), .{ .code = codes.heritage_list_empty, .layer = .semantic });
+    ), .{ .code = codes.heritage_list_empty, .checker_grammar = true, .layer = .semantic });
 }
 
 /// TS1009：列表以逗号收尾。tsc 锚在那个逗号上。
@@ -2211,6 +2218,7 @@ fn reportHeritageTrailingComma(parser: *Parser, comma: ast.Span) Error!void {
     if (skipsEarlyErrors(parser)) return;
     try parser.report(comma, trailing_comma, .{
         .code = codes.trailing_comma,
+        .checker_grammar = true,
         .layer = .semantic,
     });
 }
@@ -2317,11 +2325,13 @@ fn parseHeritageIndex(parser: *Parser) Error!HeritageIndexEnd {
             if (after_comma) {
                 try parser.report(parser.current_token.span, expression_expected, .{
                     .code = codes.expression_expected,
+                    .parse_error = true,
                 });
             } else if (count == 0) {
                 const start = parser.current_token.span.start;
                 try parser.report(.{ .start = start, .end = start }, heritage_index_missing, .{
                     .code = codes.heritage_index_missing,
+                    .parse_error = true,
                     .help = "Write an index expression between the brackets",
                 });
             }
@@ -2333,7 +2343,7 @@ fn parseHeritageIndex(parser: *Parser) Error!HeritageIndexEnd {
             parser.diagnostics.shrinkRetainingCapacity(before);
             // 没解析出参数：锚在挡路的那个标记上，吃掉它继续
             const token = parser.current_token;
-            try parser.report(token.span, expression_expected, .{ .code = codes.expression_expected });
+            try parser.report(token.span, expression_expected, .{ .code = codes.expression_expected, .parse_error = true });
             // `}` 与 EOF 都留给外层：再往下读只会把下一条声明当下标吃掉
             if (token.tag == .right_brace or token.tag == .eof) {
                 return .{ .charged = token.span };
@@ -2603,6 +2613,7 @@ fn parseModuleDeclaration(
     {
         try parser.report(parser.tree.span(id), quoted_module_name, .{
             .code = codes.quoted_module_name,
+            .checker_grammar = true,
             .help = "Add 'declare' before the declaration, or name it with an identifier",
         });
     }

@@ -77,6 +77,7 @@ pub fn parseImportDeclaration(
         .{
             .code = if (misplaced.named) 18059 else 18058,
             .help = "Use a namespace import, such as 'import defer * as ns from \"m\"'",
+            .checker_grammar = true,
         },
     );
 
@@ -191,10 +192,13 @@ fn parseImportSpecifier(parser: *Parser) Error!?ast.NodeIndex {
 
     if (name_data == .string_literal) {
         if (parts.property_name != .null) {
-            return parser.fail(name_span, "The local name of an import must be an identifier", .{});
+            return parser.fail(name_span, "The local name of an import must be an identifier", .{
+                .parse_error = true,
+            });
         }
         return parser.fail(name_span, "A string literal import name requires an 'as' clause", .{
             .help = "Rename the import, such as 'import { \"a-b\" as ab } from \"m\"'",
+            .parse_error = true,
         });
     }
 
@@ -527,7 +531,10 @@ fn parseExportWithDeclaration(
         try parser.report(
             parser.tree.span(declaration),
             "An import declaration cannot have modifiers",
-            .{ .help = "Re-export with 'export { name } from \"m\"' instead" },
+            .{
+                .help = "Re-export with 'export { name } from \"m\"' instead",
+                .checker_grammar = true,
+            },
         );
     }
 
@@ -561,7 +568,10 @@ pub fn parseExportDecorated(parser: *Parser, decorators: ast.IndexRange) Error!?
             parser.tree.span(parser.tree.extra(class_decorators)[decorators.len]),
             "Decorators may not appear after 'export' or 'export default' if they " ++
                 "also appear before 'export'",
-            .{ .help = "Keep the decorators on one side of 'export'" },
+            .{
+                .help = "Keep the decorators on one side of 'export'",
+                .checker_grammar = true,
+            },
         );
     }
 

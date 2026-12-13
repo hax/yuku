@@ -548,7 +548,10 @@ fn checkTupleElementOrder(parser: *Parser, element_types: ast.IndexRange) Error!
         } else if (seen_optional) return parser.report(
             parser.tree.span(element),
             "A required element cannot follow an optional element",
-            .{ .help = "Mark the element optional, or move it before the optional elements" },
+            .{
+                .help = "Mark the element optional, or move it before the optional elements",
+                .checker_grammar = true,
+            },
         );
     }
 }
@@ -568,7 +571,7 @@ fn parseTupleElement(parser: *Parser) Error!?ast.NodeIndex {
     if (optional) try parser.report(
         parser.tree.span(element),
         "A tuple member cannot be both optional and rest",
-        .{ .help = "Remove the '...' or the '?'" },
+        .{ .help = "Remove the '...' or the '?'", .checker_grammar = true },
     );
     return element;
 }
@@ -638,6 +641,7 @@ fn parseNamedTupleMember(parser: *Parser) Error!?ast.NodeIndex {
             try parser.report(nullable_span, "A labeled tuple element is declared as optional with a question mark after" ++
                 " the name and before the colon, rather than after the type", .{
                 .help = "Move the '?' before the ':' (b?: T)",
+                .checker_grammar = true,
             });
         }
         is_optional = true;
@@ -649,7 +653,7 @@ fn parseNamedTupleMember(parser: *Parser) Error!?ast.NodeIndex {
             .{ .start = parser.current_token.span.start, .end = parser.current_token.span.end },
             "A labeled tuple element is declared as optional with a question mark after the name" ++
                 " and before the colon, rather than after the type",
-            .{ .help = "Move the '?' before the ':' (b?: T)" },
+            .{ .help = "Move the '?' before the ':' (b?: T)", .checker_grammar = true },
         );
         try parser.advance() orelse return null;
         is_optional = true;
@@ -658,7 +662,10 @@ fn parseNamedTupleMember(parser: *Parser) Error!?ast.NodeIndex {
             .{ .start = rest_span.start, .end = parser.tree.span(element_type).end },
             "A labeled tuple element is declared as rest with a '...' before the name, rather" ++
                 " than before the type",
-            .{ .help = "Move the '...' before the name (...rest: T[])" },
+            .{
+                .help = "Move the '...' before the name (...rest: T[])",
+                .checker_grammar = true,
+            },
         );
     }
 
@@ -839,7 +846,7 @@ fn parseAngleList(
     if (list.items().len == 0) try parser.report(
         parser.current_token.span,
         "Type " ++ @tagName(kind) ++ " list cannot be empty",
-        .{ .help = "Remove the empty '<>'" },
+        .{ .help = "Remove the empty '<>'", .checker_grammar = true },
     );
 
     const close = parser.current_token;
@@ -898,13 +905,13 @@ fn parseTypeParameter(parser: *Parser) Error!?ast.NodeIndex {
             try parser.report(
                 parser.current_token.span,
                 try parser.fmt("'{s}' modifier already seen", .{keyword}),
-                .{ .help = "Remove the repeated modifier" },
+                .{ .help = "Remove the repeated modifier", .checker_grammar = true },
             );
         } else if (index < last_seen) {
             try parser.report(parser.current_token.span, try parser.fmt(
                 "'{s}' modifier must precede '{s}' modifier",
                 .{ keyword, modifiers[last_seen].toString().? },
-            ), .{});
+            ), .{ .checker_grammar = true });
         }
         seen[index] = true;
         last_seen = @max(last_seen, index);
@@ -1203,7 +1210,7 @@ fn parsePropertyOrMethodSignature(
         if (is_readonly) try parser.report(
             .{ .start = start, .end = parser.tree.span(key).end },
             "'readonly' modifier can only appear on a property declaration or index signature",
-            .{ .help = "Remove 'readonly'" },
+            .{ .help = "Remove 'readonly'", .checker_grammar = true },
         );
 
         const type_parameters = try parseTypeParameters(parser);
@@ -1216,7 +1223,7 @@ fn parsePropertyOrMethodSignature(
         if (kind == .set and return_type != .null) try parser.report(
             parser.tree.span(return_type),
             "A 'set' accessor cannot have a return type annotation",
-            .{ .help = "Remove the return type annotation" },
+            .{ .help = "Remove the return type annotation", .checker_grammar = true },
         );
 
         return try parser.finishAt(start, if (return_type != .null) return_type else params, .{
@@ -1397,13 +1404,19 @@ pub fn checkDefiniteAssignment(
         try parser.report(
             span,
             "Declarations with initializers cannot also have definite assignment assertions",
-            .{ .help = "Remove the '!', since the initializer already assigns a value" },
+            .{
+                .help = "Remove the '!', since the initializer already assigns a value",
+                .checker_grammar = true,
+            },
         );
     } else if (!has_type_annotation) {
         try parser.report(
             span,
             "Declarations with definite assignment assertions must also have type annotations",
-            .{ .help = "Add a type annotation, such as 'x!: string'" },
+            .{
+                .help = "Add a type annotation, such as 'x!: string'",
+                .checker_grammar = true,
+            },
         );
     }
 }

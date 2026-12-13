@@ -50,6 +50,12 @@ pub const Diagnostic = struct {
     /// The TypeScript diagnostic code of the rule this reports, or 0 for a
     /// diagnostic whose rule carries no code of its own.
     code: u16 = 0,
+    /// 这条规则走 tsc checker 的 `grammarError*` 路径：整份文件只要有一条解析错误，
+    /// 它就不报。判据是发射点的事实，不看 `code`（同一个码可能两种语境）也不看 `layer`。
+    checker_grammar: bool = false,
+    /// 这条是真实的解析/词法错误，tsc 会把它放进 `parseDiagnostics`；它触发上面那条
+    /// 让位。直接报解析错误的发射点也要打这个标记，不能靠码反推。
+    parse_error: bool = false,
 };
 
 /// Source type of a JavaScript or TypeScript file.
