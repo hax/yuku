@@ -16,5 +16,6 @@ test {
     _ = @import("cases/await_identifier.zig");
     _ = @import("cases/resolve_names.zig");
     _ = @import("cases/arrow_type_suffix.zig");
+    _ = @import("cases/arrow_type_suffix_wide.zig");
     _ = @import("cases/stray_else_recovery.zig");
 }

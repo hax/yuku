@@ -392,12 +392,12 @@ pub fn readParenthesizedHead(
             defer edits.deinit(parser);
             var parameter_suffix = try functions.readParameterSuffix(parser, true, spread);
             const recovered = blk: {
-                if (parameter_suffix != null or is_async or spread or !parser.at(.right_paren) or
-                    annotation.tag != .colon or parser.prev_token_end != annotation.span.end) break :blk false;
+                if (parameter_suffix != null or is_async or (spread and !comma) or
+                    annotation.tag != .colon or !parser.at(.right_paren)) break :blk false;
                 const next = parser.peekAhead();
                 break :blk next.tag == .arrow and !next.hasLineTerminatorBefore();
             };
-            // 冒号后未读到类型，但 `)=>` 已确定是箭头；保留诊断和这个形参槽。
+            // 在 `)=>` 处恢复形参表，保留后缀诊断和形参槽；首位 rest 沿用既有恢复。
             if (recovered) parameter_suffix = .{
                 .optional_end = if (suffix.current_token.tag == .question) suffix.current_token.span.end else null,
             };
