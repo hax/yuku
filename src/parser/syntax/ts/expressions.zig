@@ -387,9 +387,21 @@ pub fn readParenthesizedHead(
         if (parser.at(.colon) or (!spread and isOptionalParameterSuffix(parser))) {
             // 只有 TS 后缀需要试读；共同的元素与默认值在 checkpoint 之前。
             const suffix = parser.checkpoint();
+            const annotation = if (!is_async and parser.at(.question)) parser.peekAhead() else parser.current_token;
             var edits: grammar.PatternEdits = .{};
             defer edits.deinit(parser);
-            if (try functions.readParameterSuffix(parser, true, spread)) |read| {
+            var parameter_suffix = try functions.readParameterSuffix(parser, true, spread);
+            const recovered = blk: {
+                if (parameter_suffix != null or is_async or spread or !parser.at(.right_paren) or
+                    annotation.tag != .colon or parser.prev_token_end != annotation.span.end) break :blk false;
+                const next = parser.peekAhead();
+                break :blk next.tag == .arrow and !next.hasLineTerminatorBefore();
+            };
+            // 冒号后未读到类型，但 `)=>` 已确定是箭头；保留诊断和这个形参槽。
+            if (recovered) parameter_suffix = .{
+                .optional_end = if (suffix.current_token.tag == .question) suffix.current_token.span.end else null,
+            };
+            if (parameter_suffix) |read| {
                 const more = try parser.eat(.comma) orelse return .failed;
                 const first: functions.ReadParameter = .{
                     .element = element,
@@ -419,6 +431,7 @@ pub fn readParenthesizedHead(
                         if (acceptsReturnType(parser, arrow, options, speculative)) return .{ .arrow = arrow };
                     }
                 }
+                if (recovered) return .arrow_failed;
             } else if ((is_async or (!speculative and spread)) and parser.at(.right_paren)) {
                 // 参数入口读失败也可在右括号结束参数表；实参不能丢掉这个槽。
                 if (try functions.parseFormalParametersTail(parser, .arrow_formal_parameters, false, start, rest_before, false)) |tail| {
