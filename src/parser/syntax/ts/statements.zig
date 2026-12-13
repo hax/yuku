@@ -1132,30 +1132,39 @@ const BlockReports = struct {
     }
 
     /// 按位置并回诊断表：已有诊断按原顺序走一遍，每个位置上先放收集到的那些。
+    /// 只原地挪动第一条锚点之后的尾巴，块外的诊断不动：整表重建会让每个兄弟块都
+    /// 复制一遍文件里已有的诊断（n 个块合计 n² 条），而这些数组在 arena 上不会回收，
+    /// 峰值常驻内存同样按 n² 增长。这里的代价只有本块自己的诊断加它后面那一段。
     fn flush(self: *BlockReports) Error!void {
         if (self.pending.items.len == 0) return;
         const parser = self.parser;
-        const alloc = parser.allocator();
-        var merged: std.ArrayList(ast.Diagnostic) = .empty;
-        errdefer merged.deinit(alloc);
-        try merged.ensureTotalCapacityPrecise(
-            alloc,
-            parser.diagnostics.items.len + self.pending.items.len,
-        );
-        var next: usize = 0;
-        for (parser.diagnostics.items, 0..) |diagnostic, index| {
-            while (next < self.pending.items.len and
-                self.pending.items[next].at <= index) : (next += 1)
-            {
-                merged.appendAssumeCapacity(self.pending.items[next].diagnostic);
+        // 锚点随语句位置单调不减，所以第一条 pending 之前的诊断原位不动
+        const pending = self.pending.items;
+        const start = pending[0].at;
+        const old_len = parser.diagnostics.items.len;
+        try parser.diagnostics.resize(parser.allocator(), old_len + pending.len);
+        const items = parser.diagnostics.items;
+        // 尾巴从后往前与前缀归并：先复制到腾出的空位再回填，读写位不会重叠
+        var write = items.len;
+        var old = old_len;
+        var next = pending.len;
+        while (old > start) {
+            old -= 1;
+            // 锚点在这条元素之后的 pending 在输出里排在它后面：从表尾起先放它们
+            while (next > 0 and pending[next - 1].at > old) {
+                next -= 1;
+                write -= 1;
+                items[write] = pending[next].diagnostic;
             }
-            merged.appendAssumeCapacity(diagnostic);
+            write -= 1;
+            items[write] = items[old];
         }
-        while (next < self.pending.items.len) : (next += 1) {
-            merged.appendAssumeCapacity(self.pending.items[next].diagnostic);
+        while (next > 0) {
+            next -= 1;
+            write -= 1;
+            items[write] = pending[next].diagnostic;
         }
-        parser.diagnostics.deinit(alloc);
-        parser.diagnostics = merged;
+        std.debug.assert(write == start);
     }
 };
 
