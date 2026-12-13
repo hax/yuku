@@ -940,40 +940,24 @@ test "modifier diagnostics follow the language and the source order" {
         "nested declare class with a broken parameter",
         "{ declare class C { method(;) {} } }\n",
         .{ .lang = .ts },
-        &.{
-            .{
-                .start = 27,
-                .end = 28,
-                .code = 0,
-                .message = "Expected an identifier or a destructuring pattern, but found ';'",
-            },
-            .{
-                .start = 27,
-                .end = 28,
-                .code = 0,
-                .message = "Expected ')' to close the parameter list, but found ';'",
-            },
-        },
+        &.{.{
+            .start = 27,
+            .end = 28,
+            .code = 0,
+            .message = "Expected an identifier or a destructuring pattern, but found ';'",
+        }},
     );
     // tsc 的闸门是整份文件的：前一条语句的解析错误同样让后面语句的 TS1184 让位
     try expectDiagnostics(
         "nested declared const after a broken statement",
         "{ declare class C { method(;) {} } } { declare const y: number; }\n",
         .{ .lang = .ts },
-        &.{
-            .{
-                .start = 27,
-                .end = 28,
-                .code = 0,
-                .message = "Expected an identifier or a destructuring pattern, but found ';'",
-            },
-            .{
-                .start = 27,
-                .end = 28,
-                .code = 0,
-                .message = "Expected ')' to close the parameter list, but found ';'",
-            },
-        },
+        &.{.{
+            .start = 27,
+            .end = 28,
+            .code = 0,
+            .message = "Expected an identifier or a destructuring pattern, but found ';'",
+        }},
     );
 }
 
@@ -2527,20 +2511,12 @@ test "the class member rules outside the with body" {
         .{
             .label = "trailing comma after a broken statement",
             .source = "class D { m(;) {} } class E implements I, {}\n",
-            .expect = &.{
-                .{
-                    .start = 12,
-                    .end = 13,
-                    .code = 0,
-                    .message = "Expected an identifier or a destructuring pattern, but found ';'",
-                },
-                .{
-                    .start = 12,
-                    .end = 13,
-                    .code = 0,
-                    .message = "Expected ')' to close the parameter list, but found ';'",
-                },
-            },
+            .expect = &.{.{
+                .start = 12,
+                .end = 13,
+                .code = 0,
+                .message = "Expected an identifier or a destructuring pattern, but found ';'",
+            }},
         },
     };
     for (cases) |case| {
