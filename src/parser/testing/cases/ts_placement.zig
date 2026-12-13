@@ -1249,19 +1249,81 @@ test "a type-only import alias reports TS1392" {
         .{ .lang = .ts },
         &.{.{ .start = 0, .end = 32, .code = 1392, .message = message }},
     );
-    // `export` 与 `declare` 都在时，TS1079 锚 `declare`，TS1392 锚整条语句
+    // `export` 与 `declare` 都在时，TS1079 锚 `declare`，TS1392 锚整条语句。tsc 的输出
+    // 按位置排：1392 从语句起点起，所以要排在起点更靠后的 1079 之前
     try expectDiagnostics(
         "exported declared type-only alias",
         "export declare import type x = y;\n",
         .{ .lang = .ts },
         &.{
+            .{ .start = 0, .end = 33, .code = 1392, .message = message },
             .{
                 .start = 7,
                 .end = 14,
                 .code = 1079,
                 .message = "A 'declare' modifier cannot be used with an import declaration.",
             },
+        },
+    );
+    // 错位的 `export` 同理：TS1029 锚 `export`（8..14），排在 1392 之后
+    try expectDiagnostics(
+        "misplaced export on a type-only alias",
+        "declare export import type x = y;\n",
+        .{ .lang = .ts },
+        &.{
             .{ .start = 0, .end = 33, .code = 1392, .message = message },
+            .{
+                .start = 8,
+                .end = 14,
+                .code = 1029,
+                .message = "'export' modifier must precede 'declare' modifier.",
+            },
+        },
+    );
+    // ambient 模块 block 里 `declare` 重复（TS1038）同样排在 1392 之后
+    try expectDiagnostics(
+        "redundant declare on a type-only alias in an ambient block",
+        "declare namespace N { export declare import type x = y; }\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 22, .end = 55, .code = 1392, .message = message },
+            .{
+                .start = 29,
+                .end = 36,
+                .code = 1038,
+                .message = "A 'declare' modifier cannot be used in an already ambient context.",
+            },
+        },
+    );
+    // 负例：`declare` 自己就是语句起点时 1079 的 span 更短，反而排在 1392 前面——同一条
+    // 位置规则，两条例子的先后因此不同
+    try expectDiagnostics(
+        "plain declared type-only alias keeps the modifier first",
+        "declare import type x = y;\n",
+        .{ .lang = .ts },
+        &.{
+            .{
+                .start = 0,
+                .end = 7,
+                .code = 1079,
+                .message = "A 'declare' modifier cannot be used with an import declaration.",
+            },
+            .{ .start = 0, .end = 26, .code = 1392, .message = message },
+        },
+    );
+    // 负例：`declare` 在非 ambient 的 namespace 里同样排在 1392 前面（两处起点相同）
+    try expectDiagnostics(
+        "declared type-only alias in a namespace keeps the modifier first",
+        "declare namespace N { declare import type x = y; }\n",
+        .{ .lang = .ts },
+        &.{
+            .{
+                .start = 22,
+                .end = 29,
+                .code = 1038,
+                .message = "A 'declare' modifier cannot be used in an already ambient context.",
+            },
+            .{ .start = 22, .end = 48, .code = 1392, .message = message },
         },
     );
     // 分号是 span 的一部分，ASI 收尾时它不在

@@ -320,6 +320,8 @@ pub fn parseTsDeclaration(
     head: ast.Span,
 ) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
+    // 这条语句自己的诊断从哪里开始：import 别名要把 TS1392 按位置插回修饰符诊断之前
+    const statement_diagnostics = parser.diagnostics.items.len;
     // 这条语句所在的语境是不是已经 ambient：下面的 `declare` 会改 ambient 标志，
     // 而 TS1029 / TS1079 判的是「语境自己有没有报错」，读的是进入之前的那个值。
     const parent_ambient = parser.ts_context.ambient;
@@ -511,6 +513,7 @@ pub fn parseTsDeclaration(
                 statement_start,
                 import_kind,
             );
+            try placeImportTypeAlias(parser, statement_diagnostics, statement_start);
             if (!file_is_ts) if (import_equals) |declaration| try parser.report(
                 .{ .start = statement_start, .end = parser.tree.span(declaration).end },
                 non_ts_import_equals,
@@ -1637,6 +1640,29 @@ pub fn parseImportEqualsBody(
         .module_reference = module_reference,
         .import_kind = import_kind,
     } }, .{ .start = start, .end = end });
+}
+
+/// tsc 的输出按位置排（`sortAndDeduplicateDiagnostics`）：TS1392 的 span 从语句起点
+/// 起，起点更靠后的修饰符诊断（TS1029 / TS1038 / TS1079）因此排在它后面，
+/// `declare import type x = y` 里起点相同、span 更短的 TS1079 却排在它前面。别名读完
+/// 才报 1392，所以这里把它插回本语句那几条里位置正确的地方。
+fn placeImportTypeAlias(parser: *Parser, from: usize, statement_start: u32) Error!void {
+    const tail = parser.diagnostics.items.len;
+    if (tail <= from) return;
+    const alias = parser.diagnostics.items[tail - 1];
+    if (alias.code != 1392 or alias.span.start != statement_start) return;
+    var at = from;
+    while (at < tail - 1) : (at += 1) {
+        const head = parser.diagnostics.items[at];
+        if (head.span.start != alias.span.start) {
+            if (head.span.start > alias.span.start) break;
+            continue;
+        }
+        if (head.span.end > alias.span.end) break;
+    }
+    if (at == tail - 1) return;
+    _ = parser.diagnostics.orderedRemove(tail - 1);
+    try parser.diagnostics.insert(parser.allocator(), at, alias);
 }
 
 fn parseModuleReference(parser: *Parser) Error!?ast.NodeIndex {
