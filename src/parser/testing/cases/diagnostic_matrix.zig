@@ -2094,6 +2094,11 @@ const ambient_statement = "Statements are not allowed in ambient contexts.";
 const dts_declaration = "Top-level declarations in .d.ts files must start with either a" ++
     " 'declare' or 'export' modifier.";
 
+const computed_name = "Expected ']' to close the computed property name, but found ':'";
+const index_signature_modifiers = "Index signatures only accept 'readonly', 'static', and" ++
+    " accessibility modifiers";
+const index_signature_decorator = "Decorators cannot be applied to index signatures";
+
 /// The statement and assignment rules the parser itself reports, with the tsc code of
 /// the rule and the anchor tsc gives it. Every negative is its positive with only the
 /// deciding input changed, so a silent result still proves the gate ran: the same
@@ -3168,6 +3173,81 @@ const parser_code_cases = [_]CodedCase{
             .{ .code = 0, .start = 20, .end = 52, .message = with_strict },
         },
     },
+
+    // ---- 索引签名：`get` / `set` / `*` 定的是成员种类，不是修饰符 ----
+    // tsc 在这三处把 `[x: T]` 读成计算属性名，缺 `]` 报的是 parse 级的 1005；其余
+    // 修饰符才落到索引签名上，由 checker 报 TS1071 / TS1206，所以只有这两种待遇分开。
+    .{
+        .name = "index-signature/star-is-computed-name",
+        .source = "class C { *[x: string]: any }\n",
+        .expect = &.{.{ .code = 0, .start = 13, .end = 14, .message = computed_name }},
+    },
+    .{
+        .name = "index-signature/get-is-computed-name",
+        .source = "class C { get [x: string]: any }\n",
+        .expect = &.{.{ .code = 0, .start = 16, .end = 17, .message = computed_name }},
+    },
+    .{
+        .name = "index-signature/set-is-computed-name",
+        .source = "class C { set [x: string]: any }\n",
+        .expect = &.{.{ .code = 0, .start = 16, .end = 17, .message = computed_name }},
+    },
+    .{
+        // 反面：解析错误照报，同一条分派上的修饰符规则不跟着报
+        .name = "index-signature/ambient-star",
+        .source = "declare class C { *[x: string]: any }\n",
+        .expect = &.{.{ .code = 0, .start = 21, .end = 22, .message = computed_name }},
+    },
+    .{
+        // 反面：只带允许的修饰符时仍是索引签名，一条都不报
+        .name = "index-signature/allowed-modifiers",
+        .source = "class C { readonly [x: string]: any; static [y: number]: string }\n",
+        .expect = &.{},
+    },
+    .{
+        // 正例：`async` 不是成员种类，仍走索引签名并报修饰符规则
+        .name = "index-signature/modifier",
+        .source = "class C { async [x: string]: any }\n",
+        .expect = &.{.{ .code = 0, .start = 10, .end = 17, .message = index_signature_modifiers }},
+    },
+    .{
+        .name = "index-signature/decorator",
+        .source = "class C { @dec [x: string]: any }\n",
+        .expect = &.{.{ .code = 0, .start = 10, .end = 14, .message = index_signature_decorator }},
+    },
+    .{
+        // body 里 parse 级错误照报；收尾那条是 class 被丢掉后外层 block 的恢复
+        .name = "index-signature/with-body-parse-error",
+        .module = true,
+        .source = "with (o) { class C { *[x: string]: any } }\n",
+        .expect = &.{
+            .{ .code = 0, .start = 24, .end = 25, .message = computed_name },
+            .{ .code = 0, .start = 41, .end = 42, .message = "Expected an expression, but found '}'" },
+            .{ .code = 0, .start = 0, .end = 40, .message = with_strict },
+        },
+    },
+    .{
+        // 反面：body 里的 TS1071 沉默，同一个文件里 body 外的同一条照报 —— 报告点确实走到了
+        .name = "index-signature/with-body-modifier",
+        .module = true,
+        .source = "class C { async [x: string]: any }\n" ++
+            "with (o) { class C { async [x: string]: any } }\n",
+        .expect = &.{
+            .{ .code = 0, .start = 10, .end = 17, .message = index_signature_modifiers },
+            .{ .code = 0, .start = 35, .end = 82, .message = with_strict },
+        },
+    },
+    .{
+        // 同一条对照用在 TS1206 上
+        .name = "index-signature/with-body-decorator",
+        .module = true,
+        .source = "class C { @dec [x: string]: any }\n" ++
+            "with (o) { class C { @dec [x: string]: any } }\n",
+        .expect = &.{
+            .{ .code = 0, .start = 10, .end = 14, .message = index_signature_decorator },
+            .{ .code = 0, .start = 34, .end = 80, .message = with_strict },
+        },
+    },
 };
 
 test "the coded rules report the diagnostics tsc reports for them" {
@@ -3340,4 +3420,40 @@ test "a pattern default keeps one report per chain" {
     }
     try testing.expectEqual(@as(u32, 5), tree.diagnostics.items[0].span.start);
     try testing.expectEqual(@as(u32, 18), tree.diagnostics.items[1].span.start);
+}
+
+// 门只压诊断不压解析：`with` 的 body 里索引签名照样建出 `ts_index_signature`，同一个文件
+// 里 body 外的同一条修饰符照报 —— 沉默来自语境，不是分派没走到索引签名。
+test "a with body still builds the index signature it stays silent on" {
+    const source = "with (o) { class C { async [x: string]: any } }\n" ++
+        "class D { async [y: string]: any }\n";
+    var tree = try parser.parse(testing.allocator, source, .{
+        .lang = .ts,
+        .source_type = .module,
+    });
+    defer tree.deinit();
+    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+
+    const statements = tree.extra(tree.data(tree.root).program.body);
+    try testing.expectEqual(@as(usize, 2), statements.len);
+    const body = tree.data(statements[0]).with_statement.body;
+    const inner = tree.extra(tree.data(body).block_statement.body);
+    try testing.expectEqual(@as(usize, 1), inner.len);
+    const inside = tree.extra(tree.data(tree.data(inner[0]).class.body).class_body.body);
+    try expectNodeTag(&tree, inside[0], .ts_index_signature);
+    const outside = tree.extra(tree.data(tree.data(statements[1]).class.body).class_body.body);
+    try expectNodeTag(&tree, outside[0], .ts_index_signature);
+
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
+    try testing.expect(std.mem.eql(
+        u8,
+        tree.diagnostics.items[0].message,
+        index_signature_modifiers,
+    ));
+    try testing.expect(std.mem.endsWith(
+        u8,
+        tree.diagnostics.items[1].message,
+        "not allowed in strict mode",
+    ));
 }
