@@ -132,7 +132,7 @@ pub fn parseVariableDeclarator(
         id_span,
         try parser.fmt("'{s}' declarations may not have binding patterns", .{kind.toString()}),
         // TS1492 走 checker 的 grammar 路径
-        .{ .checker_grammar = true },
+        .{ .code = 1492, .checker_grammar = true },
     );
 
     if (try parser.eat(.assign) orelse return null) {
@@ -182,18 +182,23 @@ pub fn canStartBindingIdentifier(tag: TokenTag) bool {
     return tag.isIdentifierLike() and !tag.isUnconditionallyReserved();
 }
 
+/// tsc 的 `nextTokenIsBindingIdentifierOrStartOfDestructuringOnSameLine`：绑定列表也能
+/// 以 `{` / `[` 开头。`using { a } = x` 因此是绑定图案声明（报 TS1492），不是标识符表达式。
+pub fn canStartBindingList(tag: TokenTag) bool {
+    return canStartBindingIdentifier(tag) or tag == .left_brace or tag == .left_bracket;
+}
+
 pub fn isLetIdentifier(parser: *Parser) bool {
     std.debug.assert(parser.at(.let));
     const next = parser.peekAhead();
-    if (next.tag == .left_bracket or next.tag == .left_brace) return false;
-    return !canStartBindingIdentifier(next.tag);
+    return !canStartBindingList(next.tag);
 }
 
 pub fn isUsingIdentifier(parser: *Parser) bool {
     std.debug.assert(parser.at(.using));
     const next = parser.peekAhead();
     // [+Using] using [no LineTerminator here] BindingList
-    return next.hasLineTerminatorBefore() or !canStartBindingIdentifier(next.tag);
+    return next.hasLineTerminatorBefore() or !canStartBindingList(next.tag);
 }
 
 /// Returns whether `await using x` on one line heads an `AwaitUsingDeclaration` under [+Await].
@@ -207,5 +212,5 @@ pub fn isAwaitUsingDeclarationAhead(parser: *Parser) bool {
     const using_token = peek.next();
     if (using_token.tag != .using or using_token.hasLineTerminatorBefore()) return false;
     const binding = peek.next();
-    return !binding.hasLineTerminatorBefore() and canStartBindingIdentifier(binding.tag);
+    return !binding.hasLineTerminatorBefore() and canStartBindingList(binding.tag);
 }

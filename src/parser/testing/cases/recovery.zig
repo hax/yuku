@@ -1184,3 +1184,125 @@ test "a tagged template with type arguments stays silent" {
     }
     try testing.expectEqual(@as(usize, 1), with_type_arguments);
 }
+
+fn findDiagnostic(tree: *const ast.Tree, message: []const u8) ?ast.Diagnostic {
+    for (tree.diagnostics.items) |diagnostic| {
+        if (std.mem.eql(u8, diagnostic.message, message)) return diagnostic;
+    }
+    return null;
+}
+
+// 第十轮 P1-2：`{ ...a: b }` 在 tsc 的两条对象产生式上是两条规则 ——
+// `parseObjectLiteralExpression` 在 `:` 上报解析错误（`,` 期望），
+// `parseObjectBindingPattern` 在名字上报 checker 的 grammar 规则（TS2566）。
+test "an object rest property name in an expression is a parse error at the colon" {
+    var tree = try parseRecovering("const c = {...namevalue: v};\n");
+    defer tree.deinit();
+    const diagnostic = findDiagnostic(&tree, "A rest element cannot have a property name").?;
+    try testing.expectEqual(@as(u32, 23), diagnostic.span.start);
+    try testing.expectEqual(@as(u32, 24), diagnostic.span.end);
+    try testing.expect(diagnostic.parse_error);
+    try testing.expect(!diagnostic.checker_grammar);
+    // 对象本身留在树里
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .object_expression));
+}
+
+test "an object rest property name in a binding pattern is a grammar error at the name" {
+    var tree = try parseRecovering("let {...namevalue: v} = {};\n");
+    defer tree.deinit();
+    const diagnostic = findDiagnostic(&tree, "A rest element cannot have a property name").?;
+    try testing.expectEqual(@as(u32, 19), diagnostic.span.start);
+    try testing.expectEqual(@as(u32, 20), diagnostic.span.end);
+    try testing.expect(diagnostic.checker_grammar);
+    try testing.expect(!diagnostic.parse_error);
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .object_pattern));
+}
+
+// 负例自证：绑定图案那条走的是 checker 的 grammar 路径，文件里出现真解析错时整条让位；
+// 对照的表达式位那条是解析错误，不会让位。两条都走到 `checker_grammar` 闸门才有的行为。
+test "only the expression form of an object rest property name survives a parse error" {
+    var binding = try parseRecovering("let {...a: b} = {};\nconst tail = ;\n");
+    defer binding.deinit();
+    try testing.expect(findDiagnostic(&binding, "A rest element cannot have a property name") == null);
+    try testing.expect(findDiagnostic(&binding, "Expected an expression, but found ';'") != null);
+
+    var expression = try parseRecovering("const c = {...a: b};\nconst tail = ;\n");
+    defer expression.deinit();
+    const kept = findDiagnostic(&expression, "A rest element cannot have a property name").?;
+    try testing.expectEqual(@as(u32, 15), kept.span.start);
+    try testing.expect(kept.parse_error);
+    try testing.expect(findDiagnostic(&expression, "Expected an expression, but found ';'") != null);
+}
+
+// 嵌套在绑定图案里（数组元素、属性值）的对象同样只按表达式读一遍，判档要等转换；
+// 绑定图案那侧既不能报解析错，也不能把别的 grammar 规则一起压掉。
+test "an object rest property name nested in a binding pattern stays a grammar error" {
+    var tree = try parseRecovering(
+        \\let x: any;
+        \\let [{...a: b}] = x;
+        \\let {p: {...c: d} = {}} = x;
+        \\class C extends Object, Object {}
+        \\
+    );
+    defer tree.deinit();
+    for (tree.diagnostics.items) |diagnostic| {
+        if (!std.mem.eql(u8, diagnostic.message, "A rest element cannot have a property name")) continue;
+        try testing.expect(diagnostic.checker_grammar);
+        try testing.expect(!diagnostic.parse_error);
+    }
+    try testing.expectEqual(@as(usize, 3), countTag(&tree, .variable_declaration));
+    // 两条 grammar 规则都留在原地：1174 没被误判出来的解析错误压掉
+    try testing.expect(findDiagnostic(&tree, "Classes can only extend a single class.") != null);
+}
+
+// 括号 cover 在 JS 里先是表达式，`=>` 之后才按绑定图案转换：判档跟着最后那次转换。
+test "a js arrow parameter cover keeps the binding rule" {
+    var tree = try parser.parse(testing.allocator, "const f = ({...a: b}) => 0;\n", .{ .lang = .js });
+    defer tree.deinit();
+    const diagnostic = findDiagnostic(&tree, "A rest element cannot have a property name").?;
+    try testing.expectEqual(@as(u32, 18), diagnostic.span.start);
+    try testing.expectEqual(@as(u32, 19), diagnostic.span.end);
+    try testing.expect(diagnostic.checker_grammar);
+    try testing.expect(!diagnostic.parse_error);
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .arrow_function_expression));
+}
+
+test "an object rest property name in an assignment target is a parse error at the colon" {
+    var tree = try parseRecovering("let z: any;\n({...namevalue: v} = z);\n");
+    defer tree.deinit();
+    const diagnostic = findDiagnostic(&tree, "A rest element cannot have a property name").?;
+    try testing.expectEqual(@as(u32, 26), diagnostic.span.start);
+    try testing.expectEqual(@as(u32, 27), diagnostic.span.end);
+    try testing.expect(diagnostic.parse_error);
+    try testing.expect(!diagnostic.checker_grammar);
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .object_pattern));
+}
+
+// 复评红线检查里那两条 TS1492：码要带上，`using {y}` 要按绑定列表读成声明。
+test "a using declaration with a binding pattern reports TS1492" {
+    var single = try parseRecovering("using {y} = {} as any;\n");
+    defer single.deinit();
+    const diagnostic = findDiagnostic(&single, "'using' declarations may not have binding patterns").?;
+    try testing.expectEqual(@as(u16, 1492), diagnostic.code);
+    try testing.expectEqual(@as(u32, 6), diagnostic.span.start);
+    try testing.expectEqual(@as(u32, 9), diagnostic.span.end);
+    try testing.expectEqual(@as(usize, 1), countTag(&single, .variable_declaration));
+
+    var second = try parseRecovering("using x = {} as any, {y} = {} as any;\n");
+    defer second.deinit();
+    const later = findDiagnostic(&second, "'using' declarations may not have binding patterns").?;
+    try testing.expectEqual(@as(u16, 1492), later.code);
+    try testing.expectEqual(@as(u32, 21), later.span.start);
+    try testing.expectEqual(@as(u32, 24), later.span.end);
+}
+
+test "a using declaration whose next token is a binding list stays silent" {
+    var tree = try parseRecovering(
+        \\using x = {} as any;
+        \\await using y = {} as any;
+        \\
+    );
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 2), countTag(&tree, .variable_declaration));
+}

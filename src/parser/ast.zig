@@ -134,6 +134,21 @@ pub const Comment = struct {
     };
 };
 
+/// 一个对象字面量里的 `{ ...a: b }`：rest 元素带了属性名。tsc 在对象表达式
+/// （`parseObjectLiteralExpression`）里于 `:` 上报解析错误，在绑定图案
+/// （`parseObjectBindingPattern`）里于名字上报 checker 的 grammar 规则；同一个对象
+/// 落在哪一边要到转换时才知道，所以先按前者报，真按绑定图案转换时再收回。
+pub const RestPropertyName = struct {
+    /// 这个对象字面量的 span，转换时按它找回记录。
+    object: Span,
+    /// 属性名前的 `:`，对象留在表达式位时解析错误报在这里。
+    colon_start: u32,
+    /// 属性名的值的位置，按绑定图案转换时那条 grammar 诊断报在这里。
+    value: Span,
+    /// 那条诊断在 `Tree.diagnostics` 里的下标。
+    diagnostic: u32,
+};
+
 /// A parsed or built AST, all in one arena that `deinit()` frees at once.
 pub const Tree = struct {
     /// The `program` node.
@@ -142,6 +157,8 @@ pub const Tree = struct {
     /// Child lists of all nodes, read with `extra()`.
     extras: std.ArrayList(NodeIndex) = .empty,
     diagnostics: std.ArrayList(Diagnostic) = .empty,
+    /// 未定档的 `{ ...a: b }`，见 `RestPropertyName`。
+    rest_property_names: std.ArrayListUnmanaged(RestPropertyName) = .empty,
     /// Every comment of the source in order, unless the comment mode is `.none`.
     comments: []const Comment = &.{},
     /// The comments of each node, read with `commentsOf()`.
@@ -1869,7 +1886,9 @@ pub const TSInterfaceBody = struct {
 
 /// An entry of an interface `extends` clause.
 pub const TSInterfaceHeritage = struct {
-    /// `identifier_reference`, `this_expression`, or a `member_expression` of names.
+    /// The heritage position is read as an expression: an identifier, `this`, a name
+    /// chain, or whatever else sits there (`null`, `new A()`, a call, a parenthesized
+    /// expression, a literal). Whether it may be a base is the caller's rule.
     expression: NodeIndex,
     /// `ts_type_parameter_instantiation`. `.null` when absent.
     type_arguments: NodeIndex = .null,
@@ -1877,7 +1896,9 @@ pub const TSInterfaceHeritage = struct {
 
 /// An entry of a class `implements` clause.
 pub const TSClassImplements = struct {
-    /// `identifier_reference`, `this_expression`, or a `member_expression` of names.
+    /// The heritage position is read as an expression: an identifier, `this`, a name
+    /// chain, or whatever else sits there (`null`, `new A()`, a call, a parenthesized
+    /// expression, a literal). Whether it may be an implemented type is the caller's rule.
     expression: NodeIndex,
     /// `ts_type_parameter_instantiation`. `.null` when absent.
     type_arguments: NodeIndex = .null,
