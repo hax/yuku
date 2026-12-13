@@ -3979,3 +3979,95 @@ test "a batch of default exports in a namespace keeps its modifier errors" {
         try testing.expectEqual(@as(u16, 1319), diagnostic.code);
     }
 }
+
+// 带返回类型的箭头试解析：头部已经读成参数表加类型时，头部里的 grammar 规则（rest 的尾
+// 逗号、rest 带属性名）不是「读不下去」，试解析必须留下箭头，否则声明被退回的表达式读法
+// 丢掉，重名规则连第二个 `x` 都看不见。对照 tsc：`({...a: b}): number => 0` 是箭头加
+// TS2566，`async (...a,): Promise<void> => {}` 是箭头加 TS1013，两份输入的声明都在。
+test "a typed arrow head keeps the declaration its grammar rule reports on" {
+    const source = "let x; let x = ({...a: b}): number => 0;\n" ++
+        "class C extends Object, Object {}\n";
+    try expectCheckedDiagnostics(
+        "a rest property name in a typed arrow head",
+        source,
+        .{ .lang = .ts },
+        &.{
+            .{
+                .start = 23,
+                .end = 24,
+                .code = 0,
+                .message = "A rest element cannot have a property name",
+            },
+            .{ .start = 65, .end = 71, .code = 1174, .message = "Classes can only extend a single class." },
+            .{ .start = 11, .end = 12, .code = 0, .message = "Cannot redeclare block-scoped variable 'x'" },
+        },
+    );
+
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 2), countTag(&tree, .variable_declaration));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .arrow_function_expression));
+    try testing.expect(tree.diagnostics.items[0].checker_grammar);
+
+    try expectCheckedDiagnostics(
+        "a rest trailing comma in a typed async arrow head",
+        "let x; let x = async (...a,): Promise<void> => {};\n",
+        .{ .lang = .ts },
+        &.{
+            .{
+                .start = 22,
+                .end = 26,
+                .code = 0,
+                .message = "A rest parameter cannot have a trailing comma",
+            },
+            .{ .start = 11, .end = 12, .code = 0, .message = "Cannot redeclare block-scoped variable 'x'" },
+        },
+    );
+
+    // 负例：头部没有诊断时照旧读成箭头，只留重名一条
+    try expectCheckedDiagnostics(
+        "a plain typed arrow keeps its declaration",
+        "let x; let x = (a): number => 0;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 11,
+            .end = 12,
+            .code = 0,
+            .message = "Cannot redeclare block-scoped variable 'x'",
+        }},
+    );
+
+    // conditional 的分支里那 `:` 是不是返回类型的冒号只看位置：箭头读完后 `:` 还在，箭头
+    // 就成立，头部报过 grammar 规则也不例外（tsc 在这条输入上只报 2566）
+    try expectCheckedDiagnostics(
+        "a typed arrow in a conditional branch keeps its declaration",
+        "let q; let x = q ? ({...a: b}): T => 0 : 1;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 27,
+            .end = 28,
+            .code = 0,
+            .message = "A rest element cannot have a property name",
+        }},
+    );
+}
+
+// 负例自证：`([(c)])` 里的 `(c)` 在绑定位置不被接受，yuku 报的是真解析错（括号），
+// 头部没读成参数表，试解析必须退回表达式读法。退回后那个 `:` 属于外层 conditional：
+// 文件零诊断、顶层一条语句、两个箭头（`(...b) => ([(c)])` 与分支 `d => e`）。判据若
+// 放宽成「头部只有 grammar 规则才留下」，这条仍退回；判据若完全去掉回退，这里会多出
+// 两条解析错（括号那条与 `;` 上的 `:` 期望）并丢掉整条语句。
+test "a parenthesized binding in a conditional consequent is not an arrow" {
+    const source = "a ? (...b) => ([(c)]) : d => e;\n";
+    try expectDiagnostics(
+        "an array binding with a parenthesized element in a conditional",
+        source,
+        .{ .lang = .ts },
+        &.{},
+    );
+
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .expression_statement));
+    try testing.expectEqual(@as(usize, 2), countTag(&tree, .arrow_function_expression));
+}

@@ -225,6 +225,16 @@ pub fn classifyArrowHead(parser: *Parser) ArrowHead {
     };
 }
 
+/// 试解析读没读下去只看真实解析错：`parse_error` 是「这一步读不出符号/结构」的事实，
+/// 进 tsc 的 `parseDiagnostics`；`checker_grammar` 只说明读完了却违反某条规则
+/// （参数表尾逗号、rest 带属性名），把这类规则当成失败会退回外侧读法并丢声明。
+fn headReadFailed(parser: *const Parser, from: usize) bool {
+    for (parser.diagnostics.items[from..]) |diagnostic| {
+        if (diagnostic.parse_error) return true;
+    }
+    return false;
+}
+
 pub fn parseArrow(
     parser: *Parser,
     is_async: bool,
@@ -232,7 +242,7 @@ pub fn parseArrow(
     options: ParseExpressionOptions,
     speculative: bool,
 ) Error!?ast.NodeIndex {
-    const diagnostics_len = parser.diagnostics.items.len;
+    const head_start = parser.diagnostics.items.len;
     const saved_await = parser.context.await;
     const saved_await_operator = parser.context.await_operator;
     if (is_async) parser.context.await = true;
@@ -254,8 +264,9 @@ pub fn parseArrow(
         try types.parseReturnTypeAnnotation(parser) orelse return null
     else
         .null;
-    if (speculative and return_type != .null and
-        parser.diagnostics.items.len != diagnostics_len) return null;
+    // 有返回类型的试解析，`: T` 可能属于外层 conditional 的分隔符：只有头部真读成
+    // 参数表加类型时箭头才算读下去，读不下去就把这段退回外层读法。
+    if (speculative and return_type != .null and headReadFailed(parser, head_start)) return null;
 
     if (!parser.at(.arrow)) {
         return parser.failExpected("Expected '=>' after the arrow function parameters", .{});
@@ -288,12 +299,11 @@ pub fn tryParseArrow(
 
     const cp = parser.checkpoint();
     if (try parseArrow(parser, is_async, arrow_start, options, true)) |arrow| {
-        // the `:` after an annotated arrow may belong to an enclosing conditional
+        // 有返回类型的箭头后面还跟着 `:`，它可能就是外层 conditional 的分隔符。
+        // 这个判定 tsc 只看位置：上下文不允许返回类型时，箭头后面必须还留着那个
+        // `:` 才算读对；头部有没有报错与它无关。
         const return_type = parser.tree.data(arrow).arrow_function_expression.return_type;
-        if (options.allow_arrow_return_type or
-            return_type == .null or
-            (parser.at(.colon) and parser.diagnostics.items.len == cp.diagnostics_len))
-        {
+        if (options.allow_arrow_return_type or return_type == .null or parser.at(.colon)) {
             return arrow;
         }
     }
