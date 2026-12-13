@@ -412,9 +412,9 @@ test "a heritage index stopped at a closing brace keeps the next declaration" {
         \\
     );
     defer tree.deinit();
-    // 前两条是 tsc 的 1109 与 2499；第三条来自语句层回收留下的 `}`，tsc 在同一位置
-    // 已有错误、按 parseErrorAtPosition 让位，所以它不在 tsc 的输出面里
-    try testing.expectEqual(@as(usize, 3), tree.diagnostics.items.len);
+    // 只有 tsc 的两条：1109 与 2499。停在 `}` 上的那个标记已经被接口自己解释过，
+    // 语句层不再为同一个位置补一条通用错误（tsc 的 parseErrorAtPosition 同样只留第一条）
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
     try testing.expectEqual(@as(u32, 22), tree.diagnostics.items[0].span.start);
     try testing.expectEqual(@as(u32, 23), tree.diagnostics.items[0].span.end);
     try testing.expectEqual(@as(u16, 1109), tree.diagnostics.items[0].code);
@@ -422,12 +422,46 @@ test "a heritage index stopped at a closing brace keeps the next declaration" {
     try testing.expectEqual(@as(u32, 20), heritage.span.start);
     try testing.expectEqual(@as(u32, 22), heritage.span.end);
     try testing.expectEqual(@as(u16, 2499), heritage.code);
-    try testing.expectEqual(@as(u32, 22), tree.diagnostics.items[2].span.start);
     // 接口自己留在树上（body 零宽），后面两条声明也在
     try testing.expectEqual(@as(usize, 2), countTag(&tree, .ts_interface_declaration));
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .variable_declaration));
     const body = firstInterfaceBodySpan(&tree);
     try testing.expectEqual(body.start, body.end);
+}
+
+// 同一个 `}` 落进 block / namespace 时是容器的足符，接口不替它做主：容器照旧在那里
+// 收尾，后面那个 `}` 仍由语句层报（tsc 在它上面报 TS1128）。消费只发生在文件顶层——
+// 那里没有容器会收下这个标记。
+test "a heritage index stopped at a container brace leaves the container alone" {
+    const cases = [_]struct { source: []const u8, container_end: u32 }{
+        .{ .source = "{ interface I extends A[} }\n", .container_end = 25 },
+        .{ .source = "namespace N { interface I extends A[} }\n", .container_end = 37 },
+    };
+    for (cases) |case| {
+        var tree = try parseRecovering(case.source);
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 3), tree.diagnostics.items.len);
+        try testing.expectEqual(@as(u16, 1109), tree.diagnostics.items[0].code);
+        try testing.expectEqual(@as(u16, 2499), tree.diagnostics.items[1].code);
+        // 第三条落在容器后面那个 `}` 上：容器没有把它的足符让出去
+        try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[2].code);
+        try testing.expectEqual(case.container_end, tree.diagnostics.items[2].span.start - 1);
+        try testing.expectEqual(@as(usize, 1), countTag(&tree, .ts_interface_declaration));
+    }
+
+    // 负例自证：body 读到了就没有「停在 `}` 上」这回事，文件顶层那个 `}` 照旧由语句层
+    // 报——闸门判的是缺 body，不是「接口后面任何 `}`」。
+    var tree = try parseRecovering(
+        \\interface I extends A {}
+        \\}
+        \\
+    );
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 25), tree.diagnostics.items[0].span.start);
+    const body = firstInterfaceBodySpan(&tree);
+    try testing.expect(body.end > body.start);
 }
 
 test "a heritage index stopped at a closing brace keeps a class and a function after it" {
@@ -450,7 +484,8 @@ test "a heritage index stopped at a closing brace keeps a class and a function a
 test "a heritage index with an argument still expects its closing bracket" {
     var tree = try parseRecovering("interface I extends A[0}\ninterface Tail {}\n");
     defer tree.deinit();
-    try testing.expectEqual(@as(usize, 3), tree.diagnostics.items.len);
+    // 停下的 `}` 上也只留 `]` 的那条期望：语句层不再为同一个位置补通用错误
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
     try testing.expectEqual(@as(u32, 23), tree.diagnostics.items[0].span.start);
     try testing.expectEqual(@as(u32, 24), tree.diagnostics.items[0].span.end);
     try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);

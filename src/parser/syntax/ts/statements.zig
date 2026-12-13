@@ -790,7 +790,30 @@ fn afterDeclarationStatement(
         else => {},
     }
 
+    // 缺 body 的接口停在挡路的 `}` 上：那个位置已经解释过（`[}` 的 TS1109，或者这里
+    // 报过的缺 body），tsc 的 parseErrorAtPosition 让语句层的通用错误让位。文件顶层没有
+    // 容器会收下这个标记（block 与 namespace 的足 `}` 由容器自己吃），替它吃掉。
+    if (placement == .file and parser.at(.right_brace) and interfaceBodyMissing(parser, node)) {
+        _ = try parser.advance();
+    }
+
     return node;
+}
+
+/// 声明（去掉 export 包装）是没有 body 的接口：span 零宽的接口体只在没读到 `{` 时出现。
+fn interfaceBodyMissing(parser: *const Parser, node: ast.NodeIndex) bool {
+    const declaration = switch (parser.tree.data(node)) {
+        .export_named_declaration => |named| named.declaration,
+        .export_default_declaration => |default| default.declaration,
+        else => node,
+    };
+    if (declaration == .null) return false;
+    const interface = switch (parser.tree.data(declaration)) {
+        .ts_interface_declaration => |declaration_interface| declaration_interface,
+        else => return false,
+    };
+    const body = parser.tree.span(interface.body);
+    return body.start == body.end;
 }
 
 /// ambient 语境里的初值：`var` / `let` 一律不许有初值（TS1039），`const` 带类型注解
