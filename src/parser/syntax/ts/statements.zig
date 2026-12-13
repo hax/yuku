@@ -292,6 +292,9 @@ fn parseDefaultExportAssignment(
     // 只有残缺表达式，TS1120 与 TS2714 都不报，留下的只有表达式自己那条错误
     const before = parser.diagnostics.items.len;
     const expression = try expressions.parseAssignment(parser) orelse return null;
+    // 语句没读完（`declare export default null const tail=1;`）时不报 TS1120 / TS2714：
+    // tsc 那时只有缺分号那条，残缺语句上的修饰符与 ambient 规则都不成立
+    const end = try parser.eatSemicolon(parser.tree.span(expression).end) orelse return null;
     if (declares and placement == .file and !skipsEarlyErrors(parser) and
         parser.diagnostics.items.len == before)
     {
@@ -304,7 +307,6 @@ fn parseDefaultExportAssignment(
         // 进入之前的值；语境本来就 ambient（`.d.ts` 顶层）时那边已经报过，这里不重复
         if (!saved_ambient) try reportAmbientExportAssignment(parser, expression);
     }
-    const end = try parser.eatSemicolon(parser.tree.span(expression).end) orelse return null;
     return try parser.tree.addNode(.{ .export_default_declaration = .{
         .declaration = expression,
     } }, .{ .start = start, .end = end });
@@ -918,6 +920,15 @@ pub fn reportMissingImplementation(parser: *Parser, statement: ast.NodeIndex) Er
         "Function implementation is missing or not immediately following the declaration.",
         .{ .code = codes.missing_implementation },
     );
+}
+
+/// 默认导出的是表达式（export assignment），不是声明：tsc 的 TS1258 只对这条报，
+/// `export default class C {}` 的位置错误由修饰符那条规则管。
+pub fn isDefaultExportAssignment(parser: *const Parser, data: ast.NodeData) bool {
+    return switch (data) {
+        .export_default_declaration => |default| parser.tree.data(default.declaration).isExpression(),
+        else => false,
+    };
 }
 
 /// The declaration an `export` modifier wraps, or `.null` when the statement

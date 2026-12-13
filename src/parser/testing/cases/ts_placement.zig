@@ -454,6 +454,60 @@ test "a declared export assignment reports its modifiers" {
     );
 }
 
+// TS1120 与 TS2714 只在语句读完时成立：`declare export default null const tail=1;`
+// 在 tsc 那边只剩 `';' expected`，残缺语句上的修饰符与 ambient 规则都不算。嵌套位置上
+// 同一条语句报默认导出的位置错误，与 `export default` 开头那条同一个入口。
+test "a declared default export reports only once its statement ends" {
+    const modifiers_message = "An export assignment cannot have modifiers.";
+    const ambient_message =
+        "The expression of an export assignment must be an identifier or qualified name" ++
+        " in an ambient context.";
+    const default_export =
+        "A default export must be at the top level of a file or module declaration";
+
+    // 正例：语句读完，两条都报
+    try expectDiagnostics(
+        "declared default expression",
+        "declare export default null;\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 0, .end = 7, .code = 1120, .message = modifiers_message },
+            .{ .start = 23, .end = 27, .code = 2714, .message = ambient_message },
+        },
+    );
+    // 负例：语句没读完时同一条判定沉默，只剩缺分号那条
+    try expectDiagnostics(
+        "unterminated declared default expression",
+        "declare export default null const tail=1;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 28,
+            .end = 33,
+            .code = 0,
+            .message = "Expected ';' after the statement, but found 'const'",
+        }},
+    );
+    // 负例：表达式自己报了 parse 错（`super;` 起不了表达式）时同样沉默
+    try expectDiagnostics(
+        "declared default expression that is not an expression",
+        "declare export default super;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 28,
+            .end = 29,
+            .code = 0,
+            .message = "'super' must be followed by an argument list or member access",
+        }},
+    );
+    // 嵌套位置：修饰符与 ambient 两条都不报，位置错误照报（同一条入口）
+    try expectDiagnostics(
+        "nested declared default expression",
+        "{ declare export default null; }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 2, .end = 30, .code = 1258, .message = default_export }},
+    );
+}
+
 // `default` 后面能起表达式的保留字照常读成表达式，再由 TS2714 判它不是名字：
 // `null`、`true`、`this` 与动态 `import()`、`new X()` 都是这一档。表达式读不成
 // （`new;`）时 tsc 那条 export assignment 没有干净的表达式，TS1120 与 TS2714 都不报。

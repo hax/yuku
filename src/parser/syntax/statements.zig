@@ -78,12 +78,18 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
             if (ts_decl.isStartOfDeclaration(parser) or
                 ts_decl.isInterfaceWithReservedName(parser))
             {
-                break :blk ts_decl.parseTsDeclaration(
+                const declaration = try ts_decl.parseTsDeclaration(
                     parser,
                     ts_decl.placementOf(body),
                     head_span.start,
                     head_span,
-                );
+                ) orelse break :blk null;
+                // 默认导出的表达式与 `export default` 开头那条同一条位置规则，走同一个
+                // 入口；默认导出的是声明时位置错误归修饰符那条（见 parseTsDeclaration）
+                if (ts_decl.isDefaultExportAssignment(parser, parser.tree.data(declaration))) {
+                    break :blk checkImportExportPosition(parser, declaration, body);
+                }
+                break :blk declaration;
             }
             break :blk parseExpressionOrLabeledStatementOrDirective(parser);
         },
