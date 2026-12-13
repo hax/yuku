@@ -235,6 +235,11 @@ pub fn parseFormalParameters(
         if (!(try parser.eat(.comma) orelse return null)) break;
     }
 
+    // 参数模式自己报过这条（`m(;)` 在 `;` 上）：同一起点只留第一条错误，缺 `)` 的
+    // 期望让位 —— tsc 的 `parseErrorAtPosition` 不接受同一位置的第二条解析错误
+    if (!parser.at(.right_paren) and class.reportedHere(parser, parser.current_token.span)) {
+        return null;
+    }
     if (!try parser.expect(.right_paren, "Expected ')' to close the parameter list", null)) {
         return null;
     }

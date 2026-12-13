@@ -965,6 +965,36 @@ test "an implementation outside ambient contexts stays silent" {
     defer tree.deinit();
     try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
     try testing.expectEqual(@as(usize, 2), countTag(&tree, .function_body));
+
+    // 参数模式自己报过那条时，缺 `)` 的期望在同一位置让位：tsc 的
+    // `parseErrorAtPosition` 不接受起点相同的第二条解析错误（`m(;)` 在 tsc 侧只有
+    // 参数那条 TS1138）。这里换成 ambient 类是因为两条诊断原本都在 `;` 上。
+    var member = try parseRecovering("{ declare class C { method(;) {} } }\n");
+    defer member.deinit();
+    try testing.expectEqual(@as(usize, 1), member.diagnostics.items.len);
+    try testing.expectEqual(@as(u32, 27), member.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 28), member.diagnostics.items[0].span.end);
+    try testing.expectEqualStrings(
+        "Expected an identifier or a destructuring pattern, but found ';'",
+        member.diagnostics.items[0].message,
+    );
+
+    // 负例：同一个 `;` 上没有上一条诊断时，缺 `)` 的期望照报 —— 上面那条是同一个
+    // 判定按位置让位，不是把这条错误整条删掉（tsc 侧同样只留一条：TS1005）。
+    var no_comma = try parseRecovering("class C { method(a;) {} }\n");
+    defer no_comma.deinit();
+    try testing.expectEqual(@as(usize, 1), no_comma.diagnostics.items.len);
+    try testing.expectEqual(@as(u32, 18), no_comma.diagnostics.items[0].span.start);
+    try testing.expectEqualStrings(
+        "Expected ')' to close the parameter list, but found ';'",
+        no_comma.diagnostics.items[0].message,
+    );
+
+    // 负例：参数列表正常时同一条路径零诊断
+    var legal = try parseRecovering("class C { method(a, b) {} }\n");
+    defer legal.deinit();
+    try testing.expectEqual(@as(usize, 0), legal.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 1), countTag(&legal, .function_body));
 }
 
 // #22: a tagged template whose placeholder fails leaves the expression at the `<`,

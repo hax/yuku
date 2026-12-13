@@ -370,7 +370,7 @@ fn skipBrokenMember(parser: *Parser) Error!void {
 /// 上一条诊断就落在当前标记上：同一个起点只留第一条错误（tsc 的
 /// `parseErrorAtPosition`），缺 body 的期望据此让位。只看最后一条 —— 解释过这个起点
 /// 的诊断总是紧邻的那条，遍历整张表会让坏文件上的报告变成二次复杂度。
-fn reportedHere(parser: *const Parser, token: ast.Span) bool {
+pub fn reportedHere(parser: *const Parser, token: ast.Span) bool {
     const diagnostics = parser.diagnostics.items;
     if (diagnostics.len == 0) return false;
     return diagnostics[diagnostics.len - 1].span.start == token.start;
