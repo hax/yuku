@@ -2511,7 +2511,7 @@ fn parseEnumMemberName(parser: *Parser) Error!?struct { ast.NodeIndex, bool } {
             try parser.report(
                 token.span,
                 "An enum member cannot be named with a template literal",
-                .{ .help = "Use a string literal instead" },
+                .{ .help = "Use a string literal instead", .parse_error = true },
             );
             return .{ id, false };
         },
@@ -2680,7 +2680,7 @@ fn parseModuleDeclaration(
             .namespace => "A namespace declaration requires a body",
             .module => "A module declaration requires a body",
         },
-        .{ .help = "Add a body after the name, such as '{}'" },
+        .{ .help = "Add a body after the name, such as '{}'", .parse_error = true },
     );
     return parser.finishStatement(start, data);
 }

@@ -1164,7 +1164,10 @@ pub fn parseIndexSignature(
     if (parser.at(.comma)) return parser.fail(
         parser.current_token.span,
         "An index signature must have exactly one parameter",
-        .{ .help = "Write an index signature as '[key: KeyType]: ValueType'" },
+        .{
+            .help = "Write an index signature as '[key: KeyType]: ValueType'",
+            .checker_grammar = true,
+        },
     );
     const parameters = try parser.tree.addExtra(&.{param});
 
@@ -1176,7 +1179,10 @@ pub fn parseIndexSignature(
     if (!parser.at(.colon)) return parser.fail(
         parser.current_token.span,
         "An index signature must have a type annotation",
-        .{ .help = "Add a value type, such as '[key: string]: number'" },
+        .{
+            .help = "Add a value type, such as '[key: string]: number'",
+            .checker_grammar = true,
+        },
     );
 
     const type_annotation = try parseTypeAnnotation(parser) orelse return null;
