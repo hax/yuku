@@ -60,6 +60,11 @@ pub const TsContext = packed struct {
     /// tsc 的 binder 不进入 `with` 语句的 body，它自己负责的那批「位置」early error
     /// 在那里一条都不报；TS1316 与 TS1344 是 parser 的规则，仍然照报。
     with_body: bool = false,
+    /// 本语句缺分号：tsc 对残缺的 export assignment 不报位置与 ambient 规则，语句本身
+    /// 仍留在树里，后面的标记留给下一条语句。
+    unterminated: bool = false,
+    /// 上一条语句缺分号收尾：tsc 把那条 parse error 记到下一条语句上，它的语法检查让位。
+    after_unterminated: bool = false,
 };
 
 const ParserState = struct {
@@ -338,6 +343,9 @@ pub const Parser = struct {
             if (try self.advance() == null) statement_end = null;
         } else if (!self.canInsertSemicolon()) {
             try self.reportMissingSemicolon();
+            // 语句在缺分号处结束：tsc 把这条 parse error 记到下一条语句上，它的语法
+            // 检查因此让位（见 TsContext.unterminated）
+            self.ts_context.unterminated = true;
             statement_end = null;
         }
         return statement_end;
@@ -587,7 +595,19 @@ pub const Parser = struct {
         try self.diagnostics.insert(self.allocator(), index, diagnostic);
     }
 
-    fn buildDiagnostic(
+    /// 把诊断插到 `inside` 里已进表的诊断之前。tsc 的语句层规则排在表达式自己的诊断
+    /// 之前，而 yuku 把一部分 checker 规则（如 TS17012）放在解析期报，追加会倒序。
+    /// `from` 是本语句诊断的起点，扫描只看本语句，长度与文件里已有的诊断无关。
+    pub fn insertionBefore(self: *const Parser, from: usize, inside: ast.Span) usize {
+        var index = self.diagnostics.items.len;
+        while (index > from and self.diagnostics.items[index - 1].span.start >= inside.start) {
+            index -= 1;
+        }
+        return index;
+    }
+
+    /// 造一条诊断但不进表：块级规则先按源码顺序收集，最后一次性并回。
+    pub fn buildDiagnostic(
         self: *Parser,
         span: ast.Span,
         message: []const u8,
