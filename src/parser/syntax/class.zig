@@ -116,7 +116,9 @@ pub fn parseClass(
     var heritage_end: ts_decl.HeritageIndexEnd = .{};
     var seen_extends = false;
     var seen_implements = false;
-    while (parser.at(.extends) or (is_ts and parser.at(.implements))) {
+    // `.js` 里也读 `implements` 子句：tsc 的 parser 不看文件类型，读完由 `checkJSSyntax`
+    // 报 TS8005。不读的话关键字后面的标记会被当成类体，连合法的 `extends` 规则一起丢
+    while (parser.at(.extends) or parser.at(.implements)) {
         if (parser.at(.extends)) {
             if (seen_extends) {
                 try rules.add(parser.current_token.span, .extends_clause_seen);
@@ -130,6 +132,8 @@ pub fn parseClass(
             // tsc 的 `checkGrammarClassDeclarationHeritageClauses` 按源码顺序逐条看子句，
             // 第二条 `implements` 报 TS1175 就返回：后面的 `extends` 错位因此不再报
             if (seen_implements) try rules.add(parser.current_token.span, .implements_clause_seen);
+            const clause_start = parser.current_token.span.start;
+            const clause_from = parser.diagnostics.items.len;
             var clause_rules: ts_decl.HeritageClauseRules = .{};
             const clause = try ts_decl.parseHeritageClause(
                 parser,
@@ -138,6 +142,18 @@ pub fn parseClass(
                 &heritage_end,
                 &clause_rules,
             ) orelse return null;
+            // TS8005：JS 文件里子句整段。这是 tsc 的 jsDiagnostic，不进 parseDiagnostics，
+            // 因此不打开 `checker_grammar` 那道闸门（同 TS1206 的 JS 那条）。它排在子句内
+            // 部那几条之前：tsc 按位置印，子句的头在它们前面。
+            if (!is_ts) {
+                const span: ast.Span = .{ .start = clause_start, .end = parser.prev_token_end };
+                try parser.reportBefore(
+                    parser.insertionBefore(clause_from, span),
+                    span,
+                    "'implements' clauses can only be used in TypeScript files.",
+                    .{ .code = implements_only_in_ts },
+                );
+            }
             // 子句自己的 TS1009 / TS1097 与 117x 排在同一条序列里：`extends` 那条先成立
             // 之后，tsc 已经返回，后面子句的这两条不再报
             if (clause_rules.list_empty) |at| try rules.add(at, .implements_list_empty);
@@ -312,6 +328,9 @@ const PendingRules = struct {
         }
     }
 };
+
+/// tsc 的 TS8005，只在非 TS 文件里发
+const implements_only_in_ts: u16 = 8005;
 
 const ExtendsEntry = struct {
     expression: ast.NodeIndex,

@@ -2304,8 +2304,9 @@ fn parseHeritage(
             else => break,
         }
     }
-    // tsc 的 binder 不进入 `with` 的 body，接口与实现子句的判定在那里一条都不报
-    if (misplaced and !skipsEarlyErrors(parser)) try parser.report(
+    // tsc 的 binder 不进入 `with` 的 body，接口与实现子句的判定在那里一条都不报；
+    // `.js` 里也一样：那边整个 heritage 类型不判（实测只有 TS8005 / TS8006）
+    if (misplaced and fileIsTs(parser) and !skipsEarlyErrors(parser)) try parser.report(
         .{ .start = expression_start, .end = parser.prev_token_end },
         if (tag == .ts_interface_heritage)
             "An interface can only extend an identifier/qualified-name with optional type arguments."
