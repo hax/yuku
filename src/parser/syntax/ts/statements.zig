@@ -327,6 +327,30 @@ fn syntaxErrorsSince(parser: *const Parser, from: usize) bool {
     return false;
 }
 
+/// `export default declare ...`：`declare` 不在 tsc 的声明头里（class / function /
+/// interface / abstract class / 装饰器才是），所以这条是默认导出的表达式。装饰器写在
+/// `export` 前面时同一条判定照用，调用点因此只是把这类语句交给同一条表达式入口。
+pub fn isDeclaredDefaultExport(parser: *Parser) bool {
+    var peek = parser.beginPeek();
+    defer peek.end();
+    if (peek.next().tag != .default) return false;
+    return peek.next().tag == .declare;
+}
+
+/// 读 `export default declare ...` 的表达式部分。`declare` 不是修饰符，TS1120 与
+/// TS2714 都不成立，与 `declare export default <表达式>` 共用同一条路径。
+pub fn parseDeclaredDefaultExport(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeIndex {
+    const start = try parser.take(.@"export") orelse return null;
+    _ = try parser.take(.default) orelse return null;
+    return parseDefaultExportAssignment(
+        parser,
+        placementOf(body),
+        start,
+        parser.current_token.span,
+        .{},
+    );
+}
+
 /// `statement_start` 是整条语句从哪个字节起：`export` / `declare` 包在外面的写法
 /// 里声明节点自己不包含它们，而 tsc 报 TS8002 时锚整条语句。`head` 是语句的第一个
 /// 标记，位置错误（TS1184）锚在它上面。

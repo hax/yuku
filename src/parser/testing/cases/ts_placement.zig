@@ -508,6 +508,67 @@ test "a meta property with the wrong name keeps the export assignment" {
     });
 }
 
+// 装饰器写在 `export` 前面时，`default` 后面的 `declare` 仍是表达式：tsc 只把 class /
+// function / interface / abstract class 与装饰器读成声明头。改前 yuku 走装饰器那条路把
+// 它读成 declare class，树里留着一条假的声明，还多报一条 TS1184。
+test "a declared default export after a decorator is an expression" {
+    const modifiers_here = "Modifiers cannot appear here.";
+    const default_export =
+        "A default export must be at the top level of a file or module declaration";
+
+    // 正例：语句在 `class` 上缺分号（tsc 的 TS1005 就在这个 span 上），没有任何
+    // 修饰符规则；剩下的 `class C {}` 是另一条语句，`}` 上的恢复错误仍由语句层报
+    try expectDiagnostics(
+        "decorated default export of a name",
+        "{ @dec export default declare class C {} }\n",
+        .{ .lang = .ts },
+        &.{
+            .{
+                .start = 30,
+                .end = 35,
+                .code = 0,
+                .message = "Expected ';' after the statement, but found 'class'",
+            },
+            .{
+                .start = 41,
+                .end = 42,
+                .code = 0,
+                .message = "Expected an expression, but found '}'",
+            },
+        },
+    );
+    // 树里没有 declare class：默认导出的是表达式 `declare`，语句缺分号后恢复把后面的
+    // `class C {}` 一并跳过（与其它残缺语句一样），留下的装饰器节点不可达
+    var tree = try parser.parse(testing.allocator, "{ @dec export default declare class C {} }\n", .{
+        .lang = .ts,
+    });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 0), countTag(&tree, .class));
+    try testing.expectEqual(@as(usize, 0), countTag(&tree, .export_default_declaration));
+    // 语句读得完时它就是一条默认导出的表达式：嵌套位置报 TS1258
+    try expectDiagnostics(
+        "decorated default export of a bare name",
+        "{ @dec export default declare; }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 7, .end = 30, .code = 1258, .message = default_export }},
+    );
+
+    // 负例自证：`abstract` 是声明头，装饰器 + abstract class 照旧安静；没有装饰器时
+    // `declare class` 仍是声明，TS1184 那条判定照旧命中
+    try expectDiagnostics(
+        "decorated abstract class",
+        "@dec export default abstract class C {}\n",
+        .{ .lang = .ts },
+        &.{},
+    );
+    try expectDiagnostics(
+        "decorated declare class",
+        "{ @dec declare class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 7, .end = 14, .code = 1184, .message = modifiers_here }},
+    );
+}
+
 // TS1120 与 TS2714 只在语句读完时成立：`declare export default null const tail=1;`
 // 在 tsc 那边只剩 `';' expected`，残缺语句上的修饰符与 ambient 规则都不算。嵌套位置上
 // 同一条语句报默认导出的位置错误，与 `export default` 开头那条同一个入口。
