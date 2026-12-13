@@ -452,6 +452,35 @@ test "a declared export assignment reports its modifiers" {
         .{ .lang = .js },
         &.{},
     );
+
+    // block ambient 的 TS2714 也走文件级闸门：后面那个 `class` 让语句缺分号，tsc 只剩
+    // `';' expected`，这条 ambient 规则让位；语句完好时它照报（下一条），沉默确实来自
+    // 闸门而不是判定没跑。
+    const ambient_message =
+        "The expression of an export assignment must be an identifier or qualified name" ++
+        " in an ambient context.";
+    try expectCheckedDiagnostics(
+        "unterminated default export in an ambient block",
+        "declare module \"x\" { export default 1 class C {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 38,
+            .end = 43,
+            .code = 0,
+            .message = "Expected ';' after the statement, but found 'class'",
+        }},
+    );
+    try expectCheckedDiagnostics(
+        "well formed default export in an ambient block",
+        "declare module \"x\" { export default 1; }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 36,
+            .end = 37,
+            .code = 2714,
+            .message = ambient_message,
+        }},
+    );
 }
 
 // `import.foo` 起得了表达式：tsc 的 parseMetaProperty 照造节点，TS17012 由 checker 报。
