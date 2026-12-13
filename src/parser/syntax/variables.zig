@@ -182,23 +182,32 @@ pub fn canStartBindingIdentifier(tag: TokenTag) bool {
     return tag.isIdentifierLike() and !tag.isUnconditionallyReserved();
 }
 
-/// tsc 的 `nextTokenIsBindingIdentifierOrStartOfDestructuringOnSameLine`：绑定列表也能
-/// 以 `{` / `[` 开头。`using { a } = x` 因此是绑定图案声明（报 TS1492），不是标识符表达式。
-pub fn canStartBindingList(tag: TokenTag) bool {
-    return canStartBindingIdentifier(tag) or tag == .left_brace or tag == .left_bracket;
+/// 哪条声明在问起始位 —— 决定 `[` 算不算绑定列表的开头。
+pub const BindingList = enum {
+    let,
+    using,
+};
+
+/// tsc 的 `nextTokenIsBindingIdentifierOrStartOfDestructuring`：绑定列表以标识符或 `{`
+/// 开头。`[` 只在 `let` 上算起始：`let [a] = x` 不可能是别的写法，而 `using [a] = x`
+/// 在 tsc 里是 `using[a]` 的元素访问（实测 CLI 与 sync 都报 2304 而非 TS1492），
+/// `using {a} = x` 才是声明。`await using` 与 `using` 同一事实。
+pub fn canStartBindingList(tag: TokenTag, kind: BindingList) bool {
+    return canStartBindingIdentifier(tag) or tag == .left_brace or
+        (kind == .let and tag == .left_bracket);
 }
 
 pub fn isLetIdentifier(parser: *Parser) bool {
     std.debug.assert(parser.at(.let));
     const next = parser.peekAhead();
-    return !canStartBindingList(next.tag);
+    return !canStartBindingList(next.tag, .let);
 }
 
 pub fn isUsingIdentifier(parser: *Parser) bool {
     std.debug.assert(parser.at(.using));
     const next = parser.peekAhead();
     // [+Using] using [no LineTerminator here] BindingList
-    return next.hasLineTerminatorBefore() or !canStartBindingList(next.tag);
+    return next.hasLineTerminatorBefore() or !canStartBindingList(next.tag, .using);
 }
 
 /// Returns whether `await using x` on one line heads an `AwaitUsingDeclaration` under [+Await].
@@ -212,5 +221,5 @@ pub fn isAwaitUsingDeclarationAhead(parser: *Parser) bool {
     const using_token = peek.next();
     if (using_token.tag != .using or using_token.hasLineTerminatorBefore()) return false;
     const binding = peek.next();
-    return !binding.hasLineTerminatorBefore() and canStartBindingList(binding.tag);
+    return !binding.hasLineTerminatorBefore() and canStartBindingList(binding.tag, .using);
 }

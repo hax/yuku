@@ -71,6 +71,22 @@ const ParserState = struct {
 
 pub const Error = std.mem.Allocator.Error || error{NestedTooDeeply};
 
+/// 一个对象字面量里的 `{ ...a: <名字> }`：rest 元素带了属性名。tsc 在对象表达式
+/// （`parseObjectLiteralExpression`）里于 `:` 上报解析错误，在绑定图案
+/// （`parseObjectBindingPattern`）里于名字上报 checker 的 grammar 规则；同一个对象
+/// 落在哪一边要到转换时才知道，所以先按前者报，真按绑定图案转换时再收回。
+/// 这是解析期脚手架：不进 `Tree`，解析一结束就清空。
+pub const RestPropertyName = struct {
+    /// 这个对象字面量的 span，转换时按它找回记录。
+    object: ast.Span,
+    /// 属性名前的 `:`，对象留在表达式位时解析错误报在这里。
+    colon_start: u32,
+    /// `:` 右侧的节点：绑定图案里它是名字，按绑定名转换时用。
+    value: ast.NodeIndex,
+    /// 那条诊断在 `Parser.diagnostics` 里的下标。
+    diagnostic: u32,
+};
+
 pub const Parser = struct {
     tree: ast.Tree,
     source: []const u8,
@@ -79,6 +95,8 @@ pub const Parser = struct {
     lexer: lexer.Lexer,
     diagnostics: std.ArrayList(ast.Diagnostic) = .empty,
     tokens: std.ArrayList(Token) = .empty,
+    /// 未定档的 `{ ...a: b }`，见 `RestPropertyName`。
+    rest_property_names: std.ArrayListUnmanaged(RestPropertyName) = .empty,
 
     current_token: Token,
     // spans must stop at a consumed delimiter, not at the next token past trivia
@@ -124,6 +142,9 @@ pub const Parser = struct {
 
         const body = try self.parseBody(null, .program);
         if (self.state.cover_init_names > 0) try grammar.reportCoverInitializedNames(self);
+        // 记录只在解析期有意义，转换在 parseBody 里已经走完；诊断表紧接着会被压缩，
+        // 留着这些下标只会变成悬空引用
+        self.rest_property_names.clearRetainingCapacity();
         if (self.hasParseError()) self.dropCheckerGrammarDiagnostics();
 
         std.debug.assert(self.at(.eof));
@@ -165,6 +186,8 @@ pub const Parser = struct {
     /// 同一个公开码可能有让位与不让位两种语境，按码判会误吞。
     fn dropCheckerGrammarDiagnostics(self: *Parser) void {
         @branchHint(.cold);
+        // 压缩会让记录里的下标失效；调用点必须先把记录清掉
+        std.debug.assert(self.rest_property_names.items.len == 0);
         const items = self.diagnostics.items;
         var kept: usize = 0;
         for (items) |diagnostic| {
@@ -456,6 +479,7 @@ pub const Parser = struct {
             .extras_len = self.tree.extras.items.len,
             .diagnostics_len = self.diagnostics.items.len,
             .tokens_len = self.tokens.items.len,
+            .rest_property_names_len = self.rest_property_names.items.len,
             .context = self.context,
             .ts_context = self.ts_context,
             .state = self.state,
@@ -473,6 +497,9 @@ pub const Parser = struct {
         self.tree.extras.shrinkRetainingCapacity(cp.extras_len);
         self.diagnostics.shrinkRetainingCapacity(cp.diagnostics_len);
         self.tokens.shrinkRetainingCapacity(cp.tokens_len);
+        // 试解析读出来的 `{ ...a: b }` 记录跟着一起回退：不然后面同一收尾位置的
+        // 对象会拿到上一遍留下的重复记录
+        self.rest_property_names.shrinkRetainingCapacity(cp.rest_property_names_len);
         self.context = cp.context;
         self.ts_context = cp.ts_context;
         self.state = cp.state;
@@ -797,6 +824,7 @@ pub const Checkpoint = struct {
     extras_len: usize,
     diagnostics_len: usize,
     tokens_len: usize,
+    rest_property_names_len: usize,
 
     context: Context,
     ts_context: TsContext,
