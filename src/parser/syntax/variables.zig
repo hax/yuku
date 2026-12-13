@@ -244,7 +244,6 @@ pub fn isUsingIdentifier(parser: *Parser) bool {
 /// Returns whether `await using x` on one line heads an `AwaitUsingDeclaration` under [+Await].
 pub fn isAwaitUsingDeclarationAhead(parser: *Parser) bool {
     std.debug.assert(parser.at(.await));
-    if (!parser.context.await) return false;
 
     var peek = parser.beginPeek();
     defer peek.end();
@@ -252,5 +251,6 @@ pub fn isAwaitUsingDeclarationAhead(parser: *Parser) bool {
     const using_token = peek.next();
     if (using_token.tag != .using or using_token.hasLineTerminatorBefore()) return false;
     const binding = peek.next();
-    return !binding.hasLineTerminatorBefore() and canStartBindingList(binding.tag, .using);
+    return !binding.hasLineTerminatorBefore() and canStartBindingList(binding.tag, .using) and
+        parser.readAwait(.enabled);
 }

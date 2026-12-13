@@ -297,6 +297,9 @@ fn readJsxBraces(
     }
     const journal = RecoveryTokens.init(parser, recovering);
     defer journal.deinit(parser);
+    const outer_recovery_head = parser.jsx_recovery_head;
+    defer parser.jsx_recovery_head = outer_recovery_head;
+    if (recovering and parser.tree.isTs() and !parser.options.dialect) parser.jsx_recovery_head = true;
     const head = RecoveryHead.init(parser);
     const empty = !is_spread and parser.at(.right_brace);
     const expression = if (empty)

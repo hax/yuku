@@ -29,7 +29,7 @@ pub noinline fn parseForStatement(parser: *Parser) Error!?ast.NodeIndex {
 
     const is_for_await = parser.at(.await);
     if (is_for_await) {
-        if (!parser.context.await) try parser.report(
+        if (!parser.readAwait(.enabled)) try parser.report(
             parser.current_token.span,
             "'for await' loops are only allowed within async functions and at the top levels" ++
                 " of modules",

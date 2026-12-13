@@ -190,6 +190,56 @@ test "the same TSX cover prefix can finish as either a typed arrow or an express
     try testing.expectEqual(.identifier_reference, std.meta.activeTag(tree.data(conditional.alternate)));
 }
 
+test "nested failed async heads retain jsx tokens without rereading the defaults" {
+    const depth = 48;
+    const opening = "<D a=1 {async(a = ";
+    const cases = .{
+        .{ .prefix = "", .suffix = "", .mode = ast.SourceType.module },
+        .{ .prefix = "(await, ", .suffix = ")", .mode = ast.SourceType.script },
+        .{ .prefix = "({[await]: ", .suffix = "})", .mode = ast.SourceType.module },
+    };
+    inline for (cases) |case| {
+        const source = "const x=" ++ helpers.repeat(opening, depth) ++ case.prefix ++ "<D />" ++
+            case.suffix ++ helpers.repeat(" + )} keep />", depth) ++ "; let tail;";
+        for ([_]bool{ false, true }) |with_tokens| {
+            // 禁止底层原地扩容，按解析申请的总字节设宽松上限，不用墙钟判性能。
+            var allocations = testing.FailingAllocator.init(testing.allocator, .{ .resize_fail_index = 0 });
+            var tree = try parser.parse(allocations.allocator(), source, .{
+                .lang = .tsx,
+                .source_type = case.mode,
+                .tokens = with_tokens,
+            });
+            defer tree.deinit();
+            try testing.expectEqual(@as(usize, 2), body(&tree).len);
+            try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+            const kept = attributes(&tree, body(&tree)[0]);
+            try testing.expectEqual(@as(usize, 2), kept.len);
+            try testing.expectEqualStrings("keep", name(&tree, kept[1]));
+            if (with_tokens) {
+                const leaf = "const x=".len + depth * opening.len + case.prefix.len;
+                const tokens = tree.tokensIn(.{ .start = leaf, .end = leaf + "<D />".len });
+                try testing.expectEqual(@as(usize, 4), tokens.len);
+                try testing.expectEqual(.jsx_identifier, tokens[1].tag);
+            }
+            try testing.expect(allocations.allocated_bytes < 320 * 1024);
+        }
+    }
+}
+
+test "a failed typed async default can end the parameter list at the parenthesis" {
+    const source = "const x=<D a=1 {...async(a: T = <D /> + ) => a} keep />; let tail;";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .tsx });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 2), body(&tree).len);
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    const kept = attributes(&tree, body(&tree)[0]);
+    try testing.expectEqual(@as(usize, 3), kept.len);
+    const argument = tree.data(kept[1]).jsx_spread_attribute.argument;
+    const arrow = tree.data(argument).arrow_function_expression;
+    try testing.expect(arrow.async);
+    try testing.expectEqual(@as(u32, 0), tree.data(arrow.params).formal_parameters.items.len);
+}
+
 test "jsx group followed by eof still anchors the missing tag on eof" {
     const source = "let x; let x = <div a=1 {`t${1/2}`}";
     var tree = try parser.parse(testing.allocator, source, .{ .lang = .tsx });

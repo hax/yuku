@@ -316,7 +316,7 @@ pub inline fn validateIdentifier(
 
     const is_reserved = !tag.isIdentifierLike() or tag.isUnconditionallyReserved() or
         (tag == .yield and parser.context.yield) or
-        (tag == .await and (parser.context.await or parser.tree.isModule()));
+        (tag == .await and parser.readAwait(.reserved));
     if (is_reserved) try reportReservedIdentifier(parser, as_what, tag, token.span.start, token.span.end);
 }
 
@@ -359,7 +359,7 @@ fn reportReservedIdentifier(
         );
     }
 
-    if (tag == .await and (parser.context.await or parser.tree.isModule())) {
+    if (tag == .await and parser.readAwait(.reserved)) {
         try parser.report(
             token.span,
             "'await' is a reserved word in async functions and modules and cannot be used as " ++
