@@ -19,19 +19,25 @@ pub fn coverToParenthesizedExpression(
     if (elements.len == 0) return parser.fail(
         span,
         "Empty parentheses are only allowed as arrow function parameters",
-        .{ .help = "Add '=>' after ')' to make this an arrow function" },
+        // tsc 在同一位置报 parse 级的 1109
+        .{ .help = "Add '=>' after ')' to make this an arrow function", .parse_error = true },
     );
     if (cover.has_trailing_comma) return parser.fail(
         span,
         "A parenthesized expression cannot have a trailing comma",
-        .{ .help = "Remove the trailing comma, or add '=>' after ')' to make this an arrow" ++
-            " function" },
+        // tsc 在同一位置报 parse 级的 1109
+        .{
+            .help = "Remove the trailing comma, or add '=>' after ')' to make this an arrow" ++
+                " function",
+            .parse_error = true,
+        },
     );
     for (elements) |element| {
         if (parser.tree.data(element) == .spread_element) return parser.fail(
             parser.tree.span(element),
             "A rest parameter is only allowed in arrow function parameters",
-            .{ .help = "Add '=>' after ')' to make this an arrow function" },
+            // tsc 报 parse 级的 1005（`'=>' expected`）
+            .{ .help = "Add '=>' after ')' to make this an arrow function", .parse_error = true },
         );
     }
 
@@ -63,7 +69,8 @@ pub fn coverToArrowFunction(
         if (rest != .null) return parser.fail(
             parser.tree.span(rest),
             "A rest parameter must be last in a parameter list",
-            .{ .help = "Move the rest parameter to the end" },
+            // TS1014 走 checker 的 grammar 路径
+            .{ .help = "Move the rest parameter to the end", .checker_grammar = true },
         );
 
         if (parser.tree.data(element) != .spread_element) {
@@ -76,7 +83,8 @@ pub fn coverToArrowFunction(
         if (cover.has_trailing_comma) return parser.fail(
             parser.tree.span(element),
             "A rest parameter cannot have a trailing comma",
-            .{ .help = "Remove the trailing comma" },
+            // TS1013 走 checker 的 grammar 路径
+            .{ .help = "Remove the trailing comma", .checker_grammar = true },
         );
     }
 

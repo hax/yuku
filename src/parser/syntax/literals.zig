@@ -77,19 +77,25 @@ fn checkRegExpFlags(parser: *Parser, flags_start: u32, flags: []const u8) Error!
             try parser.report(
                 span,
                 try parser.fmt("Unknown regular expression flag '{s}'", .{parser.spanText(span)}),
-                .{ .help = "Valid flags are 'd', 'g', 'i', 'm', 's', 'u', 'v', and 'y'" },
+                // TS1499 走 checker 的 grammar 路径
+                .{
+                    .help = "Valid flags are 'd', 'g', 'i', 'm', 's', 'u', 'v', and 'y'",
+                    .checker_grammar = true,
+                },
             );
         } else if (seen & bit != 0) {
             try parser.report(
                 span,
                 try parser.fmt("Duplicate regular expression flag '{s}'", .{parser.spanText(span)}),
-                .{ .help = "Remove the repeated flag" },
+                // TS1500 走 checker 的 grammar 路径
+                .{ .help = "Remove the repeated flag", .checker_grammar = true },
             );
         } else if ((seen | bit) & unicode_modes == unicode_modes) {
             try parser.report(
                 span,
                 "The Unicode (u) flag and the Unicode Sets (v) flag cannot be set simultaneously",
-                .{ .help = "Keep only one of the two flags" },
+                // TS1502 走 checker 的 grammar 路径
+                .{ .help = "Keep only one of the two flags", .checker_grammar = true },
             );
         }
         seen |= bit;
@@ -189,6 +195,8 @@ inline fn addTemplateElement(
     if (!tagged and is_cooked_undefined) {
         try parser.report(span, "Invalid escape sequence in an untagged template literal", .{
             .help = "Only tagged templates can contain invalid escapes",
+            // 词法层面的转义错误，tsc 放进 parseDiagnostics（1125）
+            .parse_error = true,
         });
     }
 
@@ -336,7 +344,9 @@ fn reportReservedIdentifier(
                 "{s} is a reserved word and cannot be used as " ++ as_what,
                 .{try parser.describeToken(token)},
             ),
-            .{},
+            // 无条件保留字的绑定位置 tsc 在 parser 里报（1003/1005/1389/1390），
+            // 与下面两条走 checker 的 yield / await 不同
+            .{ .parse_error = true },
         );
     }
 
@@ -344,7 +354,8 @@ fn reportReservedIdentifier(
         try parser.report(
             token.span,
             "'yield' is a reserved word in generators and cannot be used as " ++ as_what,
-            .{},
+            // TS1212 走 checker 的 grammar 路径
+            .{ .checker_grammar = true },
         );
     }
 
@@ -353,7 +364,8 @@ fn reportReservedIdentifier(
             token.span,
             "'await' is a reserved word in async functions and modules and cannot be used as " ++
                 as_what,
-            .{},
+            // TS1359 走 checker 的 grammar 路径
+            .{ .checker_grammar = true },
         );
     }
 }
