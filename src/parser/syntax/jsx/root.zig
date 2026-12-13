@@ -2,8 +2,10 @@ const std = @import("std");
 const ast = @import("../../ast.zig");
 const Parser = @import("../../parser.zig").Parser;
 const Error = @import("../../parser.zig").Error;
+const Checkpoint = @import("../../parser.zig").Checkpoint;
 
 const expressions = @import("../expressions.zig");
+const literals = @import("../literals.zig");
 const ts = @import("../ts/types.zig");
 const dialect = @import("../../dialect.zig");
 
@@ -266,50 +268,81 @@ fn parseJsxChildren(parser: *Parser, opening: ast.NodeIndex) Error!?ast.IndexRan
     return try children.finish();
 }
 
-pub fn parseJsxBraces(
+const BracePlace = enum { child, attribute, attribute_value };
+const Candidate = union(enum) {
+    node: ast.NodeIndex,
+    discarded,
+};
+
+pub fn parseJsxBraces(parser: *Parser, comptime place: BracePlace) Error!?ast.NodeIndex {
+    const result = try readJsxBraces(parser, place, false) orelse return null;
+    return result.node;
+}
+
+fn readJsxBraces(
     parser: *Parser,
-    comptime place: enum { child, attribute, attribute_value },
-) Error!?ast.NodeIndex {
+    comptime place: BracePlace,
+    recovering: bool,
+) Error!?Candidate {
     const in_tag = place != .child;
-    if (in_tag) parser.lexer.setMode(.normal);
+    parser.lexer.setMode(.normal);
     const start = try parser.take(.left_brace) orelse return null;
 
-    if (place == .attribute and !try parser.expect(
-        .spread,
-        "Expected '...' after '{' in the JSX attributes",
-        "Write a spread attribute as '{...props}'",
-    )) return null;
-    const is_spread = place == .attribute or
-        (place == .child and (try parser.eat(.spread) orelse return null));
-
-    const expression: ast.NodeIndex = if (!is_spread and parser.at(.right_brace))
-        .null
+    const is_spread = place != .attribute_value and (try parser.eat(.spread) orelse return null);
+    if (place == .attribute and !is_spread and !recovering) {
+        try parser.reportExpected("Expected '...' after '{' in the JSX attributes", .{
+            .help = "Write a spread attribute as '{...props}'",
+        });
+        return null;
+    }
+    const journal = RecoveryTokens.init(parser, recovering);
+    defer journal.deinit(parser);
+    const head = RecoveryHead.init(parser);
+    const empty = !is_spread and parser.at(.right_brace);
+    const expression = if (empty)
+        null
+    else if (recovering and parser.tree.isTs())
+        try expressions.parseExpression(parser, ast.Precedence.Assignment, .{ .jsx_recovery = true })
     else
-        try expressions.parseAssignment(parser) orelse return null;
+        try expressions.parseAssignment(parser);
+    const valid = expression != null or empty;
+    const expression_end = parser.current_token.span.start;
+    if (recovering) {
+        if (!try recoverJsxEnd(parser, head, valid, .right_brace)) return null;
+    } else {
+        if (!valid) return null;
+        if (in_tag) parser.lexer.setMode(.jsx_tag);
+        if (!parser.at(.right_brace)) {
+            try parser.reportExpected(if (!is_spread)
+                "Expected '}' to close the JSX expression"
+            else if (place == .child)
+                "Expected '}' to close the JSX spread child"
+            else
+                "Expected '}' to close the JSX spread attribute", .{});
+            return null;
+        }
+    }
 
-    const span: ast.Span = .{ .start = start, .end = parser.current_token.span.end };
-    if (in_tag) parser.lexer.setMode(.jsx_tag);
-    if (!parser.at(.right_brace)) return parser.failExpected(
-        if (!is_spread)
-            "Expected '}' to close the JSX expression"
-        else if (place == .child)
-            "Expected '}' to close the JSX spread child"
-        else
-            "Expected '}' to close the JSX spread attribute",
-        .{},
-    );
-    if (in_tag) try parser.advance() orelse return null;
+    const close = parser.current_token.span;
+    const span: ast.Span = .{ .start = start, .end = close.end };
+    if (in_tag) {
+        parser.lexer.setMode(.jsx_tag);
+        try parser.advance() orelse return null;
+    }
+    if (!valid or close.start != expression_end or (place == .attribute and !is_spread)) {
+        return .discarded;
+    }
 
-    if (is_spread) return try parser.tree.addNode(if (place == .child)
-        .{ .jsx_spread_child = .{ .expression = expression } }
+    if (is_spread) return .{ .node = try parser.tree.addNode(if (place == .child)
+        .{ .jsx_spread_child = .{ .expression = expression.? } }
     else
-        .{ .jsx_spread_attribute = .{ .argument = expression } }, span);
-    return try parser.tree.addNode(.{ .jsx_expression_container = .{
-        .expression = if (expression != .null) expression else try parser.tree.addNode(
+        .{ .jsx_spread_attribute = .{ .argument = expression.? } }, span) };
+    return .{ .node = try parser.tree.addNode(.{ .jsx_expression_container = .{
+        .expression = expression orelse try parser.tree.addNode(
             .{ .jsx_empty_expression = .{} },
             .{ .start = span.start + 1, .end = span.end - 1 },
         ),
-    } }, span);
+    } }, span) };
 }
 
 // https://react.github.io/jsx/#prod-JSXAttributes
@@ -323,31 +356,40 @@ fn parseJsxAttributes(parser: *Parser) Error!?ast.IndexRange {
     attributes_loop: while (true) {
         const tag = parser.current_token.tag;
         if (junk) switch (tag) {
-            .jsx_identifier, .left_brace => {
+            .jsx_identifier, .left_brace, .template_head => {
                 const checkpoint = parser.checkpoint();
                 var broken = false;
-                const attribute = try parseJsxAttribute(parser, &broken);
-                if (attribute != null and endsAttributeTable(parser)) {
-                    try attributes.append(attribute.?);
-                    junk = broken;
-                    continue :attributes_loop;
+                const candidate: ?Candidate = if (tag == .template_head)
+                    (if (try skipJunkTemplate(parser)) .discarded else null)
+                else
+                    try parseJsxAttribute(parser, &broken, true);
+                if (candidate) |result| {
+                    if (result == .node and endsAttributeTable(parser)) {
+                        try attributes.append(result.node);
+                        junk = broken;
+                        continue :attributes_loop;
+                    }
                 }
-                // 读不成、或落点不在属性表上：这一段是坏值的一部分，整条当垃圾跳过
-                parser.rewind(checkpoint);
-                try skipJunkToken(parser);
+                // 只丢试读产物；整段已经过词法与语法，不再交给外层属性表重读。
+                discardJsxCandidate(parser, checkpoint);
+                if (candidate == null) {
+                    // 边界没读到；不能把内层留下的 `/` 或 `>` 当作外层收尾。
+                    parser.lexer.setMode(.normal);
+                    return null;
+                }
+                std.debug.assert(parser.current_token.span.start > checkpoint.current_token.span.start);
                 continue :attributes_loop;
             },
             // 停在自己标记的收尾上：越过它，子节点与闭合标记就不是自己的了
             .slash, .greater_than, .eof => break :attributes_loop,
-            // 模板的分段要靠表达式解析的 rescan 协议，恢复不穿过去
-            .template_head => break :attributes_loop,
             else => {
                 try parser.advance() orelse break :attributes_loop;
                 continue :attributes_loop;
             },
         };
         if (tag != .jsx_identifier and tag != .left_brace) break;
-        try attributes.append(try parseJsxAttribute(parser, &junk) orelse return null);
+        const attribute = try parseJsxAttribute(parser, &junk, false) orelse return null;
+        try attributes.append(attribute.node);
     }
     // TS17000 是元素级的：tsc 对整个属性表只报一次，锚在第一个空值上，属性本身照留
     for (attributes.items()) |attribute| {
@@ -380,94 +422,217 @@ fn endsAttributeTable(parser: *Parser) bool {
 
 // https://react.github.io/jsx/#prod-JSXAttribute
 /// `broken` 回报值位坏掉的属性：属性表据此把游标之后那一段当垃圾处理。
-fn parseJsxAttribute(parser: *Parser, broken: *bool) Error!?ast.NodeIndex {
+fn parseJsxAttribute(parser: *Parser, broken: *bool, recovering: bool) Error!?Candidate {
     broken.* = false;
     if (parser.at(.left_brace)) {
         if (comptime dialect.has(.jsx_attribute)) {
-            if (try dialect.at(.jsx_attribute, parser, .{})) |attribute| return attribute;
+            if (try dialect.at(.jsx_attribute, parser, .{})) |attribute| {
+                return .{ .node = attribute orelse return null };
+            }
         }
-        return parseJsxBraces(parser, .attribute);
+        return readJsxBraces(parser, .attribute, recovering);
     }
 
     const name = try parseJsxName(parser, .attribute) orelse return null;
     var value: ast.NodeIndex = .null;
     if (try parser.eat(.assign) orelse return null) {
-        switch (try parseJsxAttributeValue(parser) orelse return null) {
+        switch (try parseJsxAttributeValue(parser, recovering) orelse return null) {
             // 坏值位已经报过：属性照留，值位是 `.null`（与 `<div a />` 同形），
             // 坏了的那一段归属性表接着跳过
             .missing => broken.* = true,
             .value => |node| value = node,
+            .discarded => return .discarded,
         }
     }
-    return try parser.finishAt(
+    return .{ .node = try parser.finishAt(
         parser.tree.span(name).start,
         if (value != .null) value else name,
         .{ .jsx_attribute = .{ .name = name, .value = value } },
-    );
+    ) };
 }
 
-/// 坏值里的一段：`{…}` 整组跳过（里面的 `/` 不是标记收尾），其余按标记走。
-fn skipJunkToken(parser: *Parser) Error!void {
-    if (parser.at(.left_brace)) return skipBracedGroup(parser);
-    if (!parser.at(.eof)) try parser.advance() orelse return;
+fn discardJsxCandidate(parser: *Parser, start: Checkpoint) void {
+    const end = parser.checkpoint();
+    var keep = start;
+    keep.current_token = end.current_token;
+    keep.prev_token_end = end.prev_token_end;
+    // 普通字符串的坏转义也跟词法游标一起保留，不属于被丢弃的语法诊断。
+    keep.lexer_cursor = end.lexer_cursor;
+    keep.lexer_state = end.lexer_state;
+    keep.lexer_mode = end.lexer_mode;
+    keep.lexer_comments_len = end.lexer_comments_len;
+    keep.tokens_len = end.tokens_len;
+    parser.rewind(keep);
 }
 
-/// 跳过一个 `{…}`：组尾由表达式容器那条路径定 —— 正则、模板、字符串怎么分词由它判，
-/// 恢复不另立一套猜法。读出来的节点、诊断、字符串随 rewind 一起丢掉，只借终点把游标
-/// 接到组尾之后。
-fn skipBracedGroup(parser: *Parser) Error!void {
-    var checkpoint = parser.checkpoint();
-    const after: ?u32 = blk: {
-        const container = parseJsxBraces(parser, .child) catch |e| switch (e) {
-            // 深度预算留给正式路径：这一段反正要丢，按标记成对补到组尾
-            error.NestedTooDeeply => break :blk null,
-            else => return e,
-        };
-        break :blk if (container) |node| parser.tree.span(node).end else null;
-    };
-    if (after != null) {
-        // 组里的注释是源码的注释，不随组一起丢：读过的这一遍已经按顺序收下，
-        // 回退只退游标、节点、诊断和字符串。回退后不再重扫这一段，不会重复收
-        checkpoint.lexer_comments_len = parser.lexer.comments.items.len;
+const RecoveryTokens = struct {
+    temporary_start: ?usize = null,
+
+    fn init(parser: *Parser, recovering: bool) RecoveryTokens {
+        if (!recovering or parser.options.tokens) return .{};
+        parser.options.tokens = true;
+        parser.lexer.setFastOpen(false);
+        return .{ .temporary_start = parser.tokens.items.len };
     }
-    parser.rewind(checkpoint);
-    if (after) |end| {
-        parser.lexer.rewindTo(end);
-        parser.lexer.setMode(.jsx_tag);
-        // 整组当一个已经读过的标记：advance 之后游标与 prev_token_end 都在组尾
-        parser.current_token = parser.lexer.createToken(
-            .left_brace,
-            parser.current_token.span.start,
-            end,
-        );
-        try parser.advance() orelse return;
-        return;
-    }
-    try skipPairedBraces(parser);
-}
 
-/// 容器读不成时的兜底：按标记成对补到组尾
-fn skipPairedBraces(parser: *Parser) Error!void {
-    parser.lexer.setMode(.normal);
-    var depth: u32 = 0;
-    while (!parser.at(.eof)) {
-        switch (parser.current_token.tag) {
-            .left_brace => depth += 1,
-            .right_brace => {
-                depth -= 1;
-                if (depth == 0) {
-                    // 收尾的 `}` 之后回到标记里：下一个 token 按 jsx_tag 扫
-                    parser.lexer.setMode(.jsx_tag);
-                    try parser.advance() orelse return;
-                    return;
-                }
-            },
-            .template_head => break,
-            else => {},
+    fn deinit(self: RecoveryTokens, parser: *Parser) void {
+        if (self.temporary_start) |start| {
+            parser.tokens.shrinkRetainingCapacity(start);
+            parser.options.tokens = false;
+            parser.lexer.setFastOpen(true);
         }
-        try parser.advance() orelse return;
     }
+};
+
+fn skipJunkTemplate(parser: *Parser) Error!bool {
+    const journal = RecoveryTokens.init(parser, true);
+    defer journal.deinit(parser);
+    parser.lexer.setMode(.normal);
+    const head = RecoveryHead.init(parser);
+    if (try literals.parseTemplateLiteral(parser, false) == null and
+        !try recoverJsxEnd(parser, head, false, .template_tail)) return false;
     parser.lexer.setMode(.jsx_tag);
+    // 模板解析读了一个普通模式的前瞻；只需重扫这个尚未消费的标记。
+    return try parser.reScanCurrent() != null;
+}
+
+const RecoveryHead = struct {
+    offset: u32,
+    tokens: usize,
+    nodes: usize,
+
+    fn init(parser: *const Parser) RecoveryHead {
+        return .{
+            .offset = parser.current_token.span.start,
+            .tokens = parser.tokens.items.len,
+            .nodes = parser.tree.nodes.len,
+        };
+    }
+};
+
+const Frame = enum { brace, substitution };
+
+/// 失败的产生式可能已消费内层的 `{` 或 `${`；只补它留下的未闭合层级。
+/// 后续表达式仍让正式语法决定除号、正则和模板的词法目标。
+fn recoverJsxEnd(
+    parser: *Parser,
+    initial: RecoveryHead,
+    valid: bool,
+    comptime end: enum { right_brace, template_tail },
+) Error!bool {
+    var frames: std.ArrayList(Frame) = .empty;
+    defer frames.deinit(parser.allocator());
+    var failed: ?RecoveryHead = if (valid) null else initial;
+    while (!parser.at(.eof) and parser.lexer.mode == .normal and
+        parser.lexer.cursor == parser.current_token.span.end)
+    {
+        if (failed) |head| try recordUnfinishedFrames(parser, head, &frames);
+        if (parser.at(.right_brace)) {
+            switch (frames.getLastOrNull() orelse return end == .right_brace) {
+                .brace => {
+                    _ = frames.pop();
+                    try parser.advance() orelse return false;
+                },
+                .substitution => {
+                    const token = parser.lexer.reScanTemplateContinuation(parser.current_token.span.start) catch
+                        return false;
+                    const tail = token.tag == .template_tail;
+                    try parser.advanceWithRescannedToken(token) orelse return false;
+                    if (tail) {
+                        _ = frames.pop();
+                        if (frames.items.len == 0 and end == .template_tail) return true;
+                    }
+                },
+            }
+            failed = null;
+            continue;
+        }
+        const head = RecoveryHead.init(parser);
+        if (failed != null and failed.?.offset == head.offset) {
+            // 这一个标记已被表达式拒绝；继续，不从同一点再试一次。
+            try parser.advance() orelse return false;
+            failed = null;
+        } else {
+            failed = if (try expressions.parseAssignment(parser) == null) head else null;
+        }
+    }
+    return false;
+}
+
+fn recordUnfinishedFrames(parser: *Parser, head: RecoveryHead, frames: *std.ArrayList(Frame)) Error!void {
+    var tokens = parser.tokens.items[head.tokens..];
+    if (tokens.len == 0) return;
+    var elements: std.ArrayList(ast.Span) = .empty;
+    defer elements.deinit(parser.allocator());
+    var i: usize = parser.tree.nodes.len;
+    while (i > head.nodes) {
+        i -= 1;
+        const node: ast.NodeIndex = @fromBackingInt(@as(u32, @intCast(i)));
+        const tree = &parser.tree;
+        // 已完成的 JSX 子树不贡献未闭合层级，连它内部的 token 都不再遍历。
+        // JSX 文本里的裸 `}` 也不是 JavaScript 的括号。
+        switch (tree.data(node)) {
+            .jsx_element => |element| {
+                var first = tree.data(element.opening_element).jsx_opening_element.name;
+                while (true) first = switch (tree.data(first)) {
+                    .jsx_member_expression => |m| m.object,
+                    .jsx_namespaced_name => |n| n.namespace,
+                    else => break,
+                };
+                i = @backingInt(first);
+            },
+            .jsx_fragment => |fragment| i = @backingInt(fragment.opening_fragment),
+            else => continue,
+        }
+        try elements.append(parser.allocator(), tree.span(node));
+    }
+    while (elements.pop()) |span| {
+        try recordFrames(parser, frames, tokens[0..tokenAtOffset(tokens, span.start)]);
+        tokens = tokens[tokenAtOffset(tokens, span.end)..];
+    }
+    try recordFrames(parser, frames, tokens);
+}
+
+fn tokenAtOffset(tokens: []const ast.Token, offset: u32) usize {
+    if (tokens.len == 0 or tokens[0].span.start >= offset) return 0;
+    if (tokens[tokens.len - 1].span.start < offset) return tokens.len;
+    var lo: usize = 1;
+    var hi: usize = tokens.len - 1;
+    // 从两端扩窗：相邻小子树按自身大小付费，内层很大时按外侧剩余标记付费。
+    var step: usize = 1;
+    while (step < tokens.len / 2) : (step *= 2) {
+        const right = tokens.len - 1 - step;
+        if (step >= right) break;
+        if (tokens[step].span.start >= offset) {
+            hi = step;
+            break;
+        }
+        if (tokens[right].span.start < offset) {
+            lo = right + 1;
+            break;
+        }
+        lo = step + 1;
+        hi = right;
+    }
+    while (lo < hi) {
+        const mid = lo + (hi - lo) / 2;
+        if (tokens[mid].span.start < offset) lo = mid + 1 else hi = mid;
+    }
+    return lo;
+}
+
+fn recordFrames(parser: *Parser, frames: *std.ArrayList(Frame), tokens: []const ast.Token) Error!void {
+    for (tokens) |token| switch (token.tag) {
+        .left_brace => try frames.append(parser.allocator(), .brace),
+        .template_head => try frames.append(parser.allocator(), .substitution),
+        .right_brace => if (frames.getLastOrNull() == .brace) {
+            _ = frames.pop();
+        },
+        .template_tail => if (frames.getLastOrNull() == .substitution) {
+            _ = frames.pop();
+        },
+        else => {},
+    };
 }
 
 /// 值位的结局：读到值，或坏标记（已报过，属性作没有值）。
@@ -475,10 +640,11 @@ fn skipPairedBraces(parser: *Parser) Error!void {
 const AttributeValue = union(enum) {
     value: ast.NodeIndex,
     missing,
+    discarded,
 };
 
 // https://react.github.io/jsx/#prod-JSXAttributeValue
-fn parseJsxAttributeValue(parser: *Parser) Error!?AttributeValue {
+fn parseJsxAttributeValue(parser: *Parser, recovering: bool) Error!?AttributeValue {
     switch (parser.current_token.tag) {
         .string_literal => {
             const span = parser.current_token.span;
@@ -490,8 +656,11 @@ fn parseJsxAttributeValue(parser: *Parser) Error!?AttributeValue {
         },
         .left_brace => {
             // 空值也返回容器：属性、元素和声明都要留在树里，元素级规则随后才报
-            const container = try parseJsxBraces(parser, .attribute_value) orelse return null;
-            return .{ .value = container };
+            const container = try readJsxBraces(parser, .attribute_value, recovering) orelse return null;
+            return switch (container) {
+                .node => |value| .{ .value = value },
+                .discarded => .discarded,
+            };
         },
         .less_than => {
             const element = try parseJsxElement(parser, .attribute) orelse return null;

@@ -40,6 +40,11 @@ pub const LexicalError = error{
     JsxIdentifierCannotStartWithBackslash,
 };
 
+pub const StringEscapeIssue = struct {
+    reason: LexicalError,
+    offset: u32,
+};
+
 pub const LexerMode = enum {
     normal,
     jsx_tag,
@@ -175,12 +180,22 @@ pub const Lexer = struct {
         break :blk t;
     };
 
-    pub fn nextTokenInto(self: *Lexer, out: *Token) LexicalError!void {
+    pub fn nextTokenInto(
+        self: *Lexer,
+        out: *Token,
+        issue: *?StringEscapeIssue,
+    ) LexicalError!void {
         // avoids a stack round trip
-        out.* = try @call(.always_inline, nextToken, .{self});
+        out.* = try @call(.always_inline, nextTokenWithIssue, .{ self, issue });
     }
 
     pub fn nextToken(self: *Lexer) LexicalError!Token {
+        var issue: ?StringEscapeIssue = null;
+        return self.nextTokenWithIssue(&issue);
+    }
+
+    fn nextTokenWithIssue(self: *Lexer, issue: *?StringEscapeIssue) LexicalError!Token {
+        issue.* = null;
         self.state.token_flags = 0;
         try self.skipTrivia();
         const start = self.cursor;
@@ -200,7 +215,7 @@ pub const Lexer = struct {
         }
         return switch (c) {
             '0'...'9', '.' => self.scanNumber(),
-            '"', '\'' => self.scanString(),
+            '"', '\'' => self.scanString(issue),
             '`' => self.scanTemplateLiteral(),
             else => self.scanIdentifierOrKeyword(),
         };
@@ -466,7 +481,7 @@ pub const Lexer = struct {
         const entry = self.cursor;
         self.cursor = start;
         self.state.token_flags = flags;
-        out.* = self.scanString() catch {
+        out.* = self.scanString(null) catch {
             self.cursor = entry;
             self.state.token_flags = 0;
             return false;
@@ -678,7 +693,7 @@ pub const Lexer = struct {
         return error.UnterminatedRegexLiteral;
     }
 
-    fn scanString(self: *Lexer) LexicalError!Token {
+    fn scanString(self: *Lexer, issue: ?*?StringEscapeIssue) LexicalError!Token {
         const src = self.source;
         const start = self.cursor;
         const quote = src[start];
@@ -700,7 +715,12 @@ pub const Lexer = struct {
                 // a jsx attribute value has no escapes and may span lines
                 pos += 1;
             } else if (src[pos] == '\\') {
-                try self.consumeEscape(.string);
+                self.consumeEscape(.string) catch |err| {
+                    const recovered = issue orelse return err;
+                    if (err == error.UnterminatedString) return err;
+                    if (recovered.* == null) recovered.* = .{ .reason = err, .offset = self.cursor };
+                    self.setTokenFlag(.invalid_escape);
+                };
                 pos = self.cursor;
             } else return error.UnterminatedString;
         }
@@ -800,7 +820,15 @@ pub const Lexer = struct {
     ) !u21 {
         if (self.peek(0) != 'u') return error.InvalidUnicodeEscape;
         self.setTokenFlag(.escaped);
-        const parsed = spec.escapes.parseUnicodeEscape(self.source, self.cursor + 1) orelse
+        const start = self.cursor + 1;
+        var end = self.source.len;
+        if (self.peek(1) == '{') {
+            // 不越过首个非十六进制字节去找 `}`，多个坏转义不会反复扫描同一后缀。
+            end = @as(usize, start) + 1;
+            while (end < self.source.len and std.ascii.isHex(self.source[end])) : (end += 1) {}
+            if (end < self.source.len) end += 1;
+        }
+        const parsed = spec.escapes.parseUnicodeEscape(self.source[0..end], start) orelse
             return error.InvalidUnicodeEscape;
         switch (position) {
             .identifier_start => if (!lexical.isIdentifierStart(parsed.value)) {

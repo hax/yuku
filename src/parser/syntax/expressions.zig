@@ -27,6 +27,7 @@ pub const ParseExpressionOptions = packed struct {
     /// `[In]`
     allow_in: bool = true,
     allow_arrow_return_type: bool = true,
+    jsx_recovery: bool = false,
 };
 
 /// `Expression[+In]`
@@ -319,33 +320,31 @@ fn parseParenthesizedOrArrowFunction(
     const start = parser.current_token.span.start;
 
     if (parser.tree.isTs() and precedence <= Precedence.Assignment) {
-        switch (ts.classifyArrowHead(parser)) {
-            .yes => {
-                // committed, so recovery diagnostics survive — but rewind and fall
-                // through to the expression reading when the head turns out not to
-                // be an arrow after all (e.g. `(readonly x)` with no `=>`)
-                const cp = parser.checkpoint();
-                if (try ts.parseArrow(
-                    parser,
-                    false,
-                    start,
-                    .{ .allow_in = options.allow_in },
-                    false,
-                )) |arrow| {
-                    return arrow;
-                }
-                parser.rewind(cp);
-            },
-            .maybe => if (try ts.tryParseArrow(parser, false, start, options)) |arrow| {
-                return arrow;
-            },
-            .no => {},
+        const arrow_head = ts.classifyArrowHead(parser);
+        if (arrow_head != .no) {
+            const arrow_options: ParseExpressionOptions = if (arrow_head == .yes)
+                .{ .allow_in = options.allow_in, .jsx_recovery = options.jsx_recovery }
+            else
+                options;
+            switch (try ts.readParenthesizedHead(parser, start, arrow_options, arrow_head)) {
+                .arrow => |arrow| return arrow,
+                .cover => |cover| return finishParenthesizedOrArrow(parser, cover, start, precedence, options),
+                .failed => return null,
+            }
         }
     }
 
     const cover = try grammar.parseBracketed(parser, .parenthesized) orelse return null;
+    return finishParenthesizedOrArrow(parser, cover, start, precedence, options);
+}
 
-    // ts arrows all went through the tristate above, a stray `:` belongs to the outer context
+fn finishParenthesizedOrArrow(
+    parser: *Parser,
+    cover: grammar.Bracketed,
+    start: u32,
+    precedence: u8,
+    options: ParseExpressionOptions,
+) Error!?ast.NodeIndex {
     if (isArrowNext(parser, precedence)) {
         return parenthesized.coverToArrowFunction(parser, cover, start, options);
     }
@@ -370,9 +369,18 @@ fn parseAsyncFunctionOrArrow(
     options: ParseExpressionOptions,
 ) Error!?ast.NodeIndex {
     const async_token = parser.current_token;
-    const start = async_token.span.start;
     const async_id = try literals.parseIdentifier(parser) orelse return null;
+    return resumeAsyncFunctionOrArrow(parser, async_token, async_id, precedence, options);
+}
 
+pub fn resumeAsyncFunctionOrArrow(
+    parser: *Parser,
+    async_token: Token,
+    async_id: ast.NodeIndex,
+    precedence: u8,
+    options: ParseExpressionOptions,
+) Error!?ast.NodeIndex {
+    const start = async_token.span.start;
     if (parser.current_token.hasLineTerminatorBefore()) return async_id;
 
     const next = parser.current_token;
@@ -383,6 +391,10 @@ fn parseAsyncFunctionOrArrow(
         // an async head can still be a call, so even a sure arrow is only tried
         const arrow_head = ts.classifyArrowHead(parser);
         if (precedence <= Precedence.Assignment and arrow_head != .no) {
+            const arrow_options: ParseExpressionOptions = if (arrow_head == .yes)
+                .{ .allow_in = options.allow_in }
+            else
+                options;
             // a head opening with a parameter-property modifier can never be a call:
             // parse committed so the modifier recovery diagnostics survive. Rewind on
             // failure — the tokens are consumed and a bare parseCover here would read
@@ -395,10 +407,6 @@ fn parseAsyncFunctionOrArrow(
                 }
                 parser.rewind(cp);
             } else {
-                const arrow_options: ParseExpressionOptions = if (arrow_head == .yes)
-                    .{ .allow_in = options.allow_in }
-                else
-                    options;
                 if (try ts.tryParseArrow(parser, true, start, arrow_options)) |arrow| {
                     try parser.reportIfEscapedKeyword(async_token);
                     return arrow;
@@ -416,11 +424,7 @@ fn parseAsyncFunctionOrArrow(
             return ts.parseArrow(parser, true, start, .{ .allow_in = options.allow_in }, false);
         }
 
-        return try parser.finish(start, .{ .call_expression = .{
-            .callee = async_id,
-            .arguments = cover.elements,
-            .optional = false,
-        } });
+        return finishAsyncCover(parser, cover, async_id, start);
     }
 
     if (parser.tree.isTs() and next.tag == .less_than and precedence <= Precedence.Assignment) {
@@ -447,6 +451,14 @@ fn parseAsyncFunctionOrArrow(
     }
 
     return async_id;
+}
+
+fn finishAsyncCover(parser: *Parser, cover: grammar.Bracketed, callee: ast.NodeIndex, start: u32) Error!?ast.NodeIndex {
+    return try parser.finish(start, .{ .call_expression = .{
+        .callee = callee,
+        .arguments = cover.elements,
+        .optional = false,
+    } });
 }
 
 inline fn isArrowNext(parser: *Parser, precedence: u8) bool {

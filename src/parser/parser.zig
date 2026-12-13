@@ -95,6 +95,8 @@ pub const Parser = struct {
     lexer: lexer.Lexer,
     diagnostics: std.ArrayList(ast.Diagnostic) = .empty,
     tokens: std.ArrayList(Token) = .empty,
+    // 已有终点的坏字符串与 token 一起归属词法进度，不归属可能被丢弃的候选节点。
+    string_escape_issues: std.ArrayList(struct { end: u32, issue: lexer.StringEscapeIssue }) = .empty,
     /// 未定档的 `{ ...a: b }`，见 `RestPropertyName`。
     rest_property_names: std.ArrayListUnmanaged(RestPropertyName) = .empty,
 
@@ -145,6 +147,7 @@ pub const Parser = struct {
         // 记录只在解析期有意义，转换在 parseBody 里已经走完；诊断表紧接着会被压缩，
         // 留着这些下标只会变成悬空引用
         self.rest_property_names.clearRetainingCapacity();
+        if (self.string_escape_issues.items.len != 0) try self.mergeStringEscapeIssues();
         if (self.hasParseError()) self.dropCheckerGrammarDiagnostics();
 
         std.debug.assert(self.at(.eof));
@@ -256,7 +259,7 @@ pub const Parser = struct {
     }
 
     pub inline fn stringValue(self: *Parser, token: Token, span: ast.Span) Error!ast.String {
-        if (!token.isEscaped()) return self.tree.sourceSlice(span.start, span.end);
+        if (!token.isEscaped() or token.hasInvalidEscape()) return self.tree.sourceSlice(span.start, span.end);
         return self.decode(spec.escapes.decodeStringEscapes, span.start, span.end);
     }
 
@@ -346,12 +349,47 @@ pub const Parser = struct {
     }
 
     fn nextTokenInto(self: *Parser, out: *Token) Error!bool {
-        self.lexer.nextTokenInto(out) catch |e| {
+        var issue: ?lexer.StringEscapeIssue = null;
+        self.lexer.nextTokenInto(out, &issue) catch |e| {
             if (e == error.OutOfMemory) return error.OutOfMemory;
-            try self.reportLexicalError(@errorCast(e));
+            if (issue) |bad_escape| {
+                try self.reportLexicalErrorAt(bad_escape.reason, bad_escape.offset);
+            } else try self.reportLexicalError(e);
             return false;
         };
+        if (issue) |bad_escape| try self.recordStringEscape(out.span.end, bad_escape);
         return true;
+    }
+
+    noinline fn recordStringEscape(self: *Parser, end: u32, issue: lexer.StringEscapeIssue) Error!void {
+        @branchHint(.cold);
+        try self.string_escape_issues.append(self.allocator(), .{ .end = end, .issue = issue });
+    }
+
+    fn truncateStringEscapes(self: *Parser, offset: u32) void {
+        while (self.string_escape_issues.getLastOrNull()) |last| {
+            if (last.end <= offset) break;
+            _ = self.string_escape_issues.pop();
+        }
+    }
+
+    noinline fn mergeStringEscapeIssues(self: *Parser) Error!void {
+        @branchHint(.cold);
+        var issues = self.string_escape_issues.items;
+        var syntax = self.diagnostics;
+        defer syntax.deinit(self.allocator());
+        self.diagnostics = .empty;
+        try self.diagnostics.ensureTotalCapacity(self.allocator(), syntax.items.len + issues.len);
+        // 词法事件按游标顺序归并，不改动语法诊断之间原有的发射顺序。
+        for (syntax.items) |diagnostic| {
+            while (issues.len != 0 and issues[0].issue.offset < diagnostic.span.start) {
+                const issue = issues[0].issue;
+                try self.reportLexicalErrorAt(issue.reason, issue.offset);
+                issues = issues[1..];
+            }
+            self.diagnostics.appendAssumeCapacity(diagnostic);
+        }
+        for (issues) |entry| try self.reportLexicalErrorAt(entry.issue.reason, entry.issue.offset);
     }
 
     pub inline fn take(self: *Parser, comptime tag: TokenTag) Error!?u32 {
@@ -488,6 +526,7 @@ pub const Parser = struct {
     }
 
     pub fn rewind(self: *Parser, cp: Checkpoint) void {
+        self.truncateStringEscapes(cp.lexer_cursor);
         self.lexer.cursor = cp.lexer_cursor;
         self.lexer.state = cp.lexer_state;
         self.lexer.setMode(cp.lexer_mode);
@@ -521,6 +560,9 @@ pub const Parser = struct {
 
     pub fn reScanCurrent(self: *Parser) Error!?void {
         const replaced = self.current_token;
+        if (replaced.tag == .string_literal and replaced.hasInvalidEscape()) {
+            self.truncateStringEscapes(replaced.span.start);
+        }
         self.lexer.rewindTo(replaced.span.start);
         if (!try self.nextTokenInto(&self.current_token)) return null;
         self.current_token.flags |= newlineFlag(replaced);
@@ -714,9 +756,12 @@ pub const Parser = struct {
         return null;
     }
 
-    pub noinline fn reportLexicalError(self: *Parser, lex_err: lexer.LexicalError) Error!void {
+    pub fn reportLexicalError(self: *Parser, lex_err: lexer.LexicalError) Error!void {
+        return self.reportLexicalErrorAt(lex_err, self.lexer.cursor);
+    }
+
+    noinline fn reportLexicalErrorAt(self: *Parser, lex_err: lexer.LexicalError, cursor: u32) Error!void {
         @branchHint(.cold);
-        const cursor = self.lexer.cursor;
         std.debug.assert(cursor <= self.source.len);
         const width: u32 = if (cursor == self.source.len)
             0
@@ -765,7 +810,9 @@ pub const Parser = struct {
 
     fn recoverNextToken(self: *Parser) Error!Token {
         while (true) {
-            return self.lexer.nextToken() catch |e| {
+            var token: Token = undefined;
+            var issue: ?lexer.StringEscapeIssue = null;
+            self.lexer.nextTokenInto(&token, &issue) catch |e| {
                 if (e == error.OutOfMemory) return error.OutOfMemory;
                 if (self.lexer.cursor < self.source.len) {
                     self.lexer.cursor += 1;
@@ -774,6 +821,8 @@ pub const Parser = struct {
                 }
                 continue;
             };
+            if (issue) |bad_escape| try self.recordStringEscape(token.span.end, bad_escape);
+            return token;
         }
     }
 
