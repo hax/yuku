@@ -118,16 +118,23 @@ pub fn parseClass(
     var seen_implements = false;
     // tsc 的子句先后规则在 `.js` 里只看 `extends`：重复的 `extends` 照报 TS1172，而
     // `implements` 的重复与错位（TS1175 / TS1173）一条都不报 —— 那边子句整段由 TS8005
-    // 报。逐子句的空列表与尾逗号（TS1097 / TS1009）两种语言都报，不在这里分。
-    const orders_implements = ts_decl.fileIsTs(parser);
+    // 报。逐子句的空列表与尾逗号（TS1097 / TS1009）不看语言，但同样在检查的返回点截止。
+    const reports_implements_order = ts_decl.fileIsTs(parser);
     // `.js` 里也读 `implements` 子句：tsc 的 parser 不看文件类型，读完由 `checkJSSyntax`
     // 报 TS8005。不读的话关键字后面的标记会被当成类体，连合法的 `extends` 规则一起丢
     while (parser.at(.extends) or parser.at(.implements)) {
         if (parser.at(.extends)) {
             if (seen_extends) {
                 try rules.add(parser.current_token.span, .extends_clause_seen);
-            } else if (seen_implements and orders_implements) {
-                try rules.add(parser.current_token.span, .extends_after_implements);
+            } else if (seen_implements) {
+                // tsc 的检查在第一条次序错处返回，`.js` 里 TS1173 那条诊断不面世
+                // （子句整段已由 TS8005 报过），返回本身照发生：这条 `extends` 与它
+                // 后面的子句都不再参与类级规则，包括本子句自己的 TS1174 / TS1009
+                if (reports_implements_order) {
+                    try rules.add(parser.current_token.span, .extends_after_implements);
+                } else {
+                    rules.stop();
+                }
             }
             seen_extends = true;
             try parseExtendsClause(parser, &super_class, &super_type_arguments, &rules) orelse
@@ -135,7 +142,7 @@ pub fn parseClass(
         } else {
             // tsc 的 `checkGrammarClassDeclarationHeritageClauses` 按源码顺序逐条看子句，
             // 第二条 `implements` 报 TS1175 就返回：后面的 `extends` 错位因此不再报
-            if (seen_implements and orders_implements) {
+            if (seen_implements and reports_implements_order) {
                 try rules.add(parser.current_token.span, .implements_clause_seen);
             }
             const clause_start = parser.current_token.span.start;
@@ -324,6 +331,12 @@ const PendingRules = struct {
         if (self.reported) return;
         if (kind.stopsLaterClauses()) self.reported = true;
         try self.items.append(self.parser.allocator(), .{ .span = span, .kind = kind });
+    }
+
+    /// 检查在这里返回了，但没有要报的东西：后面的子句不再参与类级规则。`.js` 的
+    /// TS1173 走这一条，见 `parseClass`。
+    fn stop(self: *PendingRules) void {
+        self.reported = true;
     }
 
     fn flush(self: *PendingRules) Error!void {
@@ -542,7 +555,7 @@ fn parseClassElement(parser: *Parser, is_declare: bool) Error!?ast.NodeIndex {
             "A method cannot have a definite assignment assertion",
             .{ .help = "Remove the '!'", .parse_error = true },
         );
-        return parseMethodDefinition(parser, start, decorators, key, computed, modifiers);
+        return parseMethodDefinition(parser, start, decorators, key, computed, modifiers, is_declare);
     }
 
     // `*x;` 是解析错误：tsc 读到名字后要 `(`（TS1005），那一条在 `with` 的 body 里照报
@@ -565,17 +578,14 @@ fn parseClassElement(parser: *Parser, is_declare: bool) Error!?ast.NodeIndex {
         );
     }
     if (modifiers.kind == .constructor) {
-        // 裸标识符写法在 tsc 里是 parse 级 TS1005（读成构造函数、缺 `(`），字符串名字
-        // 才是 checker 的 TS18006；两者对文件闸门的作用相反
-        if (reportsConstructorFieldName(parser, key)) {
-            const named = parser.tree.data(key) == .string_literal;
-            return parser.fail(
-                parser.tree.span(key),
-                "Classes may not have a field named 'constructor'",
-                .{ .help = "Rename the field", .checker_grammar = named, .parse_error = !named },
-            );
-        }
-        // tsc 把字符串名字的这个成员当普通字段读，`with` 的 body 里按字段建树
+        // 裸标识符写法在 tsc 里是 parse 级 TS1005（读成构造函数、缺 `(`），那一条与
+        // 修饰符无关，照旧当场失败；锚点沿 yuku 既有选择。字符串名字是 checker 的字段名
+        // 规则（TS18006），交给字段那条路：成员照样进树，修饰符先判错时它让位
+        if (parser.tree.data(key) != .string_literal) return parser.fail(
+            parser.tree.span(key),
+            "Classes may not have a field named 'constructor'",
+            .{ .help = "Rename the field", .parse_error = true },
+        );
         modifiers.kind = .method;
     }
     if (modifiers.kind != .method) {
@@ -663,6 +673,13 @@ const Modifiers = struct {
             else => unreachable,
         }
     }
+
+    /// tsc 的成员检查先跑 `checkGrammarModifiers`，它一失败就不再跑成员自己那几条
+    /// （`checkGrammarProperty`：字段名、ambient 初值）。字段上必错、这里已建模的
+    /// 修饰符只有 `async`（普通类里 TS1042，声明里 TS1040）。
+    fn reportsModifierError(self: Modifiers) bool {
+        return self.async;
+    }
 };
 
 fn parseModifiers(parser: *Parser, modifiers: *Modifiers) Error!ast.NodeIndex {
@@ -741,9 +758,12 @@ fn parseMethodDefinition(
     key: ast.NodeIndex,
     computed: bool,
     modifiers: Modifiers,
+    /// 类自己的 `declare`：`.js` 的 `declare class` 不算 ambient 语境，但成员照样是
+    /// 声明；tsc 的 `NodeFlagsAmbient` 两种语言都置位
+    class_declare: bool,
 ) Error!?ast.NodeIndex {
     const kind = modifiers.kind;
-    if (modifiers.static and !computed) try validateElementName(parser, key, true, .method);
+    if (modifiers.static and !computed) try validateElementName(parser, key, modifiers, .method);
     try validateMethodModifiers(parser, key, modifiers);
 
     const outer = parser.enterFunction(modifiers.async, modifiers.generator);
@@ -818,6 +838,27 @@ fn parseMethodDefinition(
         end = try parser.eatSemicolon(end) orelse return null;
         // TS8017：没有 body 的成员签名只有 TypeScript 才有，锚整条成员（到分号）
         try ts_decl.reportNonTsSignature(parser, .{ .start = start, .end = end });
+
+        // tsc 的 `checkGrammarAccessor`：类里没有 body 的访问器只在能省 body 的地方合法
+        // （ambient 与 abstract 成员），其余报缺 `{`，锚在成员的最后一个字符上。它排在
+        // `checkGrammarFunctionLikeDeclaration` 之后：修饰符先判错、成员带装饰器（没有
+        // 实现的访问器不能被装饰，TS1206）时整条不跑；名字上带 `?` 的访问器 tsc 的
+        // parser 就不收（TS1068 那一批），那份文件里这条同样不面世。
+        if ((kind == .get or kind == .set) and
+            !modifiers.abstract and
+            !modifiers.declare and
+            !modifiers.readonly and
+            !modifiers.optional and
+            decorators.len == 0 and
+            !class_declare and
+            !parser.ts_context.ambient and
+            !ts_decl.skipsEarlyErrors(parser))
+        {
+            try parser.report(.{ .start = end - 1, .end = end }, "'{' expected.", .{
+                .help = "Add a body, or remove the accessor",
+                .checker_grammar = true,
+            });
+        }
     }
 
     const function = try parser.tree.addNode(.{ .function = .{
@@ -866,7 +907,7 @@ fn parsePropertyDefinition(
     computed: bool,
     modifiers: Modifiers,
 ) Error!?ast.NodeIndex {
-    if (!computed) try validateElementName(parser, key, modifiers.static, .field);
+    if (!computed) try validateElementName(parser, key, modifiers, .field);
 
     var end = parser.prev_token_end;
 
@@ -892,8 +933,10 @@ fn parsePropertyDefinition(
         // readonly property with no type annotation is a const, so its initializer
         // must be a literal (TS1254); a written type annotation takes that exemption
         // away and the initializer is TS1039 again. JS 文件里的 `declare class` 不算
-        // ambient。
-        const ambient = !ts_decl.skipsEarlyErrors(parser) and
+        // ambient。修饰符先判错时这一条不跑：`async f = 0` 在 ambient 里报的是
+        // TS1040，不是 TS1039。
+        const ambient = !modifiers.reportsModifierError() and
+            !ts_decl.skipsEarlyErrors(parser) and
             ts_decl.fileIsTs(parser) and
             (modifiers.declare or parser.ts_context.ambient);
         if (ambient) {
@@ -1035,11 +1078,11 @@ fn validateMethodModifiers(parser: *Parser, key: ast.NodeIndex, modifiers: Modif
 fn validateElementName(
     parser: *Parser,
     key: ast.NodeIndex,
-    is_static: bool,
+    modifiers: Modifiers,
     comptime kind: enum { method, field },
 ) Error!void {
     const prop = static_semantics.propName(&parser.tree, key) orelse return;
-    if (is_static and prop.eql("prototype")) {
+    if (modifiers.static and prop.eql("prototype")) {
         // tsc 这条是 checker 的 TS2699（静态 prototype 与内建的冲突），`with` 的 body
         // 整个不进类型检查，所以那里不报；body 里照报的是 binder 的重名判定 TS2300，
         // 那是另一条规则，这里不建模。
@@ -1048,13 +1091,13 @@ fn validateElementName(
             "Classes may not have a static property named 'prototype'",
             .{ .help = "Rename the property, or remove 'static'", .checker_grammar = true },
         );
-    } else if (kind == .field and prop.eql("constructor") and
-        reportsConstructorFieldName(parser, key))
+    } else if (kind == .field and !modifiers.reportsModifierError() and
+        prop.eql("constructor") and reportsConstructorFieldName(parser, key))
     {
         const named = parser.tree.data(key) == .string_literal;
         try parser.report(
             prop.span,
-            if (is_static)
+            if (modifiers.static)
                 "Classes may not have a static field named 'constructor'"
             else
                 "Classes may not have a field named 'constructor'",
