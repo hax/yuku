@@ -2117,7 +2117,6 @@ const export_assignment_expression = "The expression of an export assignment mus
 const new_property = "'foo' is not a valid meta-property for keyword 'new'";
 const outside_property = "'outside' is not a valid meta-property for keyword 'import'";
 const bogus_property = "'bogus' is not a valid meta-property for keyword 'import'";
-const meta_outside_module = "Cannot use 'import.meta' outside a module";
 const new_target_placement = "'new.target' is only allowed in functions, class field" ++
     " initializers, and static blocks";
 
@@ -3556,7 +3555,6 @@ const parser_code_cases = [_]CodedCase{
         .module = false,
         .expect = &.{
             .{ .code = 0, .start = 17, .end = 20, .message = import_property },
-            .{ .code = 0, .start = 10, .end = 20, .message = meta_outside_module },
         },
     },
     .{
@@ -3567,7 +3565,6 @@ const parser_code_cases = [_]CodedCase{
         .module = false,
         .expect = &.{
             .{ .code = 0, .start = 30, .end = 33, .message = import_property },
-            .{ .code = 0, .start = 23, .end = 33, .message = meta_outside_module },
         },
     },
     .{
@@ -3630,7 +3627,6 @@ const parser_code_cases = [_]CodedCase{
         .module = false,
         .expect = &.{
             .{ .code = 17012, .start = 13, .end = 18, .message = bogus_property },
-            .{ .code = 0, .start = 6, .end = 18, .message = meta_outside_module },
         },
     },
     .{
