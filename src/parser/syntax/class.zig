@@ -203,7 +203,7 @@ fn parseExtendsClause(
 
     // 空列表（`extends {}` 把 `{}` 当类体、`extends` 后面直接收在容器结尾）：tsc 照样
     // 建一条空子句，checker 报 TS1097，类体照常读 —— 不能拿 `{` 当父类读掉
-    if (!ts_decl.isStartOfHeritageItem(parser)) {
+    if (!canStartSuperClass(parser)) {
         const at = parser.prev_token_end;
         try rules.add(.{ .start = at, .end = at }, .extends_list_empty);
         return;
@@ -218,7 +218,7 @@ fn parseExtendsClause(
     while (true) {
         const comma = parser.current_token.span;
         if (!(try parser.eat(.comma) orelse return null)) return;
-        if (!ts_decl.isStartOfHeritageItem(parser)) {
+        if (!canStartSuperClass(parser)) {
             try rules.add(comma, .trailing_comma);
             return;
         }
@@ -317,6 +317,13 @@ const ExtendsEntry = struct {
     expression: ast.NodeIndex,
     type_arguments: ast.NodeIndex,
 };
+
+/// super class 那个位置还能从哪起。子句项判据是共享的（见 `isStartOfHeritageItem`），
+/// 但 `extends` 的元素位是表达式：`<` 起类型断言或 JSX，`parseExtendsEntry` 读得了，
+/// 而 `implements` / 接口的类型引用位只读名字。这一条只在这里加，别处不动。
+fn canStartSuperClass(parser: *Parser) bool {
+    return parser.at(.less_than) or ts_decl.isStartOfHeritageItem(parser);
+}
 
 /// `extends Base<T>` 里 tsc 把 instance 化成 `Base` + 类型实参：这里同样拆开，好让
 /// super class 与它自己的类型实参分开进树。
