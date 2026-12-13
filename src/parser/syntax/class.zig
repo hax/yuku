@@ -579,12 +579,12 @@ fn parseClassElement(parser: *Parser, is_declare: bool) Error!?ast.NodeIndex {
     }
     if (modifiers.kind == .constructor) {
         // 裸标识符写法在 tsc 里是 parse 级 TS1005（读成构造函数、缺 `(`），那一条与
-        // 修饰符无关，照旧当场失败；锚点沿 yuku 既有选择。字符串名字是 checker 的字段名
-        // 规则（TS18006），交给字段那条路：成员照样进树，修饰符先判错时它让位
-        if (parser.tree.data(key) != .string_literal) return parser.fail(
-            parser.tree.span(key),
-            "Classes may not have a field named 'constructor'",
-            .{ .help = "Rename the field", .parse_error = true },
+        // 修饰符无关，照旧当场失败，锚点就是名字后的那个 token（tsc 的锚点）。字符串名字
+        // 是 checker 的字段名规则（TS18006），交给字段那条路：成员照样进树，修饰符先
+        // 判错时它让位
+        if (parser.tree.data(key) != .string_literal) return parser.failExpected(
+            "Expected '(' to start the method parameters",
+            .{},
         );
         modifiers.kind = .method;
     }

@@ -1638,7 +1638,10 @@ const rest_cases = [_]Case{
 
 /// the shapes whose code or anchor the review called out
 const anchor_cases = [_]Case{
-    .{ .name = "anchor/ctor-bare-field", .source = "class C { constructor = 1; }\n", .expect = &.{.{ .start = 10, .end = 21 }} },
+    .{ .name = "anchor/ctor-bare-field", .source = "class C { constructor = 1; }\n", .expect = &.{.{ .start = 22, .end = 23 }} },
+    .{ .name = "anchor/ctor-bare-decl", .source = "class C { constructor; }\n", .expect = &.{.{ .start = 21, .end = 22 }} },
+    .{ .name = "anchor/ctor-bare-async-decl", .source = "class C { async constructor; }\n", .expect = &.{.{ .start = 27, .end = 28 }} },
+    .{ .name = "anchor/ctor-bare-async-field", .source = "class C { async constructor = 1; }\n", .expect = &.{.{ .start = 28, .end = 29 }} },
     .{ .name = "anchor/ctor-instance-decl", .source = "class C { \"constructor\"; }\n", .expect = &.{.{ .start = 10, .end = 23 }} },
     .{ .name = "anchor/ctor-instance-field", .source = "class C { \"constructor\" = 1; }\n", .expect = &.{.{ .start = 10, .end = 23 }} },
     .{ .name = "anchor/ctor-instance-method", .source = "class C { \"constructor\"() {} }\n", .expect = &.{} },
