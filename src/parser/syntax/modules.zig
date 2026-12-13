@@ -395,6 +395,9 @@ fn parseExportDefaultDeclaration(parser: *Parser, start: u32) Error!?ast.NodeInd
         }
 
         is_expression = true;
+        // 起不了表达式的标记先按共享的那条分类判（TS1109 + 语句停在 `default` 末尾），
+        // 与装饰器 / `declare` 入口同一个事实、同一处判定
+        if (try ts.parseMissingDefaultExport(parser, start, default_end)) |statement| return statement;
         break :blk expressions.parseAssignment(parser);
     };
     // 表达式缺失（`export default }`）：tsc 只报表达式那条错误，语句本身仍然进树——模块

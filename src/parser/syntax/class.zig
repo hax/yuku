@@ -381,8 +381,7 @@ fn canStartSuperClass(parser: *Parser) bool {
 /// `extends Base<T>` 里 tsc 把 instance 化成 `Base` + 类型实参：这里同样拆开，好让
 /// super class 与它自己的类型实参分开进树。
 fn parseExtendsEntry(parser: *Parser) Error!?ExtendsEntry {
-    var expression = try expressions.parseLeftHandSideExpression(parser, .extends_clause) orelse
-        return null;
+    var expression = try ts_decl.parseHeritageEntryExpression(parser) orelse return null;
     var type_arguments: ast.NodeIndex = .null;
     if (parser.tree.isTs()) switch (parser.tree.data(expression)) {
         .ts_instantiation_expression => |inst| {

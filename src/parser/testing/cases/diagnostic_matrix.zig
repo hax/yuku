@@ -4524,7 +4524,144 @@ const parser_code_cases = [_]CodedCase{
             .{ .code = 0, .start = 31, .end = 32, .message = "Expected an expression, but found ';'" },
         },
     },
+    // heritage 位的 `super` 缺后缀时 tsc 只报自己那条、`super` 节点留在子句上：类照常进树，
+    // 位置规则 TS2500 / TS2499 盖住 `super`，后面的重名也照报。节点丢了整个类会从树上消失。
+    .{
+        .name = "heritage/implements-super-keeps-the-class",
+        .source = "class C implements super {}\nlet C;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 25, .end = 26, .message = "'super' must be followed by an argument list or member access" },
+            .{ .code = 2500, .start = 19, .end = 24, .message = "A class can only implement an identifier/qualified-name with optional" ++ " type arguments." },
+            .{ .code = 0, .start = 32, .end = 33, .message = "Duplicate identifier 'C'" },
+        },
+    },
+    .{
+        .name = "heritage/interface-extends-super-keeps-the-interface",
+        .source = "interface I extends super {}\n",
+        .expect = &.{
+            .{ .code = 0, .start = 26, .end = 27, .message = "'super' must be followed by an argument list or member access" },
+            .{ .code = 2499, .start = 20, .end = 25, .message = "An interface can only extend an identifier/qualified-name with" ++ " optional type arguments." },
+        },
+    },
+    .{
+        // `extends` 位同样读 `super` 节点：类与它后面的声明都在树里
+        .name = "heritage/extends-super-keeps-the-class",
+        .source = "class C extends super {}\nlet C;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 22, .end = 23, .message = "'super' must be followed by an argument list or member access" },
+            .{ .code = 0, .start = 29, .end = 30, .message = "Duplicate identifier 'C'" },
+        },
+    },
+    // 没有声明的 export 声明：TS1206 只在那条模块元素规则（TS1233）真的报出来时让位。
+    // `.js` 的 TS1206 是 parser 报的，命名空间里报的是 TS1194，顶层文件里一条位置规则都
+    // 不成立——这三处 TS1206 都照报。
+    .{
+        .name = "decorator/js-block-bare-export-keeps-1206",
+        .source = "{ @dec export {}; }\n",
+        .lang = .js,
+        .expect = &.{
+            .{ .code = 1206, .start = 2, .end = 6, .message = "Decorators are not valid here." },
+            .{ .code = 1474, .start = 2, .end = 3, .message = "An export declaration can only be used at the top level of a module" },
+        },
+    },
+    .{
+        // 真解析错让 checker 的 TS1474 退场，parser 的 TS1206 留下（tsc 的 sync 同形）
+        .name = "decorator/js-block-bare-export-keeps-1206-with-parse-error",
+        .source = "{ @dec export {}; }\nconst t = ;\n",
+        .lang = .js,
+        .expect = &.{
+            .{ .code = 1206, .start = 2, .end = 6, .message = "Decorators are not valid here." },
+            .{ .code = 0, .start = 30, .end = 31, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "decorator/ts-top-level-bare-export-keeps-1206",
+        .source = "@dec export {};\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 1206, .start = 0, .end = 1, .message = "Decorators are not valid here." },
+        },
+    },
+    .{
+        .name = "decorator/js-top-level-bare-export-keeps-1206",
+        .source = "@dec export {};\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{
+            .{ .code = 1206, .start = 0, .end = 4, .message = "Decorators are not valid here." },
+        },
+    },
+    .{
+        .name = "decorator/namespace-bare-export-keeps-1206",
+        .source = "namespace N { @d export {}; }\n",
+        .expect = &.{
+            .{ .code = 1206, .start = 14, .end = 15, .message = "Decorators are not valid here." },
+            .{ .code = 1194, .start = 17, .end = 27, .message = "Export declarations are not permitted in a namespace." },
+        },
+    },
+    .{
+        // 反面：模块元素规则 TS1233 报出来了，同一个 `@` 上 TS1206 让位
+        .name = "decorator/ts-block-bare-export-yields-to-1233",
+        .source = "{ @dec export {}; }\n",
+        .expect = &.{
+            .{ .code = 1233, .start = 2, .end = 3, .message = "An export declaration can only be used at the top level of a namespace or module" },
+        },
+    },
+    // `default` 后面起不了表达式的标记：普通入口与装饰器 / `declare` 入口走同一条分类，
+    // TS1109 落在那个标记上，TS1319 的语句范围只到 `default` 为止。
+    .{
+        .name = "default-export/missing-expression-in-namespace",
+        .source = "namespace N { export default const z = 1; }\n",
+        .expect = &.{
+            .{ .code = 1319, .start = 14, .end = 28, .message = "A default export can only be used in an ECMAScript-style module." },
+            .{ .code = 1109, .start = 29, .end = 34, .message = "Expression expected." },
+        },
+    },
+    .{
+        .name = "default-export/missing-expression-decorated-in-namespace",
+        .source = "namespace N { @d export default const z = 1; }\n",
+        .expect = &.{
+            .{ .code = 1319, .start = 14, .end = 31, .message = "A default export can only be used in an ECMAScript-style module." },
+            .{ .code = 1109, .start = 32, .end = 37, .message = "Expression expected." },
+        },
+    },
+    .{
+        // 反面：`null` 起得了表达式，分类不成立，只留位置规则
+        .name = "default-export/reserved-expression-keeps-the-plain-path",
+        .source = "namespace N { export default null; }\n",
+        .expect = &.{
+            .{ .code = 1319, .start = 14, .end = 34, .message = "A default export can only be used in an ECMAScript-style module." },
+        },
+    },
+    .{
+        // 反面：文件顶层没有位置规则，合法的默认导出零诊断
+        .name = "default-export/expression-at-top-level",
+        .source = "export default null;\n",
+        .module = true,
+        .expect = &.{},
+    },
 };
+
+// 失败的一条 heritage 条目不能让类从树上消失：`implements super` 的表达式是 `super`
+// 节点本身（tsc 的树同形），第二个 `C` 的重名诊断因此还能成立。
+test "a failed heritage entry keeps its class in the tree" {
+    var tree = try parseChecked("class C implements super {}\nlet C;\n");
+    defer tree.deinit();
+    const body = tree.extra(tree.data(tree.root).program.body);
+    try testing.expectEqual(@as(usize, 2), body.len);
+    try expectNodeTag(&tree, body[0], .class);
+    try expectNodeTag(&tree, body[1], .variable_declaration);
+    // 子句里的那一项是 `super`，不是缺项：TS2500 的 span 由它自己给出
+    const implements = tree.data(body[0]).class.implements;
+    const entries = tree.extra(implements);
+    try testing.expectEqual(@as(usize, 1), entries.len);
+    const entry = entries[0];
+    try expectNodeTag(&tree, entry, .ts_class_implements);
+    const expression = tree.data(entry).ts_class_implements.expression;
+    try expectNodeTag(&tree, expression, .super);
+    try testing.expectEqual(@as(u32, 19), tree.span(expression).start);
+    try testing.expectEqual(@as(u32, 24), tree.span(expression).end);
+}
 
 test "a heritage entry reads what it stands for and classifies by shape" {
     const ast_heritage = struct {

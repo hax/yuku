@@ -273,6 +273,37 @@ fn startsExpression(parser: *Parser) bool {
     };
 }
 
+/// `default` 后面第一个标记起不了表达式（不可当标识符读的保留字，且不在能起表达式的那几条
+/// 里）：tsc 的表达式入口返回缺表达式，报 TS1109 并停在那个标记上，语句到 `default` 末尾
+/// 为止。普通入口与装饰器 / `declare` 入口共用这一条分类 —— 失败之前先认同一个事实，
+/// 两条路才不会在同一个输入上给出两种结果。
+///
+/// 停在标记上的那个记号由这条语句吃掉：留给下一条语句会让同一个标记再报一次
+/// （`export default const` 在文件结尾只该有 TS1109 一条）。
+pub fn parseMissingDefaultExport(
+    parser: *Parser,
+    start: u32,
+    default_end: u32,
+) Error!?ast.NodeIndex {
+    const token = parser.current_token;
+    if (!token.tag.isUnconditionallyReserved() or startsExpression(parser)) return null;
+    try parser.report(token.span, expression_expected, .{
+        .code = codes.expression_expected,
+        .parse_error = true,
+        .help = "Write a declaration or an expression after 'default'",
+    });
+    try parser.advance() orelse return null;
+    // 语句本身仍然进树：tsc 留下来的是缺表达式的 export assignment，模块 block 的
+    // TS1319 要在它上面报，容器剩下的 `}` 归容器
+    return @as(?ast.NodeIndex, try modules.finishDefaultExport(
+        parser,
+        start,
+        default_end,
+        true,
+        null,
+    ));
+}
+
 /// `declare export default <expression>`：tsc 把它读成带修饰符的 export assignment，
 /// 不读成声明。保留字连表达式都起不了（TS1109），停在语句边界；其余按表达式解析。
 /// `declare` 的 TS1120 只在文件顶层报——block 里的 TS1258 与模块 block 里的 TS1319
@@ -286,25 +317,7 @@ fn parseDefaultExportAssignment(
 ) Error!?ast.NodeIndex {
     // `default` 的末尾：表达式读不成时 tsc 的语句就停在这里（见 finishDefaultExport）
     const default_end = parser.prev_token_end;
-    const token = parser.current_token;
-    if (token.tag.isUnconditionallyReserved() and !startsExpression(parser)) {
-        try parser.report(token.span, expression_expected, .{
-            .code = codes.expression_expected,
-            .parse_error = true,
-            .help = "Write a declaration or an expression after 'default'",
-        });
-        // 语句本身仍然进树：tsc 留下来的是缺表达式的 export assignment，模块 block 的
-        // TS1319 要在它上面报，容器剩下的 `}` 归容器。停在标记上的那个记号由这条语句
-        // 吃掉（tsc 也只在这里报一条），留给下一条语句会让同一个标记再报一次
-        try parser.advance() orelse return null;
-        return @as(?ast.NodeIndex, try modules.finishDefaultExport(
-            parser,
-            start,
-            default_end,
-            true,
-            null,
-        ));
-    }
+    if (try parseMissingDefaultExport(parser, start, default_end)) |statement| return statement;
     const saved_ambient = parser.ts_context.ambient;
     defer parser.ts_context.ambient = saved_ambient;
     const declares = modifiers.declare and fileIsTs(parser);
@@ -2420,6 +2433,22 @@ fn skipParenthesized(parser: *Parser) Error!void {
     }
 }
 
+/// heritage 子句条目位的表达式：`extends` 与 `implements` / 接口扩展读同一份。
+///
+/// `super` 在这里是唯一「关键字本身是表达式头、但整条表达式要求后缀」的标记：共享的表达式
+/// 入口读到 `super` 后没看见 `(` / `.` / `[` 就报那条规则并返回 null，而 tsc 的树上留在
+/// 那里的是 `super` 节点本身。节点丢了，整条子句跟着读不成，类会从树上消失——
+/// `class C implements super {}` 连第二个 `C` 的重名诊断都报不出来。判定仍在共享入口，
+/// 这里只把它本来就会建的那个节点补回来。
+pub fn parseHeritageEntryExpression(parser: *Parser) Error!?ast.NodeIndex {
+    const tag = parser.current_token.tag;
+    const span = parser.current_token.span;
+    return try expressions.parseLeftHandSideExpression(parser, .extends_clause) orelse {
+        if (tag != .super) return null;
+        return try parser.tree.addNode(.{ .super = .{} }, span);
+    };
+}
+
 /// heritage 子句的条目位是**表达式位**：tsc 的 `parseExpressionWithTypeArguments` 从
 /// `parseLeftHandSideExpressionOrHigher` 起读，`null` / `this` / `new A()` 这些标记在这里
 /// 首先是表达式，不是「被误用作名字的保留字」——把它们交给标识符解析会报出一条 tsc 没有
@@ -2437,7 +2466,7 @@ fn parseHeritageExpression(parser: *Parser, misplaced: *bool) Error!?ast.NodeInd
     // 它们的保留字判定另有规则）；其余表达式形态整段按表达式读
     if (!tag.isIdentifierLike() or tag.isUnconditionallyReserved()) {
         misplaced.* = true;
-        return try expressions.parseLeftHandSideExpression(parser, .extends_clause);
+        return parseHeritageEntryExpression(parser);
     }
     var expression = try literals.parseIdentifier(parser) orelse return null;
 
