@@ -364,11 +364,11 @@ pub const Semantic = struct {
     use_ids: []const ReferenceId,
     use_ranges: []const Range,
     scope_maps: []const ScopeMap,
-    scope_names: []const u64,
+    scope_names: []const NameMask,
     /// Per scope, the `scope_names` bits a resolution from it could find: the scope
     /// itself, its ancestors, and the bodies those merge with.
     /// 一个名字在整条链上都没绑定时，逐层走一遍也找不到，这里一次判断就跳过。
-    reachable_names: []const u64,
+    reachable_names: []const NameMask,
     hoisting_variables: []const ScopeMap,
     /// Per scope, the next body of the same namespace or enum in a cycle, or `.none`.
     next_bodies: []const ScopeId,
@@ -494,6 +494,7 @@ pub const Semantic = struct {
         return .{
             .scopes = self.scopes.list,
             .scope_maps = self.scope_maps,
+            .scope_names = self.scope_names,
             .symbols = self.symbols,
             .next = self.next_bodies,
         };
@@ -501,36 +502,276 @@ pub const Semantic = struct {
 
     const Position = struct { tree: *const ast.Tree, reference: *const Reference };
 
-    inline fn resolve(
-        self: *const Semantic,
-        at: Position,
-        named_above: []const ScopeId,
+    /// 每个引用按作用域分桶后一次解析完，解析期间沿作用域树下潜维护「名字 → 这条路径上
+    /// 绑定它的作用域」的栈，回退时撤销。一条引用要看的候选只有绑定这个名字的祖先，和
+    /// 合并体里可能共享这个名字的祖先，两者都从内到外取；链深、绑定在链上的位置、名字位
+    /// 撞不撞都不再改变一次解析的代价。
+    noinline fn resolveAll(
+        self: *Semantic,
+        tree: *const ast.Tree,
+        references: []Reference,
         shares_members: bool,
-    ) SymbolId {
-        const ref = at.reference;
-        const name = at.tree.string(ref.name);
-        const hash: NameHash = .of(name);
-        const space = ref.flags.space;
-        const bit = hash.bit();
+        gpa: Allocator,
+    ) Allocator.Error!void {
+        if (references.len == 0) return;
+        const scopes = self.scopes.list;
+        const count = scopes.len;
+        const none = std.math.maxInt(u32);
+        // 隐式 arguments 对象挡住的只有它自己的函数体，没有这种引用时整条链都不用算
+        var hides_arguments = false;
+        for (references) |ref| {
+            const space = ref.flags.space;
+            if ((space != .value and space != .typeof) or !lexical.isArguments(tree.string(ref.name))) continue;
+            hides_arguments = true;
+            break;
+        }
+        // 一张临时表：小文件上逐个分配比算出来的活还贵
+        var binding_rows: usize = 0;
+        for (scopes, 0..) |_, index| binding_rows += self.scope_maps[index].len;
+        // 6 列每作用域各一个字，两处对齐各留一个字，绑定行各 5 个字
+        const words = 6 * count + 3 + references.len + binding_rows * 5;
+        // 按 8 字节分配，哈希列才能整字读
+        const buffer = try gpa.alloc(u64, (words + 1) / 2);
+        defer gpa.free(buffer);
+        const scratch = @as([*]u32, @ptrCast(buffer))[0 .. buffer.len * 2];
+        var at: usize = 0;
+        const barrier: []ScopeId = if (hides_arguments)
+            @ptrCast(scratch[at..][0..count])
+        else
+            &.{};
+        at += count;
+        const nearest_shared: []ScopeId = @ptrCast(scratch[at..][0..count]);
+        at += count;
+        const offsets = scratch[at..][0 .. count + 1];
+        at += count + 1;
+        const cursor = scratch[at..][0..count];
+        at += count;
+        const order: []ReferenceId = @ptrCast(scratch[at..][0..references.len]);
+        at += references.len;
+        // 子表：每个作用域一条首子、一条兄弟
+        const siblings = scratch[at..][0..count];
+        at += count;
+        const first_child = scratch[at..][0..count];
+        at += count;
+        // 绑定行：作用域、符号、同名上一个、名字哈希
+        if (at % 2 == 1) at += 1;
+        const entry_scope: []ScopeId = @ptrCast(scratch[at..][0..binding_rows]);
+        at += binding_rows;
+        const entry_symbol: []SymbolId = @ptrCast(scratch[at..][0..binding_rows]);
+        at += binding_rows;
+        const entry_prev = scratch[at..][0..binding_rows];
+        at += binding_rows;
+        if (at % 2 == 1) at += 1;
+        const entry_hash: []u64 = @ptrCast(@alignCast(scratch[at..][0 .. binding_rows * 2]));
+        at += binding_rows * 2;
+        std.debug.assert(at <= words);
+        // 圈里哪些名字可能被别的体共享：一个可共享的声明都没有的合并体不必走进去
+        @memset(nearest_shared, ScopeId.none);
+        @memset(offsets, 0);
+        @memset(siblings, none);
+        @memset(first_child, none);
+        var shared: []NameMask = &.{};
+        if (shares_members) {
+            shared = try gpa.alloc(NameMask, count);
+            @memset(shared, .{});
+            try self.sharedMasks(tree, gpa, shared);
+        }
+        defer if (shared.len > 0) gpa.free(shared);
+        for (scopes, 0..) |scope, index| {
+            const id: ScopeId = @fromBackingInt(@intCast(index));
+            const parent = scope.parent;
+            if (hides_arguments) barrier[index] = if (isArgumentsBarrier(tree, scope))
+                id
+            else if (parent == .none)
+                .none
+            else
+                barrier[@backingInt(parent)];
+            if (shared.len == 0) continue;
+            nearest_shared[index] = if (shared[index].low != 0 or shared[index].high != 0)
+                id
+            else if (parent == .none)
+                .none
+            else
+                nearest_shared[@backingInt(parent)];
+        }
 
-        var scope = ref.scope;
-        if ((space == .value or space == .typeof) and lexical.isArguments(name)) {
-            return self.resolveFrom(scope, name, space, at) orelse .none;
+        // 引用按作用域分桶：走到一个作用域时，栈上的路径正好就是这条引用的链
+        for (references) |ref| offsets[@backingInt(ref.scope) + 1] += 1;
+        var total: u32 = 0;
+        for (0..count) |index| {
+            const scope_count = offsets[index + 1];
+            offsets[index] = total;
+            total += scope_count;
         }
-        // 引用数乘以链深就是逐层查的成本，链由输入的点分层数决定；整条链都没有这个名字时
-        // 提前收工，代价与链深无关
-        if (self.reachable_names[@backingInt(scope)] & bit == 0) return .none;
-        while (scope != .none) : (scope = named_above[@backingInt(scope)]) {
-            const index = @backingInt(scope);
-            if (self.scope_names[index] & bit == 0) continue;
-            if (self.scope_maps[index].get(self.symbols, name, hash)) |id| {
-                if (plainlyVisible(self.symbols[@backingInt(id)].flags, ref.flags)) return id;
-                break;
+        offsets[count] = total;
+        @memcpy(cursor, offsets[0..count]);
+        for (references, 0..) |ref, index| {
+            const scope_index = @backingInt(ref.scope);
+            order[cursor[scope_index]] = @fromBackingInt(@intCast(index));
+            cursor[scope_index] += 1;
+        }
+
+        // 作用域 id 是创建顺序而不是先序位置（装饰器会把子作用域插到别处），
+        // 所以按真正的父子关系建子表，显式栈下潜：进一层压入它的绑定，退一层撤销
+        for (scopes, 0..) |scope, index| {
+            const parent = scope.parent;
+            if (parent == .none) continue;
+            const parent_index = @backingInt(parent);
+            siblings[index] = first_child[parent_index];
+            first_child[parent_index] = @intCast(index);
+        }
+
+        const Frame = struct { undo: u32, child: u32, share: NameMask };
+        var stack: std.ArrayListUnmanaged(Frame) = .empty;
+        defer stack.deinit(gpa);
+        try stack.ensureTotalCapacity(gpa, count);
+        var scoped: ScopedBindings = .{
+            .scopes = entry_scope,
+            .symbols_of = entry_symbol,
+            .prev = entry_prev,
+            .hashes = entry_hash,
+        };
+        defer scoped.deinit(gpa);
+        try scoped.heads.ensureTotalCapacity(gpa, @intCast(binding_rows));
+        const members = self.bodies();
+        const root_share = if (shared.len > 0) shared[0] else NameMask{};
+        try stack.append(gpa, .{ .undo = 0, .child = first_child[0], .share = root_share });
+        try enterScope(self, tree, gpa, &scoped, members, nearest_shared, barrier, references, order, offsets, 0, root_share);
+        while (stack.items.len > 0) {
+            const top = &stack.items[stack.items.len - 1];
+            const child = top.child;
+            if (child == none) {
+                try scoped.pop(tree, self.symbols, gpa, stack.pop().?.undo);
+                continue;
             }
-            if (shares_members and self.next_bodies[index] != .none) break;
+            top.child = siblings[child];
+            const share = top.share.merge(if (shared.len > 0) shared[child] else NameMask{});
+            try stack.append(gpa, .{
+                .undo = scoped.len,
+                .child = first_child[child],
+                .share = share,
+            });
+            try enterScope(self, tree, gpa, &scoped, members, nearest_shared, barrier, references, order, offsets, child, share);
         }
-        if (scope == .none) return .none;
-        return self.resolveFrom(scope, name, space, at) orelse .none;
+    }
+
+    inline fn enterScope(
+        self: *const Semantic,
+        tree: *const ast.Tree,
+        gpa: Allocator,
+        scoped: *ScopedBindings,
+        members: Bodies,
+        nearest_shared: []const ScopeId,
+        barrier: []const ScopeId,
+        references: []Reference,
+        order: []const ReferenceId,
+        offsets: []const u32,
+        index: u32,
+        share: NameMask,
+    ) Allocator.Error!void {
+        const id: ScopeId = @fromBackingInt(index);
+        var it = self.bindings(id);
+        while (it.next()) |bound| {
+            const hash: NameHash = .of(tree.string(self.symbols[@backingInt(bound)].name));
+            try scoped.push(gpa, tree, self.symbols, id, bound, hash);
+        }
+        for (order[offsets[index]..offsets[index + 1]]) |ref_id| {
+            self.resolveOne(tree, members, scoped, nearest_shared, barrier, share, &references[@backingInt(ref_id)]);
+        }
+    }
+
+    /// 名字从 `ref.scope` 往外第一个看得见的那处绑定，和逐层走一遍的停点顺序一致：
+    /// 同一条链上的候选 id 更大的一定更靠内，同一层先看绑定再看合并体。
+    inline fn resolveOne(
+        self: *const Semantic,
+        tree: *const ast.Tree,
+        members: Bodies,
+        scoped: *const ScopedBindings,
+        nearest_shared: []const ScopeId,
+        barrier: []const ScopeId,
+        share: NameMask,
+        ref: *Reference,
+    ) void {
+        const name = tree.string(ref.name);
+        const space = ref.flags.space;
+        const hash: NameHash = .of(name);
+        const at: Position = .{ .tree = tree, .reference = ref };
+        const hidden = (space == .value or space == .typeof) and
+            lexical.isArguments(name) and barrier.len > 0;
+        const limit = if (hidden) barrier[@backingInt(ref.scope)] else .none;
+
+        var entry = scoped.head(hash, name);
+        // 这条路径上没有任何合并体可能共享这个名字时，共享体一个都不用看
+        var body = if (share.mayHold(hash.mask()))
+            nearest_shared[@backingInt(ref.scope)]
+        else
+            .none;
+        while (true) {
+            const bound: ScopeId = if (entry == ScopedBindings.none)
+                .none
+            else
+                scoped.scopes[entry];
+            const take_bound = bound != .none and
+                (body == .none or @backingInt(bound) >= @backingInt(body));
+            const take_body = !take_bound and body != .none;
+            if (!take_bound and !take_body) return;
+            const scope = if (take_bound) bound else body;
+            // 更内层的函数体带着隐式 arguments 时，它挡住的正是这些外层候选
+            if (limit != .none and @backingInt(limit) > @backingInt(scope)) return;
+            if (take_bound) {
+                const bound_symbol = scoped.symbols_of[entry];
+                const sym = self.symbols[@backingInt(bound_symbol)];
+                if (sym.flags.visibleIn(space) and self.visibleAt(at, sym)) {
+                    ref.symbol = bound_symbol;
+                    return;
+                }
+                entry = scoped.prev[entry];
+            } else {
+                if (members.sharedMember(scope, name, hash, space)) |id| {
+                    ref.symbol = id;
+                    return;
+                }
+                const parent = self.scopes.get(scope).parent;
+                body = if (parent == .none) .none else nearest_shared[@backingInt(parent)];
+            }
+            if (limit != .none and @backingInt(limit) >= @backingInt(scope)) return;
+        }
+    }
+
+    /// 每个合并体的圈里哪些名字可能被别的体共享，一个都没有时整圈都是空位。
+    /// 圈里的体共享同一批声明，一个圈只算一次。
+    fn sharedMasks(self: *const Semantic, tree: *const ast.Tree, gpa: Allocator, shared: []NameMask) Allocator.Error!void {
+        const seen = try gpa.alloc(bool, shared.len);
+        defer gpa.free(seen);
+        @memset(seen, false);
+        for (shared, 0..) |_, index| {
+            if (seen[index]) continue;
+            seen[index] = true;
+            const first = self.next_bodies[index];
+            // 一个体自成圈时 sharedMember 的循环一次都不进，它不可能共享任何名字
+            if (first == .none or first == self.next_bodies[@backingInt(first)]) continue;
+            var names: NameMask = .{};
+            var body = first;
+            while (true) {
+                seen[@backingInt(body)] = true;
+                var it = self.bindings(body);
+                while (it.next()) |id| {
+                    const flags = self.symbols[@backingInt(id)].flags;
+                    if (!flags.exported and !flags.enum_member) continue;
+                    const name = tree.string(self.symbols[@backingInt(id)].name);
+                    names = names.merge(NameHash.of(name).mask());
+                }
+                const following = self.next_bodies[@backingInt(body)];
+                if (following == body or following == first) break;
+                body = following;
+            }
+            if (names.low == 0 and names.high == 0) continue;
+            var body_in_cycle = first;
+            while (true) : (body_in_cycle = self.next_bodies[@backingInt(body_in_cycle)]) {
+                shared[@backingInt(body_in_cycle)] = names;
+                if (self.next_bodies[@backingInt(body_in_cycle)] == first) break;
+            }
+        }
     }
 
     noinline fn resolveFrom(
@@ -542,7 +783,9 @@ pub const Semantic = struct {
     ) ?SymbolId {
         const hash: NameHash = .of(name);
         // 链上没有任何一层绑定这个名字时，逐层走一遍只会得到 null，代价却随链深增长
-        if (start == .none or self.reachable_names[@backingInt(start)] & hash.bit() == 0) return null;
+        if (start == .none or !self.reachable_names[@backingInt(start)].mayHold(hash.mask())) {
+            return null;
+        }
         const members = self.bodies();
         // an implicit arguments object hides outer bindings but not its own scope's (10.2.11)
         const arguments_barrier = position != null and
@@ -649,6 +892,7 @@ pub const Semantic = struct {
 const Bodies = struct {
     scopes: []const sc.Scope,
     scope_maps: []const ScopeMap,
+    scope_names: []const NameMask,
     symbols: []const Symbol,
     next: []const ScopeId,
 
@@ -660,7 +904,10 @@ const Bodies = struct {
         hash: NameHash,
         space: Reference.Space,
     ) ?SymbolId {
-        const map = &self.scope_maps[@backingInt(body)];
+        const index = @backingInt(body);
+        // 圈里每个体都看一眼是既有做法，名字位先把没这个名字的体跳过去
+        if (!self.scope_names[index].mayHold(hash.mask())) return null;
+        const map = &self.scope_maps[index];
         const id = map.get(self.symbols, name, hash) orelse return null;
         const flags = self.symbols[@backingInt(id)].flags;
         const in_enum = self.scopes[@backingInt(from)].kind != .ts_module;
@@ -683,6 +930,96 @@ const Bodies = struct {
             if (self.shared(scope_id, body, name, hash, space)) |id| return id;
         }
         return null;
+    }
+};
+
+/// 解析期间「下潜路径上绑定每个名字的那些作用域」：同名绑定串成一条链，
+/// 回退时按后进先出恢复表头。一次解析只看这个名字在链上真正出现过的几处。
+const ScopedBindings = struct {
+    /// 名字 → 表头，`entries` 的下标；键带着算好的名字哈希，一次查找不必重新哈希名字
+    heads: std.HashMapUnmanaged(Key, u32, KeyContext, std.hash_map.default_max_load_percentage) = .empty,
+    /// 每次压入一行，按下标读
+    scopes: []ScopeId,
+    symbols_of: []SymbolId,
+    prev: []u32,
+    hashes: []u64,
+    len: u32 = 0,
+
+    const Key = struct { hash: u64, name: []const u8 };
+
+    const KeyContext = struct {
+        pub fn hash(_: KeyContext, key: Key) u64 {
+            return key.hash;
+        }
+
+        pub fn eql(_: KeyContext, a: Key, b: Key) bool {
+            return a.hash == b.hash and nameEql(a.name, b.name);
+        }
+    };
+
+    const none = std.math.maxInt(u32);
+
+    fn deinit(self: *ScopedBindings, allocator: Allocator) void {
+        self.heads.deinit(allocator);
+    }
+
+    inline fn head(self: *const ScopedBindings, hash: NameHash, name: []const u8) u32 {
+        return self.heads.get(.{ .hash = hash.value, .name = name }) orelse none;
+    }
+
+    fn push(
+        self: *ScopedBindings,
+        allocator: Allocator,
+        tree: *const ast.Tree,
+        symbols: []const Symbol,
+        scope: ScopeId,
+        symbol: SymbolId,
+        hash: NameHash,
+    ) Allocator.Error!void {
+        const name = tree.string(symbols[@backingInt(symbol)].name);
+        const index = self.len;
+        self.scopes[index] = scope;
+        self.symbols_of[index] = symbol;
+        self.prev[index] = self.head(hash, name);
+        self.hashes[index] = hash.value;
+        self.len += 1;
+        try self.heads.put(allocator, .{ .hash = hash.value, .name = name }, index);
+    }
+
+    fn pop(
+        self: *ScopedBindings,
+        tree: *const ast.Tree,
+        symbols: []const Symbol,
+        allocator: Allocator,
+        to: u32,
+    ) Allocator.Error!void {
+        while (self.len > to) {
+            self.len -= 1;
+            const index = self.len;
+            const name = tree.string(symbols[@backingInt(self.symbols_of[index])].name);
+            const key: Key = .{ .hash = self.hashes[index], .name = name };
+            if (self.prev[index] == none) {
+                _ = self.heads.remove(key);
+            } else {
+                try self.heads.put(allocator, key, self.prev[index]);
+            }
+        }
+    }
+};
+
+/// 一层或一条链上出现过哪些名字：同一份名字哈希取两段独立的 6 位投影。
+/// 只用于「这一层/这条链上不可能有这个名字」的提前收工，两道都命中才当成可能有，
+/// 随机名字同时撞上的概率约 1/4096；位只决定做多少工作，不决定答案。
+const NameMask = struct {
+    low: u64 = 0,
+    high: u64 = 0,
+
+    inline fn mayHold(self: NameMask, mask: NameMask) bool {
+        return self.low & mask.low != 0 and self.high & mask.high != 0;
+    }
+
+    inline fn merge(self: NameMask, other: NameMask) NameMask {
+        return .{ .low = self.low | other.low, .high = self.high | other.high };
     }
 };
 
@@ -716,8 +1053,11 @@ const NameHash = struct {
         return @as(u64, @truncate(product)) ^ @as(u64, @truncate(product >> 64));
     }
 
-    inline fn bit(self: NameHash) u64 {
-        return @as(u64, 1) << @intCast(self.value >> 58);
+    inline fn mask(self: NameHash) NameMask {
+        return .{
+            .low = @as(u64, 1) << @intCast(self.value >> 58),
+            .high = @as(u64, 1) << @intCast((self.value >> 52) & 63),
+        };
     }
 
     inline fn tag(self: NameHash) u32 {
@@ -728,13 +1068,13 @@ const NameHash = struct {
     inline fn find(
         self: NameHash,
         maps: []const ScopeMap,
-        names: []const u64,
+        names: []const NameMask,
         symbols: []const Symbol,
         scope: ScopeId,
         name: []const u8,
     ) ?SymbolId {
         const index = @backingInt(scope);
-        if (names[index] & self.bit() == 0) return null;
+        if (!names[index].mayHold(self.mask())) return null;
         return maps[index].get(symbols, name, self);
     }
 };
@@ -781,7 +1121,7 @@ pub const SymbolTracker = struct {
     first_decls: std.ArrayList(NodeIndex) = .empty,
     scope_maps: std.ArrayList(ScopeMap) = .empty,
     // per scope, one bit per name hash bound there, so a resolution skips most maps
-    scope_names: std.ArrayList(u64) = .empty,
+    scope_names: std.ArrayList(NameMask) = .empty,
     hoisting_variables: std.ArrayList(ScopeMap) = .empty,
     next_bodies: std.ArrayList(ScopeId) = .empty,
     export_contexts: std.ArrayList(bool) = .empty,
@@ -1363,6 +1703,7 @@ pub const SymbolTracker = struct {
         const bodies: Bodies = .{
             .scopes = scopes,
             .scope_maps = self.scope_maps.items,
+            .scope_names = self.scope_names.items,
             .symbols = self.symbols.items,
             .next = self.next_bodies.items,
         };
@@ -1422,7 +1763,8 @@ pub const SymbolTracker = struct {
         const map = &self.scope_maps.items[@backingInt(scope)];
         std.debug.assert(map.find(self.symbols.items, name, hash) == null);
         try map.putNew(self.allocator, name, hash, id);
-        self.scope_names.items[@backingInt(scope)] |= hash.bit();
+        const index = @backingInt(scope);
+        self.scope_names.items[index] = self.scope_names.items[index].merge(hash.mask());
     }
 
     // a hoisting name is visible in every scope it passes through, so redeclarations see it
@@ -1449,7 +1791,7 @@ pub const SymbolTracker = struct {
 
     noinline fn growScopeMaps(self: *SymbolTracker, count: usize) Allocator.Error!void {
         try padTo(ScopeMap, &self.scope_maps, self.allocator, count, .empty);
-        try padTo(u64, &self.scope_names, self.allocator, count, 0);
+        try padTo(NameMask, &self.scope_names, self.allocator, count, .{});
         try padTo(ScopeMap, &self.hoisting_variables, self.allocator, count, .empty);
     }
 
@@ -1746,36 +2088,22 @@ pub const SymbolTracker = struct {
         }
 
         const scope_names = self.scope_names.items;
-        // 引用解析只看链上每层自己的绑定，和命名空间合并时兄弟体里的绑定；这处的名字位并集
-        // 只跟作用域树有关，算一次就够，整条链都没有这个名字时不必逐层走一遍点分层作用域。
-        // 用体合并之前的真实位：下面把体作用域改成满位是给单层判断用的，不是名字事实。
-        const reachable_names = try allocator.alloc(u64, scopes.list.len);
+        // 逐层查找仍然要用的一次判断：链上每层自己的绑定，加上命名空间合并时兄弟体里的绑定。
+        // 只跟作用域树有关，算一次就够；`lookup` 和 `arguments` 那条路靠它提前收工。
+        const reachable_names = try allocator.alloc(NameMask, scopes.list.len);
         for (scopes.list, 0..) |scope, index| {
             const id: ScopeId = @fromBackingInt(@intCast(index));
             var names = scope_names[index];
             var body = self.next_bodies.items[index];
             while (body != .none and body != id) : (body = self.next_bodies.items[@backingInt(body)]) {
-                names |= scope_names[@backingInt(body)];
+                names = names.merge(scope_names[@backingInt(body)]);
             }
             const parent = scope.parent;
-            reachable_names[index] = names |
-                if (parent == .none) 0 else reachable_names[@backingInt(parent)];
-        }
-        if (self.shares_members) {
-            for (self.next_bodies.items, scope_names) |next, *names| {
-                if (next != .none) names.* = std.math.maxInt(u64);
-            }
+            reachable_names[index] = names.merge(
+                if (parent == .none) .{} else reachable_names[@backingInt(parent)],
+            );
         }
         const gpa = self.tree.arena.child_allocator;
-        const named_above = try gpa.alloc(ScopeId, scopes.list.len);
-        defer gpa.free(named_above);
-        for (scopes.list, named_above) |scope, *above| {
-            const parent = scope.parent;
-            above.* = if (parent == .none or scope_names[@backingInt(parent)] != 0)
-                parent
-            else
-                named_above[@backingInt(parent)];
-        }
 
         const use_ranges = try allocator.alloc(Range, symbols.len);
         @memset(use_ranges, .{});
@@ -1797,9 +2125,8 @@ pub const SymbolTracker = struct {
             .node_parents = node_parents,
             .node_links = node_links,
         };
-        for (references) |*ref| {
-            const at: Semantic.Position = .{ .tree = self.tree, .reference = ref };
-            ref.symbol = sem.resolve(at, named_above, self.shares_members);
+        try sem.resolveAll(self.tree, references, self.shares_members, gpa);
+        for (references) |ref| {
             if (ref.symbol != .none) use_ranges[@backingInt(ref.symbol)].len += 1;
         }
         const use_ids = try allocator.alloc(ReferenceId, Range.layout(use_ranges));
@@ -1811,14 +2138,6 @@ pub const SymbolTracker = struct {
         return sem;
     }
 };
-
-inline fn plainlyVisible(flags: Symbol.Flags, reference: Reference.Flags) bool {
-    const placed: Symbol.Flags = if (reference.type_position)
-        .{ .type_parameter = true, .parameter = true, .function_scoped_var = true }
-    else
-        .{ .type_parameter = true };
-    return flags.visibleIn(reference.space) and !flags.intersects(placed);
-}
 
 fn padTo(
     comptime T: type,

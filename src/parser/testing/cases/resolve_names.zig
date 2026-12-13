@@ -140,6 +140,57 @@ test "a written-out namespace chain resolves the outer binding at every level" {
     try testing.expectEqual(@as(usize, 1), countNamed(&a, "N63"));
 }
 
+test "a use falls past a binding the position hides to the outer one" {
+    // 值位置的 `A` 看不见同名的类型别名，外层的同名值才是答案；类型位置反过来
+    const source =
+        \\declare const A: number;
+        \\function f() {
+        \\  type A = string;
+        \\  const t: A = "x";
+        \\  return A;
+        \\}
+    ;
+    var a = try helpers.analyze(source, .{ .lang = .ts });
+    defer a.deinit();
+
+    var values: usize = 0;
+    var types: usize = 0;
+    for (a.sem.references) |reference| {
+        if (!std.mem.eql(u8, "A", a.tree.string(reference.name))) continue;
+        const sym = a.sem.symbol(reference.symbol);
+        if (reference.flags.type_position) {
+            try testing.expect(sym.flags.type_alias);
+            types += 1;
+        } else {
+            try testing.expect(sym.flags.const_var);
+            values += 1;
+        }
+    }
+    try testing.expectEqual(@as(usize, 1), types);
+    try testing.expectEqual(@as(usize, 1), values);
+}
+
+test "a member a sibling body exports still resolves from a deep chain" {
+    const alloc = testing.allocator;
+    const deep = try deepNamespace(alloc, 3000, "y;");
+    defer alloc.free(deep);
+    const source = try std.mem.concat(alloc, u8, &.{
+        "namespace M { export const y = 1; }\n",
+        "namespace M {\n",
+        deep,
+        "}\n",
+    });
+    defer alloc.free(source);
+
+    var a = try helpers.analyze(source, .{ .lang = .ts });
+    defer a.deinit();
+
+    const y = (try a.symbolNamed("y")).id;
+    const ref = try a.onlyReferenceNamed("y");
+    try testing.expectEqual(y, ref.reference.symbol);
+    try testing.expectEqual(@as(usize, 1), countNamed(&a, "y"));
+}
+
 fn countNamed(a: *const helpers.Analyzed, name: []const u8) usize {
     var count: usize = 0;
     for (a.sem.symbols) |symbol| {
