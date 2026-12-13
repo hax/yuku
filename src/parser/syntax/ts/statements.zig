@@ -138,8 +138,14 @@ fn isAliasHeadAfterImport(peek: *Parser.Peek) bool {
 fn isStartOfDeclarationHead(parser: *Parser) bool {
     var peek = parser.beginPeek();
     defer peek.end();
+    return declarationHead(parser.current_token, &peek, .ts_declaration);
+}
 
-    var token = parser.current_token;
+const DeclarationHeadContext = enum { ts_declaration, after_export };
+
+fn declarationHead(head: Token, peek: *Parser.Peek, context: DeclarationHeadContext) bool {
+    const after_export = context == .after_export;
+    var token = head;
     var has_declare = false;
     var has_abstract = false;
     var has_export = false;
@@ -176,32 +182,40 @@ fn isStartOfDeclarationHead(parser: *Parser) bool {
     // `abstract` 只出现在 class 上
     if (has_abstract and token.tag != .class) return false;
     switch (token.tag) {
-        .@"const" => return has_declare or isConstEnumHead(peek.next()),
+        .@"const" => return has_declare or after_export or isConstEnumHead(peek.next()),
         .@"enum" => return true,
-        .type, .interface, .namespace => return isDeclarationName(peek.next()),
+        .type => {
+            const next = peek.next();
+            return (after_export and !has_declare and (next.tag == .star or next.tag == .left_brace)) or
+                isDeclarationName(next);
+        },
+        .interface, .namespace => return isDeclarationName(peek.next()),
         .module => {
             const name = peek.next();
             return isDeclarationName(name) or
                 (name.tag == .string_literal and !name.hasLineTerminatorBefore());
         },
         .global => return peek.next().tag == .left_brace,
-        .class => return has_declare or has_abstract,
-        .function, .@"var", .let => return has_declare,
+        .class => return has_declare or has_abstract or after_export,
+        .function, .@"var", .let => return has_declare or after_export,
         .async => {
-            if (!has_declare) return false;
-            const function = peek.next();
-            return function.tag == .function and !function.hasLineTerminatorBefore() and
-                isDeclarationName(peek.next());
+            if (!has_declare and !after_export) return false;
+            return followsAsyncFunction(peek.next()) and
+                (!has_declare or isDeclarationName(peek.next()));
         },
-        .import => {
-            if (!has_declare) return false;
-            return isAliasHeadAfterImport(&peek);
-        },
+        .import => return if (has_declare)
+            isAliasHeadAfterImport(peek)
+        else
+            after_export,
         // 装饰器只给 `export` 后面的声明头：`declare export @dec class` 是声明，
         // `declare @dec class` 不是（tsc 把那里的 `declare` 读成表达式）
-        .at => return has_export,
+        .at => return has_export or after_export,
         else => return false,
     }
+}
+
+fn followsAsyncFunction(next: Token) bool {
+    return next.tag == .function and !next.hasLineTerminatorBefore();
 }
 
 pub fn isConstEnumHead(after_const: Token) bool {
@@ -241,7 +255,7 @@ fn defaultDeclarationHead(head: Token, next: Token) bool {
     return switch (head.tag) {
         // 装饰器后面跟的是 class：tsc 也把它读成声明
         .at, .class, .function, .interface => true,
-        .async => next.tag == .function and !next.hasLineTerminatorBefore(),
+        .async => followsAsyncFunction(next),
         else => false,
     };
 }
@@ -320,28 +334,14 @@ fn startsStatement(parser: *Parser) bool {
             .string_literal, .star, .left_brace => true,
             else => |tag| tag.isIdentifierLike(),
         },
-        .@"export" => switch (parser.peekAhead().tag) {
-            .default,
-            .star,
-            .left_brace,
-            .@"var",
-            .let,
-            .@"const",
-            .function,
-            .class,
-            .async,
-            .type,
-            .interface,
-            .@"enum",
-            .namespace,
-            .module,
-            .global,
-            .declare,
-            .abstract,
-            .import,
-            .at,
-            => true,
-            else => false,
+        .@"export" => blk: {
+            var peek = parser.beginPeek();
+            defer peek.end();
+            const head = peek.next();
+            break :blk switch (head.tag) {
+                .default, .star, .left_brace => true,
+                else => declarationHead(head, &peek, .after_export),
+            };
         },
         else => false,
     };
@@ -1719,7 +1719,14 @@ fn reportNestedPlacement(
     if (!misplaced) return;
     // tsc 让首修饰符是 `abstract` 的 class 通过：`abstract class` 不分位置报，连
     // 后面跟着的 `declare` 也不补 TS1184（`declare abstract class` 才报）
-    if (std.mem.eql(u8, parser.source[head_span.start..head_span.end], "abstract")) return;
+    if (declared == .class and declared.class.abstract) {
+        // AST 只记修饰符是否存在；重读语句首 token 区分 `abstract declare` 与 `declare abstract`。
+        var lexer = parser.lexer;
+        lexer.collect_comments = false;
+        lexer.setMode(.normal);
+        lexer.cursor = head_span.start;
+        if ((lexer.nextToken() catch unreachable).tag == .abstract) return;
+    }
     // 语句以装饰器开头、又没有 `export` 包着时，锚点（装饰器后面的第一个修饰符）
     // 只有装饰器入口还看得到，那条路径已经在声明体之前报过，这里不补。
     if (exported == .null and decoratedFromHead(parser, head_span, declaration)) return;
