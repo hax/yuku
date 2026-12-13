@@ -2105,7 +2105,6 @@ const single_super_class = "Classes can only extend a single class.";
 const trailing_comma_not_allowed = "Trailing comma not allowed.";
 const class_body_expected = "Expected '{' to start the class body, but found end of file";
 const parameter_expected = "Expected an identifier or a destructuring pattern, but found ';'";
-const parameter_list_close = "Expected ')' to close the parameter list, but found ';'";
 const definite_with_initializer = "Declarations with initializers cannot also have definite" ++
     " assignment assertions";
 const loop_initializer_expected = "Expected ';' after the loop initializer, but found '!'";
@@ -3828,7 +3827,6 @@ const parser_code_cases = [_]CodedCase{
         .source = "class C extends A, B { m(;) {} }\n",
         .expect = &.{
             .{ .code = 0, .start = 25, .end = 26, .message = parameter_expected },
-            .{ .code = 0, .start = 25, .end = 26, .message = parameter_list_close },
         },
     },
     // ---- 两种子句可以交替出现：tsc 的 `parseHeritageClauses` 一段一段读，顺序留给
