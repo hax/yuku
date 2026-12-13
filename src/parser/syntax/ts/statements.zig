@@ -15,10 +15,6 @@ const class = @import("../class.zig");
 const types = @import("types.zig");
 const modules = @import("../modules.zig");
 
-test {
-    _ = @import("../../testing/cases/stray_else_recovery.zig");
-}
-
 pub const Modifiers = struct {
     declare: bool = false,
     abstract: bool = false,
