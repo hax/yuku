@@ -619,7 +619,7 @@ pub fn parseTsDeclaration(
     // 别名各有自己的位置码。诊断插回本语句的起点，排在声明体的诊断之前。
     if (placement == .nested and first_modifier != .abstract and fileIsTs(parser) and
         !skipsEarlyErrors(parser) and (export_span != null or modifiers.declare) and
-        grammarErrorsAllowed(parser) and reportsModifiersHere(parser.tree.data(node)))
+        reportsModifiersHere(parser.tree.data(node)))
     {
         try parser.reportBefore(statement_diagnostics, head, modifiers_here, .{
             .code = 1184,
@@ -1579,18 +1579,9 @@ fn reportGlobalPlacement(
     }
 }
 
-/// tsc 的语法检查在整份文件解析完才跑，那时 `file.parseDiagnostics` 一旦非空，checker
-/// 那批语法错误（TS1184、heritage 的 TS1009 / TS1097）就整批让位：
-/// `{ declare class C { method(;) {} } }` 只剩参数那条解析错误。yuku 内联报诊断，只看得到
-/// 已经报过的解析期错误，所以判据落在 `parse_errors` 上。
-fn grammarErrorsAllowed(parser: *const Parser) bool {
-    return parser.parse_errors == 0;
-}
-
 /// TS1184，锚在语句的第一个修饰符 token 上（装饰器不是修饰符）。语句以装饰器开头时
 /// 那个 span 只有装饰器入口还看得到，所以在那里报，后置那条按锚点让位。
 pub fn reportModifiersHere(parser: *Parser, span: ast.Span) Error!void {
-    if (!grammarErrorsAllowed(parser)) return;
     try parser.report(span, modifiers_here, .{
         .code = 1184,
         .help = "Remove the modifier",
@@ -1717,7 +1708,6 @@ fn reportNestedPlacement(
     // 语句以装饰器开头、又没有 `export` 包着时，锚点（装饰器后面的第一个修饰符）只有
     // 声明解析器手里有，那条路径已经在声明体之前报过，这里不补。
     if (exported == .null and decoratedFromHead(parser, head_span, declaration)) return;
-    if (!grammarErrorsAllowed(parser)) return;
     try parser.reportBefore(from, head, modifiers_here, .{
         .code = 1184,
         .help = "Remove the modifier",
@@ -2208,7 +2198,7 @@ fn isStartOfHeritageItem(parser: *Parser) bool {
 
 /// TS1097：子句列表是空的。tsc 把这条锚在关键字后面那个位置上，宽度为零。
 fn reportHeritageListEmpty(parser: *Parser, comptime keyword: TokenTag) Error!void {
-    if (skipsEarlyErrors(parser) or !grammarErrorsAllowed(parser)) return;
+    if (skipsEarlyErrors(parser)) return;
     const at = parser.prev_token_end;
     try parser.report(.{ .start = at, .end = at }, try parser.fmt(
         "'{s}' list cannot be empty.",
@@ -2218,7 +2208,7 @@ fn reportHeritageListEmpty(parser: *Parser, comptime keyword: TokenTag) Error!vo
 
 /// TS1009：列表以逗号收尾。tsc 锚在那个逗号上。
 fn reportHeritageTrailingComma(parser: *Parser, comma: ast.Span) Error!void {
-    if (skipsEarlyErrors(parser) or !grammarErrorsAllowed(parser)) return;
+    if (skipsEarlyErrors(parser)) return;
     try parser.report(comma, trailing_comma, .{
         .code = codes.trailing_comma,
         .layer = .semantic,
