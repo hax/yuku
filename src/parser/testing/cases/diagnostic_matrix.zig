@@ -2102,6 +2102,17 @@ const for_head_comma = "',' expected.";
 const extends_clause_seen = "'extends' clause already seen.";
 const extends_after_implements = "'extends' clause must precede 'implements' clause.";
 const single_super_class = "Classes can only extend a single class.";
+const only_implement = "A class can only implement an identifier/qualified-name with optional" ++
+    " type arguments.";
+const only_extend = "An interface can only extend an identifier/qualified-name with optional" ++
+    " type arguments.";
+const implements_only_in_ts = "'implements' clauses can only be used in TypeScript files.";
+const default_export_in_namespace =
+    "A default export can only be used in an ECMAScript-style module.";
+const export_declaration_placement =
+    "An export declaration can only be used at the top level of a namespace or module";
+const decorators_here = "Decorators are not valid here.";
+const export_in_namespace = "Export declarations are not permitted in a namespace.";
 const trailing_comma_not_allowed = "Trailing comma not allowed.";
 const class_body_expected = "Expected '{' to start the class body, but found end of file";
 const parameter_expected = "Expected an identifier or a destructuring pattern, but found ';'";
@@ -2571,6 +2582,90 @@ const parser_code_cases = [_]CodedCase{
         .source = "{ export default 1; }\n",
         .expect = &.{.{ .code = 1258, .start = 2, .end = 8, .message = default_export }},
     },
+    // ---- `export default` 的恢复与 TS1319：两条入口（普通 / 装饰器与 `declare` 前置）
+    // 共用同一条收尾判定，缺表达式、坏声明、语句边界都只有一种结果 ----
+    .{
+        // 声明分支失败留下的是声明，不是表达式：TS1319 按声明形态让位，只剩那条解析错
+        .name = "default-export/declaration-fails",
+        .source = "namespace N { export default function ; }\n",
+        .expect = &.{.{
+            .code = 0,
+            .start = 38,
+            .end = 39,
+            .message = "Expected '(' to start the parameter list, but found ';'",
+        }},
+    },
+    .{
+        // 表达式缺失才是那条 export assignment：TS1319 照报（表达式形态不让位）
+        .name = "default-export/expression-missing",
+        .source = "namespace N { export default }\n",
+        .expect = &.{
+            .{ .code = 1319, .start = 14, .end = 28, .message = default_export_in_namespace },
+            .{
+                .code = 0,
+                .start = 29,
+                .end = 30,
+                .message = "Expected an expression, but found '}'",
+            },
+        },
+    },
+    .{
+        // 装饰器前置的同一条语句与普通那条同形：语句从装饰器起，TS1319 覆盖到 `default`
+        .name = "default-export/expression-missing-decorated",
+        .source = "namespace N { @d export default }\n",
+        .expect = &.{
+            .{ .code = 1319, .start = 14, .end = 31, .message = default_export_in_namespace },
+            .{
+                .code = 0,
+                .start = 32,
+                .end = 33,
+                .message = "Expected an expression, but found '}'",
+            },
+        },
+    },
+    .{
+        // 语句头已经报过一条让位型规则（TS1029）：TS1319 不再补一条
+        .name = "default-export/modifier-error-yields",
+        .source = "namespace N { declare export default function f() {} }\n",
+        .expect = &.{
+            .{
+                .code = 1029,
+                .start = 22,
+                .end = 28,
+                .message = "'export' modifier must precede 'declare' modifier.",
+            },
+            .{
+                .code = 1183,
+                .start = 50,
+                .end = 51,
+                .message = "An implementation cannot be declared in ambient contexts",
+            },
+        },
+    },
+    .{
+        // 反面：同一个命名空间里表达式形态的默认导出照报 TS1319，语句头没有规则报过
+        .name = "default-export/modifier-error-keeps-expression",
+        .source = "namespace N { declare export default f; }\n",
+        .expect = &.{.{ .code = 1319, .start = 14, .end = 39, .message = default_export_in_namespace }},
+    },
+    .{
+        // 反面：声明内部的规则（heritage 的 TS1174）不算语句头，TS1319 照报
+        .name = "default-export/anonymous-class-keeps-1319",
+        .source = "namespace N { export default class extends A, B {} }\n",
+        .expect = &.{
+            .{ .code = 1319, .start = 21, .end = 28, .message = default_export_in_namespace },
+            .{ .code = 1174, .start = 46, .end = 47, .message = single_super_class },
+        },
+    },
+    .{
+        // 保留字起不了表达式：TS1109 落在标记上，语句仍进树，TS1319 覆盖到 `default`
+        .name = "default-export/reserved-after-default-decorated",
+        .source = "namespace N { @d export default const x = 1; }\n",
+        .expect = &.{
+            .{ .code = 1319, .start = 14, .end = 31, .message = default_export_in_namespace },
+            .{ .code = 1109, .start = 32, .end = 37, .message = "Expression expected." },
+        },
+    },
     .{
         // 反面：namespace 里同一语句归 TS1319，不是 1258
         .name = "ts1258/namespace",
@@ -2587,6 +2682,48 @@ const parser_code_cases = [_]CodedCase{
         .source = "export default 1;\n",
         .module = true,
         .expect = &.{},
+    },
+    // ---- 没有声明的 export 声明（`export {}`、`export * from`）在嵌套位置归 TS1233，
+    // 锚语句的第一个标记；装饰器写在前面时那条位置规则自己报，TS1206 让位 ----
+    .{
+        .name = "ts1233/nested-named",
+        .source = "function f() { export {}; }\n",
+        .expect = &.{.{ .code = 1233, .start = 15, .end = 21, .message = export_declaration_placement }},
+    },
+    .{
+        .name = "ts1233/nested-all",
+        .source = "function f() { export * from \"m\"; }\n",
+        .expect = &.{.{ .code = 1233, .start = 15, .end = 21, .message = export_declaration_placement }},
+    },
+    .{
+        // 装饰器写在前面：锚点是语句第一个标记，也就是那个 `@`
+        .name = "ts1233/decorated-bare",
+        .source = "{ @dec export {}; }\n",
+        .expect = &.{.{ .code = 1233, .start = 2, .end = 3, .message = export_declaration_placement }},
+    },
+    .{
+        // `.js` 里同一条规则是 tsc 的 jsDiagnostic TS1474，文案也换成 `of a module`
+        .name = "ts1233/nested-named-js",
+        .source = "function f() { export {}; }\n",
+        .lang = .js,
+        .expect = &.{.{
+            .code = 1474,
+            .start = 15,
+            .end = 21,
+            .message = "An export declaration can only be used at the top level of a module",
+        }},
+    },
+    .{
+        // 反面：同一个装饰器挡住带声明的 export 时仍是 TS1206，位置规则那条不成立
+        .name = "ts1233/decorated-declaration-keeps-1206",
+        .source = "{ @dec export const x = 1; }\n",
+        .expect = &.{.{ .code = 1206, .start = 2, .end = 3, .message = decorators_here }},
+    },
+    .{
+        // 反面：命名空间里的 `export {}` 归自己的 TS1194，不是嵌套位置那条
+        .name = "ts1233/namespace-keeps-1194",
+        .source = "namespace N { export {} }\n",
+        .expect = &.{.{ .code = 1194, .start = 14, .end = 23, .message = export_in_namespace }},
     },
     // tsc 的 binder 不进入 `with` 的 body，四条 export / import 位置规则在那里都不报，
     // 只剩 with 自己那条；同一形状在 ts1258/function-body 与 ts1258/block 里照报。
@@ -3778,6 +3915,80 @@ const parser_code_cases = [_]CodedCase{
         .source = "class C extends A implements I {}\nclass D implements A, B {}\n",
         .expect = &.{},
     },
+    // ---- 子句条目位是表达式位：`null` / `true` / `this` / `new A()` 在这里首先是表达式，
+    // tsc 读得出来、只是读出来的东西不是名字，报的是 2499 / 2500 而不是解析错 ----
+    .{
+        .name = "heritage/implements-literal",
+        .source = "class C implements null {}\n",
+        .expect = &.{.{ .code = 2500, .start = 19, .end = 23, .message = only_implement }},
+    },
+    .{
+        .name = "heritage/implements-boolean",
+        .source = "class C implements true {}\n",
+        .expect = &.{.{ .code = 2500, .start = 19, .end = 23, .message = only_implement }},
+    },
+    .{
+        .name = "heritage/implements-this",
+        .source = "class C implements this {}\n",
+        .expect = &.{.{ .code = 2500, .start = 19, .end = 23, .message = only_implement }},
+    },
+    .{
+        .name = "heritage/implements-new",
+        .source = "class C implements new A() {}\n",
+        .expect = &.{.{ .code = 2500, .start = 19, .end = 26, .message = only_implement }},
+    },
+    .{
+        .name = "heritage/implements-string",
+        .source = "class C implements 's' {}\n",
+        .expect = &.{.{ .code = 2500, .start = 19, .end = 22, .message = only_implement }},
+    },
+    .{
+        .name = "heritage/implements-array",
+        .source = "class C implements [1] {}\n",
+        .expect = &.{.{ .code = 2500, .start = 19, .end = 22, .message = only_implement }},
+    },
+    .{
+        .name = "heritage/interface-extends-literal",
+        .source = "interface I extends null {}\n",
+        .expect = &.{.{ .code = 2499, .start = 20, .end = 24, .message = only_extend }},
+    },
+    .{
+        // 表达式位不再产出一条 tsc 没有的解析错误，TS1174 因此不再跟着让位
+        .name = "heritage/extends-list-then-implements-literal",
+        .source = "class C extends Object, Object implements null {}\n",
+        .expect = &.{
+            .{ .code = 1174, .start = 24, .end = 30, .message = single_super_class },
+            .{ .code = 2500, .start = 42, .end = 46, .message = only_implement },
+        },
+    },
+    .{
+        // 同一条上多一条真解析错误：1174 是 checker grammar 规则、让位；2500 不是，照报
+        .name = "heritage/implements-literal-parse-error",
+        .source = "class C extends Object, Object implements null {}\nconst t = ;\n",
+        .expect = &.{
+            .{ .code = 2500, .start = 42, .end = 46, .message = only_implement },
+            .{
+                .code = 0,
+                .start = 60,
+                .end = 61,
+                .message = "Expected an expression, but found ';'",
+            },
+        },
+    },
+    .{
+        // `.js` 里整个 heritage 类型不判，只剩子句自己那条 TS8005
+        .name = "heritage/implements-literal-js",
+        .source = "class C implements null {}\n",
+        .lang = .js,
+        .expect = &.{.{ .code = 8005, .start = 8, .end = 23, .message = implements_only_in_ts }},
+    },
+    .{
+        // 反面：读得出来且就是名字的条目沉默。它与上面几条走同一个判定，
+        // 沉默的判据是节点形状（名字链），不是提前返回
+        .name = "heritage/implements-and-extends-names",
+        .source = "class C implements A.B<C> {}\ninterface I extends A.B {}\n",
+        .expect = &.{},
+    },
     // ---- 尾逗号：`extends A,` 后面没有子句项时 tsc 读成尾逗号（TS1009，锚在逗号上），
     // 不把类体当第二个父类。同一条规则在 `with` 的 body 里沉默，body 外照报 ----
     .{
@@ -4311,6 +4522,43 @@ const parser_code_cases = [_]CodedCase{
         },
     },
 };
+
+test "a heritage entry reads what it stands for and classifies by shape" {
+    const ast_heritage = struct {
+        fn first(tree: *const ast.Tree) ast.NodeIndex {
+            for (tree.nodes.items(.data)) |data| switch (data) {
+                .ts_class_implements => |entry| return entry.expression,
+                .ts_interface_heritage => |entry| return entry.expression,
+                else => {},
+            };
+            return .null;
+        }
+    };
+    // 正向：字面量读成字面量节点，名字读成标识符——两种都走同一条 2499 / 2500 判定，
+    // 沉默与报错的分岔来自节点形状本身，不是判定之前就返回
+    const cases = [_]struct {
+        source: []const u8,
+        code: u16,
+        tag: ast.NodeTag,
+    }{
+        .{ .source = "class C implements null {}\n", .code = 2500, .tag = .null_literal },
+        .{ .source = "class C implements true {}\n", .code = 2500, .tag = .boolean_literal },
+        .{ .source = "class C implements this {}\n", .code = 2500, .tag = .this_expression },
+        .{ .source = "class C implements new A() {}\n", .code = 2500, .tag = .new_expression },
+        .{ .source = "interface I extends null {}\n", .code = 2499, .tag = .null_literal },
+        .{ .source = "class C implements A {}\n", .code = 0, .tag = .identifier_reference },
+        .{ .source = "class C implements A.B {}\n", .code = 0, .tag = .member_expression },
+    };
+    for (cases) |case| {
+        var tree = try parseChecked(case.source);
+        defer tree.deinit();
+        const entry = ast_heritage.first(&tree);
+        try testing.expect(entry != .null);
+        try testing.expectEqual(case.tag, std.meta.activeTag(tree.data(entry)));
+        try testing.expectEqual(@as(usize, if (case.code == 0) 0 else 1), tree.diagnostics.items.len);
+        if (case.code != 0) try testing.expectEqual(case.code, tree.diagnostics.items[0].code);
+    }
+}
 
 test "the coded rules report the diagnostics tsc reports for them" {
     for (coded_cases ++ parser_code_cases) |case| {

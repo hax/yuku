@@ -13,6 +13,7 @@ const expressions = @import("../expressions.zig");
 const variables = @import("../variables.zig");
 const class = @import("../class.zig");
 const types = @import("types.zig");
+const modules = @import("../modules.zig");
 
 pub const Modifiers = struct {
     declare: bool = false,
@@ -283,6 +284,8 @@ fn parseDefaultExportAssignment(
     declare_span: ast.Span,
     modifiers: Modifiers,
 ) Error!?ast.NodeIndex {
+    // `default` 的末尾：表达式读不成时 tsc 的语句就停在这里（见 finishDefaultExport）
+    const default_end = parser.prev_token_end;
     const token = parser.current_token;
     if (token.tag.isUnconditionallyReserved() and !startsExpression(parser)) {
         try parser.report(token.span, expression_expected, .{
@@ -290,8 +293,17 @@ fn parseDefaultExportAssignment(
             .parse_error = true,
             .help = "Write a declaration or an expression after 'default'",
         });
-        // 语句剩下的标记交给 parseBody 的 recover：它在语句边界停住，后一条照常进树
-        return null;
+        // 语句本身仍然进树：tsc 留下来的是缺表达式的 export assignment，模块 block 的
+        // TS1319 要在它上面报，容器剩下的 `}` 归容器。停在标记上的那个记号由这条语句
+        // 吃掉（tsc 也只在这里报一条），留给下一条语句会让同一个标记再报一次
+        try parser.advance() orelse return null;
+        return @as(?ast.NodeIndex, try modules.finishDefaultExport(
+            parser,
+            start,
+            default_end,
+            true,
+            null,
+        ));
     }
     const saved_ambient = parser.ts_context.ambient;
     defer parser.ts_context.ambient = saved_ambient;
@@ -301,36 +313,40 @@ fn parseDefaultExportAssignment(
     // 表达式读不成（`new;`、`typeof;`、单独一个 `import`）时 tsc 那条 export assignment
     // 只有残缺表达式，TS1120 与 TS2714 都不报，留下的只有表达式自己那条错误
     const before = parser.diagnostics.items.len;
-    const expression = try expressions.parseAssignment(parser) orelse return null;
-    // 语句没读完（`declare export default null const tail=1;`）时不报 TS1120 / TS2714：
-    // tsc 那时只有缺分号那条，残缺语句上的修饰符与 ambient 规则都不成立。语句本身仍进树，
-    // 后面的标记留给下一条语句（`declare export default declare class C {}` 的 class）。
-    const end = try parser.eatSemicolon(parser.tree.span(expression).end) orelse
-        parser.tree.span(expression).end;
-    // TS1120 与 TS2714 是 tsc 的 checker grammar 规则：整份文件有没有解析错误是文件收尾
-    // 那一道闸门（`dropCheckerGrammarDiagnostics`）的事实，这里不另判。表达式自己那条
-    // parse 错（`super;` 起不了表达式）由同一道闸门让这两条让位；语法层之上的诊断
-    // （`import.foo` 的 TS17012 由 checker 报）不算解析错误，两条照报。
-    if (declares and placement == .file and !skipsEarlyErrors(parser)) {
-        // tsc 把这两条排在表达式自己的诊断之前（`import.foo` 的 TS17012 在最后）：
-        // 表达式已经读完，插回它那一段的起点
-        try parser.reportBefore(
-            before,
-            declare_span,
-            export_assignment_modifiers,
-            .{ .code = codes.export_assignment_modifiers, .checker_grammar = true },
-        );
-        // TS2714：`declare` 让这条语句自己成为 ambient，而 afterStatement 读的是语境
-        // 进入之前的值；语境本来就 ambient（`.d.ts` 顶层）时那边已经报过，这里不重复
-        if (!saved_ambient) try reportAmbientExportAssignment(
-            parser,
-            expression,
-            .{ .before = before + 1 },
-        );
+    const expression = try expressions.parseAssignment(parser);
+    if (expression) |parsed| {
+        // 语句没读完（`declare export default null const tail=1;`）时不报 TS1120 / TS2714：
+        // tsc 那时只有缺分号那条，残缺语句上的修饰符与 ambient 规则都不成立。语句本身仍进树，
+        // 后面的标记留给下一条语句（`declare export default declare class C {}` 的 class）。
+        // TS1120 与 TS2714 是 tsc 的 checker grammar 规则：整份文件有没有解析错误是文件收尾
+        // 那一道闸门（`dropCheckerGrammarDiagnostics`）的事实，这里不另判。表达式自己那条
+        // parse 错（`super;` 起不了表达式）由同一道闸门让这两条让位；语法层之上的诊断
+        // （`import.foo` 的 TS17012 由 checker 报）不算解析错误，两条照报。
+        if (declares and placement == .file and !skipsEarlyErrors(parser)) {
+            // tsc 把这两条排在表达式自己的诊断之前（`import.foo` 的 TS17012 在最后）：
+            // 表达式已经读完，插回它那一段的起点
+            try parser.reportBefore(
+                before,
+                declare_span,
+                export_assignment_modifiers,
+                .{ .code = codes.export_assignment_modifiers, .checker_grammar = true },
+            );
+            // TS2714：`declare` 让这条语句自己成为 ambient，而 afterStatement 读的是语境
+            // 进入之前的值；语境本来就 ambient（`.d.ts` 顶层）时那边已经报过，这里不重复
+            if (!saved_ambient) try reportAmbientExportAssignment(
+                parser,
+                parsed,
+                .{ .before = before + 1 },
+            );
+        }
     }
-    return try parser.tree.addNode(.{ .export_default_declaration = .{
-        .declaration = expression,
-    } }, .{ .start = start, .end = end });
+    return @as(?ast.NodeIndex, try modules.finishDefaultExport(
+        parser,
+        start,
+        default_end,
+        true,
+        expression,
+    ));
 }
 
 /// `export default declare ...`：`declare` 不在 tsc 的声明头里（class / function /
@@ -697,6 +713,9 @@ const export_assignment_modifiers = "An export assignment cannot have modifiers.
 /// （`grammar.zig`、`syntax/expressions.zig`）报的是同一批规则，码值只在这里出现一次。
 pub const codes = struct {
     pub const default_export_placement: u16 = 1258;
+    pub const export_declaration_placement: u16 = 1233;
+    /// 同一条规则在 `.js` 里的码（tsc 的 jsDiagnostic）
+    pub const js_export_declaration_placement: u16 = 1474;
     pub const decorators_here: u16 = 1206;
     pub const optional_chain_write: u16 = 2779;
 
@@ -1269,20 +1288,21 @@ fn checkModuleBlockExports(
             },
             .export_default_declaration => |default| {
                 const declaration = default.declaration;
+                const declaration_span = parser.tree.span(declaration);
                 const is_expression = parser.tree.data(declaration).isExpression();
+                // `default` 关键字那一段：声明形态的 TS1319 锚在这里，语句头的诊断也都在
+                // 它前面（修饰符在 `export` 与 `default` 之间，装饰器在 `export` 之前）
+                const keyword = defaultKeywordSpan(parser, span, declaration_span.start);
                 switch (kind) {
                     // TS1319 是 TS 专属的规则：`.js` 里同一个默认导出只报 TS8006
-                    .namespace => if (fileIsTs(parser) and !modifierErrorOnStatement(
+                    .namespace => if (fileIsTs(parser) and !headRuleReported(
                         parser,
                         span,
-                        declarationHeadEnd(parser, declaration),
+                        keyword.end,
                         cursor,
                     )) try reports.report(
                         slot,
-                        if (is_expression)
-                            span
-                        else
-                            defaultKeywordSpan(parser, span, parser.tree.span(declaration).start),
+                        if (is_expression) span else keyword,
                         export_default_in_namespace,
                         .{ .code = codes.export_default_in_namespace, .checker_grammar = !is_expression },
                     ),
@@ -1309,11 +1329,14 @@ fn checkModuleBlockExports(
     try reports.flush();
 }
 
-/// tsc 对一条声明的修饰符错误只报一条：`export` 写错位置（TS1029）或 `declare` 重复
-/// （TS1038）之后，同一声明上的 TS1319 让位。修饰符诊断落在语句头里，也就是语句起点
-/// 到声明第一个子节点之间。`from` 是块里第一条属于本语句的诊断：调用方按源码顺序走，
-/// 游标只往前推，所以这里扫的是本语句自己的那几条，与诊断表长度无关。
-fn modifierErrorOnStatement(
+/// tsc 对一条语句只报它头部检查的第一条错误：语句头里已经有一条让位型语法规则
+///（`export` 的先后、重复的 `declare`、只能贴在 class 上的装饰器）报过时，TS1319
+/// 不再补一条。判据是「本语句在 `default` 之前有没有这类规则报过」——那个区间只有
+/// 修饰符与装饰器，声明自己的规则（heritage 的 TS1174、成员、声明体）全在它后面。
+/// 位置与让位标记都是发射点打上的事实，不看码。
+/// `from` 是块里第一条属于本语句的诊断：调用方按源码顺序走，游标只往前推，所以这里
+/// 扫的是本语句自己的那几条，与诊断表长度无关。
+fn headRuleReported(
     parser: *const Parser,
     statement: ast.Span,
     head_end: u32,
@@ -1324,28 +1347,9 @@ fn modifierErrorOnStatement(
         const diagnostic = parser.diagnostics.items[index];
         if (diagnostic.span.start >= statement.end) break;
         if (diagnostic.span.start >= head_end) continue;
-        if (diagnostic.code == codes.modifier_order or
-            diagnostic.code == codes.redundant_declare) return true;
+        if (diagnostic.checker_grammar) return true;
     }
     return false;
-}
-
-/// 声明头在哪里结束：取声明自己第一个子节点的起点。名字与子句都在头后面，声明体里
-/// 的诊断也就在它后面，所以「头里的诊断」不会扫进声明体。
-fn declarationHeadEnd(parser: *const Parser, declaration: ast.NodeIndex) u32 {
-    const tree = &parser.tree;
-    return switch (tree.data(declaration)) {
-        .class => |node| if (node.id != .null)
-            tree.span(node.id).start
-        else
-            tree.span(node.body).start,
-        .function => |node| if (node.id != .null)
-            tree.span(node.id).start
-        else
-            tree.span(node.params).start,
-        .ts_interface_declaration => |node| tree.span(node.id).start,
-        else => tree.span(declaration).start,
-    };
 }
 
 /// TS2714 放到哪里：文件顶层按位置插进已有诊断之前，模块 block 里交给块级收集器。
@@ -2416,17 +2420,26 @@ fn skipParenthesized(parser: *Parser) Error!void {
     }
 }
 
+/// heritage 子句的条目位是**表达式位**：tsc 的 `parseExpressionWithTypeArguments` 从
+/// `parseLeftHandSideExpressionOrHigher` 起读，`null` / `this` / `new A()` 这些标记在这里
+/// 首先是表达式，不是「被误用作名字的保留字」——把它们交给标识符解析会报出一条 tsc 没有
+/// 的解析错误，整份文件的 checker grammar 规则（TS1174 / TS2499 / TS2500）跟着一起让位。
+/// 读出来的东西是不是名字由调用方按节点形状判。
 fn parseHeritageExpression(parser: *Parser, misplaced: *bool) Error!?ast.NodeIndex {
-    if (parser.at(.left_paren)) {
+    const tag = parser.current_token.tag;
+    if (tag == .left_paren) {
         // `extends (typeof A)`: parse the parenthesized expression; the caller
         // reports the placement (TS2499).
         misplaced.* = true;
         return try expressions.parseAssignment(parser);
     }
-    var expression = try (if (parser.at(.this))
-        parser.leaf(.{ .this_expression = .{} })
-    else
-        literals.parseIdentifier(parser)) orelse return null;
+    // 只有能当名字读的标记走标识符解析（`yield` / `await` 这类 contextual keyword 也算，
+    // 它们的保留字判定另有规则）；其余表达式形态整段按表达式读
+    if (!tag.isIdentifierLike() or tag.isUnconditionallyReserved()) {
+        misplaced.* = true;
+        return try expressions.parseLeftHandSideExpression(parser, .extends_clause);
+    }
+    var expression = try literals.parseIdentifier(parser) orelse return null;
 
     while (try parser.eat(.dot) orelse return null) {
         if (!parser.current_token.tag.isIdentifierLike()) return parser.failExpected(
