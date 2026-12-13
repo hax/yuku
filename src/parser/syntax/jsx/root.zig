@@ -22,13 +22,12 @@ pub fn parseJsxElement(parser: *Parser, comptime context: ElementContext) Error!
     defer parser.ascend();
     const start = parser.current_token.span.start;
 
-    // peek in jsx_tag mode so a fragment's `>` is not glued to what follows, as in `<>=</>`
+    // 在 JSX 目标下读 `<` 后的一个标记；`<>=</>` 的 `>` 不能和 `=` 拼起来。
     parser.lexer.setMode(.jsx_tag);
-    const next = parser.peekAhead();
-    parser.lexer.setMode(.normal);
-    if (next.tag == .greater_than) return parseJsxFragment(parser, context);
+    try parser.advance() orelse return null;
+    if (parser.at(.greater_than)) return parseJsxFragment(parser, context, start);
 
-    const opening = try parseJsxOpeningElement(parser, context) orelse return null;
+    const opening = try parseJsxOpeningElement(parser, context, start) orelse return null;
     const opening_data = parser.tree.data(opening).jsx_opening_element;
     var children: ast.IndexRange = .empty;
     var closing: ast.NodeIndex = .null;
@@ -47,9 +46,7 @@ pub fn parseJsxElement(parser: *Parser, comptime context: ElementContext) Error!
 }
 
 // https://react.github.io/jsx/#prod-JSXFragment
-fn parseJsxFragment(parser: *Parser, comptime context: ElementContext) Error!?ast.NodeIndex {
-    parser.lexer.setMode(.jsx_tag);
-    const start = try parser.take(.less_than) orelse return null;
+fn parseJsxFragment(parser: *Parser, comptime context: ElementContext, start: u32) Error!?ast.NodeIndex {
     // parseJsxElement saw the `>`, and parseJsxChildren rescans from it
     std.debug.assert(parser.at(.greater_than));
     const opening_end = parser.current_token.span.end;
@@ -84,9 +81,8 @@ fn parseJsxFragment(parser: *Parser, comptime context: ElementContext) Error!?as
 fn parseJsxOpeningElement(
     parser: *Parser,
     comptime context: ElementContext,
+    start: u32,
 ) Error!?ast.NodeIndex {
-    parser.lexer.setMode(.jsx_tag);
-    const start = try parser.take(.less_than) orelse return null;
     const name = try parseJsxName(parser, .element) orelse return null;
 
     var type_arguments: ast.NodeIndex = .null;
@@ -234,13 +230,24 @@ fn parseJsxChildren(parser: *Parser, opening: ast.NodeIndex) Error!?ast.IndexRan
             .value = try parser.jsxValue(text.span.start, text.span.end),
             .raw = parser.tree.sourceSlice(text.span.start, text.span.end),
         } }, text.span));
-        try parser.advanceWithRescannedToken(text) orelse return null;
+        if (text.len() == 0 and text.span.start == parser.current_token.span.end) {
+            // 下一标记是 JSX 文本的分隔符或 EOF，中间没有需要提交的文本。
+            try parser.advanceWithoutEscapeCheck() orelse return null;
+        } else {
+            try parser.advanceWithRescannedToken(text) orelse return null;
+        }
 
         const child = switch (parser.current_token.tag) {
-            .less_than => if (parser.peekAhead().tag == .slash)
-                break
-            else
-                try parseJsxElement(parser, .child) orelse return null,
+            .less_than => blk: {
+                if (parser.nextMayStartWith('/') and parser.peekAhead().tag == .slash) break;
+                if (!parser.discard_jsx_children) break :blk try parseJsxElement(parser, .child) orelse return null;
+
+                const checkpoint = parser.jsxChildCheckpoint();
+                const element = try parseJsxElement(parser, .child) orelse return null;
+                scan_from = parser.tree.span(element).end;
+                parser.discardJsxChild(checkpoint);
+                continue;
+            },
             .left_brace => try parseJsxBraces(parser, .child) orelse return null,
             inline .greater_than, .right_brace => |tag| {
                 const char, const entity = if (tag == .greater_than)
@@ -297,6 +304,12 @@ fn readJsxBraces(
     }
     const journal = RecoveryTokens.init(parser, recovering);
     defer journal.deinit(parser);
+    const outer_discard = parser.discard_jsx_children;
+    defer parser.discard_jsx_children = outer_discard;
+    if (recovering and place == .attribute and !is_spread and !parser.options.tokens and !parser.options.dialect) {
+        // 没有 `...` 的属性组不会成为 AST；完整的内层元素也不贡献恢复括号。
+        parser.discard_jsx_children = true;
+    }
     const outer_recovery_head = parser.jsx_recovery_head;
     defer parser.jsx_recovery_head = outer_recovery_head;
     if (recovering and parser.tree.isTs() and !parser.options.dialect) parser.jsx_recovery_head = true;
@@ -472,17 +485,16 @@ const RecoveryTokens = struct {
     temporary_start: ?usize = null,
 
     fn init(parser: *Parser, recovering: bool) RecoveryTokens {
-        if (!recovering or parser.options.tokens) return .{};
-        parser.options.tokens = true;
-        parser.lexer.setFastOpen(false);
+        if (!recovering or parser.options.tokens or parser.jsx_recovery_frames) return .{};
+        // 私有日志只记录能改变恢复层级的标记；公开 token 不受这个投影影响。
+        parser.jsx_recovery_frames = true;
         return .{ .temporary_start = parser.tokens.items.len };
     }
 
     fn deinit(self: RecoveryTokens, parser: *Parser) void {
         if (self.temporary_start) |start| {
             parser.tokens.shrinkRetainingCapacity(start);
-            parser.options.tokens = false;
-            parser.lexer.setFastOpen(true);
+            parser.jsx_recovery_frames = false;
         }
     }
 };

@@ -130,6 +130,8 @@ pub const Parser = struct {
     context: Context = .{},
     await_reads: ?*AwaitContext.Set = null,
     jsx_recovery_head: bool = false,
+    jsx_recovery_frames: bool = false,
+    discard_jsx_children: bool = false,
     ts_context: TsContext = .{},
     state: ParserState = .{},
 
@@ -223,10 +225,21 @@ pub const Parser = struct {
         self.diagnostics.shrinkRetainingCapacity(kept);
     }
 
+    fn isRecoveryFrameToken(tag: TokenTag) bool {
+        return switch (tag) {
+            .left_brace, .right_brace, .template_head, .template_tail => true,
+            else => false,
+        };
+    }
+
     inline fn commitToken(self: *Parser, token: Token) Error!void {
-        if (!self.options.tokens) return;
+        if (!self.options.tokens and !(self.jsx_recovery_frames and isRecoveryFrameToken(token.tag))) return;
         // the initial placeholder or an empty jsx text run
         if (token.span.start == token.span.end) return;
+        try self.appendToken(token);
+    }
+
+    inline fn appendToken(self: *Parser, token: Token) Error!void {
         if (self.tokens.items.len < self.tokens.capacity) {
             self.tokens.appendAssumeCapacity(token);
         } else {
@@ -399,12 +412,13 @@ pub const Parser = struct {
     }
 
     inline fn advanceToken(self: *Parser, failed_string: ?*?ast.Span) Error!?void {
+        const frame = if (isRecoveryFrameToken(self.current_token.tag) and self.jsx_recovery_frames) self.current_token else null;
         self.prev_token_end = self.current_token.span.end;
-        var advanced: ?void = {};
-        if (!self.lexer.tryNextToken(&self.current_token)) {
-            if (!try self.advanceSlow(failed_string)) advanced = null;
+        if (self.lexer.tryNextToken(&self.current_token)) {
+            if (frame) |token| try self.appendToken(token);
+            return {};
         }
-        return advanced;
+        return if (try self.advanceSlow(failed_string)) {} else null;
     }
 
     noinline fn advanceSlow(self: *Parser, failed_string: ?*?ast.Span) Error!bool {
@@ -604,6 +618,33 @@ pub const Parser = struct {
             .ts_context = self.ts_context,
             .state = self.state,
         };
+    }
+
+    const JsxChildCheckpoint = struct {
+        nodes: usize,
+        extras: usize,
+        rest_properties: usize,
+        frames: usize,
+        state: ParserState,
+    };
+
+    pub inline fn jsxChildCheckpoint(self: *const Parser) JsxChildCheckpoint {
+        return .{
+            .nodes = self.tree.nodes.len,
+            .extras = self.tree.extras.items.len,
+            .rest_properties = self.rest_property_names.items.len,
+            .frames = self.tokens.items.len,
+            .state = self.state,
+        };
+    }
+
+    pub inline fn discardJsxChild(self: *Parser, cp: JsxChildCheckpoint) void {
+        std.debug.assert(self.jsx_recovery_frames and !self.options.tokens);
+        self.tree.nodes.shrinkRetainingCapacity(cp.nodes);
+        self.tree.extras.shrinkRetainingCapacity(cp.extras);
+        self.rest_property_names.shrinkRetainingCapacity(cp.rest_properties);
+        self.tokens.shrinkRetainingCapacity(cp.frames);
+        self.state = cp.state;
     }
 
     pub fn rewind(self: *Parser, cp: Checkpoint) void {

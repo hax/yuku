@@ -240,6 +240,44 @@ test "a failed typed async default can end the parameter list at the parenthesis
     try testing.expectEqual(@as(u32, 0), tree.data(arrow.params).formal_parameters.items.len);
 }
 
+test "rejected async heads do not allocate again for wide jsx defaults" {
+    const depth = 48;
+    const opening = "const x=" ++ helpers.repeat("<D a=1 {async(a = ", depth) ++ "<E>";
+    const closing = "</E>" ++ helpers.repeat(" + )} keep />", depth) ++ "; let sentinel;";
+    // 每个子节点都会申请一条随后丢弃的诊断；仅复用节点容量不能藏住重读。
+    const child = "<F a=1/>";
+    const widths = [2]usize{ 4096, 65536 };
+    var allocated: [widths.len]usize = undefined;
+    for (widths, &allocated) |width, *bytes| {
+        const source = try testing.allocator.alloc(u8, opening.len + width * child.len + closing.len);
+        defer testing.allocator.free(source);
+        @memcpy(source[0..opening.len], opening);
+        for (0..width) |i| @memcpy(source[opening.len + i * child.len ..][0..child.len], child);
+        @memcpy(source[opening.len + width * child.len ..], closing);
+
+        var allocator = testing.FailingAllocator.init(testing.allocator, .{ .resize_fail_index = 0 });
+        var tree = try parser.parse(allocator.allocator(), source, .{ .lang = .tsx });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 2), body(&tree).len);
+        const tail = tree.span(body(&tree)[1]);
+        try testing.expectEqualStrings("let sentinel;", source[tail.start..tail.end]);
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        const diagnostic = tree.diagnostics.items[0];
+        try testing.expect(diagnostic.parse_error);
+        try testing.expectEqual(.@"error", diagnostic.severity);
+        try testing.expectEqual(.syntax, diagnostic.layer);
+        try testing.expectEqual(@as(u16, 0), diagnostic.code);
+        try testing.expectEqual(ast.Span{ .start = 13, .end = 14 }, diagnostic.span);
+        try testing.expectEqualStrings("Expected an attribute value, but found '1'", diagnostic.message);
+        bytes.* = allocator.allocated_bytes;
+    }
+    for (widths, allocated) |width, bytes| {
+        const limit = width * 2048;
+        if (bytes > limit) std.debug.print("width={d}: allocated {d} bytes, limit {d}\n", .{ width, bytes, limit });
+        try testing.expect(bytes <= limit);
+    }
+}
+
 test "jsx group followed by eof still anchors the missing tag on eof" {
     const source = "let x; let x = <div a=1 {`t${1/2}`}";
     var tree = try parser.parse(testing.allocator, source, .{ .lang = .tsx });
