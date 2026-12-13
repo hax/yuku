@@ -241,7 +241,27 @@ pub fn checkDuplicateProperties(
     }
 
     std.mem.sort(Pending, pending.items, PendingOrder{ .tree = tree }, PendingOrder.lessThan);
-    for (pending.items) |item| try report(tree, item.key, item.message, item.code);
+    // TS1117/1118/1119 走 tsc checker 的 `grammarError*`：整份文件只要有一条解析
+    // 错误，它们一条都不报，而同一次遍历里重名标识符（TS2300，`grammar` 为假）照报。
+    // 判据是发射点打上的 `grammar`，不是码 —— 同一个码可能两种语境。
+    var yielded: ?bool = null;
+    for (pending.items) |item| {
+        if (item.grammar) {
+            yielded = yielded orelse hasParseError(tree);
+            if (yielded.?) continue;
+        }
+        try report(tree, item.key, item.message, item.code);
+    }
+}
+
+/// 整份文件有没有解析/词法错误。这是 `Parser.hasParseError` 编码的同一个事实：
+/// 诊断上的 `parse_error` 标记。tsc 的 `grammarError*` 第一件事就是
+/// `hasParseDiagnostics(sourceFile)`，所以这条判据要看整份文件，而不是这个节点。
+fn hasParseError(tree: *const ast.Tree) bool {
+    for (tree.diagnostics.items) |diagnostic| {
+        if (diagnostic.parse_error) return true;
+    }
+    return false;
 }
 
 /// Queues the duplicate identifier tsc reports at a member's name, once per name
@@ -281,7 +301,8 @@ const Pending = struct {
     message: []const u8,
     code: u16,
     /// A grammar message comes before a duplicate identifier at the same name,
-    /// the order tsc sorts them in by code.
+    /// the order tsc sorts them in by code. 它同时是让位判据：`grammarError*`
+    /// 那批规则在整份文件有解析错误时一条都不报。
     grammar: bool,
 };
 
