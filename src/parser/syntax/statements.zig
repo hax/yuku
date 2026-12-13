@@ -20,6 +20,8 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
     // tsc's placement reports anchor on the statement's first token, and only the
     // entry point still has it: the span of the finished statement is not enough.
     const head_span = parser.current_token.span;
+    // 本语句的诊断从这里开始：语句层规则要插到表达式已经报过的诊断之前
+    const statement_diagnostics = parser.diagnostics.items.len;
     try parser.descend();
     defer parser.ascend();
 
@@ -36,11 +38,18 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
             try parseExpressionOrLabeledStatementOrDirective(parser),
             body,
             head_span,
+            statement_diagnostics,
         );
     }
 
     const statement = switch (parser.current_token.tag) {
-        .at => checkImportExportPosition(parser, try parseDecoratedStatement(parser, body), body),
+        .at => checkImportExportPosition(
+            parser,
+            try parseDecoratedStatement(parser, body),
+            body,
+            head_span,
+            statement_diagnostics,
+        ),
         .await => parseAwaitUsingOrExpression(parser),
         // JS 里的 `import x = ...` 走 TS 的 import 别名声明，好让 TS8002 落在码上
         .import => checkImportExportPosition(parser, if (!parser.tree.isTs() and
@@ -49,7 +58,7 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
         else switch (parser.peekAhead().tag) {
             .left_paren, .dot => try parseExpressionStatement(parser),
             else => try modules.parseImportDeclaration(parser, null, null),
-        }, body),
+        }, body, head_span, statement_diagnostics),
         .async => parseAsyncFunctionOrExpression(parser),
         // `.js` 里带注解的变量声明按 TS 声明读，好让 TS8010 落在码上
         .@"var" => if (ts_decl.isJsAnnotatedVariableHead(parser))
@@ -87,7 +96,13 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
                 // 默认导出的表达式与 `export default` 开头那条同一条位置规则，走同一个
                 // 入口；默认导出的是声明时位置错误归修饰符那条（见 parseTsDeclaration）
                 if (ts_decl.isDefaultExportAssignment(parser, parser.tree.data(declaration))) {
-                    break :blk checkImportExportPosition(parser, declaration, body);
+                    break :blk checkImportExportPosition(
+                        parser,
+                        declaration,
+                        body,
+                        head_span,
+                        statement_diagnostics,
+                    );
                 }
                 break :blk declaration;
             }
@@ -97,6 +112,8 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
             parser,
             try modules.parseExportDeclaration(parser, body),
             body,
+            head_span,
+            statement_diagnostics,
         ),
         .@"if" => parseIfStatement(parser),
         .@"switch" => parseSwitchStatement(parser),
@@ -131,7 +148,7 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
         .semicolon => parser.leaf(.{ .empty_statement = .{} }),
         else => parseExpressionOrLabeledStatementOrDirective(parser),
     };
-    return ts_decl.afterStatement(parser, try statement, body, head_span);
+    return ts_decl.afterStatement(parser, try statement, body, head_span, statement_diagnostics);
 }
 
 pub fn parseSingleStatement(parser: *Parser) Error!?ast.NodeIndex {
@@ -200,6 +217,8 @@ fn checkImportExportPosition(
     parser: *Parser,
     statement: ?ast.NodeIndex,
     body: Parser.BodyKind,
+    head_span: ast.Span,
+    from: usize,
 ) Error!?ast.NodeIndex {
     const node = statement orelse return null;
     const data = parser.tree.data(node);
@@ -243,14 +262,20 @@ fn checkImportExportPosition(
         // 四条里只有 default export 这条的 tsc 码已核过，其余三条仍按上游留着无码。
         // tsc 的 binder 不进入 `with` 的 body，这四条在那里一条都不报（tsc 7.1.0-beta
         // 实测：default / named / `export *` / import 各形态都只剩 1101）
-        .function, .other, .single => if (!ts_decl.skipsEarlyErrors(parser)) try parser.report(
-            span,
-            nested,
-            .{ .code = if (data == .export_default_declaration)
-                ts_decl.codes.default_export_placement
-            else
-                0 },
-        ),
+        .function, .other, .single => if (!ts_decl.skipsEarlyErrors(parser)) {
+            if (data == .export_default_declaration) {
+                // tsc 的 TS1258 锚语句的第一个修饰符（`declare export default 0` 报在
+                // `declare` 上），且排在表达式自己的诊断之前。其余三条仍是上游的整句
+                // 锚点与追加顺序。
+                const expression = data.export_default_declaration.declaration;
+                try parser.reportBefore(
+                    parser.insertionBefore(from, parser.tree.span(expression)),
+                    head_span,
+                    nested,
+                    .{ .code = ts_decl.codes.default_export_placement },
+                );
+            } else try parser.report(span, nested, .{});
+        },
     }
     return node;
 }

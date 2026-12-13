@@ -550,7 +550,7 @@ test "a declared default export after a decorator is an expression" {
         "decorated default export of a bare name",
         "{ @dec export default declare; }\n",
         .{ .lang = .ts },
-        &.{.{ .start = 7, .end = 30, .code = 1258, .message = default_export }},
+        &.{.{ .start = 2, .end = 3, .code = 1258, .message = default_export }},
     );
 
     // 负例自证：`abstract` 是声明头，装饰器 + abstract class 照旧安静；没有装饰器时
@@ -619,7 +619,7 @@ test "a declared default export reports only once its statement ends" {
         "nested declared default expression",
         "{ declare export default null; }\n",
         .{ .lang = .ts },
-        &.{.{ .start = 2, .end = 30, .code = 1258, .message = default_export }},
+        &.{.{ .start = 2, .end = 9, .code = 1258, .message = default_export }},
     );
 }
 

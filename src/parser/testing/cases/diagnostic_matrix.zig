@@ -2545,14 +2545,15 @@ const parser_code_cases = [_]CodedCase{
     },
     // ---- TS1258：default export 不在顶层 ----
     .{
+        // tsc 锚语句的第一个标记（`export`），不是整条语句
         .name = "ts1258/function-body",
         .source = "function f() { export default 1; }\n",
-        .expect = &.{.{ .code = 1258, .start = 15, .end = 32, .message = default_export }},
+        .expect = &.{.{ .code = 1258, .start = 15, .end = 21, .message = default_export }},
     },
     .{
         .name = "ts1258/block",
         .source = "{ export default 1; }\n",
-        .expect = &.{.{ .code = 1258, .start = 2, .end = 19, .message = default_export }},
+        .expect = &.{.{ .code = 1258, .start = 2, .end = 8, .message = default_export }},
     },
     .{
         // 反面：namespace 里同一语句归 TS1319，不是 1258
@@ -2614,6 +2615,79 @@ const parser_code_cases = [_]CodedCase{
         .lang = .js,
         .module = true,
         .expect = &.{.{ .code = 0, .start = 0, .end = 30, .message = with_strict }},
+    },
+    .{
+        // 锚语句的第一个标记：`declare` 是修饰符，不是整条语句
+        .name = "ts1258/modifier-head",
+        .source = "{ declare export default 0; }\n",
+        .expect = &.{.{ .code = 1258, .start = 2, .end = 9, .message = default_export }},
+    },
+    .{
+        // tsc 的 TS1258 是解析期规则，排在表达式那条 checker 规则之前。模块里的
+        // `import.foo` 只留下 17012，脚本里那条 outside-module 是另一条规则的事。
+        .name = "ts1258/before-expression-diagnostic",
+        .source = "{ export default import.foo; }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 1258, .start = 2, .end = 8, .message = default_export },
+            .{
+                .code = 17012,
+                .start = 24,
+                .end = 27,
+                .message = "'foo' is not a valid meta-property for keyword 'import'",
+            },
+        },
+    },
+    .{
+        // 声明文件里的 export assignment：TS1120 与 TS2714 都在表达式那条诊断之前
+        .name = "ts1258/declaration-file-order",
+        .source = "declare export default import.any;\n",
+        .lang = .dts,
+        // 顶层的 export 让文件成为模块，tsc 的自动判定也是这个结果
+        .module = true,
+        .expect = &.{
+            .{
+                .code = 1120,
+                .start = 0,
+                .end = 7,
+                .message = "An export assignment cannot have modifiers.",
+            },
+            .{
+                .code = 2714,
+                .start = 23,
+                .end = 33,
+                .message = "The expression of an export assignment must be an identifier or" ++
+                    " qualified name in an ambient context.",
+            },
+            .{
+                .code = 17012,
+                .start = 30,
+                .end = 33,
+                .message = "'any' is not a valid meta-property for keyword 'import'",
+            },
+        },
+    },
+    .{
+        // 不带 `declare` 时同一顺序：TS2714 在表达式的诊断之前
+        .name = "ts1258/declaration-file-order-plain",
+        .source = "export default import.any;\n",
+        .lang = .dts,
+        .module = true,
+        .expect = &.{
+            .{
+                .code = 2714,
+                .start = 15,
+                .end = 25,
+                .message = "The expression of an export assignment must be an identifier or" ++
+                    " qualified name in an ambient context.",
+            },
+            .{
+                .code = 17012,
+                .start = 22,
+                .end = 25,
+                .message = "'any' is not a valid meta-property for keyword 'import'",
+            },
+        },
     },
     // ---- TS2779：赋值位的可选链 ----
     .{

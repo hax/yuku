@@ -762,6 +762,7 @@ pub inline fn afterStatement(
     statement: ?ast.NodeIndex,
     body: Parser.BodyKind,
     head_span: ast.Span,
+    from: usize,
 ) Error!?ast.NodeIndex {
     const node = statement orelse return null;
     const data = parser.tree.data(node);
@@ -771,7 +772,7 @@ pub inline fn afterStatement(
         if (body != .single) try reportAmbientStatement(parser, data, head_span);
         return node;
     }
-    return afterDeclarationStatement(parser, node, data, body, head_span);
+    return afterDeclarationStatement(parser, node, data, body, head_span, from);
 }
 
 fn afterDeclarationStatement(
@@ -780,6 +781,7 @@ fn afterDeclarationStatement(
     data: ast.NodeData,
     body: Parser.BodyKind,
     head_span: ast.Span,
+    from: usize,
 ) Error!?ast.NodeIndex {
     const placement = placementOf(body);
     const nested = placement == .nested;
@@ -815,17 +817,26 @@ fn afterDeclarationStatement(
         },
         .export_default_declaration => |default| {
             try reportGlobalPlacement(parser, default.declaration, placement);
-            // 顶层 `export default <expression>` 与 `export =` 同一条规则
+            // 顶层 `export default <expression>` 与 `export =` 同一条规则；tsc 的
+            // TS2714 排在表达式自己的诊断之前，而后者在解析表达式时就已进表
             if (placement == .file and parser.ts_context.ambient and
                 parser.tree.data(default.declaration).isExpression())
             {
-                _ = try reportAmbientExportAssignment(parser, default.declaration, null);
+                _ = try reportAmbientExportAssignment(
+                    parser,
+                    default.declaration,
+                    parser.insertionBefore(from, parser.tree.span(default.declaration)),
+                );
             }
         },
         .ts_export_assignment => |assignment| if (placement == .file and
             parser.ts_context.ambient)
         {
-            _ = try reportAmbientExportAssignment(parser, assignment.expression, null);
+            _ = try reportAmbientExportAssignment(
+                parser,
+                assignment.expression,
+                parser.insertionBefore(from, parser.tree.span(assignment.expression)),
+            );
         },
         .variable_declaration => |declaration| try reportAmbientInitializers(parser, declaration),
         else => {},

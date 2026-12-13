@@ -587,6 +587,17 @@ pub const Parser = struct {
         try self.diagnostics.insert(self.allocator(), index, diagnostic);
     }
 
+    /// 把诊断插到 `inside` 里已进表的诊断之前。tsc 的语句层规则排在表达式自己的诊断
+    /// 之前，而 yuku 把一部分 checker 规则（如 TS17012）放在解析期报，追加会倒序。
+    /// `from` 是本语句诊断的起点，扫描只看本语句，长度与文件里已有的诊断无关。
+    pub fn insertionBefore(self: *const Parser, from: usize, inside: ast.Span) usize {
+        var index = self.diagnostics.items.len;
+        while (index > from and self.diagnostics.items[index - 1].span.start >= inside.start) {
+            index -= 1;
+        }
+        return index;
+    }
+
     fn buildDiagnostic(
         self: *Parser,
         span: ast.Span,
