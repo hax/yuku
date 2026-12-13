@@ -758,6 +758,41 @@ test "a statement-level destructuring assignment keeps the statements after it" 
     defer tree.deinit();
     try expectDiagnosticLooksLike(&tree, "This '=' follows a block of statements");
     try testing.expect(countTag(&tree, .variable_declaration) >= 2);
+
+    // 缺分号的默认导出照样进树：`export default declare class C {}` 是默认导出的表达式
+    // 加后半条语句，模块 block 的 TS1319 要在这条语句上报。丢节点会让 recovery 停在
+    // 那条未收尾的语句上，容器的 `}` 再报一次（改前这里是两条 code 0、没有 TS1319）
+    var default_export = try parser.parse(
+        testing.allocator,
+        "namespace Outer { export default declare class C {} }\n",
+        .{ .lang = .ts },
+    );
+    defer default_export.deinit();
+    try testing.expectEqual(@as(usize, 2), default_export.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1319), default_export.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 18), default_export.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 40), default_export.diagnostics.items[0].span.end);
+    try testing.expectEqualStrings(
+        "A default export can only be used in an ECMAScript-style module.",
+        default_export.diagnostics.items[0].message,
+    );
+    try testing.expectEqual(@as(u32, 41), default_export.diagnostics.items[1].span.start);
+    try testing.expectEqualStrings(
+        "Expected ';' after the statement, but found 'class'",
+        default_export.diagnostics.items[1].message,
+    );
+    try testing.expectEqual(@as(usize, 1), countTag(&default_export, .export_default_declaration));
+
+    // 负例：分号在的时候缺分号的回退不触发，只剩位置规则那一条
+    var terminated = try parser.parse(
+        testing.allocator,
+        "namespace Outer { export default declare; }\n",
+        .{ .lang = .ts },
+    );
+    defer terminated.deinit();
+    try testing.expectEqual(@as(usize, 1), terminated.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1319), terminated.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 41), terminated.diagnostics.items[0].span.end);
 }
 
 test "legal heritage and destructuring stay silent" {
