@@ -190,6 +190,7 @@ pub fn parseFormalParameters(
             .empty;
 
         if (parser.at(.spread)) {
+            const had_rest = rest != .null;
             rest = try patterns.parseBindingRestElement(parser) orelse .null;
             if (rest != .null) ts.applyDecoratorsToPattern(parser, rest, decorators);
 
@@ -208,7 +209,9 @@ pub fn parseFormalParameters(
                 }
             }
 
-            if (parser.at(.comma) and rest != .null) {
+            // tsc 的位置规则在第一个 rest 上就收手：后面的 rest 不再另报，
+            // 否则 `(...a, ...b,)` 会多出一条尾逗号错
+            if (!had_rest and parser.at(.comma) and rest != .null) {
                 const is_trailing = parser.peekAhead().tag == .right_paren;
                 // tsc allows `(...rest,)` in ambient contexts only
                 if (!is_trailing or !parser.ts_context.ambient) {
