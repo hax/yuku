@@ -3428,13 +3428,14 @@ const parser_code_cases = [_]CodedCase{
         .expect = &.{.{ .code = 17012, .start = 26, .end = 29, .message = new_property }},
     },
     .{
-        // `.js` 的同一形态：tsc `--allowJs` 也报 17012，位置与文案一致
+        // `.js` 的同一形态只报文案：17012 是 TypeScript 那条规则的码，通用语义与上游
+        // 来源的规则 code 0（tsc 的 `--allowJs` 带码，差异在码口径上是有意的）
         .name = "meta/property-js-unchecked",
         .source = "const a = import.foo;\n",
         .lang = .js,
         .module = false,
         .expect = &.{
-            .{ .code = 17012, .start = 17, .end = 20, .message = import_property },
+            .{ .code = 0, .start = 17, .end = 20, .message = import_property },
             .{ .code = 0, .start = 10, .end = 20, .message = meta_outside_module },
         },
     },
@@ -3445,7 +3446,7 @@ const parser_code_cases = [_]CodedCase{
         .lang = .js,
         .module = false,
         .expect = &.{
-            .{ .code = 17012, .start = 30, .end = 33, .message = import_property },
+            .{ .code = 0, .start = 30, .end = 33, .message = import_property },
             .{ .code = 0, .start = 23, .end = 33, .message = meta_outside_module },
         },
     },

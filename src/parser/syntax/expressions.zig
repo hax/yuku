@@ -600,7 +600,9 @@ fn parseMetaProperty(
         }
         // 语义层诊断受 `with` body 闸门约束：tsc 的 checker 不进入 body，那里一条都不报
         if (!ts_statements.skipsEarlyErrors(parser)) try parser.report(token.span, message, .{
-            .code = 17012,
+            // 上游的短文案不带码：17012 是 TypeScript 那条规则的码，`.js` 里同一形态
+            // 只报文案（tsc 的 `--allowJs` 也带码，这里按码口径的取舍不补）
+            .code = if (parser.tree.isTs()) 17012 else 0,
             .layer = .semantic,
             .help = help,
         });
