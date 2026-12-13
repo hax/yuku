@@ -381,7 +381,7 @@ test "a default export without a declaration reports the expression" {
         .{ .lang = .ts },
         &.{.{ .start = 23, .end = 28, .code = 1109, .message = expression_expected }},
     );
-    // 后面那条语句照常进树：恢复只吃默认导出那一条
+    // 缺表达式的默认导出停在 `default` 后，`var` 和下一行的 `let` 各自保留为独立声明。
     const followed = "declare export default var x = 1;\nlet y = 2;\n";
     var tree = try parser.parse(testing.allocator, followed, .{ .lang = .ts });
     defer tree.deinit();
@@ -391,7 +391,7 @@ test "a default export without a declaration reports the expression" {
         .code = 1109,
         .message = expression_expected,
     }});
-    try testing.expectEqual(@as(usize, 1), countTag(&tree, .variable_declaration));
+    try testing.expectEqual(@as(usize, 2), countTag(&tree, .variable_declaration));
     // 负例：声明头的 `class` 走声明那条路，没有 TS1109
     try expectDiagnostics(
         "class after a default modifier",

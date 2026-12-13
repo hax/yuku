@@ -3,6 +3,7 @@ const ast = @import("../ast.zig");
 const Parser = @import("../parser.zig").Parser;
 const Error = @import("../parser.zig").Error;
 const Precedence = @import("../token.zig").Precedence;
+const Token = @import("../token.zig").Token;
 const TokenTag = @import("../token.zig").TokenTag;
 
 const expressions = @import("expressions.zig");
@@ -36,6 +37,7 @@ pub fn parseVariableDeclaration(
         .using => if (options.await_using) .await_using else .using,
         else => unreachable,
     };
+    const previous_end = parser.prev_token_end;
     try parser.advance() orelse return null;
 
     const declarators = parser.list();
@@ -43,8 +45,20 @@ pub fn parseVariableDeclaration(
 
     const context: DeclaratorContext = if (parser.ts_context.ambient) .declare else .normal;
 
-    var end: u32 = undefined;
-    while (true) {
+    var end = parser.prev_token_end;
+    const next = parser.current_token;
+    const empty = if ((kind == .@"const" or kind == .@"var") and
+        canEndEmptyVariableDeclaration(parser, next))
+    blk: {
+        @branchHint(.cold);
+        // 已恢复的关键字后面可以补空表，不再向分隔符报一次缺绑定。裸声明只在明确
+        // 的表尾补节点，诊断仍走原来的声明项入口。
+        if (ts_decl.followsMissingDefaultExport(parser, previous_end)) break :blk true;
+        if (!endsEmptyVariableDeclaration(next.tag)) break :blk false;
+        _ = try parseVariableDeclarator(parser, kind, context);
+        break :blk true;
+    } else false;
+    while (!empty) {
         const declarator = try @call(
             .always_inline,
             parseVariableDeclarator,
@@ -66,6 +80,23 @@ pub fn parseVariableDeclaration(
         .kind = kind,
         .declare = options.is_declare,
     } }, span);
+}
+
+pub fn canEndEmptyVariableDeclaration(parser: *const Parser, token: Token) bool {
+    return endsEmptyVariableDeclaration(token.tag) or
+        (token.hasLineTerminatorBefore() and !startsVariableDeclarator(parser, token.tag));
+}
+
+fn endsEmptyVariableDeclaration(tag: TokenTag) bool {
+    return switch (tag) {
+        .semicolon, .right_brace, .eof => true,
+        else => false,
+    };
+}
+
+pub fn startsVariableDeclarator(parser: *const Parser, tag: TokenTag) bool {
+    return canStartBindingList(tag, .let) or
+        (tag == .private_identifier and parser.tree.isTs());
 }
 
 pub fn parseVariableDeclarator(

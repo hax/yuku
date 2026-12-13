@@ -292,9 +292,7 @@ fn startsExpression(parser: *Parser) bool {
 /// 为止。普通入口与装饰器 / `declare` 入口共用这一条分类 —— 失败之前先认同一个事实，
 /// 两条路才不会在同一个输入上给出两种结果。
 ///
-/// 停在标记上的那个记号：能起语句/声明的留给下一条语句（tsc 的缺表达式节点不移动
-/// 位置），起不了的由这条语句吃掉，免得同一个标记再报一次（`export default const`
-/// 在文件结尾只该有 TS1109 一条）。
+/// 能起语句或声明的标记留给下一条语句；其余由缺表达式这条语句吃掉，避免重复报错。
 pub fn parseMissingDefaultExport(
     parser: *Parser,
     start: u32,
@@ -324,11 +322,15 @@ pub fn parseMissingDefaultExport(
 
 /// `default` 后面那个标记还能不能起一条语句/声明：能起的留在原地给语句解析，
 /// 起不了的（`else`、`case`、`catch`…）由缺表达式那条语句吃掉。`return` / `break` /
-/// `continue` / `throw` 也吃掉：它们的规则不是让位型的，留成语句会在缺表达式那条
-/// 解析错之外多报一条 tsc 此时不报的错。`const` / `var` / `enum` 保持原来的吃法——
-/// 它们会走到另一套声明恢复（空声明表、枚举合并），超出这条分类要处理的范围。
+/// `continue` / `throw` 也吃掉：留成语句会在缺表达式之外多报一条 tsc 此时不报的错。
 fn startsStatement(parser: *Parser) bool {
     return switch (parser.current_token.tag) {
+        .@"const", .@"var" => blk: {
+            const next = parser.peekAhead();
+            break :blk variables.canEndEmptyVariableDeclaration(parser, next) or
+                variables.startsVariableDeclarator(parser, next.tag) or
+                (parser.at(.@"const") and isConstEnumHead(next));
+        },
         .@"if", .@"for", .@"while", .do, .@"switch", .@"try", .with, .debugger => true,
         .import => switch (parser.peekAhead().tag) {
             .string_literal, .star, .left_brace => true,
@@ -345,6 +347,22 @@ fn startsStatement(parser: *Parser) bool {
         },
         else => false,
     };
+}
+
+/// 空变量表紧跟缺表达式的导出时，关键字上已经有这次恢复的诊断。单语句容器
+/// （例如 if）也可能在同一位置收尾；只回看共享这个边界的节点。
+pub fn followsMissingDefaultExport(parser: *const Parser, boundary: u32) bool {
+    const spans = parser.tree.nodes.items(.span);
+    var i = spans.len;
+    while (i != 0 and spans[i - 1].end == boundary) {
+        i -= 1;
+        const node: ast.NodeIndex = @fromBackingInt(@as(u32, @intCast(i)));
+        if (defaultExpressionMissing(parser, node)) {
+            const declaration = parser.tree.data(node).export_default_declaration.declaration;
+            return parser.tree.span(declaration).end == boundary;
+        }
+    }
+    return false;
 }
 
 /// `declare export default <expression>`：tsc 把它读成带修饰符的 export assignment，
