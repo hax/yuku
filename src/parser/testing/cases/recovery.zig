@@ -1583,3 +1583,37 @@ test "a pattern element and a for head keep the binder rule" {
     try testing.expect(!wrapper.parse_error);
     try testing.expect(findDiagnostic(&paren, "Classes can only extend a single class.") != null);
 }
+
+// 左值种类只有一份（`expressions.zig` 的 `maxLeftPrecedence`），grammar 侧复用它。
+// 这里守位于列表两边不能各写一份：复合赋值符与普通赋值符进同一闸门（`a + b += c`
+// 是解析错），断言写位由断言自己报、闸门不得再叠一条。
+test "the write gate reads one left-hand-side table for compound and asserted writes" {
+    var compound = try parseRecovering(
+        \\let a: any, b: any, c: any;
+        \\a + b += c;
+        \\class C extends Object, Object {}
+        \\
+    );
+    defer compound.deinit();
+    try testing.expectEqual(@as(usize, 1), compound.diagnostics.items.len);
+    const write = compound.diagnostics.items[0];
+    try testing.expectEqualStrings(
+        "The left-hand side of an assignment expression must be a variable or a property access",
+        write.message,
+    );
+    try testing.expectEqual(ast.Span{ .start = 28, .end = 33 }, write.span);
+    try testing.expect(write.parse_error);
+
+    var asserted = try parseRecovering(
+        \\declare let x: any;
+        \\x as any = 1;
+        \\class C extends Object, Object {}
+        \\
+    );
+    defer asserted.deinit();
+    try testing.expectEqual(@as(usize, 1), asserted.diagnostics.items.len);
+    const cast = asserted.diagnostics.items[0];
+    try testing.expectEqualStrings("Expected ';' after the assertion", cast.message);
+    try testing.expectEqual(ast.Span{ .start = 29, .end = 30 }, cast.span);
+    try testing.expect(cast.parse_error);
+}
