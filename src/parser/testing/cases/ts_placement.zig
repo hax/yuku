@@ -454,6 +454,60 @@ test "a declared export assignment reports its modifiers" {
     );
 }
 
+// TS1120 与 TS2714 只在语句读完时成立：`declare export default null const tail=1;`
+// 在 tsc 那边只剩 `';' expected`，残缺语句上的修饰符与 ambient 规则都不算。嵌套位置上
+// 同一条语句报默认导出的位置错误，与 `export default` 开头那条同一个入口。
+test "a declared default export reports only once its statement ends" {
+    const modifiers_message = "An export assignment cannot have modifiers.";
+    const ambient_message =
+        "The expression of an export assignment must be an identifier or qualified name" ++
+        " in an ambient context.";
+    const default_export =
+        "A default export must be at the top level of a file or module declaration";
+
+    // 正例：语句读完，两条都报
+    try expectDiagnostics(
+        "declared default expression",
+        "declare export default null;\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 0, .end = 7, .code = 1120, .message = modifiers_message },
+            .{ .start = 23, .end = 27, .code = 2714, .message = ambient_message },
+        },
+    );
+    // 负例：语句没读完时同一条判定沉默，只剩缺分号那条
+    try expectDiagnostics(
+        "unterminated declared default expression",
+        "declare export default null const tail=1;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 28,
+            .end = 33,
+            .code = 0,
+            .message = "Expected ';' after the statement, but found 'const'",
+        }},
+    );
+    // 负例：表达式自己报了 parse 错（`super;` 起不了表达式）时同样沉默
+    try expectDiagnostics(
+        "declared default expression that is not an expression",
+        "declare export default super;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 28,
+            .end = 29,
+            .code = 0,
+            .message = "'super' must be followed by an argument list or member access",
+        }},
+    );
+    // 嵌套位置：修饰符与 ambient 两条都不报，位置错误照报（同一条入口）
+    try expectDiagnostics(
+        "nested declared default expression",
+        "{ declare export default null; }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 2, .end = 30, .code = 1258, .message = default_export }},
+    );
+}
+
 // `default` 后面能起表达式的保留字照常读成表达式，再由 TS2714 判它不是名字：
 // `null`、`true`、`this` 与动态 `import()`、`new X()` 都是这一档。表达式读不成
 // （`new;`）时 tsc 那条 export assignment 没有干净的表达式，TS1120 与 TS2714 都不报。
@@ -685,6 +739,71 @@ test "a decorated export anchors the modifiers error at export" {
         .code = 0,
         .message = after_export,
     }});
+}
+
+// 声明头是装饰器时 TS1184 仍然锚第一个修饰符——`declare export default @dec class`
+// 报在 `declare` 上、`export @dec declare class` 报在 `export` 上、`@dec declare class`
+// 报在 `declare` 上——并且和 tsc 一样排在声明体的诊断之前（文中 `m() {}` 的 TS1183）。
+test "a decorated declaration reports the modifiers error on the first modifier" {
+    const modifiers_here = "Modifiers cannot appear here.";
+    const top_level = "An export declaration can only be used at the top level of a module";
+    const implementation = "An implementation cannot be declared in ambient contexts.";
+    const cases = [_]struct { source: []const u8, expect: []const Diag }{
+        .{
+            .source = "{ declare export default @dec class C {} }\n",
+            .expect = &.{.{ .start = 2, .end = 9, .code = 1184, .message = modifiers_here }},
+        },
+        .{
+            .source = "{ export @dec declare class C {} }\n",
+            .expect = &.{
+                .{ .start = 2, .end = 32, .code = 0, .message = top_level },
+                .{ .start = 2, .end = 8, .code = 1184, .message = modifiers_here },
+            },
+        },
+        .{
+            .source = "{ @dec export declare class C {} }\n",
+            .expect = &.{
+                .{ .start = 7, .end = 32, .code = 0, .message = top_level },
+                .{ .start = 7, .end = 13, .code = 1184, .message = modifiers_here },
+            },
+        },
+        .{
+            .source = "{ @dec declare class C { m() {} } }\n",
+            .expect = &.{
+                .{ .start = 7, .end = 14, .code = 1184, .message = modifiers_here },
+                .{ .start = 29, .end = 30, .code = 1183, .message = implementation },
+            },
+        },
+        .{
+            .source = "function f() { declare export default @dec class C {} }\n",
+            .expect = &.{.{ .start = 15, .end = 22, .code = 1184, .message = modifiers_here }},
+        },
+    };
+    for (cases) |case| {
+        try expectDiagnostics(case.source, case.source, .{ .lang = .ts }, case.expect);
+    }
+
+    // 负例与上面只差一个修饰符或位置：没有修饰符的 `@dec class`、首修饰符是
+    // `abstract` 的 class、以及模块 block 里的同一条都沉默。装饰器形态照样进树，
+    // 说明沉默的是位置判定而不是解析。
+    const silent =
+        \\{ @dec class C {} }
+        \\{ @dec abstract class C {} }
+        \\namespace N { @dec declare class C {} }
+        \\
+    ;
+    try expectDiagnostics("decorated declarations without a misplaced modifier", silent, .{ .lang = .ts }, &.{});
+    var tree = try parser.parse(testing.allocator, silent, .{ .lang = .ts });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 3), countTag(&tree, .class));
+    var decorated: usize = 0;
+    var i: u32 = 0;
+    while (i < tree.nodes.len) : (i += 1) {
+        const data = tree.data(@fromBackingInt(i));
+        if (std.meta.activeTag(data) != .class) continue;
+        if (tree.extra(data.class.decorators).len > 0) decorated += 1;
+    }
+    try testing.expectEqual(@as(usize, 3), decorated);
 }
 
 test "an ambient file reports the export assignment expression" {
@@ -922,6 +1041,57 @@ test "the with body keeps only the parser placement rules" {
                     " or module.",
             },
         },
+    );
+}
+
+// tsc 的 checker 不进入 `with` 的 body，TS1035 与 TS1036 在那里没有发射点：带引号的
+// 模块与 ambient 里的普通语句都只剩 with 自己那条。`with` 语句本身仍按外层容器判，
+// 它进来报 TS1036 时 body 的标志已经复原。
+test "a with body silences the ambient module and statement errors" {
+    const quoted = "Only ambient modules can use quoted names.";
+    const statements_in_ambient = "Statements are not allowed in ambient contexts.";
+    const body =
+        \\with ({}) { namespace N { module "x" {} } }
+        \\with ({}) { declare namespace N { 1; } }
+        \\
+    ;
+    try expectDiagnostics("with body", body, .{ .lang = .ts }, &.{});
+    // 沉默来自闸门而不是解析放弃：两条声明与那条语句都在树上
+    var tree = try parser.parse(testing.allocator, body, .{ .lang = .ts });
+    defer tree.deinit();
+    // 两条 namespace 与那条带引号的模块都在树上，ambient 里的 `1;` 也在
+    try testing.expectEqual(@as(usize, 3), countTag(&tree, .ts_module_declaration));
+    try testing.expectEqual(@as(usize, 3), countTag(&tree, .ts_module_block));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .expression_statement));
+
+    // 正例：同一对声明移出 `with` 各报自己那条，同一条判定的闸门确实走到了
+    try expectDiagnostics(
+        "ambient module outside the with body",
+        "namespace N { module \"x\" {} }\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 21, .end = 24, .code = 1035, .message = quoted },
+            .{
+                .start = 21,
+                .end = 24,
+                .code = 2435,
+                .message = "Ambient modules cannot be nested in other modules or namespaces.",
+            },
+        },
+    );
+    try expectDiagnostics(
+        "ambient statement outside the with body",
+        "declare namespace N { 1; }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 22, .end = 23, .code = 1036, .message = statements_in_ambient }},
+    );
+
+    // 反向：`with` 语句自己处在 ambient 容器里时那条 TS1036 照报，body 里的 `1;` 不报
+    try expectDiagnostics(
+        "an ambient container keeps the statement error of its with",
+        "declare namespace N { with (o) { 1; } }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 22, .end = 26, .code = 1036, .message = statements_in_ambient }},
     );
 }
 

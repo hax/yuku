@@ -40,7 +40,7 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
     }
 
     const statement = switch (parser.current_token.tag) {
-        .at => checkImportExportPosition(parser, try parseDecoratedStatement(parser), body),
+        .at => checkImportExportPosition(parser, try parseDecoratedStatement(parser, body), body),
         .await => parseAwaitUsingOrExpression(parser),
         // JS 里的 `import x = ...` 走 TS 的 import 别名声明，好让 TS8002 落在码上
         .import => checkImportExportPosition(parser, if (!parser.tree.isTs() and
@@ -78,12 +78,18 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
             if (ts_decl.isStartOfDeclaration(parser) or
                 ts_decl.isInterfaceWithReservedName(parser))
             {
-                break :blk ts_decl.parseTsDeclaration(
+                const declaration = try ts_decl.parseTsDeclaration(
                     parser,
                     ts_decl.placementOf(body),
                     head_span.start,
                     head_span,
-                );
+                ) orelse break :blk null;
+                // 默认导出的表达式与 `export default` 开头那条同一条位置规则，走同一个
+                // 入口；默认导出的是声明时位置错误归修饰符那条（见 parseTsDeclaration）
+                if (ts_decl.isDefaultExportAssignment(parser, parser.tree.data(declaration))) {
+                    break :blk checkImportExportPosition(parser, declaration, body);
+                }
+                break :blk declaration;
             }
             break :blk parseExpressionOrLabeledStatementOrDirective(parser);
         },
@@ -249,11 +255,21 @@ fn checkImportExportPosition(
     return node;
 }
 
-noinline fn parseDecoratedStatement(parser: *Parser) Error!?ast.NodeIndex {
+noinline fn parseDecoratedStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeIndex {
     std.debug.assert(parser.at(.at));
     const start = parser.current_token.span.start;
     const decorators = try class.parseDecorators(parser, .empty) orelse return null;
     if (parser.at(.@"export")) return modules.parseExportDecorated(parser, decorators);
+    // tsc 的 TS1184 锚第一个修饰符 token，装饰器不是修饰符：`@a declare class C {}` 报在
+    // `declare` 上，而不是 `@a`。那个 span 只有这里还看得到（声明解析完就只剩声明节点），
+    // 所以位置错误在声明体之前就在这里报。`@a declare function` 不是声明，tsc 只报
+    // TS1206 / TS1183，那条判据由 `isClassModifiersNext` 挡掉。
+    if (parser.at(.declare) and class.isClassModifiersNext(parser) and
+        ts_decl.placementOf(body) == .nested and ts_decl.fileIsTs(parser) and
+        !ts_decl.skipsEarlyErrors(parser))
+    {
+        try ts_decl.reportModifiersHere(parser, parser.current_token.span);
+    }
     return class.parseClass(parser, .{ .decorators = decorators }, start);
 }
 
