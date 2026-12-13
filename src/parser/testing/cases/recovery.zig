@@ -61,6 +61,63 @@ fn expectDiagnosticLooksLike(tree: *const ast.Tree, needle: []const u8) !void {
     return error.DiagnosticNotFound;
 }
 
+test "an unterminated escape string recovers as one statement without a token" {
+    const cases = [_]struct { source: []const u8, report_end: bool }{
+        .{ .source = "'\\x1   ", .report_end = true },
+        .{ .source = "'\\x1", .report_end = false },
+        .{ .source = "'\\x", .report_end = false },
+        .{ .source = "\"\\u", .report_end = false },
+        .{ .source = "'\\xQ\\u1", .report_end = false },
+        .{ .source = "'\\x1\\", .report_end = false },
+    };
+    for (cases) |case| {
+        for ([_]bool{ false, true }) |tokens| {
+            var tree = try parser.parse(testing.allocator, case.source, .{ .tokens = tokens });
+            defer tree.deinit();
+            const end: u32 = @intCast(case.source.len);
+            const span: ast.Span = .{ .start = 0, .end = end };
+            const body = tree.extra(tree.data(tree.root).program.body);
+            try testing.expectEqual(@as(usize, 1), body.len);
+            try testing.expectEqual(span, tree.span(body[0]));
+            const expr = tree.data(body[0]).expression_statement.expression;
+            try testing.expectEqual(span, tree.span(expr));
+            const literal = tree.data(expr).string_literal;
+            try testing.expectEqualStrings(case.source, tree.string(literal.raw));
+            try testing.expectEqualStrings(case.source[1..], tree.string(literal.value));
+            try testing.expectEqual(@as(usize, if (case.report_end) 2 else 1), tree.diagnostics.items.len);
+            try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
+            try testing.expectEqual(ast.Span{ .start = 2, .end = 3 }, tree.diagnostics.items[0].span);
+            if (case.report_end) {
+                const diagnostic = tree.diagnostics.items[1];
+                try testing.expectEqual(@as(u16, 1002), diagnostic.code);
+                try testing.expectEqual(ast.Span{ .start = end, .end = end }, diagnostic.span);
+                try testing.expectEqualStrings("Unterminated string literal", diagnostic.message);
+            }
+            if (tokens) {
+                try testing.expectEqual(@as(usize, 1), tree.tokens.len);
+                try testing.expectEqual(.eof, tree.tokens[0].tag);
+            }
+        }
+    }
+}
+
+test "an unterminated escape string leaves the line break for the next statement" {
+    const source = "/* lead */ '\\x1 \r\nnext;";
+    var tree = try parser.parse(testing.allocator, source, .{ .tokens = true });
+    defer tree.deinit();
+    const body = tree.extra(tree.data(tree.root).program.body);
+    try testing.expectEqual(@as(usize, 2), body.len);
+    try testing.expectEqual(.expression_statement, std.meta.activeTag(tree.data(body[0])));
+    try testing.expectEqual(ast.Span{ .start = 11, .end = 16 }, tree.span(body[0]));
+    try testing.expectEqual(ast.Span{ .start = 18, .end = 23 }, tree.span(body[1]));
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1002), tree.diagnostics.items[1].code);
+    try testing.expectEqual(ast.Span{ .start = 16, .end = 16 }, tree.diagnostics.items[1].span);
+    try testing.expectEqual(@as(usize, 3), tree.tokens.len);
+    try testing.expectEqual(.identifier, tree.tokens[0].tag);
+    try testing.expect(tree.tokens[0].hasLineTerminatorBefore());
+}
+
 // #9: a private name used as a type member / object literal key / enum member /
 // declared name / parameter name is kept in the AST instead of failing the whole
 // construct, and the placement is reported.

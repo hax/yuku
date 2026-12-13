@@ -45,6 +45,11 @@ pub const StringEscapeIssue = struct {
     offset: u32,
 };
 
+pub const StringScanIssues = struct {
+    escape: ?StringEscapeIssue = null,
+    unterminated: ?struct { span: Span, report_end: bool } = null,
+};
+
 pub const LexerMode = enum {
     normal,
     jsx_tag,
@@ -183,19 +188,19 @@ pub const Lexer = struct {
     pub fn nextTokenInto(
         self: *Lexer,
         out: *Token,
-        issue: *?StringEscapeIssue,
+        issues: *StringScanIssues,
     ) LexicalError!void {
         // avoids a stack round trip
-        out.* = try @call(.always_inline, nextTokenWithIssue, .{ self, issue });
+        out.* = try @call(.always_inline, nextTokenWithIssue, .{ self, issues });
     }
 
     pub fn nextToken(self: *Lexer) LexicalError!Token {
-        var issue: ?StringEscapeIssue = null;
-        return self.nextTokenWithIssue(&issue);
+        var issues: StringScanIssues = .{};
+        return self.nextTokenWithIssue(&issues);
     }
 
-    fn nextTokenWithIssue(self: *Lexer, issue: *?StringEscapeIssue) LexicalError!Token {
-        issue.* = null;
+    fn nextTokenWithIssue(self: *Lexer, issues: *StringScanIssues) LexicalError!Token {
+        issues.* = .{};
         self.state.token_flags = 0;
         try self.skipTrivia();
         const start = self.cursor;
@@ -215,7 +220,7 @@ pub const Lexer = struct {
         }
         return switch (c) {
             '0'...'9', '.' => self.scanNumber(),
-            '"', '\'' => self.scanString(issue),
+            '"', '\'' => self.scanString(issues),
             '`' => self.scanTemplateLiteral(),
             else => self.scanIdentifierOrKeyword(),
         };
@@ -693,13 +698,14 @@ pub const Lexer = struct {
         return error.UnterminatedRegexLiteral;
     }
 
-    fn scanString(self: *Lexer, issue: ?*?StringEscapeIssue) LexicalError!Token {
+    fn scanString(self: *Lexer, issues: ?*StringScanIssues) LexicalError!Token {
         const src = self.source;
         const start = self.cursor;
         const quote = src[start];
         std.debug.assert(quote == '"' or quote == '\'');
 
         var pos = start + 1;
+        var last_escape_error: u32 = undefined;
         while (true) {
             pos = if (quote == '"')
                 findAnyPos("\"\\\n\r", src, pos)
@@ -710,20 +716,31 @@ pub const Lexer = struct {
                 return self.createToken(.string_literal, start, pos + 1);
             }
             self.cursor = pos;
-            if (pos == src.len) return error.UnterminatedString;
+            if (pos == src.len) break;
             if (self.mode == .jsx_tag) {
                 // a jsx attribute value has no escapes and may span lines
                 pos += 1;
             } else if (src[pos] == '\\') {
-                self.consumeEscape(.string) catch |err| {
-                    const recovered = issue orelse return err;
-                    if (err == error.UnterminatedString) return err;
-                    if (recovered.* == null) recovered.* = .{ .reason = err, .offset = self.cursor };
+                self.consumeEscape(.string, if (issues != null) &last_escape_error else null) catch |err| {
+                    const recovered = issues orelse return err;
+                    if (err == error.UnterminatedString) {
+                        last_escape_error = self.cursor;
+                        break;
+                    }
+                    if (recovered.escape == null) recovered.escape = .{ .reason = err, .offset = self.cursor };
                     self.setTokenFlag(.invalid_escape);
                 };
                 pos = self.cursor;
-            } else return error.UnterminatedString;
+            } else break;
         }
+        if (issues) |recovered| {
+            if (recovered.escape != null) recovered.unterminated = .{
+                .span = .{ .start = start, .end = self.cursor },
+                // tsc 不在最后一条扫描错误的位置再发 TS1002。
+                .report_end = last_escape_error != self.cursor,
+            };
+        }
+        return error.UnterminatedString;
     }
 
     fn scanTemplateLiteral(self: *Lexer) LexicalError!Token {
@@ -754,7 +771,7 @@ pub const Lexer = struct {
                 '\\' => {
                     self.cursor = pos;
                     // a bad escape is not fatal, a tagged template cooks it to undefined
-                    self.consumeEscape(.template) catch {
+                    self.consumeEscape(.template, null) catch {
                         self.setTokenFlag(.invalid_escape);
                         if (self.cursor < src.len) self.cursor += 1;
                     };
@@ -777,7 +794,7 @@ pub const Lexer = struct {
         }
     }
 
-    fn consumeEscape(self: *Lexer, comptime context: enum { string, template }) !void {
+    fn consumeEscape(self: *Lexer, comptime context: enum { string, template }, invalid_at: ?*u32) !void {
         std.debug.assert(self.source[self.cursor] == '\\');
         self.cursor += 1;
         self.setTokenFlag(.escaped);
@@ -795,17 +812,17 @@ pub const Lexer = struct {
                 self.cursor += 1;
             },
             'x' => {
-                const hex = spec.escapes.parseHex(self.source, self.cursor + 1, 2) orelse
+                const hex = self.scanFixedHexEscape(self.cursor + 1, 2, invalid_at) orelse
                     return error.InvalidHexEscape;
                 self.cursor = @intCast(hex.end);
             },
             'u' => {
-                const unit = try self.consumeUnicodeEscape(.any);
+                const unit = try self.consumeUnicodeEscape(.any, invalid_at);
                 if (!std.unicode.isSurrogateCodepoint(unit)) return;
                 var is_paired = false;
                 if (unit < 0xDC00 and self.peek(0) == '\\' and self.peek(1) == 'u') {
                     self.cursor += 1;
-                    const next = try self.consumeUnicodeEscape(.any);
+                    const next = try self.consumeUnicodeEscape(.any, invalid_at);
                     is_paired = next >= 0xDC00 and next <= 0xDFFF;
                 }
                 if (!is_paired) self.setTokenFlag(.lone_surrogates);
@@ -814,22 +831,39 @@ pub const Lexer = struct {
         }
     }
 
+    fn scanFixedHexEscape(self: *const Lexer, start: usize, comptime count: usize, invalid_at: ?*u32) ?spec.escapes.Decoded {
+        comptime std.debug.assert(count <= 4);
+        var value: u21 = 0;
+        var pos = start;
+        while (pos < self.source.len and pos - start < count) : (pos += 1) {
+            const digit = std.fmt.charToDigit(self.source[pos], 16) catch break;
+            value = (value << 4) | digit;
+        }
+        if (pos - start == count) return .{ .value = value, .end = pos };
+        if (invalid_at) |offset| offset.* = @intCast(pos);
+        return null;
+    }
+
     fn consumeUnicodeEscape(
         self: *Lexer,
         position: enum { identifier_start, identifier_part, any },
+        invalid_at: ?*u32,
     ) !u21 {
         if (self.peek(0) != 'u') return error.InvalidUnicodeEscape;
         self.setTokenFlag(.escaped);
         const start = self.cursor + 1;
-        var end = self.source.len;
-        if (self.peek(1) == '{') {
+        const parsed = parsed: {
+            if (self.peek(1) != '{') break :parsed self.scanFixedHexEscape(start, 4, invalid_at);
             // 不越过首个非十六进制字节去找 `}`，多个坏转义不会反复扫描同一后缀。
-            end = @as(usize, start) + 1;
+            var end = @as(usize, start) + 1;
             while (end < self.source.len and std.ascii.isHex(self.source[end])) : (end += 1) {}
-            if (end < self.source.len) end += 1;
-        }
-        const parsed = spec.escapes.parseUnicodeEscape(self.source[0..end], start) orelse
-            return error.InvalidUnicodeEscape;
+            const bounded = end + @intFromBool(end < self.source.len);
+            const parsed = spec.escapes.parseUnicodeEscape(self.source[0..bounded], start);
+            if (parsed == null) {
+                if (invalid_at) |offset| offset.* = @intCast(end);
+            }
+            break :parsed parsed;
+        } orelse return error.InvalidUnicodeEscape;
         switch (position) {
             .identifier_start => if (!lexical.isIdentifierStart(parsed.value)) {
                 return error.InvalidIdentifierStart;
@@ -866,6 +900,7 @@ pub const Lexer = struct {
                 self.cursor = pos + 1;
                 _ = try self.consumeUnicodeEscape(
                     if (at_start) .identifier_start else .identifier_part,
+                    null,
                 );
                 pos = self.cursor;
             } else if (c >= 0x80) {

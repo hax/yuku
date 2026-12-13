@@ -136,13 +136,14 @@ pub const Parser = struct {
         self.context.@"return" = self.tree.source_type == .commonjs;
         self.ts_context.ambient = self.tree.lang == .dts;
 
-        try self.advance() orelse {
+        var leading_string: ?ast.Span = null;
+        try self.advanceToken(&leading_string) orelse {
             self.current_token = try self.recoverNextToken();
         };
 
         try self.ensureCapacity();
 
-        const body = try self.parseBody(null, .program);
+        const body = try self.parseBodyFrom(null, .program, leading_string);
         if (self.state.cover_init_names > 0) try grammar.reportCoverInitializedNames(self);
         // 记录只在解析期有意义，转换在 parseBody 里已经走完；诊断表紧接着会被压缩，
         // 留着这些下标只会变成悬空引用
@@ -228,6 +229,10 @@ pub const Parser = struct {
     };
 
     pub fn parseBody(self: *Parser, terminator: ?TokenTag, kind: BodyKind) Error!ast.IndexRange {
+        return self.parseBodyFrom(terminator, kind, null);
+    }
+
+    fn parseBodyFrom(self: *Parser, terminator: ?TokenTag, kind: BodyKind, leading_string: ?ast.Span) Error!ast.IndexRange {
         self.context.directive_prologue = kind != .other;
         defer self.context.directive_prologue = false;
 
@@ -239,6 +244,15 @@ pub const Parser = struct {
 
         const body = self.list();
         defer body.deinit();
+        if (leading_string) |span| {
+            // 扫描失败的范围只进 AST；没有闭引号，不能当指令或公开 token。
+            const expression = try self.tree.addNode(.{ .string_literal = .{
+                .raw = self.tree.sourceSlice(span.start, span.end),
+                .value = self.tree.sourceSlice(span.start + 1, span.end),
+            } }, span);
+            try body.append(try self.tree.addNode(.{ .expression_statement = .{ .expression = expression } }, span));
+            self.context.directive_prologue = false;
+        }
 
         while (!self.at(.eof) and self.current_token.tag != terminator) {
             if (try statements.parseStatement(self, kind)) |statement| {
@@ -329,35 +343,50 @@ pub const Parser = struct {
     }
 
     pub inline fn advanceWithoutEscapeCheck(self: *Parser) Error!?void {
+        return self.advanceToken(null);
+    }
+
+    inline fn advanceToken(self: *Parser, failed_string: ?*?ast.Span) Error!?void {
         self.prev_token_end = self.current_token.span.end;
         var advanced: ?void = {};
         if (!self.lexer.tryNextToken(&self.current_token)) {
-            if (!try self.advanceSlow()) advanced = null;
+            if (!try self.advanceSlow(failed_string)) advanced = null;
         }
         return advanced;
     }
 
-    noinline fn advanceSlow(self: *Parser) Error!bool {
+    noinline fn advanceSlow(self: *Parser, failed_string: ?*?ast.Span) Error!bool {
         const leaving = self.current_token;
         const fast = self.options.tokens and self.lexer.tryNextTokenAlways(&self.current_token);
         if (!fast) {
-            const scanned = @call(.always_inline, nextTokenInto, .{ self, &self.current_token });
+            const scanned = @call(.always_inline, nextTokenInto, .{ self, &self.current_token, failed_string });
             if (!try scanned) return false;
         }
         try self.commitToken(leaving);
         return true;
     }
 
-    fn nextTokenInto(self: *Parser, out: *Token) Error!bool {
-        var issue: ?lexer.StringEscapeIssue = null;
-        self.lexer.nextTokenInto(out, &issue) catch |e| {
+    fn nextTokenInto(self: *Parser, out: *Token, failed_string: ?*?ast.Span) Error!bool {
+        var issues: lexer.StringScanIssues = .{};
+        self.lexer.nextTokenInto(out, &issues) catch |e| {
             if (e == error.OutOfMemory) return error.OutOfMemory;
-            if (issue) |bad_escape| {
+            if (issues.escape) |bad_escape| {
                 try self.reportLexicalErrorAt(bad_escape.reason, bad_escape.offset);
+                const incomplete = issues.unterminated.?;
+                if (failed_string) |span| span.* = incomplete.span;
+                if (incomplete.report_end) {
+                    const end = incomplete.span.end;
+                    try self.report(.{ .start = end, .end = end }, lexer.getLexicalErrorMessage(e), .{
+                        .help = lexer.getLexicalErrorHelp(e),
+                        .code = 1002,
+                        .layer = .lexical,
+                        .parse_error = true,
+                    });
+                }
             } else try self.reportLexicalError(e);
             return false;
         };
-        if (issue) |bad_escape| try self.recordStringEscape(out.span.end, bad_escape);
+        if (issues.escape) |bad_escape| try self.recordStringEscape(out.span.end, bad_escape);
         return true;
     }
 
@@ -564,7 +593,7 @@ pub const Parser = struct {
             self.truncateStringEscapes(replaced.span.start);
         }
         self.lexer.rewindTo(replaced.span.start);
-        if (!try self.nextTokenInto(&self.current_token)) return null;
+        if (!try self.nextTokenInto(&self.current_token, null)) return null;
         self.current_token.flags |= newlineFlag(replaced);
     }
 
@@ -811,8 +840,8 @@ pub const Parser = struct {
     fn recoverNextToken(self: *Parser) Error!Token {
         while (true) {
             var token: Token = undefined;
-            var issue: ?lexer.StringEscapeIssue = null;
-            self.lexer.nextTokenInto(&token, &issue) catch |e| {
+            var issues: lexer.StringScanIssues = .{};
+            self.lexer.nextTokenInto(&token, &issues) catch |e| {
                 if (e == error.OutOfMemory) return error.OutOfMemory;
                 if (self.lexer.cursor < self.source.len) {
                     self.lexer.cursor += 1;
@@ -821,7 +850,7 @@ pub const Parser = struct {
                 }
                 continue;
             };
-            if (issue) |bad_escape| try self.recordStringEscape(token.span.end, bad_escape);
+            if (issues.escape) |bad_escape| try self.recordStringEscape(token.span.end, bad_escape);
             return token;
         }
     }
