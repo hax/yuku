@@ -73,23 +73,69 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
 
     const elements = parser.list();
     defer elements.deinit();
-    var end = start + 1;
-    var has_trailing_comma = false;
+    return readBracketed(parser, kind, start, elements, start + 1, false, .null);
+}
+
+/// 参数表不再成立时，cover 从已经读到的元素或分隔符继续。
+pub fn resumeParenthesized(
+    parser: *Parser,
+    start: u32,
+    elements: Parser.List,
+    end: u32,
+    trailing_comma: bool,
+    first: ast.NodeIndex,
+) Error!?Bracketed {
+    return readBracketed(parser, .parenthesized, start, elements, end, trailing_comma, first);
+}
+
+pub fn reportParenthesizedSeparatorAt(parser: *Parser, token: ast.Token) Error!void {
+    return reportBracketSeparator(parser, BracketKind.parenthesized.bracket(), token);
+}
+
+fn reportBracketSeparator(parser: *Parser, bracket: Bracket, token: ast.Token) Error!void {
+    try parser.report(token.span, try parser.fmt("{s}, but found {s}", .{
+        bracket.separator_message, try parser.describeToken(token),
+    }), .{ .help = bracket.separator_help, .parse_error = true });
+}
+
+pub fn readParameterLiteral(parser: *Parser) Error!?ast.NodeIndex {
+    return switch (parser.current_token.tag) {
+        .left_bracket => expressions.parseArrayExpression(parser),
+        .left_brace => object.parseObjectExpression(parser),
+        else => unreachable,
+    };
+}
+
+fn readBracketed(
+    parser: *Parser,
+    comptime kind: BracketKind,
+    start: u32,
+    elements: Parser.List,
+    prev_end: u32,
+    trailing_comma: bool,
+    first: ast.NodeIndex,
+) Error!?Bracketed {
+    const bracket = comptime kind.bracket();
+    var end = prev_end;
+    var has_trailing_comma = trailing_comma;
+    var pending = first;
     // 本对象里 `{ ...a: b }` 的记录：对象的 span 到收尾括号才知道，先攒着
     var rest_records: ?std.ArrayListUnmanaged(RestPropertyName) = null;
 
-    while (!parser.at(bracket.close) and !parser.at(.eof)) {
+    while ((kind == .parenthesized and pending != .null) or (!parser.at(bracket.close) and !parser.at(.eof))) {
         if (kind == .array and parser.at(.comma)) {
             try elements.append(.null);
             try parser.advance() orelse return null;
             continue;
         }
 
-        const is_spread = parser.at(.spread);
-        const element = if (kind == .object and !is_spread)
+        const resumed = kind == .parenthesized and pending != .null;
+        const is_spread = if (resumed) parser.tree.data(pending) == .spread_element else parser.at(.spread);
+        const element = if (resumed) pending else if (kind == .object and !is_spread)
             try object.parseProperty(parser) orelse return null
         else
             try expressions.parseSpreadOrAssignment(parser) orelse return null;
+        if (kind == .parenthesized) pending = .null;
         if (kind == .object and is_spread and parser.at(.colon)) {
             // `{ ...a: b }` — rest 元素不能带属性名。tsc 的 `parseObjectLiteralExpression`
             // 在 `:` 上报解析错误（`,` 期望），`parseObjectBindingPattern` 在名字上报
@@ -120,9 +166,7 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
         if (try parser.eat(.comma) orelse return null) {
             if (kind == .parenthesized) has_trailing_comma = is_spread or parser.at(.right_paren);
         } else if (!parser.at(bracket.close) and !(kind == .parenthesized and is_spread)) {
-            try parser.reportExpected(bracket.separator_message, .{
-                .help = bracket.separator_help,
-            });
+            try reportBracketSeparator(parser, bracket, parser.current_token);
             return null;
         }
     }
@@ -166,7 +210,7 @@ const rest_property_help = "Remove the name after the rest element";
 /// `{ ...a: b }` 在绑定图案里报在名字上（TS2566）。判据只有「这个对象是不是按绑定
 /// 图案转换」，不看码也不看层。`:` 右侧的节点这时按绑定名递归转换 —— 名字本身可以是
 /// 嵌套图案（`{ ...a: { ...b: c } }`），里面记的规则也要一起收回。
-pub fn restoreRestPropertyName(parser: *Parser, literal_span: ast.Span) Error!void {
+fn restoreRestPropertyName(parser: *Parser, literal_span: ast.Span, edits: ?*PatternEdits) Error!void {
     const records = parser.rest_property_names.items;
     // 记录按收尾位置递增：二分到本对象那一段，代价与文件里别的对象无关
     var lo: usize = 0;
@@ -178,11 +222,11 @@ pub fn restoreRestPropertyName(parser: *Parser, literal_span: ast.Span) Error!vo
     var i = lo;
     while (i < records.len and records[i].object.end == literal_span.end) : (i += 1) {
         if (records[i].object.start != literal_span.start) continue;
-        try restPropertyToGrammar(parser, records[i]);
+        try restPropertyToGrammar(parser, records[i], edits);
     }
 }
 
-fn restPropertyToGrammar(parser: *Parser, record: RestPropertyName) Error!void {
+fn restPropertyToGrammar(parser: *Parser, record: RestPropertyName, edits: ?*PatternEdits) Error!void {
     // 重解析会把记录与它那条诊断一起丢掉：下标在列表外、位置或内容对不上，说明这条
     // 记录是上一遍读出来的，不能再改判
     if (record.diagnostic >= parser.diagnostics.items.len) return;
@@ -191,9 +235,10 @@ fn restPropertyToGrammar(parser: *Parser, record: RestPropertyName) Error!void {
     if (!std.mem.eql(u8, before.message, rest_property_message)) return;
     // 名字位置不是合法绑定名（`0`、`b.c`）时这一步自己报解析错，下面改档的规则
     // 仍按 grammar 记，文件级让位会把它压掉 —— 与 tsc 的分类一致
-    try expressionToPattern(parser, record.value, .binding);
+    try expressionToPatternWithEdits(parser, record.value, .binding, edits);
     // 转换可能追加诊断、让切片搬家，改档前重新取下标
     const diagnostic = &parser.diagnostics.items[record.diagnostic];
+    if (edits) |undo| try undo.diagnostics.append(parser.allocator(), .{ .index = record.diagnostic, .data = diagnostic.* });
     // 规则报在名字上：绑定元素的默认值（`...a: b = 1`）不属于名字
     diagnostic.span = switch (parser.tree.data(record.value)) {
         .assignment_pattern => |pattern| parser.tree.span(pattern.left),
@@ -269,10 +314,43 @@ fn isNonLeftHandSideAssignmentLeft(parser: *const Parser, expr: ast.NodeIndex) b
         !expressions.isLeftHandSideExpression(parser.tree.data(expr));
 }
 
-pub fn expressionToPattern(
+/// 返回类型试读只能撤销绑定转换写过的节点；默认值里的子树不参与回滚。
+pub const PatternEdits = struct {
+    nodes: std.ArrayList(struct { index: ast.NodeIndex, data: ast.NodeData, span: ast.Span }) = .empty,
+    diagnostics: std.ArrayList(struct { index: u32, data: ast.Diagnostic }) = .empty,
+
+    pub fn save(self: *PatternEdits, parser: *Parser, index: ast.NodeIndex) Error!void {
+        try self.nodes.append(parser.allocator(), .{ .index = index, .data = parser.tree.data(index), .span = parser.tree.span(index) });
+    }
+
+    pub fn undo(self: *PatternEdits, parser: *Parser) void {
+        while (self.nodes.pop()) |node| {
+            parser.tree.setData(node.index, node.data);
+            parser.tree.setSpan(node.index, node.span);
+        }
+        while (self.diagnostics.pop()) |d| parser.diagnostics.items[d.index] = d.data;
+    }
+
+    pub fn deinit(self: *PatternEdits, parser: *Parser) void {
+        self.nodes.deinit(parser.allocator());
+        self.diagnostics.deinit(parser.allocator());
+    }
+};
+
+fn setPatternData(parser: *Parser, node: ast.NodeIndex, data: ast.NodeData, edits: ?*PatternEdits) Error!void {
+    if (edits) |undo| try undo.save(parser, node);
+    parser.tree.setData(node, data);
+}
+
+pub fn expressionToPattern(parser: *Parser, expr: ast.NodeIndex, comptime context: PatternContext) Error!void {
+    return expressionToPatternWithEdits(parser, expr, context, null);
+}
+
+pub fn expressionToPatternWithEdits(
     parser: *Parser,
     expr: ast.NodeIndex,
     comptime context: PatternContext,
+    edits: ?*PatternEdits,
 ) Error!void {
     const data = parser.tree.data(expr);
 
@@ -289,7 +367,7 @@ pub fn expressionToPattern(
 
     switch (data) {
         .identifier_reference => |id| if (context == .binding) {
-            parser.tree.setData(expr, .{ .binding_identifier = .{ .name = id.name } });
+            try setPatternData(parser, expr, .{ .binding_identifier = .{ .name = id.name } }, edits);
         },
 
         .assignment_expression => |assign| {
@@ -306,27 +384,27 @@ pub fn expressionToPattern(
             // 赋值符的左侧写位在表达式那一遍就报过了（`parseAssignmentExpression` 对
             // 每个 `=` 的左值都跑一次转换）。这里再下潜一次会就同一个链发第二条
             // TS2779；绑定位置报的是另一条规则，仍要下潜。
-            if (context == .binding) try expressionToPattern(parser, assign.left, context);
-            parser.tree.setData(expr, .{ .assignment_pattern = .{
+            if (context == .binding) try expressionToPatternWithEdits(parser, assign.left, context, edits);
+            try setPatternData(parser, expr, .{ .assignment_pattern = .{
                 .left = assign.left,
                 .right = assign.right,
-            } });
+            } }, edits);
         },
 
         .array_expression => |literal| {
             const span = parser.tree.span(expr);
-            const pattern = try arrayToPattern(parser, literal.elements, span, context);
-            parser.tree.setData(expr, .{ .array_pattern = pattern });
+            const pattern = try arrayToPatternWithEdits(parser, literal.elements, span, context, edits);
+            try setPatternData(parser, expr, .{ .array_pattern = pattern }, edits);
         },
 
         .object_expression => |literal| {
             const span = parser.tree.span(expr);
-            const pattern = try objectToPattern(parser, literal.properties, span, context);
-            parser.tree.setData(expr, .{ .object_pattern = pattern });
+            const pattern = try objectToPatternWithEdits(parser, literal.properties, span, context, edits);
+            try setPatternData(parser, expr, .{ .object_pattern = pattern }, edits);
         },
 
         .spread_element => |spread| {
-            try expressionToPattern(parser, spread.argument, context);
+            try expressionToPatternWithEdits(parser, spread.argument, context, edits);
             if (parser.tree.data(spread.argument) == .assignment_pattern) try parser.report(
                 parser.tree.span(expr),
                 "A rest element cannot have an initializer",
@@ -337,9 +415,9 @@ pub fn expressionToPattern(
                     .checker_grammar = context == .binding,
                 },
             );
-            parser.tree.setData(expr, .{
+            try setPatternData(parser, expr, .{
                 .binding_rest_element = .{ .argument = spread.argument },
-            });
+            }, edits);
         },
 
         // `with` 的 body 里 binder 不跑，TS2779 在那里不报（tsc 7.1.0-beta 实测：
@@ -423,12 +501,12 @@ pub fn expressionToPattern(
                 .ts_type_assertion,
                 .ts_non_null_expression,
                 => {},
-                else => try expressionToPattern(parser, paren.expression, context),
+                else => try expressionToPatternWithEdits(parser, paren.expression, context, edits),
             }
 
             // assignment targets drop outer parens regardless of `preserve_parens`
             parser.state.stripped_paren = expr;
-            parser.tree.setData(expr, parser.tree.data(paren.expression));
+            try setPatternData(parser, expr, parser.tree.data(paren.expression), edits);
             parser.tree.setSpan(expr, parser.tree.span(paren.expression));
         },
 
@@ -436,32 +514,32 @@ pub fn expressionToPattern(
 
         // `.binding` re-descends what `.assignable` converted, as in `([a.b] = []) => {}`
         .assignment_pattern => |pattern| if (context == .binding) {
-            try expressionToPattern(parser, pattern.left, context);
+            try expressionToPatternWithEdits(parser, pattern.left, context, edits);
         },
 
         .array_pattern => |pattern| if (context == .binding) {
             for (parser.tree.extra(pattern.elements)) |element| {
                 if (element == .null) continue;
-                try expressionToPattern(parser, element, context);
+                try expressionToPatternWithEdits(parser, element, context, edits);
             }
-            if (pattern.rest != .null) try expressionToPattern(parser, pattern.rest, context);
+            if (pattern.rest != .null) try expressionToPatternWithEdits(parser, pattern.rest, context, edits);
         },
 
         .object_pattern => |pattern| if (context == .binding) {
             // 先按赋值目标位转换过一遍的对象已经是图案：绑定图案这一遍仍要把它记的
             // `{ ...a: b }` 收回成名字上那条规则
-            try restoreRestPropertyName(parser, parser.tree.span(expr));
+            try restoreRestPropertyName(parser, parser.tree.span(expr), edits);
             for (parser.tree.extra(pattern.properties)) |property| {
                 const property_data = parser.tree.data(property);
                 // a method or accessor keeps its object_property shape and is already diagnosed
                 if (property_data != .binding_property) continue;
-                try expressionToPattern(parser, property_data.binding_property.value, context);
+                try expressionToPatternWithEdits(parser, property_data.binding_property.value, context, edits);
             }
-            if (pattern.rest != .null) try expressionToPattern(parser, pattern.rest, context);
+            if (pattern.rest != .null) try expressionToPatternWithEdits(parser, pattern.rest, context, edits);
         },
 
         .binding_rest_element => |rest| if (context == .binding) {
-            try expressionToPattern(parser, rest.argument, context);
+            try expressionToPatternWithEdits(parser, rest.argument, context, edits);
         },
 
         // 同一条赋值目标规则：`with` 的 body 里 binder 不跑，这里也不报；绑定位置那条
@@ -493,6 +571,16 @@ pub fn arrayToPattern(
     literal_span: ast.Span,
     comptime context: PatternContext,
 ) Error!ast.ArrayPattern {
+    return arrayToPatternWithEdits(parser, elements, literal_span, context, null);
+}
+
+fn arrayToPatternWithEdits(
+    parser: *Parser,
+    elements: ast.IndexRange,
+    literal_span: ast.Span,
+    comptime context: PatternContext,
+    edits: ?*PatternEdits,
+) Error!ast.ArrayPattern {
     // rest 之后的元素仍要转换进图案：tsc 保留它们并继续做类型检查，截断会让
     // 那些位置的诊断无从发出。rest 只占一个字段，所以列表按源码顺序重建，rest
     // 本身不进列表（否则同一节点会从两个字段各访问一次）。于是不变量是：
@@ -511,19 +599,19 @@ pub fn arrayToPattern(
             continue;
         }
         if (parser.tree.data(element) != .spread_element) {
-            try expressionToPattern(parser, element, context);
+            try expressionToPatternWithEdits(parser, element, context, edits);
             try kept.append(element);
             continue;
         }
         if (rest != .null) {
             // 第二个 rest 没有 rest 位可用，转换后留在列表里以保住绑定名
-            try expressionToPattern(parser, element, context);
+            try expressionToPatternWithEdits(parser, element, context, edits);
             try kept.append(element);
             continue;
         }
         rest = element;
         rest_index = i;
-        try restToPattern(parser, literal_span, element, i == elements.len - 1, context);
+        try restToPattern(parser, literal_span, element, i == elements.len - 1, context, edits);
     }
 
     if (rest == .null) return .{ .elements = elements, .rest = .null };
@@ -540,6 +628,7 @@ fn restToPattern(
     rest: ast.NodeIndex,
     is_last: bool,
     comptime context: PatternContext,
+    edits: ?*PatternEdits,
 ) Error!void {
     if (!is_last) {
         try parser.report(
@@ -560,7 +649,7 @@ fn restToPattern(
             .{ .help = "Remove the trailing comma", .checker_grammar = true },
         );
     }
-    try expressionToPattern(parser, rest, context);
+    try expressionToPatternWithEdits(parser, rest, context, edits);
 }
 
 pub fn objectToPattern(
@@ -569,9 +658,19 @@ pub fn objectToPattern(
     literal_span: ast.Span,
     comptime context: PatternContext,
 ) Error!ast.ObjectPattern {
+    return objectToPatternWithEdits(parser, properties, literal_span, context, null);
+}
+
+fn objectToPatternWithEdits(
+    parser: *Parser,
+    properties: ast.IndexRange,
+    literal_span: ast.Span,
+    comptime context: PatternContext,
+    edits: ?*PatternEdits,
+) Error!ast.ObjectPattern {
     // 绑定图案里的 `{ ...a: b }` 报在名字上，表达式位与赋值目标位报 `:` 上的解析错误：
     // 解析时先按后者报，走到这里才定得下来是不是图案
-    if (context == .binding) try restoreRestPropertyName(parser, literal_span);
+    if (context == .binding) try restoreRestPropertyName(parser, literal_span, edits);
     // 同 arrayToPattern：rest 之后的属性仍要转换进图案。rest 不进 properties
     // （那里只收 binding_property），列表按源码顺序重建，rest 的位置看 span。
     var rest: ast.NodeIndex = .null;
@@ -588,7 +687,7 @@ pub fn objectToPattern(
             // 第二个 rest 在 properties 里没有位置可放，与既有行为一致丢弃
             if (rest != .null) continue;
 
-            try restToPattern(parser, literal_span, property, i == properties.len - 1, context);
+            try restToPattern(parser, literal_span, property, i == properties.len - 1, context, edits);
 
             // BindingRestProperty only allows a BindingIdentifier
             const argument = parser.tree.data(property).binding_rest_element.argument;
@@ -637,14 +736,14 @@ pub fn objectToPattern(
             std.debug.assert(parser.state.cover_init_names > 0);
             parser.state.cover_init_names -= 1;
         }
-        try expressionToPattern(parser, prop.value, context);
+        try expressionToPatternWithEdits(parser, prop.value, context, edits);
 
-        parser.tree.setData(property, .{ .binding_property = .{
+        try setPatternData(parser, property, .{ .binding_property = .{
             .key = prop.key,
             .value = prop.value,
             .shorthand = prop.shorthand,
             .computed = prop.computed,
-        } });
+        } }, edits);
         try kept.append(property);
     }
 

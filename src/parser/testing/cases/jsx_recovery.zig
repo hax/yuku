@@ -138,6 +138,58 @@ test "an unclosed regex in a rejected jsx group does not own the next line" {
     try testing.expectEqualStrings("let tail;", source[span.start..span.end]);
 }
 
+test "a failed TSX parenthesized parameter returns its expression frontier" {
+    const depth = 10;
+    const source = "const x=" ++ helpers.repeat("<D a=1 {({x:", depth) ++ "<D />" ++
+        helpers.repeat(" + })} keep />", depth) ++ "; let tail;";
+    for ([_]bool{ false, true }) |with_tokens| {
+        var tree = try parser.parse(testing.allocator, source, .{ .lang = .tsx, .tokens = with_tokens });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 2), body(&tree).len);
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        const kept = attributes(&tree, body(&tree)[0]);
+        try testing.expectEqual(@as(usize, 2), kept.len);
+        try testing.expectEqualStrings("keep", name(&tree, kept[1]));
+        if (with_tokens) {
+            // 内层 JSX 的名字仍须来自 JSX 词法目标，而不是普通 JS 恢复。
+            const leaf = "const x=".len + depth * "<D a=1 {({x:".len;
+            const tokens = tree.tokensIn(.{ .start = leaf, .end = leaf + "<D />".len });
+            try testing.expectEqual(@as(usize, 4), tokens.len);
+            try testing.expectEqual(.jsx_identifier, tokens[1].tag);
+            try testing.expectEqualStrings("D", tokens[1].text(source));
+        }
+    }
+}
+
+test "the same TSX cover prefix can finish as either a typed arrow or an expression" {
+    const source =
+        "const f = ({x = <D/>} = {}, n?: number): number => n ?? 0;\n" ++
+        "const g = yes ? ({x: <D/>}) : n;";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .tsx });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+    const statements = body(&tree);
+    try testing.expectEqual(@as(usize, 2), statements.len);
+    const f = tree.extra(tree.data(statements[0]).variable_declaration.declarators)[0];
+    const arrow = tree.data(tree.data(f).variable_declarator.init).arrow_function_expression;
+    try testing.expect(arrow.return_type != .null);
+    const params = tree.extra(tree.data(arrow.params).formal_parameters.items);
+    try testing.expectEqual(@as(usize, 2), params.len);
+    const first = tree.data(tree.data(params[0]).formal_parameter.pattern).assignment_pattern;
+    const prop = tree.extra(tree.data(first.left).object_pattern.properties)[0];
+    const binding = tree.data(tree.data(prop).binding_property.value).assignment_pattern;
+    try testing.expectEqual(.jsx_element, std.meta.activeTag(tree.data(binding.right)));
+    const second = tree.data(tree.data(params[1]).formal_parameter.pattern).binding_identifier;
+    try testing.expect(second.optional and second.type_annotation != .null);
+    const g = tree.extra(tree.data(statements[1]).variable_declaration.declarators)[0];
+    const conditional = tree.data(tree.data(g).variable_declarator.init).conditional_expression;
+    const paren = tree.data(conditional.consequent).parenthesized_expression;
+    const object = tree.data(paren.expression).object_expression;
+    const value = tree.data(tree.extra(object.properties)[0]).object_property.value;
+    try testing.expectEqual(.jsx_element, std.meta.activeTag(tree.data(value)));
+    try testing.expectEqual(.identifier_reference, std.meta.activeTag(tree.data(conditional.alternate)));
+}
+
 test "jsx group followed by eof still anchors the missing tag on eof" {
     const source = "let x; let x = <div a=1 {`t${1/2}`}";
     var tree = try parser.parse(testing.allocator, source, .{ .lang = .tsx });

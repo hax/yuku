@@ -2,6 +2,7 @@ const std = @import("std");
 const ast = @import("../ast.zig");
 const Parser = @import("../parser.zig").Parser;
 const Error = @import("../parser.zig").Error;
+const grammar = @import("../grammar.zig");
 
 const literals = @import("literals.zig");
 const patterns = @import("patterns.zig");
@@ -160,17 +161,113 @@ pub fn parseFormalParameters(
     kind: ast.FormalParameterKind,
     allow_parameter_properties: bool,
 ) Error!?ast.NodeIndex {
-    const is_ts = parser.tree.isTs();
     const start = parser.current_token.span.start;
     if (!try parser.expect(.left_paren, "Expected '(' to start the parameter list", null)) {
         return null;
     }
+    return parseFormalParametersTail(parser, kind, allow_parameter_properties, start, false, true);
+}
 
+pub const ParameterSuffix = struct {
+    optional_end: ?u32 = null,
+    annotation: ast.NodeIndex = .null,
+    initializer: ast.NodeIndex = .null,
+};
+
+pub const ReadParameter = struct {
+    element: ast.NodeIndex,
+    suffix: ParameterSuffix,
+    comma: bool,
+    trailing_comma: bool,
+};
+
+/// 只读尚未消费的后缀。已读节点留在中性形态，放弃箭头时才能直接交给 cover。
+pub fn readParameterSuffix(parser: *Parser, is_ts: bool, rest: bool) Error!?ParameterSuffix {
+    var suffix: ParameterSuffix = .{};
+    if (is_ts) {
+        if (!rest and (try parser.eat(.question) orelse return null)) suffix.optional_end = parser.prev_token_end;
+        if (parser.at(.colon)) {
+            suffix.annotation = try ts.parseTypeAnnotation(parser) orelse return null;
+            if (!rest) try ts_decl.reportNonTsTypeAnnotation(parser, suffix.annotation);
+        }
+    }
+    if (!rest) if (try readParameterDefault(parser)) |value| {
+        if (value == .null) return null;
+        suffix.initializer = value;
+    };
+    return suffix;
+}
+
+pub fn completeFormalParameters(
+    parser: *Parser,
+    span: ast.Span,
+    read: Parser.List,
+    prefix_comma: bool,
+    first: ?ReadParameter,
+    tail: ast.NodeIndex,
+    edits: ?*grammar.PatternEdits,
+) Error!ast.NodeIndex {
+    // 转换可能借用并扩容 read 的缓冲区，所以逐元素重取，输出另开列表。
+    const items = parser.sideList();
+    defer items.deinit();
+    var rest: ast.NodeIndex = .null;
+    const len = read.items().len;
+    for (0..len) |i| {
+        const element = read.items()[i];
+        try appendReadParameter(parser, items, &rest, element, .{}, i + 1 < len or prefix_comma, i + 1 == len and first == null and tail == .null, edits);
+    }
+    if (first) |param| {
+        try appendReadParameter(parser, items, &rest, param.element, param.suffix, param.comma, param.trailing_comma, edits);
+    }
+    if (tail != .null) {
+        const data = parser.tree.data(tail).formal_parameters;
+        for (0..data.items.len) |i| try items.append(parser.tree.extra(data.items)[i]);
+        if (data.rest != .null) rest = data.rest;
+        parser.tree.setData(tail, .{ .formal_parameters = .{
+            .items = try items.finish(),
+            .rest = rest,
+            .kind = .arrow_formal_parameters,
+        } });
+        return tail;
+    }
+    return addFormalParameters(parser, span, .arrow_formal_parameters, items, rest);
+}
+
+fn appendReadParameter(
+    parser: *Parser,
+    items: Parser.List,
+    rest: *ast.NodeIndex,
+    element: ast.NodeIndex,
+    suffix: ParameterSuffix,
+    comma: bool,
+    trailing_comma: bool,
+    edits: ?*grammar.PatternEdits,
+) Error!void {
+    const is_rest = parser.tree.data(element) == .spread_element;
+    try grammar.expressionToPatternWithEdits(parser, element, .binding, edits);
+    if (edits) |undo| {
+        if (suffix.optional_end != null or suffix.annotation != .null) try undo.save(parser, element);
+    }
+    const pattern = try applyParameterSuffix(parser, element, suffix);
+    if (!is_rest) return items.append(try wrapParameter(parser, pattern));
+    if (rest.* == .null and comma) try reportRestComma(parser, pattern, trailing_comma);
+    rest.* = pattern;
+}
+
+pub fn parseFormalParametersTail(
+    parser: *Parser,
+    kind: ast.FormalParameterKind,
+    allow_parameter_properties: bool,
+    start: u32,
+    rest_before: bool,
+    more: bool,
+) Error!?ast.NodeIndex {
+    const is_ts = parser.tree.isTs();
     const items = parser.list();
     defer items.deinit();
     var rest: ast.NodeIndex = .null;
 
-    while (!parser.at(.right_paren) and !parser.at(.eof)) {
+    while (more and !parser.at(.right_paren) and !parser.at(.eof)) {
         const param_start = parser.current_token.span.start;
 
         // parameter-property modifiers on a rest parameter: consume them so the rest
@@ -190,8 +287,8 @@ pub fn parseFormalParameters(
             .empty;
 
         if (parser.at(.spread)) {
-            const had_rest = rest != .null;
-            rest = try patterns.parseBindingRestElement(parser) orelse .null;
+            const had_rest = rest_before or rest != .null;
+            rest = try parseRestParameter(parser, is_ts) orelse .null;
             if (rest != .null) ts.applyDecoratorsToPattern(parser, rest, decorators);
 
             if (rest_modifier_start) |modifier_start| {
@@ -209,31 +306,9 @@ pub fn parseFormalParameters(
                 }
             }
 
-            // tsc 的位置规则在第一个 rest 上就收手：后面的 rest 不再另报，
-            // 否则 `(...a, ...b,)` 会多出一条尾逗号错
+            // 只在第一个 rest 上报逗号错误（TS1013 / TS1014）。
             if (!had_rest and parser.at(.comma) and rest != .null) {
-                const is_trailing = parser.peekAhead().tag == .right_paren;
-                // tsc allows `(...rest,)` in ambient contexts only
-                if (!is_trailing or !parser.ts_context.ambient) {
-                    // 规则报完不中断：声明和绑定要留在树里，tsc 也只是记一条 grammar 错。
-                    // 锚在 rest 元素上，与括号转换那条路径同一个锚点
-                    try parser.report(
-                        parser.tree.span(rest),
-                        if (is_trailing)
-                            "A rest parameter cannot have a trailing comma"
-                        else
-                            "A rest parameter must be last in a parameter list",
-                        .{
-                            .help = if (is_trailing)
-                                "Remove the trailing comma"
-                            else
-                                "Move the rest parameter to the end",
-                            // TS1013 / TS1014 都走 checker 的 grammar 路径：文件里有解析错时
-                            // tsc 连它们一起让位，参数表照样读
-                            .checker_grammar = true,
-                        },
-                    );
-                }
+                try reportRestComma(parser, rest, parser.peekAhead().tag == .right_paren);
             }
         } else {
             const param = try parseFormalParameter(
@@ -248,6 +323,28 @@ pub fn parseFormalParameters(
         if (!(try parser.eat(.comma) orelse return null)) break;
     }
 
+    return finishFormalParameters(parser, start, kind, items, rest);
+}
+
+fn reportRestComma(parser: *Parser, rest: ast.NodeIndex, is_trailing: bool) Error!void {
+    if (is_trailing and parser.ts_context.ambient) return;
+    try parser.report(
+        parser.tree.span(rest),
+        if (is_trailing) "A rest parameter cannot have a trailing comma" else "A rest parameter must be last in a parameter list",
+        .{
+            .help = if (is_trailing) "Remove the trailing comma" else "Move the rest parameter to the end",
+            .checker_grammar = true,
+        },
+    );
+}
+
+fn finishFormalParameters(
+    parser: *Parser,
+    start: u32,
+    kind: ast.FormalParameterKind,
+    items: Parser.List,
+    rest: ast.NodeIndex,
+) Error!?ast.NodeIndex {
     // 参数模式自己报过这条（`m(;)` 在 `;` 上）：同一起点只留第一条错误，缺 `)` 的
     // 期望让位 —— tsc 的 `parseErrorAtPosition` 不接受同一位置的第二条解析错误
     if (!parser.at(.right_paren) and class.reportedHere(parser, parser.current_token.span)) {
@@ -256,11 +353,21 @@ pub fn parseFormalParameters(
     if (!try parser.expect(.right_paren, "Expected ')' to close the parameter list", null)) {
         return null;
     }
-    return try parser.finish(start, .{ .formal_parameters = .{
+    return try addFormalParameters(parser, .{ .start = start, .end = parser.prev_token_end }, kind, items, rest);
+}
+
+fn addFormalParameters(
+    parser: *Parser,
+    span: ast.Span,
+    kind: ast.FormalParameterKind,
+    items: Parser.List,
+    rest: ast.NodeIndex,
+) Error!ast.NodeIndex {
+    return parser.tree.addNode(.{ .formal_parameters = .{
         .items = try items.finish(),
         .rest = rest,
         .kind = kind,
-    } });
+    } }, span);
 }
 
 fn parseFormalParameter(
@@ -321,7 +428,7 @@ fn parseFormalParameter(
             },
         );
         break :blk binding;
-    } else try patterns.parseBindingPattern(parser) orelse return null;
+    } else try parseParameterPattern(parser) orelse return null;
 
     if (is_property and patterns.isDestructuringPattern(parser, pattern)) try parser.report(
         parser.tree.span(pattern),
@@ -332,25 +439,8 @@ fn parseFormalParameter(
         },
     );
 
-    if (is_ts) {
-        if (try parser.eat(.question) orelse return null) {
-            ts.markPatternOptional(parser, pattern, parser.prev_token_end);
-        }
-        if (parser.at(.colon)) {
-            pattern = try ts.parsePatternTypeAnnotation(parser, pattern) orelse return null;
-            try ts_decl.reportNonTsTypeAnnotation(
-                parser,
-                ts_decl.patternTypeAnnotation(parser.tree.data(pattern)),
-            );
-        }
-    }
-
-    if (try parser.eat(.assign) orelse return null) {
-        const default_value = try expressions.parseAssignment(parser) orelse return null;
-        pattern = try parser.finishAt(parser.tree.span(pattern).start, default_value, .{
-            .assignment_pattern = .{ .left = pattern, .right = default_value },
-        });
-    }
+    const suffix = try readParameterSuffix(parser, is_ts, false) orelse return null;
+    pattern = try applyParameterSuffix(parser, pattern, suffix);
 
     if (is_property) {
         if (!allow_parameter_properties) {
@@ -373,11 +463,63 @@ fn parseFormalParameter(
     }
 
     ts.applyDecoratorsToPattern(parser, pattern, decorators);
+    return try wrapParameter(parser, pattern);
+}
 
-    return try parser.tree.addNode(
-        .{ .formal_parameter = .{ .pattern = pattern } },
-        parser.tree.span(pattern),
-    );
+pub fn readParameterLiteral(parser: *Parser) Error!?ast.NodeIndex {
+    try parser.descend();
+    defer parser.ascend();
+    return grammar.readParameterLiteral(parser);
+}
+
+fn parseParameterPattern(parser: *Parser) Error!?ast.NodeIndex {
+    if (!parser.at(.left_brace) and !parser.at(.left_bracket)) return patterns.parseBindingPattern(parser);
+    const literal = try readParameterLiteral(parser) orelse return null;
+    try grammar.expressionToPattern(parser, literal, .binding);
+    return literal;
+}
+
+fn parseRestParameter(parser: *Parser, is_ts: bool) Error!?ast.NodeIndex {
+    const start = try parser.take(.spread) orelse return null;
+    const pattern = try parseParameterPattern(parser) orelse return null;
+    const suffix = try readParameterSuffix(parser, is_ts, true) orelse return null;
+    return try parser.finishAt(start, if (suffix.annotation != .null) suffix.annotation else pattern, .{
+        .binding_rest_element = .{ .argument = pattern, .type_annotation = suffix.annotation },
+    });
+}
+
+fn applyParameterSuffix(parser: *Parser, pattern: ast.NodeIndex, suffix: ParameterSuffix) Error!ast.NodeIndex {
+    if (suffix.optional_end) |end| ts.markPatternOptional(parser, pattern, end);
+    if (suffix.annotation != .null) {
+        var data = parser.tree.data(pattern);
+        switch (data) {
+            inline .binding_identifier,
+            .array_pattern,
+            .object_pattern,
+            .assignment_pattern,
+            .binding_rest_element,
+            => |*p| p.type_annotation = suffix.annotation,
+            else => unreachable,
+        }
+        parser.tree.setData(pattern, data);
+        const span = parser.tree.span(pattern);
+        parser.tree.setSpan(pattern, .{ .start = span.start, .end = @max(span.end, parser.tree.span(suffix.annotation).end) });
+    }
+    if (suffix.initializer != .null) return parser.finishAt(parser.tree.span(pattern).start, suffix.initializer, .{
+        .assignment_pattern = .{ .left = pattern, .right = suffix.initializer },
+    });
+    return pattern;
+}
+
+// null：没有 `=`；.null：已经消费 `=`，但默认值读失败。
+pub fn readParameterDefault(parser: *Parser) Error!?ast.NodeIndex {
+    if (!parser.at(.assign)) return null;
+    try parser.advance() orelse return .null;
+    return (try expressions.parseAssignment(parser)) orelse .null;
+}
+
+fn wrapParameter(parser: *Parser, pattern: ast.NodeIndex) Error!ast.NodeIndex {
+    return parser.tree.addNode(.{ .formal_parameter = .{ .pattern = pattern } }, parser.tree.span(pattern));
 }
 
 /// class 与对象字面量共用的访问器参数个数规则；`with` 的 body 里两条都不报，
@@ -430,7 +572,7 @@ fn parseThisParameter(parser: *Parser) Error!?ast.NodeIndex {
 }
 
 // `constructor(readonly)` names a parameter, not a modifier
-fn isParameterPropertyModifierStart(parser: *Parser) bool {
+pub fn isParameterPropertyModifierStart(parser: *Parser) bool {
     if (!isParameterPropertyModifierTag(parser.current_token.tag)) return false;
     const next = parser.peekAhead();
     if (next.hasLineTerminatorBefore()) return false;

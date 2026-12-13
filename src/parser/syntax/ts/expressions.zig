@@ -9,6 +9,8 @@ const Precedence = @import("../../token.zig").Precedence;
 
 const expressions = @import("../expressions.zig");
 const functions = @import("../functions.zig");
+const grammar = @import("../../grammar.zig");
+const literals = @import("../literals.zig");
 const parenthesized = @import("../parenthesized.zig");
 const types = @import("types.zig");
 
@@ -260,6 +262,19 @@ pub fn parseArrow(
         .arrow_formal_parameters,
         false,
     ) orelse return null;
+    return finishArrowFromParameters(parser, params, is_async, arrow_start, type_parameters, options, speculative, head_start);
+}
+
+fn finishArrowFromParameters(
+    parser: *Parser,
+    params: ast.NodeIndex,
+    is_async: bool,
+    arrow_start: u32,
+    type_parameters: ast.NodeIndex,
+    options: ParseExpressionOptions,
+    speculative: bool,
+    head_start: usize,
+) Error!?ast.NodeIndex {
     const return_type: ast.NodeIndex = if (parser.tree.isTs() and parser.at(.colon))
         try types.parseReturnTypeAnnotation(parser) orelse return null
     else
@@ -285,6 +300,280 @@ pub fn parseArrow(
         return_type,
         options,
     );
+}
+
+pub const ParenthesizedHead = union(enum) {
+    failed,
+    cover: grammar.Bracketed,
+    arrow: ast.NodeIndex,
+};
+
+pub fn readParenthesizedHead(
+    parser: *Parser,
+    arrow_start: u32,
+    options: ParseExpressionOptions,
+    classification: ArrowHead,
+) Error!ParenthesizedHead {
+    std.debug.assert(classification != .no);
+    const head_start = parser.diagnostics.items.len;
+    const start = try parser.take(.left_paren) orelse return .failed;
+    const items = parser.list();
+    defer items.deinit();
+    var end = start + 1;
+    var comma = false;
+    var cover_trailing = false;
+    var rest_before = false;
+    const speculative = classification == .maybe;
+
+    while (!parser.at(.right_paren) and !parser.at(.eof)) {
+        const slot = parser.checkpoint();
+        const element_start = parser.current_token.span.start;
+        const spread = try parser.eat(.spread) orelse return .failed;
+        const token = parser.current_token;
+        const tag = token.tag;
+        const distinct = switch (tag) {
+            .left_bracket, .left_brace => false,
+            .await => parser.context.await or parser.tree.isModule(),
+            .yield => parser.context.yield,
+            .this, .private_identifier, .at => true,
+            else => !tag.isIdentifierLike() or tag.isUnconditionallyReserved() or
+                functions.isParameterPropertyModifierStart(parser),
+        };
+        if (distinct) {
+            // 修饰符、装饰器和上下文关键字不属于共同前缀，只试读本元素之后的内容。
+            parser.rewind(slot);
+            var edits: grammar.PatternEdits = .{};
+            defer edits.deinit(parser);
+            if (try functions.parseFormalParametersTail(parser, .arrow_formal_parameters, false, start, rest_before, true)) |tail| {
+                const params = try functions.completeFormalParameters(parser, parser.tree.span(tail), items, comma, null, tail, &edits);
+                if (try finishArrowFromParameters(
+                    parser,
+                    params,
+                    false,
+                    arrow_start,
+                    .null,
+                    options,
+                    speculative,
+                    head_start,
+                )) |arrow| {
+                    if (acceptsReturnType(parser, arrow, options, speculative)) return .{ .arrow = arrow };
+                }
+            }
+            edits.undo(parser);
+            parser.rewind(slot);
+            return finishCover(parser, start, items, end, cover_trailing, .null);
+        }
+        const atom = if (tag == .left_brace or tag == .left_bracket)
+            try functions.readParameterLiteral(parser) orelse return .failed
+        else
+            try literals.parseIdentifier(parser) orelse return .failed;
+        var element = if (spread)
+            try parser.finishAt(element_start, atom, .{ .spread_element = .{ .argument = atom } })
+        else
+            atom;
+
+        if (parser.at(.colon) or (!spread and isOptionalParameterSuffix(parser))) {
+            // 只有 TS 后缀需要试读；共同的元素与默认值在 checkpoint 之前。
+            const suffix = parser.checkpoint();
+            var edits: grammar.PatternEdits = .{};
+            defer edits.deinit(parser);
+            if (try functions.readParameterSuffix(parser, true, spread)) |read| {
+                const more = try parser.eat(.comma) orelse return .failed;
+                const first: functions.ReadParameter = .{
+                    .element = element,
+                    .suffix = read,
+                    .comma = more,
+                    .trailing_comma = parser.at(.right_paren),
+                };
+                if (try functions.parseFormalParametersTail(
+                    parser,
+                    .arrow_formal_parameters,
+                    false,
+                    start,
+                    rest_before or spread,
+                    more,
+                )) |tail| {
+                    const params = try functions.completeFormalParameters(parser, parser.tree.span(tail), items, comma, first, tail, &edits);
+                    if (try finishArrowFromParameters(
+                        parser,
+                        params,
+                        false,
+                        arrow_start,
+                        .null,
+                        options,
+                        speculative,
+                        head_start,
+                    )) |arrow| {
+                        if (acceptsReturnType(parser, arrow, options, speculative)) return .{ .arrow = arrow };
+                    }
+                }
+            } else if (!speculative and spread and parser.at(.right_paren)) {
+                // 已承诺的参数表在 `...a: )` 保留类型错，继续读箭头与函数体。
+                if (try functions.parseFormalParametersTail(parser, .arrow_formal_parameters, false, start, rest_before, false)) |tail| {
+                    const params = try functions.completeFormalParameters(parser, parser.tree.span(tail), items, comma, null, tail, &edits);
+                    if (try finishArrowFromParameters(
+                        parser,
+                        params,
+                        false,
+                        arrow_start,
+                        .null,
+                        options,
+                        false,
+                        head_start,
+                    )) |arrow| return .{ .arrow = arrow };
+                }
+            }
+            edits.undo(parser);
+            // 非 rest 的 `:` 不是 cover 元素分隔符。尚未消费的类型后缀
+            // 已经读过，失败时只保留恢复前沿，不让 JSX 再下潜一次。
+            if (options.jsx_recovery and speculative and !spread and
+                suffix.current_token.tag == .colon and parser.current_token.span.start > suffix.current_token.span.start)
+            {
+                return failedAtTypedElement(parser, suffix);
+            }
+            parser.rewind(suffix);
+            if (!spread and parser.at(.question)) {
+                element = try expressions.parseExpressionFrom(parser, atom, Precedence.Assignment, .{}) orelse
+                    return .failed;
+            }
+            return finishCover(parser, start, items, end, cover_trailing, element);
+        }
+
+        if (parser.at(.assign) and !spread) {
+            const value = (try functions.readParameterDefault(parser)).?;
+            if (value == .null) return .failed;
+            element = try parser.finishAt(element_start, value, .{ .assignment_expression = .{
+                .left = atom,
+                .right = value,
+                .operator = .assign,
+            } });
+        } else if (!parser.at(.comma) and !parser.at(.right_paren)) {
+            const prefix = if (tag == .async)
+                try expressions.resumeAsyncFunctionOrArrow(parser, token, atom, Precedence.Assignment, .{}) orelse return .failed
+            else
+                atom;
+            const expression = try expressions.parseExpressionFrom(parser, prefix, Precedence.Assignment, .{}) orelse
+                return .failed;
+            element = if (spread)
+                try parser.finishAt(element_start, expression, .{ .spread_element = .{ .argument = expression } })
+            else
+                expression;
+            return finishCover(parser, start, items, end, cover_trailing, element);
+        }
+
+        if (!parser.at(.comma) and !parser.at(.right_paren)) {
+            return finishCover(parser, start, items, end, cover_trailing, element);
+        }
+        try items.append(element);
+        rest_before = rest_before or spread;
+        end = parser.tree.span(element).end;
+        comma = try parser.eat(.comma) orelse return .failed;
+        if (!comma) break;
+        cover_trailing = spread or parser.at(.right_paren);
+    }
+
+    if (!parser.at(.right_paren)) return finishCover(parser, start, items, end, cover_trailing, .null);
+    const close_end = parser.current_token.span.end;
+    try parser.advance() orelse return .failed;
+    if (parser.at(.arrow) and !parser.current_token.hasLineTerminatorBefore()) {
+        const params = try functions.completeFormalParameters(
+            parser,
+            .{ .start = start, .end = close_end },
+            items,
+            comma,
+            null,
+            .null,
+            null,
+        );
+        return if (try parenthesized.buildArrowFunction(parser, params, false, arrow_start, .null, .null, options)) |arrow|
+            .{ .arrow = arrow }
+        else
+            .failed;
+    }
+    if (parser.at(.colon)) {
+        const suffix = parser.checkpoint();
+        var edits: grammar.PatternEdits = .{};
+        defer edits.deinit(parser);
+        const params = try functions.completeFormalParameters(
+            parser,
+            .{ .start = start, .end = close_end },
+            items,
+            comma,
+            null,
+            .null,
+            &edits,
+        );
+        if (try finishArrowFromParameters(
+            parser,
+            params,
+            false,
+            arrow_start,
+            .null,
+            options,
+            speculative,
+            head_start,
+        )) |arrow| {
+            if (acceptsReturnType(parser, arrow, options, speculative)) return .{ .arrow = arrow };
+        }
+        edits.undo(parser);
+        parser.rewind(suffix);
+    }
+    try finishCoverDefaults(parser, items, .null);
+    return .{ .cover = .{
+        .elements = try items.finish(),
+        .start = start,
+        .end = close_end,
+        .has_trailing_comma = cover_trailing,
+    } };
+}
+
+fn failedAtTypedElement(parser: *Parser, suffix: parser_module.Checkpoint) Error!ParenthesizedHead {
+    // 诊断仍锚在表达式拒绝的分隔符；恢复接着使用真实的词法前沿。
+    parser.diagnostics.shrinkRetainingCapacity(suffix.diagnostics_len);
+    try grammar.reportParenthesizedSeparatorAt(parser, suffix.current_token);
+    return .failed;
+}
+
+fn isOptionalParameterSuffix(parser: *Parser) bool {
+    if (!parser.at(.question)) return false;
+    return switch (parser.peekAhead().tag) {
+        .colon, .comma, .assign, .right_paren => true,
+        else => false,
+    };
+}
+
+fn finishCover(
+    parser: *Parser,
+    start: u32,
+    items: Parser.List,
+    end: u32,
+    trailing: bool,
+    first: ast.NodeIndex,
+) Error!ParenthesizedHead {
+    try finishCoverDefaults(parser, items, first);
+    const cover = try grammar.resumeParenthesized(parser, start, items, end, trailing, first) orelse return .failed;
+    return .{ .cover = cover };
+}
+
+fn finishCoverDefaults(parser: *Parser, items: Parser.List, first: ast.NodeIndex) Error!void {
+    for (0..items.items().len) |i| try finishCoverDefault(parser, items.items()[i]);
+    if (first != .null) try finishCoverDefault(parser, first);
+}
+
+fn finishCoverDefault(parser: *Parser, element: ast.NodeIndex) Error!void {
+    const data = parser.tree.data(element);
+    if (data == .assignment_expression and data.assignment_expression.operator == .assign) {
+        const left = data.assignment_expression.left;
+        switch (parser.tree.data(left)) {
+            .array_expression, .object_expression => try grammar.expressionToPattern(parser, left, .assignable),
+            else => {},
+        }
+    }
+}
+
+fn acceptsReturnType(parser: *const Parser, arrow: ast.NodeIndex, options: ParseExpressionOptions, speculative: bool) bool {
+    return !speculative or options.allow_arrow_return_type or
+        parser.tree.data(arrow).arrow_function_expression.return_type == .null or parser.at(.colon);
 }
 
 // rewind on failure so a parenthesized expression, call, jsx, or `<T>` assertion can win

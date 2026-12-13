@@ -299,7 +299,12 @@ fn readJsxBraces(
     defer journal.deinit(parser);
     const head = RecoveryHead.init(parser);
     const empty = !is_spread and parser.at(.right_brace);
-    const expression = if (empty) null else try expressions.parseAssignment(parser);
+    const expression = if (empty)
+        null
+    else if (recovering and parser.tree.isTs())
+        try expressions.parseExpression(parser, ast.Precedence.Assignment, .{ .jsx_recovery = true })
+    else
+        try expressions.parseAssignment(parser);
     const valid = expression != null or empty;
     const expression_end = parser.current_token.span.start;
     if (recovering) {
