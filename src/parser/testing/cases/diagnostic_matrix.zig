@@ -3842,6 +3842,474 @@ const parser_code_cases = [_]CodedCase{
         .source = "with (o) { class C implements I extends A implements J {} }\n",
         .expect = &.{.{ .code = 0, .start = 0, .end = 59, .message = with_strict }},
     },
+
+    // ---- 让位闸门：解析错误压掉 checker grammar，反向不压 ----
+    // 每组都成对：parse 级那条带一条已标 checker_grammar 的噪声（它被压掉才证明
+    // 闸门跑了），checker 级那条带一条解析错误（它消失才证明被压掉的是它）。
+    .{
+        .name = "gate/v81-private-binding",
+        .source = "const #x = 1;\nconst q = /b/uv;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 6, .end = 8, .message = "Private identifiers are not allowed in variable declarations" },
+        },
+    },
+    .{
+        .name = "gate/v99-for-head-assertion",
+        .source = "class A {}\nclass B extends A, A {}\nfor (let x! of y) {}\nconst q = /b/uv;\n",
+        .expect = &.{
+            .{ .code = 1005, .start = 45, .end = 46, .message = "',' expected." },
+        },
+    },
+    .{
+        .name = "gate/o89-computed-default",
+        .source = "const x = { [k] = 1 };\nconst q = /b/uv;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 13, .end = 14, .message = "A computed property cannot have a default value without ':'" },
+        },
+    },
+    .{
+        .name = "gate/o103-named-default",
+        .source = "const x = { \"a\" = 1 };\nconst q = /b/uv;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 12, .end = 15, .message = "Only an identifier property can have a default value without ':'" },
+        },
+    },
+    .{
+        .name = "gate/l190-template-escape",
+        .source = "class A {}\nclass B extends A, A {}\nconst t = `\\uZZZZ`;\nconst q = /b/uv;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 46, .end = 52, .message = "Invalid escape sequence in an untagged template literal" },
+        },
+    },
+    .{
+        .name = "gate/l333-reserved-binding",
+        .source = "var class = 1;\nconst q = /b/uv;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 4, .end = 9, .message = "'class' is a reserved word and cannot be used as a binding identifier" },
+        },
+    },
+    .{
+        .name = "gate/p19-empty-parens",
+        .source = "class A {}\nclass B extends A, A {}\nconst x = ();\nconst q = /b/uv;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 45, .end = 47, .message = "Empty parentheses are only allowed as arrow function parameters" },
+        },
+    },
+    .{
+        .name = "gate/p24-paren-trailing-comma",
+        .source = "const x = (1,);\nconst q = /b/uv;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 10, .end = 14, .message = "A parenthesized expression cannot have a trailing comma" },
+        },
+    },
+    .{
+        .name = "gate/p31-paren-rest",
+        .source = "const x = (...a);\nconst q = /b/uv;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 11, .end = 15, .message = "A rest parameter is only allowed in arrow function parameters" },
+        },
+    },
+    .{
+        .name = "gate/j121-unclosed-element",
+        .source = "class A {}\nclass B extends A, A {}\nconst x = <div>;\nconst q = /b/uv;\n",
+        .lang = .tsx,
+        .expect = &.{
+            .{ .code = 0, .start = 69, .end = 69, .message = "JSX element 'div' has no corresponding closing tag" },
+        },
+    },
+    .{
+        .name = "gate/j143-mismatched-tag",
+        .source = "class A {}\nclass B extends A, A {}\nconst x = <div></span>;\nconst q = /b/uv;\n",
+        .lang = .tsx,
+        .expect = &.{
+            .{ .code = 0, .start = 52, .end = 56, .message = "Expected corresponding JSX closing tag for '<div>', but found '</span>'" },
+        },
+    },
+    .{
+        .name = "gate/j244-text-token",
+        .source = "const x = <div>a > b</div>;\nconst q = /b/uv;\n",
+        .lang = .tsx,
+        .expect = &.{
+            .{ .code = 0, .start = 17, .end = 18, .message = "Unexpected token '>' in JSX text" },
+        },
+    },
+    .{
+        .name = "gate/g116-unterminated",
+        .source = "const q = /b/uv;\nclass A {}\nclass B extends A, A {}\nconst x = [\n",
+        .expect = &.{
+            .{ .code = 0, .start = 62, .end = 63, .message = "Unterminated array literal" },
+        },
+    },
+    .{
+        .name = "gate/g190-parens-in-binding",
+        .source = "let [(a)] = x;\nconst q = /b/uv;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 5, .end = 8, .message = "Parentheses are not allowed in binding patterns" },
+        },
+    },
+    .{
+        .name = "gate/g203-compound-default",
+        .source = "let [a += 1] = x;\nconst q = /b/uv;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 5, .end = 11, .message = "Only '=' can assign a default value in a destructuring pattern" },
+        },
+    },
+    .{
+        .name = "gate/g245-chain-binding",
+        .source = "let [a?.b] = x;\nconst q = /b/uv;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 5, .end = 9, .message = "Optional chaining is not allowed in binding patterns" },
+        },
+    },
+    .{
+        .name = "gate/g257-member-binding",
+        .source = "let [a.b] = x;\nconst q = /b/uv;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 5, .end = 8, .message = "Member expressions are not allowed in binding patterns" },
+        },
+    },
+    .{
+        .name = "gate/g268-assertion-binding",
+        .source = "let [a!] = x;\nconst q = /b/uv;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 5, .end = 7, .message = "Non-null and type assertions are not allowed in binding patterns" },
+        },
+    },
+    .{
+        .name = "gate/g361-element-binding",
+        .source = "let [1] = x;\nconst q = /b/uv;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 5, .end = 6, .message = "Binding patterns can only contain identifiers and nested patterns" },
+        },
+    },
+    .{
+        .name = "gate/g470-object-rest-pattern",
+        .source = "let {...{a}} = x;\nconst q = /b/uv;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 8, .end = 11, .message = "An object rest element cannot contain a binding pattern" },
+        },
+    },
+    .{
+        .name = "gate/g494-method-binding",
+        .source = "let { m() {} } = x;\nconst q = /b/uv;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 6, .end = 12, .message = "Methods are not allowed in destructuring patterns" },
+        },
+    },
+    .{
+        .name = "gate/v140-destructuring-initializer-alone",
+        .source = "let [a];\n",
+        .expect = &.{
+            .{ .code = 0, .start = 4, .end = 7, .message = "A destructuring declaration must have an initializer" },
+        },
+    },
+    .{
+        .name = "gate/v140-destructuring-initializer-drops-with-parse-error",
+        .source = "let [a];\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 22, .end = 23, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/v146-const-initializer-alone",
+        .source = "const x;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 6, .end = 7, .message = "'const' declarations must be initialized" },
+        },
+    },
+    .{
+        .name = "gate/v146-const-initializer-drops-with-parse-error",
+        .source = "const x;\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 22, .end = 23, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/v152-using-initializer-alone",
+        .source = "using x;\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 6, .end = 7, .message = "'using' declarations must be initialized" },
+        },
+    },
+    .{
+        .name = "gate/v152-using-initializer-drops-with-parse-error",
+        .source = "using x;\nconst tail = ;\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 22, .end = 23, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/o186-private-outside-class-alone",
+        .source = "const x = { #foo: 1 };\n",
+        .expect = &.{
+            .{ .code = 0, .start = 12, .end = 16, .message = "Private identifiers are not allowed outside class bodies" },
+        },
+    },
+    .{
+        .name = "gate/o186-private-outside-class-drops-with-parse-error",
+        .source = "const x = { #foo: 1 };\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 36, .end = 37, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/l77-regexp-unknown-flag-alone",
+        .source = "const r = /a/z;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 13, .end = 14, .message = "Unknown regular expression flag 'z'" },
+        },
+    },
+    .{
+        .name = "gate/l77-regexp-unknown-flag-drops-with-parse-error",
+        .source = "const r = /a/z;\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 29, .end = 30, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/l83-regexp-duplicate-flag-alone",
+        .source = "const r = /a/gg;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 14, .end = 15, .message = "Duplicate regular expression flag 'g'" },
+        },
+    },
+    .{
+        .name = "gate/l83-regexp-duplicate-flag-drops-with-parse-error",
+        .source = "const r = /a/gg;\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 30, .end = 31, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/l89-regexp-unicode-mode-alone",
+        .source = "const r = /a/uv;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 14, .end = 15, .message = "The Unicode (u) flag and the Unicode Sets (v) flag cannot be set simultaneously" },
+        },
+    },
+    .{
+        .name = "gate/l89-regexp-unicode-mode-drops-with-parse-error",
+        .source = "const r = /a/uv;\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 30, .end = 31, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/l344-yield-binding-alone",
+        .source = "function* g() { let yield = 1; }\n",
+        .expect = &.{
+            .{ .code = 0, .start = 20, .end = 25, .message = "'yield' is a reserved word in generators and cannot be used as a binding identifier" },
+        },
+    },
+    .{
+        .name = "gate/l344-yield-binding-drops-with-parse-error",
+        .source = "function* g() { let yield = 1; }\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 46, .end = 47, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/l352-await-binding-alone",
+        .source = "async function f() { let await = 1; }\n",
+        .expect = &.{
+            .{ .code = 0, .start = 25, .end = 30, .message = "'await' is a reserved word in async functions and modules and cannot be used as a binding identifier" },
+        },
+    },
+    .{
+        .name = "gate/l352-await-binding-drops-with-parse-error",
+        .source = "async function f() { let await = 1; }\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 51, .end = 52, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/p63-arrow-rest-order-alone",
+        .source = "const f = (...a, b, c) => 1;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 11, .end = 15, .message = "A rest parameter must be last in a parameter list" },
+        },
+    },
+    .{
+        .name = "gate/p63-arrow-rest-order-drops-with-parse-error",
+        .source = "const f = (...a, b, c) => 1;\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 42, .end = 43, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/p76-arrow-rest-comma-alone",
+        .source = "const f = (...a,) => 1;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 11, .end = 15, .message = "A rest parameter cannot have a trailing comma" },
+        },
+    },
+    .{
+        .name = "gate/p76-arrow-rest-comma-drops-with-parse-error",
+        .source = "const f = (...a,) => 1;\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 37, .end = 38, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/g96-rest-property-name-alone",
+        .source = "let {...a: b} = x;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 11, .end = 12, .message = "A rest element cannot have a property name" },
+        },
+    },
+    .{
+        .name = "gate/g96-rest-property-name-drops-with-parse-error",
+        .source = "let {...a: b} = x;\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 32, .end = 33, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/g137-cover-initialized-alone",
+        .source = "const x = { a = 1 };\n",
+        .expect = &.{
+            .{ .code = 0, .start = 12, .end = 17, .message = "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern" },
+        },
+    },
+    .{
+        .name = "gate/g137-cover-initialized-drops-with-parse-error",
+        .source = "const x = { a = 1 };\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 34, .end = 35, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/g232-rest-initializer-alone",
+        .source = "let [...a = 1] = x;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 5, .end = 13, .message = "A rest element cannot have an initializer" },
+        },
+    },
+    .{
+        .name = "gate/g232-rest-initializer-drops-with-parse-error",
+        .source = "let [...a = 1] = x;\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 33, .end = 34, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/g428-rest-order-binding-alone",
+        .source = "const [...a, b] = x;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 7, .end = 11, .message = "A rest element must be last in a destructuring pattern" },
+        },
+    },
+    .{
+        .name = "gate/g428-rest-order-binding-drops-with-parse-error",
+        .source = "const [...a, b] = x;\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 34, .end = 35, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/g434-rest-comma-binding-alone",
+        .source = "const [...a,] = x;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 6, .end = 13, .message = "A rest element cannot have a trailing comma" },
+        },
+    },
+    .{
+        .name = "gate/g434-rest-comma-binding-drops-with-parse-error",
+        .source = "const [...a,] = x;\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 32, .end = 33, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/j352-empty-attribute-alone",
+        .source = "const x = <div a={} />;\n",
+        .lang = .tsx,
+        .expect = &.{
+            .{ .code = 0, .start = 17, .end = 19, .message = "A JSX attribute value cannot be an empty expression" },
+        },
+    },
+    .{
+        .name = "gate/j352-empty-attribute-drops-with-parse-error",
+        .source = "const tail = ;\nconst x = <div a={} />;\n",
+        .lang = .tsx,
+        .expect = &.{
+            .{ .code = 0, .start = 13, .end = 14, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/g203-compound-assignment-keeps-point-with-parse-error",
+        .source = "([a += 1] = x);\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 2, .end = 8, .message = "Only '=' can assign a default value in a destructuring pattern" },
+            .{ .code = 0, .start = 29, .end = 30, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/g232-rest-assignment-keeps-point-with-parse-error",
+        .source = "([...a = 1] = x);\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 2, .end = 10, .message = "A rest element cannot have an initializer" },
+            .{ .code = 0, .start = 31, .end = 32, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/g245-optional-write-keeps-point-with-parse-error",
+        .source = "a?.b = 1;\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 2779, .start = 0, .end = 4, .message = "The left-hand side of an assignment expression may not be an optional property access" },
+            .{ .code = 0, .start = 23, .end = 24, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/g277-assertion-target-keeps-point-with-parse-error",
+        .source = "(a + b)! = x;\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 0, .end = 8, .message = "The left-hand side of an assignment expression must be a variable or a property access" },
+            .{ .code = 0, .start = 27, .end = 28, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/g302-parenthesized-target-keeps-point-with-parse-error",
+        .source = "((a + b)) = 1;\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 0, .end = 9, .message = "A parenthesized assignment target must be a variable or a property access" },
+            .{ .code = 0, .start = 28, .end = 29, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/g361-literal-target-keeps-point-with-parse-error",
+        .source = "1 = 2;\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 0, .end = 1, .message = "The left-hand side of an assignment expression must be a variable or a property access" },
+            .{ .code = 0, .start = 20, .end = 21, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/g428-rest-order-assignment-keeps-point-with-parse-error",
+        .source = "let a, b; [...a, b] = [];\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 11, .end = 15, .message = "A rest element must be last in a destructuring pattern" },
+            .{ .code = 0, .start = 39, .end = 40, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/g470-object-rest-assignment-keeps-point-with-parse-error",
+        .source = "({...{a}} = x);\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 5, .end = 8, .message = "An object rest element cannot contain a binding pattern" },
+            .{ .code = 0, .start = 29, .end = 30, .message = "Expected an expression, but found ';'" },
+        },
+    },
+    .{
+        .name = "gate/g494-method-assignment-keeps-point-with-parse-error",
+        .source = "({ m() {} } = x);\nconst tail = ;\n",
+        .expect = &.{
+            .{ .code = 0, .start = 3, .end = 9, .message = "Methods are not allowed in destructuring patterns" },
+            .{ .code = 0, .start = 31, .end = 32, .message = "Expected an expression, but found ';'" },
+        },
+    },
 };
 
 test "the coded rules report the diagnostics tsc reports for them" {

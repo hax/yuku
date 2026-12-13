@@ -124,6 +124,8 @@ fn parseJsxClosingElement(
             .{
                 .help = try parser.fmt("Add '</{s}>' to close the element", .{opening_text}),
                 .label = .{ .span = opening_span, .message = "opening tag" },
+                // TS17008 在 tsc 的 parseDiagnostics 里
+                .parse_error = true,
             },
         );
     }
@@ -146,6 +148,8 @@ fn parseJsxClosingElement(
         ), .{
             .help = try parser.fmt("Rename the closing tag to '</{s}>'", .{opening_text}),
             .label = .{ .span = opening_span, .message = "opening tag" },
+            // TS17002 在 tsc 的 parseDiagnostics 里
+            .parse_error = true,
         });
     }
     return try parser.tree.addNode(
@@ -244,7 +248,11 @@ fn parseJsxChildren(parser: *Parser, opening: ast.NodeIndex) Error!?ast.IndexRan
                 try parser.report(
                     parser.current_token.span,
                     "Unexpected token '" ++ char ++ "' in JSX text",
-                    .{ .help = "Write {'" ++ char ++ "'} or '" ++ entity ++ "' instead" },
+                    // TS1381 / TS1382 在 tsc 的 parseDiagnostics 里
+                    .{
+                        .help = "Write {'" ++ char ++ "'} or '" ++ entity ++ "' instead",
+                        .parse_error = true,
+                    },
                 );
                 scan_from = parser.current_token.span.end;
                 continue;
@@ -352,7 +360,11 @@ fn parseJsxAttributeValue(parser: *Parser) Error!?ast.NodeIndex {
             if (parser.tree.data(expression) == .jsx_empty_expression) return parser.fail(
                 parser.tree.span(container),
                 "A JSX attribute value cannot be an empty expression",
-                .{ .help = "Add an expression inside the braces, or use a string" },
+                // TS17000 走 checker 的 grammar 路径
+                .{
+                    .help = "Add an expression inside the braces, or use a string",
+                    .checker_grammar = true,
+                },
             );
             return container;
         },

@@ -90,13 +90,14 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
         if (kind == .object and is_spread and parser.at(.colon)) {
             // `{ ...a: b }` — a rest element cannot have a property name. Keep the
             // rest, consume the misplaced name and report it at the name, so the
-            // object (and whatever follows) still parses (TS2566).
+            // object (and whatever follows) still parses (TS2566). TS2566 是 checker
+            // 的 grammar 规则，文件有解析错误时让位。
             try parser.advance() orelse return null;
             const value = try expressions.parseAssignment(parser) orelse return null;
             try parser.report(
                 parser.tree.span(value),
                 "A rest element cannot have a property name",
-                .{ .help = "Remove the name after the rest element" },
+                .{ .help = "Remove the name after the rest element", .checker_grammar = true },
             );
         }
         try elements.append(element);
@@ -116,6 +117,8 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
         try parser.report(.{ .start = start, .end = end }, bracket.unterminated_message, .{
             .help = bracket.unterminated_help,
             .label = .{ .span = .{ .start = start, .end = start + 1 }, .message = "opened here" },
+            // 未闭合的括号在 tsc 里是 `']' expected` 一类 parse 错（1137/1005）
+            .parse_error = true,
         });
         return null;
     }
@@ -138,7 +141,11 @@ pub fn reportCoverInitializedNames(parser: *Parser) Error!void {
             parser.tree.span(@fromBackingInt(@intCast(i))),
             "An '=' can only follow a property name when the containing object literal is" ++
                 " part of a destructuring pattern",
-            .{ .help = "Use ':' to give the property a value, or destructure into the object" },
+            .{
+                .help = "Use ':' to give the property a value, or destructure into the object",
+                // TS1312 由 checker 的 grammar 路径报，文件有解析错误时让位
+                .checker_grammar = true,
+            },
         );
     }
 }
@@ -190,7 +197,7 @@ pub fn expressionToPattern(
         return parser.report(
             parser.tree.span(expr),
             "Parentheses are not allowed in binding patterns",
-            .{ .help = "Remove the parentheses" },
+            .{ .help = "Remove the parentheses", .parse_error = true },
         );
     }
 
@@ -203,7 +210,12 @@ pub fn expressionToPattern(
             if (assign.operator != .assign) return parser.report(
                 parser.tree.span(expr),
                 "Only '=' can assign a default value in a destructuring pattern",
-                .{ .help = "Replace the operator with '='" },
+                .{
+                    .help = "Replace the operator with '='",
+                    // 绑定图案由 tsc 的 parser 直接解析，这个写位是 parse 错（1181/1005）；
+                    // 赋值目标位归 binder 的 2364，文件有解析错误时照报
+                    .parse_error = context == .binding,
+                },
             );
             // 赋值符的左侧写位在表达式那一遍就报过了（`parseAssignmentExpression` 对
             // 每个 `=` 的左值都跑一次转换）。这里再下潜一次会就同一个链发第二条
@@ -232,7 +244,12 @@ pub fn expressionToPattern(
             if (parser.tree.data(spread.argument) == .assignment_pattern) try parser.report(
                 parser.tree.span(expr),
                 "A rest element cannot have an initializer",
-                .{ .help = "Remove the initializer" },
+                .{
+                    .help = "Remove the initializer",
+                    // TS1186 只在绑定图案里走 checker 的 grammar 路径；赋值目标位的同一条
+                    // 规则是 binder 的，文件有解析错误时照报
+                    .checker_grammar = context == .binding,
+                },
             );
             parser.tree.setData(expr, .{
                 .binding_rest_element = .{ .argument = spread.argument },
@@ -251,13 +268,15 @@ pub fn expressionToPattern(
                 else
                     "Use '.' instead of '?.'",
                 .code = if (context == .assignable) ts_statements.codes.optional_chain_write else 0,
+                // 绑定位置的链写 tsc 报 parse 级 1005；赋值目标位的 2779 归 binder，照报
+                .parse_error = context == .binding,
             },
         ),
 
         .member_expression => if (context == .binding) try parser.report(
             parser.tree.span(expr),
             "Member expressions are not allowed in binding patterns",
-            .{ .help = "Use an identifier instead" },
+            .{ .help = "Use an identifier instead", .parse_error = true },
         ),
 
         .ts_non_null_expression,
@@ -268,7 +287,7 @@ pub fn expressionToPattern(
             try parser.report(
                 parser.tree.span(expr),
                 "Non-null and type assertions are not allowed in binding patterns",
-                .{ .help = "Remove the assertion" },
+                .{ .help = "Remove the assertion", .parse_error = true },
             );
         } else if (!expressions.isSimpleAssignmentTarget(parser, expr)) {
             // 断言的写位同样归 binder，`with` 的 body 里 2779 与 2364 都不报
@@ -365,7 +384,9 @@ pub fn expressionToPattern(
             else
                 "The left-hand side of an assignment expression must be a variable or a" ++
                     " property access",
-            .{},
+            // 绑定图案里的非法元素在 tsc 是 parse 错（1181/1005）；赋值目标位的 2364
+            // 归 binder，文件有解析错误时照报
+            .{ .parse_error = context == .binding },
         ),
     }
 }
@@ -428,13 +449,19 @@ fn restToPattern(
         try parser.report(
             parser.tree.span(rest),
             "A rest element must be last in a destructuring pattern",
-            .{ .help = "Move the rest element to the end" },
+            .{
+                .help = "Move the rest element to the end",
+                // 绑定图案里的 TS2462 是 checker 的 grammar 规则；赋值目标位的同一条
+                // 规则由 binder 报，文件有解析错误时照报
+                .checker_grammar = context == .binding,
+            },
         );
     } else if (isFollowedByComma(parser, rest)) {
         try parser.report(
             literal_span,
             "A rest element cannot have a trailing comma",
-            .{ .help = "Remove the trailing comma" },
+            // TS1013 两种语境都走 checker 的 grammar 路径
+            .{ .help = "Remove the trailing comma", .checker_grammar = true },
         );
     }
     try expressionToPattern(parser, rest, context);
@@ -470,7 +497,11 @@ pub fn objectToPattern(
                 .array_pattern, .object_pattern => try parser.report(
                     parser.tree.span(argument),
                     "An object rest element cannot contain a binding pattern",
-                    .{ .help = "Collect the rest into an identifier, then destructure it" },
+                    // 绑定图案里 tsc 报 parse 级的 1003；赋值目标位的写法 tsc 不报
+                    .{
+                        .help = "Collect the rest into an identifier, then destructure it",
+                        .parse_error = context == .binding,
+                    },
                 ),
                 else => {},
             }
@@ -497,7 +528,8 @@ pub fn objectToPattern(
                     "Methods are not allowed in destructuring patterns"
                 else
                     "Getters and setters are not allowed in destructuring patterns",
-                .{ .help = "Use a property instead" },
+                // 绑定图案里 tsc 报 parse 级的 1005/1128；赋值目标位的 1136 照报
+                .{ .help = "Use a property instead", .parse_error = context == .binding },
             );
             continue;
         }

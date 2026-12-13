@@ -81,7 +81,11 @@ pub fn parseVariableDeclarator(
         try parser.report(
             parser.tree.span(binding),
             "Private identifiers are not allowed in variable declarations",
-            .{ .help = "Declare a normal identifier and store the private name some other way" },
+            // TS18029 在 tsc 的 parseDiagnostics 里
+            .{
+                .help = "Declare a normal identifier and store the private name some other way",
+                .parse_error = true,
+            },
         );
         break :blk binding;
     } else try patterns.parseBindingPattern(parser) orelse return null;
@@ -99,6 +103,8 @@ pub fn parseVariableDeclarator(
                 try parser.report(parser.current_token.span, "',' expected.", .{
                     .code = for_head_comma_code,
                     .help = "Remove the '!'",
+                    // tsc 在这个标记上报 parse 级的 1005
+                    .parse_error = true,
                 });
             } else definite = true;
             end = parser.current_token.span.end;
@@ -125,7 +131,8 @@ pub fn parseVariableDeclarator(
     if (is_using and is_destructuring) try parser.report(
         id_span,
         try parser.fmt("'{s}' declarations may not have binding patterns", .{kind.toString()}),
-        .{},
+        // TS1492 走 checker 的 grammar 路径
+        .{ .checker_grammar = true },
     );
 
     if (try parser.eat(.assign) orelse return null) {
@@ -140,19 +147,25 @@ pub fn parseVariableDeclarator(
             try parser.report(
                 id_span,
                 "A destructuring declaration must have an initializer",
-                .{ .help = "Add an initializer with the value to destructure" },
+                // TS1182 走 checker 的 grammar 路径
+                .{ .help = "Add an initializer with the value to destructure", .checker_grammar = true },
             );
         } else if (kind == .@"const") {
             try parser.report(
                 id_span,
                 "'const' declarations must be initialized",
-                .{ .help = "Add an initializer, or use 'let' to assign the value later" },
+                // TS1155 走 checker 的 grammar 路径
+                .{
+                    .help = "Add an initializer, or use 'let' to assign the value later",
+                    .checker_grammar = true,
+                },
             );
         } else if (is_using) {
             try parser.report(
                 id_span,
                 try parser.fmt("'{s}' declarations must be initialized", .{kind.toString()}),
-                .{ .help = "Add an initializer with the resource to dispose" },
+                // TS1155 走 checker 的 grammar 路径
+                .{ .help = "Add an initializer with the resource to dispose", .checker_grammar = true },
             );
         }
     }

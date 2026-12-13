@@ -92,10 +92,14 @@ pub fn parseProperty(parser: *Parser) Error!?ast.NodeIndex {
             "A computed property cannot have a default value without ':'"
         else
             "A computed property must have a value",
-        .{ .help = if (has_default)
-            "Write the default after the value, such as '[key]: value = 1'"
-        else
-            "Add ':' and a value after the computed name" },
+        .{
+            .help = if (has_default)
+                "Write the default after the value, such as '[key]: value = 1'"
+            else
+                "Add ':' and a value after the computed name",
+            // tsc 在标记位置上报 parse 级的 1005
+            .parse_error = true,
+        },
     );
     if (!has_default) if (key_identifier_token) |token| {
         try literals.validateIdentifier(parser, "an identifier", token);
@@ -106,10 +110,14 @@ pub fn parseProperty(parser: *Parser) Error!?ast.NodeIndex {
             "Only an identifier property can have a default value without ':'"
         else
             "A shorthand property name must be an identifier",
-        .{ .help = if (has_default)
-            "Write the default after the value, such as 'key: value = 1'"
-        else
-            "Add ':' and a value after the name" },
+        .{
+            .help = if (has_default)
+                "Write the default after the value, such as 'key: value = 1'"
+            else
+                "Add ':' and a value after the name",
+            // tsc 在标记位置上报 parse 级的 1005
+            .parse_error = true,
+        },
     );
 
     const default_value: ast.NodeIndex = if (try parser.eat(.assign) orelse return null)
@@ -186,7 +194,11 @@ pub fn parsePropertyKey(
         if (owner != .class) try parser.report(
             parser.tree.span(name),
             "Private identifiers are not allowed outside class bodies",
-            .{ .help = "Move the private name into a class body, or use a normal property name" },
+            // TS18016 走 checker 的 grammar 路径
+            .{
+                .help = "Move the private name into a class body, or use a normal property name",
+                .checker_grammar = true,
+            },
         );
         break :blk name;
     } else {
