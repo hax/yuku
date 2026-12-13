@@ -598,7 +598,8 @@ pub const Parser = struct {
         return index;
     }
 
-    fn buildDiagnostic(
+    /// 造一条诊断但不进表：块级规则先按源码顺序收集，最后一次性并回。
+    pub fn buildDiagnostic(
         self: *Parser,
         span: ast.Span,
         message: []const u8,
