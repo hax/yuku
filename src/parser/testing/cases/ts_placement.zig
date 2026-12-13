@@ -3124,6 +3124,18 @@ test "a block diagnostic lands where its statement sits" {
             },
         },
     );
+    // `.js` 里同一个默认导出只报「只有 TypeScript 才有」那条：TS1319 是 TS 专属规则
+    try expectDiagnostics(
+        "a default export in a js namespace",
+        "namespace N { export default 1; }\n",
+        .{ .lang = .js },
+        &.{.{
+            .start = 10,
+            .end = 11,
+            .code = 8006,
+            .message = "'namespace' declarations can only be used in TypeScript files.",
+        }},
+    );
 }
 
 // 模块 block 里 TS1319 让位给语句头上的修饰符诊断：块里第 K 条语句只看自己那几条，

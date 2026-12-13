@@ -1273,7 +1273,8 @@ fn checkModuleBlockExports(
                 const declaration = default.declaration;
                 const is_expression = parser.tree.data(declaration).isExpression();
                 switch (kind) {
-                    .namespace => if (!modifierErrorOnStatement(
+                    // TS1319 是 TS 专属的规则：`.js` 里同一个默认导出只报 TS8006
+                    .namespace => if (fileIsTs(parser) and !modifierErrorOnStatement(
                         parser,
                         span,
                         declarationHeadEnd(parser, declaration),
