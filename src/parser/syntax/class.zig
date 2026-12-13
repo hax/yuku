@@ -116,13 +116,17 @@ pub fn parseClass(
     var heritage_end: ts_decl.HeritageIndexEnd = .{};
     var seen_extends = false;
     var seen_implements = false;
+    // tsc 的子句先后规则在 `.js` 里只看 `extends`：重复的 `extends` 照报 TS1172，而
+    // `implements` 的重复与错位（TS1175 / TS1173）一条都不报 —— 那边子句整段由 TS8005
+    // 报。逐子句的空列表与尾逗号（TS1097 / TS1009）两种语言都报，不在这里分。
+    const orders_implements = ts_decl.fileIsTs(parser);
     // `.js` 里也读 `implements` 子句：tsc 的 parser 不看文件类型，读完由 `checkJSSyntax`
     // 报 TS8005。不读的话关键字后面的标记会被当成类体，连合法的 `extends` 规则一起丢
     while (parser.at(.extends) or parser.at(.implements)) {
         if (parser.at(.extends)) {
             if (seen_extends) {
                 try rules.add(parser.current_token.span, .extends_clause_seen);
-            } else if (seen_implements) {
+            } else if (seen_implements and orders_implements) {
                 try rules.add(parser.current_token.span, .extends_after_implements);
             }
             seen_extends = true;
@@ -131,7 +135,9 @@ pub fn parseClass(
         } else {
             // tsc 的 `checkGrammarClassDeclarationHeritageClauses` 按源码顺序逐条看子句，
             // 第二条 `implements` 报 TS1175 就返回：后面的 `extends` 错位因此不再报
-            if (seen_implements) try rules.add(parser.current_token.span, .implements_clause_seen);
+            if (seen_implements and orders_implements) {
+                try rules.add(parser.current_token.span, .implements_clause_seen);
+            }
             const clause_start = parser.current_token.span.start;
             const clause_from = parser.diagnostics.items.len;
             var clause_rules: ts_decl.HeritageClauseRules = .{};
@@ -144,8 +150,9 @@ pub fn parseClass(
             ) orelse return null;
             // TS8005：JS 文件里子句整段。这是 tsc 的 jsDiagnostic，不进 parseDiagnostics，
             // 因此不打开 `checker_grammar` 那道闸门（同 TS1206 的 JS 那条）。它排在子句内
-            // 部那几条之前：tsc 按位置印，子句的头在它们前面。
-            if (!is_ts) {
+            // 部那几条之前：tsc 按位置印，子句的头在它们前面。判据是文件语言：JS 里的
+            // `declare class` 会把这棵子树按 TS 读，而那不改变「这个文件是 JS」。
+            if (!ts_decl.fileIsTs(parser)) {
                 const span: ast.Span = .{ .start = clause_start, .end = parser.prev_token_end };
                 try parser.reportBefore(
                     parser.insertionBefore(clause_from, span),
@@ -404,12 +411,14 @@ pub inline fn isAbstractClassNext(parser: *Parser) bool {
     return next.tag == .class and !next.hasLineTerminatorBefore();
 }
 
+/// `implements` 是类名还是子句头，由它后面那个标记决定：子句项在的时候它是关键字
+/// （`implements I`），否则当名字读（`class implements {}`，`.ts` 再报 TS1213 的保留字）。
+/// 这条不看文件语言 —— tsc 的 parser 两种语言读同一棵树，`.js` 的 `export default
+/// class implements I {}` 同样没有名字、`implements I` 是子句。
 inline fn canStartClassName(parser: *Parser) bool {
     const tag = parser.current_token.tag;
     if (!tag.isIdentifierLike() or tag == .extends) return false;
-    if (parser.tree.isTs() and tag == .implements) {
-        return !parser.peekAhead().tag.isIdentifierLike();
-    }
+    if (tag == .implements) return !parser.peekAhead().tag.isIdentifierLike();
     return true;
 }
 

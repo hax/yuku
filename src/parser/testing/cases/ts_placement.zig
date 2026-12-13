@@ -3477,6 +3477,113 @@ test "a batch of js declarations keeps one ts-only code each" {
         },
     );
 
+    // `.js` 里 tsc 的子句先后规则只看 `extends`：重复 `implements`（TS1175）与
+    // `extends` 错位（TS1173）一条都不报，两条 `implements` 各报一条 TS8005。
+    // 下面四对同源：`.js` 沉默 / `.ts` 照报，证明沉默来自文件语言而不是判定没走到
+    try expectDiagnostics(
+        "a repeated implements clause in a javascript class",
+        "class D implements I implements J {}\n",
+        .{ .lang = .js },
+        &.{
+            .{
+                .start = 8,
+                .end = 20,
+                .code = 8005,
+                .message = "'implements' clauses can only be used in TypeScript files.",
+            },
+            .{
+                .start = 21,
+                .end = 33,
+                .code = 8005,
+                .message = "'implements' clauses can only be used in TypeScript files.",
+            },
+        },
+    );
+    try expectDiagnostics(
+        "the same repeated implements clause in typescript",
+        "class D implements I implements J {}\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 21,
+            .end = 31,
+            .code = 1175,
+            .message = "'implements' clause already seen.",
+        }},
+    );
+    try expectDiagnostics(
+        "an extends clause after implements in a javascript class",
+        "class C implements I extends B {}\n",
+        .{ .lang = .js },
+        &.{.{
+            .start = 8,
+            .end = 20,
+            .code = 8005,
+            .message = "'implements' clauses can only be used in TypeScript files.",
+        }},
+    );
+    try expectDiagnostics(
+        "the same misplaced extends clause in typescript",
+        "class C implements I extends B {}\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 21,
+            .end = 28,
+            .code = 1173,
+            .message = "'extends' clause must precede 'implements' clause.",
+        }},
+    );
+    // 正例：重复的 `extends` 在 `.js` 里照报，上面那两条的沉默不是整批关掉
+    try expectDiagnostics(
+        "a repeated extends clause in a javascript class still reports",
+        "class C extends A extends B {}\n",
+        .{ .lang = .js },
+        &.{.{
+            .start = 18,
+            .end = 25,
+            .code = 1172,
+            .message = "'extends' clause already seen.",
+        }},
+    );
+
+    // `.js` 的 `declare class` 按 TS 子树解析，TS8005 仍按文件语言发
+    try expectDiagnostics(
+        "a declared class in a javascript file keeps the implements code",
+        "declare class C implements I {}\n",
+        .{ .lang = .js },
+        &.{
+            .{
+                .start = 0,
+                .end = 7,
+                .code = 8009,
+                .message = "The 'declare' modifier can only be used in TypeScript files.",
+            },
+            .{
+                .start = 16,
+                .end = 28,
+                .code = 8005,
+                .message = "'implements' clauses can only be used in TypeScript files.",
+            },
+        },
+    );
+    // `implements` 后面还是子句项时它是子句头，不是类名（`.ts` 侧同一份输入沉默，负例）
+    try expectDiagnostics(
+        "a default export class with an implements clause in javascript",
+        "export default class implements I {}\n",
+        .{ .lang = .js },
+        &.{.{
+            .start = 21,
+            .end = 33,
+            .code = 8005,
+            .message = "'implements' clauses can only be used in TypeScript files.",
+        }},
+    );
+    try expectDiagnostics(
+        "the same default export class in typescript",
+        "export default class implements I {}\n",
+        .{ .lang = .ts },
+        &.{},
+    );
+
     // 没有 body 的成员在 `.js` 里是 TS8017（tsc 的 jsDiagnostic），不是解析错误：同一
     // 文件里前面那个类合法的 TS1174 照报。成对的两条：真有解析错误时它让位（再下一条）
     try expectDiagnostics(
