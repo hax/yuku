@@ -343,11 +343,14 @@ fn parseTSNamespaceExportDeclaration(parser: *Parser, start: u32) Error!?ast.Nod
 
 fn parseExportDefaultDeclaration(parser: *Parser, start: u32) Error!?ast.NodeIndex {
     _ = try parser.take(.default) orelse return null;
+    // `default` 自己的末尾：表达式缺失时 tsc 的语句就到这里（`export default }` 的
+    // TS1319 覆盖 `export` 到 `default` 这一段）
+    const default_end = parser.prev_token_end;
     const tag = parser.current_token.tag;
     const declaration_start = parser.current_token.span.start;
 
     var is_expression = false;
-    const declaration = try blk: {
+    const parsed = try blk: {
         if (tag == .function) {
             break :blk functions.parseFunction(parser, .{ .is_default_export = true }, null);
         }
@@ -393,16 +396,33 @@ fn parseExportDefaultDeclaration(parser: *Parser, start: u32) Error!?ast.NodeInd
 
         is_expression = true;
         break :blk expressions.parseAssignment(parser);
-    } orelse return null;
+    };
+    // 表达式缺失（`export default }`）：tsc 只报表达式那条错误，语句本身仍然进树——模块
+    // block 的 TS1319 要在语句上报，容器剩下的 `}` 归容器，不被 recovery 吞掉。占位的
+    // 名字节点零宽，落在 `default` 之后：tsc 的语句到那里为止，名字也让 TS2714 自然让位。
+    const declaration = parsed orelse try parser.tree.addNode(
+        .{ .identifier_reference = .{} },
+        .{ .start = default_end, .end = default_end },
+    );
 
     const declaration_end = parser.tree.span(declaration).end;
     // 缺分号只报那一条，语句照样进树：`export default declare class C {}` 是默认导出的
     // 表达式 `declare` 加后半条语句，模块 block 的 TS1319 要在这条语句上报。丢节点会让
     // recovery 停在那个未收尾的语句上，容器剩下的 `}` 再报一次。
-    const end = if (is_expression)
-        (try parser.eatSemicolon(declaration_end)) orelse declaration_end
-    else
-        declaration_end;
+    var end = declaration_end;
+    if (is_expression) {
+        if (parsed == null) {
+            // 表达式缺失时 tsc 的解析停在 `default` 之后，不再要分号：后面的标记归下一条
+            // 语句（`export default const x = 1` 只剩表达式那条错误）。分号还在就并进来，
+            // TS1319 的锚点覆盖它。
+            if (parser.at(.semicolon)) {
+                end = parser.current_token.span.end;
+                _ = try parser.eat(.semicolon);
+            }
+        } else {
+            end = (try parser.eatSemicolon(declaration_end)) orelse declaration_end;
+        }
+    }
 
     return try parser.tree.addNode(
         .{ .export_default_declaration = .{ .declaration = declaration } },

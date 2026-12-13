@@ -197,6 +197,45 @@ test "a postfix tuple optional marker is not both" {
         tree.diagnostics.items[0].message,
     );
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .ts_named_tuple_member));
+
+    // 同一条 TS5086 落在 `declare export default` 的表达式里：表达式自己那条 checker
+    // 语法规则不让 TS1120 / TS2714 让位——tsc 那边三条一起报，让位只由整份文件的
+    // 解析/词法错误触发（同一事实一条路径：文件收尾那道闸门）
+    const default_export_source = "declare export default foo<[a: string?]>();\n";
+    var default_export = try parser.parse(testing.allocator, default_export_source, .{
+        .lang = .ts,
+    });
+    defer default_export.deinit();
+    try testing.expectEqual(@as(usize, 3), default_export.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1120), default_export.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 0), default_export.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 7), default_export.diagnostics.items[0].span.end);
+    try testing.expectEqual(@as(u16, 2714), default_export.diagnostics.items[1].code);
+    try testing.expectEqual(@as(u32, 23), default_export.diagnostics.items[1].span.start);
+    try testing.expectEqual(@as(u32, 42), default_export.diagnostics.items[1].span.end);
+    try expectDiagnosticLooksLike(&default_export, "declared as optional with a question mark");
+
+    // 负例自证：同一处判定换一个事实——文件里多一条解析错误，那两条就让位，剩下的
+    // 只有表达式那条。正负两半只差这条解析错误，所以让位的是文件闸门，不是诊断层。
+    var gated = try parser.parse(
+        testing.allocator,
+        "declare export default 7;\nconst tail = ;\n",
+        .{ .lang = .ts },
+    );
+    defer gated.deinit();
+    try testing.expectEqual(@as(usize, 1), gated.diagnostics.items.len);
+    try testing.expectEqualStrings(
+        "Expected an expression, but found ';'",
+        gated.diagnostics.items[0].message,
+    );
+    // 另一半：同一条语句单独出现时两条照报
+    var alone = try parser.parse(testing.allocator, "declare export default 7;\n", .{
+        .lang = .ts,
+    });
+    defer alone.deinit();
+    try testing.expectEqual(@as(usize, 2), alone.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1120), alone.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u16, 2714), alone.diagnostics.items[1].code);
 }
 
 test "legal rest and optional tuple members stay silent" {
@@ -780,6 +819,63 @@ test "a class implements index in a js file keeps the class" {
         }
     }
     try testing.expectEqual(@as(?u16, 17012), meta_code);
+
+    // 同一处分类在 TS 里也走 TS1146：`@` 之后读不成声明头，锚装饰器末尾那个零宽位置。
+    // 负例是同一处判定的另一支——`var` 是声明头，报的是 TS1206（锚第一个 `@`），两半
+    // 只差装饰器后面那个标记，所以 1146 那支真的按标记分类过，而不是碰巧沉默
+    var ts_statement = try parser.parse(testing.allocator, "@dec if (true) {}\n", .{
+        .lang = .ts,
+    });
+    defer ts_statement.deinit();
+    try testing.expectEqual(@as(usize, 1), ts_statement.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1146), ts_statement.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 4), ts_statement.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 4), ts_statement.diagnostics.items[0].span.end);
+    try testing.expectEqual(@as(usize, 1), countTag(&ts_statement, .if_statement));
+
+    var ts_declaration = try parser.parse(testing.allocator, "@dec var x;\n", .{
+        .lang = .ts,
+    });
+    defer ts_declaration.deinit();
+    try testing.expectEqual(@as(usize, 1), ts_declaration.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1206), ts_declaration.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 0), ts_declaration.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 1), ts_declaration.diagnostics.items[0].span.end);
+
+    // `with` 的 body 里 tsc 的 binder 不跑，但 TS1146 是 parser 的规则：body 里照报
+    var with_body = try parser.parse(
+        testing.allocator,
+        "with (obj) { @dec if (true) {} }\n",
+        .{ .lang = .ts, .source_type = .script },
+    );
+    defer with_body.deinit();
+    try testing.expectEqual(@as(usize, 1), with_body.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1146), with_body.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 17), with_body.diagnostics.items[0].span.start);
+
+    // 上一条语句读失败后恢复停在装饰器上：`@` 是语句边界，`@tag function f() {}` 照常
+    // 读成一条语句，`.js` 的 TS1206 还在。负例是同一份输入的 `.ts` 版本：那条 1206 是
+    // checker grammar，文件有解析错误时让位，所以两支只差文件语言
+    var after_error = try parser.parse(
+        testing.allocator,
+        "const tail = ;\n@tag function f() {}\n",
+        .{ .lang = .js },
+    );
+    defer after_error.deinit();
+    try testing.expectEqual(@as(usize, 2), after_error.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1206), after_error.diagnostics.items[1].code);
+    try testing.expectEqual(@as(u32, 15), after_error.diagnostics.items[1].span.start);
+    try testing.expectEqual(@as(u32, 19), after_error.diagnostics.items[1].span.end);
+    try testing.expectEqual(@as(usize, 1), countTag(&after_error, .function));
+
+    var after_error_ts = try parser.parse(
+        testing.allocator,
+        "const tail = ;\n@tag function f() {}\n",
+        .{ .lang = .ts },
+    );
+    defer after_error_ts.deinit();
+    try testing.expectEqual(@as(usize, 1), after_error_ts.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 1), countTag(&after_error_ts, .function));
 }
 
 // 负例：下标正常收在 `]` 上时接口体照常读 `{`，空 body 的合成不触发。
@@ -857,6 +953,64 @@ test "a statement-level destructuring assignment keeps the statements after it" 
     try testing.expectEqual(@as(usize, 1), terminated.diagnostics.items.len);
     try testing.expectEqual(@as(u16, 1319), terminated.diagnostics.items[0].code);
     try testing.expectEqual(@as(u32, 41), terminated.diagnostics.items[0].span.end);
+
+    // 表达式缺失的默认导出（`namespace M { export default }`）：tsc 只报表达式那条，
+    // 语句本身仍进树，块级的 TS1319 照报（表达式形态不让位给解析错误），容器的 `}`
+    // 归容器。这条语句到此为止：`export` 到 `default`，不多报「缺 `}` 收尾」
+    var missing_expression = try parser.parse(
+        testing.allocator,
+        "namespace M { export default }\n",
+        .{ .lang = .ts },
+    );
+    defer missing_expression.deinit();
+    try testing.expectEqual(@as(usize, 2), missing_expression.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1319), missing_expression.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 14), missing_expression.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 28), missing_expression.diagnostics.items[0].span.end);
+    try testing.expectEqual(@as(u32, 29), missing_expression.diagnostics.items[1].span.start);
+    try testing.expectEqual(@as(u32, 30), missing_expression.diagnostics.items[1].span.end);
+    try testing.expectEqual(
+        @as(usize, 1),
+        countTag(&missing_expression, .export_default_declaration),
+    );
+
+    // 负例自证：分号在的时候语句把它并进 span（TS1319 覆盖到分号），走的仍是同一条
+    // 表达式形态；两半只差分号
+    var missing_with_semicolon = try parser.parse(
+        testing.allocator,
+        "namespace M { export default ; }\n",
+        .{ .lang = .ts },
+    );
+    defer missing_with_semicolon.deinit();
+    try testing.expectEqual(@as(usize, 2), missing_with_semicolon.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1319), missing_with_semicolon.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 14), missing_with_semicolon.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 30), missing_with_semicolon.diagnostics.items[0].span.end);
+
+    // 缺分号收尾的嵌套默认导出：位置规则是 checker grammar，报出来之后由文件收尾的
+    // 闸门让位（本地不再按语句记一份「刚才缺分号」）。负例补上分号，同一条规则就留下
+    var unterminated_export = try parser.parse(
+        testing.allocator,
+        "function f() { export default 1 const y = 2 }\n",
+        .{ .lang = .ts },
+    );
+    defer unterminated_export.deinit();
+    try testing.expectEqual(@as(usize, 1), unterminated_export.diagnostics.items.len);
+    try testing.expectEqualStrings(
+        "Expected ';' after the statement, but found 'const'",
+        unterminated_export.diagnostics.items[0].message,
+    );
+
+    var terminated_export = try parser.parse(
+        testing.allocator,
+        "function f() { export default 1; }\n",
+        .{ .lang = .ts },
+    );
+    defer terminated_export.deinit();
+    try testing.expectEqual(@as(usize, 1), terminated_export.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1258), terminated_export.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 15), terminated_export.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 21), terminated_export.diagnostics.items[0].span.end);
 }
 
 test "legal heritage and destructuring stay silent" {

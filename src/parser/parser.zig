@@ -60,11 +60,6 @@ pub const TsContext = packed struct {
     /// tsc 的 binder 不进入 `with` 语句的 body，它自己负责的那批「位置」early error
     /// 在那里一条都不报；TS1316 与 TS1344 是 parser 的规则，仍然照报。
     with_body: bool = false,
-    /// 本语句缺分号：tsc 对残缺的 export assignment 不报位置与 ambient 规则，语句本身
-    /// 仍留在树里，后面的标记留给下一条语句。
-    unterminated: bool = false,
-    /// 上一条语句缺分号收尾：tsc 把那条 parse error 记到下一条语句上，它的语法检查让位。
-    after_unterminated: bool = false,
 };
 
 const ParserState = struct {
@@ -373,9 +368,6 @@ pub const Parser = struct {
             if (try self.advance() == null) statement_end = null;
         } else if (!self.canInsertSemicolon()) {
             try self.reportMissingSemicolon();
-            // 语句在缺分号处结束：tsc 把这条 parse error 记到下一条语句上，它的语法
-            // 检查因此让位（见 TsContext.unterminated）
-            self.ts_context.unterminated = true;
             statement_end = null;
         }
         return statement_end;
@@ -735,8 +727,10 @@ pub const Parser = struct {
             }
             self.current_token = try self.recoverNextToken();
             if (self.current_token.tag == terminator) break;
+            // 语句边界停在行首的语句起始标记上：关键字，或装饰器的 `@`——`@tag function
+            // f() {}` 是一条新语句，不是上一条失败语句剩下的标记
             if (self.current_token.hasLineTerminatorBefore() and
-                self.current_token.tag.isKeyword()) break;
+                (self.current_token.tag.isKeyword() or self.current_token.tag == .at)) break;
         }
     }
 

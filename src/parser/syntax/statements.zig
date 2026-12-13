@@ -22,8 +22,6 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
     const head_span = parser.current_token.span;
     // 本语句的诊断从这里开始：语句层规则要插到表达式已经报过的诊断之前
     const statement_diagnostics = parser.diagnostics.items.len;
-    parser.ts_context.after_unterminated = parser.ts_context.unterminated;
-    parser.ts_context.unterminated = false;
     try parser.descend();
     defer parser.ascend();
 
@@ -266,8 +264,6 @@ fn checkImportExportPosition(
         // tsc 的 binder 不进入 `with` 的 body，这四条在那里一条都不报（tsc 7.1.0-beta
         // 实测：default / named / `export *` / import 各形态都只剩 1101）
         .function, .other, .single => if (!ts_decl.skipsEarlyErrors(parser)) {
-            // 缺分号的语句上 tsc 只报那条错误：位置规则让位
-            if (parser.ts_context.unterminated) return node;
             switch (data) {
                 // tsc 的 TS1258 只给默认导出的表达式（export assignment）：默认导出的是
                 // 声明时归修饰符那条（`{ export default class C {} }` 只剩 TS1184）
@@ -304,18 +300,25 @@ noinline fn parseDecoratedStatement(
     std.debug.assert(parser.at(.at));
     const start = parser.current_token.span.start;
     const decorators = try class.parseDecorators(parser, .empty) orelse return null;
-    // `.js` 里的 TS1206 是 parser 的规则，锚整个装饰器：那个 span 只有这里还看得到
-    // （不是 class 时装饰器节点不进树）。TS 里这条来自 checker，等位置规则判定完再报。
     const head_is_class = if (parser.at(.@"export"))
         ts_decl.exportHeadIsClass(parser)
     else
         parser.at(.class) or class.isClassModifiersNext(parser);
-    if (!head_is_class and !ts_decl.fileIsTs(parser)) {
-        // 装饰器后面读不成声明头时 tsc 走的是 TS1146（`@dec if (true) {}`），锚装饰器
-        // 末尾那个零宽位置；读得成声明头才是 TS1206 那条。
+    // 装饰器后面读到什么，这是 tsc parser 的那一个分类，两个语言共用：读不成声明头是
+    // TS1146（parser 的规则，锚装饰器末尾那个零宽位置，`with` 的 body 里照报）；读得成
+    // 声明头才轮到 TS1206——`.js` 那条是 parser 的规则，锚整个装饰器（那个 span 只有这里
+    // 还看得到）；TS 里是同一条规则由 checker 报的版本，锚第一个装饰器的 `@`，默认导出的
+    // 表达式只在文件顶层报（嵌套位置报的是位置规则 TS1258 / TS1319）。
+    if (!head_is_class) {
         const list = parser.tree.extra(decorators);
         if (decoratedHeadStartsDeclaration(parser)) {
-            try ts_decl.reportDecoratorsHere(parser, parser.tree.span(list[0]));
+            const default_expression = parser.at(.@"export") and
+                (ts_decl.isDeclaredDefaultExport(parser) or ts_decl.exportDefaultExpression(parser));
+            if (!ts_decl.fileIsTs(parser) or
+                !default_expression or ts_decl.placementOf(body) == .file)
+            {
+                try ts_decl.reportDecoratorsHere(parser, parser.tree.span(list[0]));
+            }
         } else {
             const after = parser.tree.span(list[list.len - 1]).end;
             try parser.report(.{ .start = after, .end = after }, "Declaration expected.", .{
@@ -374,14 +377,16 @@ noinline fn parseDecoratedStatement(
             statement_diagnostics,
         );
     }
-    // 装饰器贴在别的语句上：语句照常读，TS1206 与位置规则在 afterStatement 报
+    // 装饰器贴在别的语句上：语句照常读，位置规则在 afterStatement 判（TS1206 / TS1146
+    // 已经在上面按标记分过类）
     return parseStatementHead(parser, body, head_span, statement_diagnostics);
 }
 
-/// 装饰器后面 tsc 还读成声明头的标记：`parseDeclaration` 认得的关键字，以及 yuku 在
-/// `.js` 里照 TS 读的那几个声明（好让 TS8006 / TS8008 / TS8009 落在码上）。其余标记
-/// 起不了声明，tsc 报 TS1146 而不是 TS1206。判定按标记而不是按读完的节点：`@dec let;`
-/// 与 `@dec import.meta;` 里 tsc 照样把 `let` / `import` 当声明头（实测 7.1.0-beta）。
+/// 装饰器后面 tsc 还读成声明头的标记：`parseDeclaration` 认得的关键字，以及 `.js` 里
+/// yuku 照 TS 读的那几个声明（好让 TS8006 / TS8008 / TS8009 落在码上）。其余标记起不了
+/// 声明，tsc 报 TS1146 而不是 TS1206——两个语言共用这一处分类。判定按标记而不是按读完
+/// 的节点：`@dec let;` 与 `@dec import.meta;` 里 tsc 照样把 `let` / `import` 当声明头
+/// （实测 7.1.0-beta）。
 fn decoratedHeadStartsDeclaration(parser: *Parser) bool {
     return switch (parser.current_token.tag) {
         .@"var", .let, .@"const", .using, .function, .class => true,
