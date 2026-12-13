@@ -65,13 +65,20 @@ pub fn coverToArrowFunction(
     defer items.deinit();
 
     var rest: ast.NodeIndex = .null;
-    for (parser.tree.extra(cover.elements)) |element| {
-        if (rest != .null) return parser.fail(
-            parser.tree.span(rest),
-            "A rest parameter must be last in a parameter list",
-            // TS1014 走 checker 的 grammar 路径
-            .{ .help = "Move the rest parameter to the end", .checker_grammar = true },
-        );
+    var rest_reported = false;
+    const elements = parser.tree.extra(cover.elements);
+    for (elements, 0..) |element, i| {
+        const had_rest = rest != .null;
+        // 规则报完不中断：声明和绑定要留在树里，tsc 也只是记一条 grammar 错
+        if (had_rest and !rest_reported) {
+            try parser.report(
+                parser.tree.span(rest),
+                "A rest parameter must be last in a parameter list",
+                // TS1014 走 checker 的 grammar 路径
+                .{ .help = "Move the rest parameter to the end", .checker_grammar = true },
+            );
+            rest_reported = true;
+        }
 
         if (parser.tree.data(element) != .spread_element) {
             try items.append(try toFormalParameter(parser, element));
@@ -80,12 +87,16 @@ pub fn coverToArrowFunction(
 
         try grammar.expressionToPattern(parser, element, .binding);
         rest = element;
-        if (cover.has_trailing_comma) return parser.fail(
-            parser.tree.span(element),
-            "A rest parameter cannot have a trailing comma",
-            // TS1013 走 checker 的 grammar 路径
-            .{ .help = "Remove the trailing comma", .checker_grammar = true },
-        );
+        // `cover.has_trailing_comma` 对 rest 之后的每个逗号都成立；只有它落在最后、
+        // 且没有更早的 rest 时才是尾逗号，否则是上面那条「必须在最后」
+        if (cover.has_trailing_comma and !had_rest and i + 1 == elements.len) {
+            try parser.report(
+                parser.tree.span(element),
+                "A rest parameter cannot have a trailing comma",
+                // TS1013 走 checker 的 grammar 路径
+                .{ .help = "Remove the trailing comma", .checker_grammar = true },
+            );
+        }
     }
 
     const params = try parser.tree.addNode(.{ .formal_parameters = .{
