@@ -332,10 +332,14 @@ fn parseJsxAttribute(parser: *Parser) Error!?ast.NodeIndex {
     }
 
     const name = try parseJsxName(parser, .attribute) orelse return null;
-    const value: ast.NodeIndex = if (try parser.eat(.assign) orelse return null)
-        try parseJsxAttributeValue(parser) orelse return null
-    else
-        .null;
+    var value: ast.NodeIndex = .null;
+    if (try parser.eat(.assign) orelse return null) {
+        switch (try parseJsxAttributeValue(parser) orelse return null) {
+            // 坏值位已经报过、坏标记也跳过了：属性照留，值位是 `.null`（与 `<div a />` 同形）
+            .missing => {},
+            .value => |node| value = node,
+        }
+    }
     return try parser.finishAt(
         parser.tree.span(name).start,
         if (value != .null) value else name,
@@ -343,36 +347,64 @@ fn parseJsxAttribute(parser: *Parser) Error!?ast.NodeIndex {
     );
 }
 
+/// 坏值之后的恢复：停在元素自己的边界（`/` 或 `>`）上，让属性、元素和后续语句继续解析。
+/// 停在 `>` 而不是越过它，非自闭合元素的子节点与闭合标记才还是自己的。
+fn skipBrokenAttributeValue(parser: *Parser) Error!void {
+    while (!parser.at(.eof)) {
+        switch (parser.current_token.tag) {
+            .slash, .greater_than => return,
+            else => try parser.advance() orelse return,
+        }
+    }
+}
+
+/// 值位的结局：读到值，或坏标记（已报过、坏标记也跳到标记结尾，属性作没有值）。
+/// `null` 是值位解析不下去，调用方据此放弃整个元素 —— tsc 在这里也只是不填值位。
+const AttributeValue = union(enum) {
+    value: ast.NodeIndex,
+    missing,
+};
+
 // https://react.github.io/jsx/#prod-JSXAttributeValue
-fn parseJsxAttributeValue(parser: *Parser) Error!?ast.NodeIndex {
+fn parseJsxAttributeValue(parser: *Parser) Error!?AttributeValue {
     switch (parser.current_token.tag) {
         .string_literal => {
             const span = parser.current_token.span;
             try parser.advance() orelse return null;
-            return try parser.tree.addNode(.{ .string_literal = .{
+            return .{ .value = try parser.tree.addNode(.{ .string_literal = .{
                 .value = try parser.jsxValue(span.start + 1, span.end - 1),
                 .raw = parser.tree.sourceSlice(span.start, span.end),
-            } }, span);
+            } }, span) };
         },
         .left_brace => {
             const container = try parseJsxBraces(parser, .attribute_value) orelse return null;
             const expression = parser.tree.data(container).jsx_expression_container.expression;
-            if (parser.tree.data(expression) == .jsx_empty_expression) return parser.fail(
-                parser.tree.span(container),
-                "A JSX attribute value cannot be an empty expression",
-                // TS17000 走 checker 的 grammar 路径
-                .{
-                    .help = "Add an expression inside the braces, or use a string",
-                    .checker_grammar = true,
-                },
-            );
-            return container;
+            if (parser.tree.data(expression) == .jsx_empty_expression) {
+                try parser.report(
+                    parser.tree.span(container),
+                    "A JSX attribute value cannot be an empty expression",
+                    // TS17000 走 checker 的 grammar 路径
+                    .{
+                        .help = "Add an expression inside the braces, or use a string",
+                        .checker_grammar = true,
+                    },
+                );
+                return null;
+            }
+            return .{ .value = container };
         },
-        .less_than => return parseJsxElement(parser, .attribute),
-        else => return parser.failExpected(
-            "Expected an attribute value",
-            .{ .help = "Use a string, an expression in braces, or a JSX element" },
-        ),
+        .less_than => {
+            const element = try parseJsxElement(parser, .attribute) orelse return null;
+            return .{ .value = element };
+        },
+        else => {
+            try parser.reportExpected(
+                "Expected an attribute value",
+                .{ .help = "Use a string, an expression in braces, or a JSX element" },
+            );
+            try skipBrokenAttributeValue(parser);
+            return .missing;
+        },
     }
 }
 
