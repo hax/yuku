@@ -684,6 +684,38 @@ test "a class implements index in a js file keeps the class" {
     defer decorated_class.deinit();
     try testing.expectEqual(@as(usize, 0), decorated_class.diagnostics.items.len);
     try testing.expectEqual(@as(usize, 1), countTag(&decorated_class, .class));
+
+    // 码口径按文件语言判，不读 `Tree.isTs`：`.js` 的 `declare` 会把树的语言临时改成 ts，
+    // 同一个 `import.oops` 在这里是 code 0，同源文件换成 `.ts` 才带 17012（正负只差语言）
+    var declared = try parser.parse(
+        testing.allocator,
+        "declare const k = import.oops;\n",
+        .{ .lang = .js },
+    );
+    defer declared.deinit();
+    try testing.expectEqual(@as(usize, 2), declared.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 8009), declared.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u16, 0), declared.diagnostics.items[1].code);
+    try testing.expectEqual(@as(u32, 25), declared.diagnostics.items[1].span.start);
+    try testing.expectEqual(@as(u32, 29), declared.diagnostics.items[1].span.end);
+    try testing.expectEqualStrings(
+        "'oops' is not a valid meta-property for keyword 'import'",
+        declared.diagnostics.items[1].message,
+    );
+
+    var typed = try parser.parse(
+        testing.allocator,
+        "declare const k = import.oops;\n",
+        .{ .lang = .ts },
+    );
+    defer typed.deinit();
+    var meta_code: ?u16 = null;
+    for (typed.diagnostics.items) |diagnostic| {
+        if (std.mem.indexOf(u8, diagnostic.message, "is not a valid meta-property") != null) {
+            meta_code = diagnostic.code;
+        }
+    }
+    try testing.expectEqual(@as(?u16, 17012), meta_code);
 }
 
 // 负例：下标正常收在 `]` 上时接口体照常读 `{`，空 body 的合成不触发。
