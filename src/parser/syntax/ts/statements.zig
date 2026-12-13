@@ -142,7 +142,6 @@ fn isStartOfDeclarationHead(parser: *Parser) bool {
     var has_declare = false;
     var has_abstract = false;
     var has_export = false;
-    var has_default = false;
 
     // tsc 按出现顺序收集修饰符，写错顺序（`abstract export class`）照样解析成声明、
     // 再报 TS1029，所以这里也按顺序扫过而不是要求固定次序。同一种修饰符重复出现
@@ -161,11 +160,10 @@ fn isStartOfDeclarationHead(parser: *Parser) bool {
                 if (has_export or (!has_declare and !has_abstract)) return false;
                 has_export = true;
             },
-            // `declare export default class`：`default` 只跟在错位的 `export` 后面
-            .default => {
-                if (!has_export or has_default) return false;
-                has_default = true;
-            },
+            // `declare export default class`：`default` 只跟在错位的 `export` 后面。
+            // 它后面是表达式，扫描到这里就停：`declare export default declare;` 里第二个
+            // `declare` 是默认导出的名字，不是重复的修饰符。
+            .default => return has_export,
             else => break,
         }
         // `declare` / `abstract` 必须和它修饰的东西同一行；`export` 后面换行则是
@@ -176,11 +174,6 @@ fn isStartOfDeclarationHead(parser: *Parser) bool {
     }
     // `abstract` 只出现在 class 上
     if (has_abstract and token.tag != .class) return false;
-    // `default` 之后是声明还是表达式只有读过那个标记才知道（`parseTsDeclaration` 里的
-    // `isDefaultDeclarationHead` 分类），所以带 `default` 的头一律进 TS 那条路：
-    // `declare export default const` 的 TS1109 也在那里报。
-    if (has_default) return true;
-
     switch (token.tag) {
         .@"const" => return has_declare or isConstEnumHead(peek.next()),
         .@"enum" => return true,
@@ -237,15 +230,28 @@ fn isDeclarationName(token: Token) bool {
 /// interface。其余标记（`const`、`var`、`enum`、`let`、`type`、`namespace`、表达式）
 /// 都走默认导出的表达式那条路。
 fn isDefaultDeclarationHead(parser: *Parser) bool {
-    return switch (parser.current_token.tag) {
+    return defaultDeclarationHead(parser.current_token, parser.peekAhead());
+}
+
+fn defaultDeclarationHead(head: Token, next: Token) bool {
+    return switch (head.tag) {
         // 装饰器后面跟的是 class：tsc 也把它读成声明
         .at, .class, .function, .interface => true,
-        .async => blk: {
-            const next = parser.peekAhead();
-            break :blk next.tag == .function and !next.hasLineTerminatorBefore();
-        },
+        .async => next.tag == .function and !next.hasLineTerminatorBefore(),
         else => false,
     };
+}
+
+/// `export default <表达式>`：装饰器贴在它上面时报位置错误（TS1258 / TS1319），不是
+/// TS1206；语句从装饰器起，位置规则的锚点在那里。`default` 后面是声明头时归
+/// `modules.parseExportDeclaration` 那条路。
+pub fn exportDefaultExpression(parser: *Parser) bool {
+    std.debug.assert(parser.at(.@"export"));
+    var peek = parser.beginPeek();
+    defer peek.end();
+    if (peek.next().tag != .default) return false;
+    const head = peek.next();
+    return !defaultDeclarationHead(head, peek.next());
 }
 
 /// `default` 后面能起表达式的保留字：字面量、`this`、`super`、`new`、`import` 与一元
@@ -293,8 +299,10 @@ fn parseDefaultExportAssignment(
     const before = parser.diagnostics.items.len;
     const expression = try expressions.parseAssignment(parser) orelse return null;
     // 语句没读完（`declare export default null const tail=1;`）时不报 TS1120 / TS2714：
-    // tsc 那时只有缺分号那条，残缺语句上的修饰符与 ambient 规则都不成立
-    const end = try parser.eatSemicolon(parser.tree.span(expression).end) orelse return null;
+    // tsc 那时只有缺分号那条，残缺语句上的修饰符与 ambient 规则都不成立。语句本身仍进树，
+    // 后面的标记留给下一条语句（`declare export default declare class C {}` 的 class）。
+    const end = try parser.eatSemicolon(parser.tree.span(expression).end) orelse
+        parser.tree.span(expression).end;
     // 表达式读成 parse 错（`super;` 起不了表达式）时 tsc 那条 export assignment 没有
     // 干净的表达式，两条修饰符规则都不报；语法层之上的诊断不算（`import.foo` 的
     // TS17012 由 checker 报，表达式是完整的）
@@ -343,9 +351,14 @@ pub fn isDeclaredDefaultExport(parser: *Parser) bool {
 
 /// 读 `export default declare ...` 的表达式部分。`declare` 不是修饰符，TS1120 与
 /// TS2714 都不成立，与 `declare export default <表达式>` 共用同一条路径。
-pub fn parseDeclaredDefaultExport(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeIndex {
-    const start = try parser.take(.@"export") orelse return null;
+pub fn parseDeclaredDefaultExport(
+    parser: *Parser,
+    body: Parser.BodyKind,
+    start: u32,
+) Error!?ast.NodeIndex {
+    _ = try parser.take(.@"export") orelse return null;
     _ = try parser.take(.default) orelse return null;
+    // 装饰器不是声明头，`declare` 也不是修饰符：TS1120 与 TS2714 都不成立
     return parseDefaultExportAssignment(
         parser,
         placementOf(body),
@@ -353,6 +366,41 @@ pub fn parseDeclaredDefaultExport(parser: *Parser, body: Parser.BodyKind) Error!
         parser.current_token.span,
         .{},
     );
+}
+
+/// 装饰器只能贴在 class 声明上。TS 里 tsc 从 checker 报这条，锚第一个装饰器的 `@`；
+/// `.js` 里是 parser 的规则，锚整个装饰器——两处的位置与层都照 tsc 分。
+pub fn reportDecoratorsHere(parser: *Parser, decorator: ast.Span) Error!void {
+    // tsc 的 binder 不进入 `with` 的 body，这条在那里不报
+    if (skipsEarlyErrors(parser)) return;
+    if (!fileIsTs(parser)) {
+        return parser.report(decorator, decorators_here, .{ .code = codes.decorators_here });
+    }
+    // TS 里 tsc 从 checker 报这条，锚第一个装饰器的 `@`；调用方给的是语句的第一个标记
+    try parser.report(
+        .{ .start = decorator.start, .end = decorator.start + 1 },
+        decorators_here,
+        .{ .code = codes.decorators_here, .layer = .semantic },
+    );
+}
+
+/// `export`（可带 `default`）后面的头是不是 class 声明：装饰器贴在 class 上才合法。
+pub fn exportHeadIsClass(parser: *Parser) bool {
+    std.debug.assert(parser.at(.@"export"));
+    var peek = parser.beginPeek();
+    defer peek.end();
+    var token = peek.next();
+    const is_default = token.tag == .default;
+    if (is_default) token = peek.next();
+    return switch (token.tag) {
+        // `export @dec class`、`export abstract class` 是 class 声明头；其余（`var`、
+        // 函数、表达式）装饰器都不合法
+        .at, .class, .abstract => true,
+        // `export declare class` 是声明；`export default declare` 不是——`declare` 在那里
+        // 是默认导出的表达式
+        .declare => !is_default,
+        else => false,
+    };
 }
 
 /// `statement_start` 是整条语句从哪个字节起：`export` / `declare` 包在外面的写法
@@ -413,9 +461,13 @@ pub fn parseTsDeclaration(
                 }
             },
             .default => {
-                // `declare export default ...` 仍是 default 导出，声明节点不变
+                // `declare export default ...` 仍是 default 导出，声明节点不变。它后面是
+                // 默认导出的表达式，修饰符扫描到此为止：`declare export default declare;`
+                // 里第二个 `declare` 是名字，不是重复的修饰符
                 if (is_default or export_span == null) return null;
                 is_default = true;
+                try parser.advance() orelse return null;
+                break;
             },
             else => break,
         }
@@ -592,6 +644,7 @@ const ambient_module_nesting =
 const import_nesting =
     "An import declaration can only be used at the top level of a namespace or module.";
 const modifiers_here = "Modifiers cannot appear here.";
+const decorators_here = "Decorators are not valid here.";
 const modifier_order = "'export' modifier must precede '{s}' modifier.";
 const namespace_nesting =
     "A namespace declaration is only allowed at the top level of a namespace or module.";
@@ -647,6 +700,7 @@ const export_assignment_modifiers = "An export assignment cannot have modifiers.
 /// （`grammar.zig`、`syntax/expressions.zig`）报的是同一批规则，码值只在这里出现一次。
 pub const codes = struct {
     pub const default_export_placement: u16 = 1258;
+    pub const decorators_here: u16 = 1206;
     pub const optional_chain_write: u16 = 2779;
 
     const statements_in_ambient: u16 = 1036;
@@ -773,6 +827,11 @@ pub inline fn afterStatement(
     // every other rule here belongs to a declaration, and an expression statement
     // is the common case: keep it from paying for their checks
     if (!declaresSomething(data)) {
+        // 装饰器贴在非声明语句上：tsc 的 TS1206 只报一条。`.js` 那条由装饰器入口报，
+        // 那里才拿得到整个装饰器的 span
+        if (fileIsTs(parser) and decoratedNonClass(parser, node, head_span)) {
+            try reportDecoratorsHere(parser, head_span);
+        }
         if (body != .single) try reportAmbientStatement(parser, data, head_span);
         return node;
     }
@@ -790,8 +849,11 @@ fn afterDeclarationStatement(
     const placement = placementOf(body);
     const nested = placement == .nested;
 
-    if (placement == .file and parser.tree.lang == .dts and
-        needsDeclareInDts(data) and !reportedAlready(parser, dts_top_level_declaration))
+    // tsc 的 parseErrorBeforeNextFinishedNode：缺分号收尾的那条语句把 parse error 记到
+    // 下一条语句上，它的语法检查（这条 .d.ts 规则）因此让位
+    if (placement == .file and parser.tree.lang == .dts and needsDeclareInDts(data) and
+        !parser.ts_context.unterminated and !parser.ts_context.after_unterminated and
+        !reportedAlready(parser, dts_top_level_declaration))
     {
         try parser.report(head_span, dts_top_level_declaration, .{
             .help = "Write 'declare' before the declaration, or export it",
@@ -799,7 +861,10 @@ fn afterDeclarationStatement(
         });
     }
 
-    if (nested) try reportNestedPlacement(parser, node, head_span);
+    // 装饰器贴在非 class 声明上时 tsc 只报 TS1206，同一条语句上的位置规则让位
+    if (fileIsTs(parser) and decoratedNonClass(parser, node, head_span)) {
+        try reportDecoratorsHere(parser, head_span);
+    } else if (nested) try reportNestedPlacement(parser, node, head_span);
     // a `switch` case and a single statement body hold their statements without
     // being a block, so tsc has no container to charge the report to
     if (body != .single) try reportAmbientStatement(parser, data, head_span);
@@ -821,11 +886,16 @@ fn afterDeclarationStatement(
         },
         .export_default_declaration => |default| {
             try reportGlobalPlacement(parser, default.declaration, placement);
+            if (!parser.tree.data(default.declaration).isExpression()) return node;
+            // 文件顶层的默认导出表达式没有别的位置规则：装饰器贴在它上面，tsc 报 TS1206
+            if (placement == .file and fileIsTs(parser) and
+                !parser.ts_context.unterminated and decoratedAtHead(parser, head_span))
+            {
+                try reportDecoratorsHere(parser, head_span);
+            }
             // 顶层 `export default <expression>` 与 `export =` 同一条规则；tsc 的
             // TS2714 排在表达式自己的诊断之前，而后者在解析表达式时就已进表
-            if (placement == .file and parser.ts_context.ambient and
-                parser.tree.data(default.declaration).isExpression())
-            {
+            if (placement == .file and parser.ts_context.ambient) {
                 try reportAmbientExportAssignment(parser, default.declaration, .{
                     .before = parser.insertionBefore(from, parser.tree.span(default.declaration)),
                 });
@@ -1283,6 +1353,29 @@ fn reportAmbientExportAssignment(
         .before => |index| try parser.reportBefore(index, span, ambient_export_assignment, opts),
         .block => |block| try block.reports.report(block.at, span, ambient_export_assignment, opts),
     }
+}
+
+/// 语句以装饰器开头：语句的第一个标记就是 `@`。
+fn decoratedAtHead(parser: *const Parser, head_span: ast.Span) bool {
+    return head_span.start < parser.source.len and parser.source[head_span.start] == '@';
+}
+
+/// 装饰器贴在 class 声明以外的东西上：tsc 只报 TS1206，同一条语句上的修饰符与位置
+/// 规则让位。默认导出的表达式例外——它报自己的位置错误（TS1258 / TS1319）。
+fn decoratedNonClass(parser: *const Parser, node: ast.NodeIndex, head_span: ast.Span) bool {
+    if (!decoratedAtHead(parser, head_span)) return false;
+    // 缺分号的语句 tsc 只报那条错误，装饰器规则也让位
+    if (parser.ts_context.unterminated) return false;
+    const declaration = switch (parser.tree.data(node)) {
+        .export_default_declaration => |default| if (parser.tree.data(default.declaration).isExpression())
+            return false
+        else
+            default.declaration,
+        .export_named_declaration => |named| named.declaration,
+        else => node,
+    };
+    if (declaration == .null) return false;
+    return parser.tree.data(declaration) != .class;
 }
 
 /// 语句以装饰器开头（`@a class C {}`，第一个装饰器就落在语句起点上）。

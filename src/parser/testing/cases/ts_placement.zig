@@ -517,34 +517,26 @@ test "a declared default export after a decorator is an expression" {
         "A default export must be at the top level of a file or module declaration";
 
     // 正例：语句在 `class` 上缺分号（tsc 的 TS1005 就在这个 span 上），没有任何
-    // 修饰符规则；剩下的 `class C {}` 是另一条语句，`}` 上的恢复错误仍由语句层报
+    // 修饰符规则；`class C {}` 留给下一条语句，块里不再有错位的 `}`
     try expectDiagnostics(
         "decorated default export of a name",
         "{ @dec export default declare class C {} }\n",
         .{ .lang = .ts },
-        &.{
-            .{
-                .start = 30,
-                .end = 35,
-                .code = 0,
-                .message = "Expected ';' after the statement, but found 'class'",
-            },
-            .{
-                .start = 41,
-                .end = 42,
-                .code = 0,
-                .message = "Expected an expression, but found '}'",
-            },
-        },
+        &.{.{
+            .start = 30,
+            .end = 35,
+            .code = 0,
+            .message = "Expected ';' after the statement, but found 'class'",
+        }},
     );
-    // 树里没有 declare class：默认导出的是表达式 `declare`，语句缺分号后恢复把后面的
-    // `class C {}` 一并跳过（与其它残缺语句一样），留下的装饰器节点不可达
+    // 树里没有 declare class：默认导出的是表达式 `declare`，后面的 `class C {}` 是另一条
+    // 语句；默认导出那条从装饰器起（tsc 的 TS1319 覆盖它）
     var tree = try parser.parse(testing.allocator, "{ @dec export default declare class C {} }\n", .{
         .lang = .ts,
     });
     defer tree.deinit();
-    try testing.expectEqual(@as(usize, 0), countTag(&tree, .class));
-    try testing.expectEqual(@as(usize, 0), countTag(&tree, .export_default_declaration));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .class));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .export_default_declaration));
     // 语句读得完时它就是一条默认导出的表达式：嵌套位置报 TS1258
     try expectDiagnostics(
         "decorated default export of a bare name",
@@ -566,6 +558,113 @@ test "a declared default export after a decorator is an expression" {
         "{ @dec declare class C {} }\n",
         .{ .lang = .ts },
         &.{.{ .start = 7, .end = 14, .code = 1184, .message = modifiers_here }},
+    );
+
+    // 装饰器贴在默认导出的表达式上：语句从装饰器起，模块 block 的 TS1319 覆盖它；
+    // 缺分号的 `class` 留在同一条语句里，不吞后面的 `}`
+    const default_in_namespace =
+        "A default export can only be used in an ECMAScript-style module.";
+    try expectDiagnostics(
+        "decorated default export in a namespace",
+        "namespace N { @mark export default declare class C {} }\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 14, .end = 42, .code = 1319, .message = default_in_namespace },
+            .{
+                .start = 43,
+                .end = 48,
+                .code = 0,
+                .message = "Expected ';' after the statement, but found 'class'",
+            },
+        },
+    );
+    try expectDiagnostics(
+        "decorated default export of an expression in a namespace",
+        "namespace N { @d export default 1; }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 14, .end = 34, .code = 1319, .message = default_in_namespace }},
+    );
+    // 换行让语句在名字后结束：TS1319 的锚点仍是装饰器
+    try expectDiagnostics(
+        "decorated default export split by a line break",
+        "namespace N { @mark export default declare\nclass C {} }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 14, .end = 42, .code = 1319, .message = default_in_namespace }},
+    );
+
+    // 装饰器贴在非 class 声明上：tsc 只报 TS1206，锚第一个装饰器的 `@`。文件顶层没有
+    // 别的位置规则，所以那条默认导出表达式在这里也报它
+    const decorators_here = "Decorators are not valid here.";
+    try expectDiagnostics(
+        "decorated variable declaration",
+        "@d var x = 1;\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 0, .end = 1, .code = 1206, .message = decorators_here }},
+    );
+    try expectDiagnostics(
+        "decorated function declaration",
+        "namespace N { @d function f() {} }\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 14, .end = 15, .code = 1206, .message = decorators_here }},
+    );
+    try expectDiagnostics(
+        "decorated default export at the top level",
+        "@d export default declare;\n",
+        .{ .lang = .ts },
+        &.{.{ .start = 0, .end = 1, .code = 1206, .message = decorators_here }},
+    );
+    // `.js` 里同一条来自 parser：锚整个装饰器
+    try expectDiagnostics(
+        "decorated variable declaration in JavaScript",
+        "@d var x = 1;\n",
+        .{ .lang = .js },
+        &.{.{ .start = 0, .end = 2, .code = 1206, .message = decorators_here }},
+    );
+    // 负例自证：`with` 的 body 里 binder 不跑，这条一条都不报（同一条判据见
+    // `skipsEarlyErrors` 的其它调用点）
+    try expectCheckedDiagnostics(
+        "decorated variable declaration in a with body",
+        "with ({}) { @d var x = 1; }\n",
+        .{ .lang = .ts, .source_type = .module },
+        &.{.{ .start = 0, .end = 27, .code = 0, .message = "'with' statements are not allowed in strict mode" }},
+    );
+    // 缺分号收尾的那条语句把 parse error 记到下一条语句上：它在 .d.ts 里的声明起始
+    // 规则（TS1046）让位，干净文件里同一条 class 照报
+    try expectDiagnostics(
+        "declaration after an unterminated statement",
+        "let x = 1 let z = 2;\nclass C {}\n",
+        .{ .lang = .dts },
+        &.{.{
+            .start = 10,
+            .end = 13,
+            .code = 0,
+            .message = "Expected ';' after the statement, but found 'let'",
+        }},
+    );
+    try expectDiagnostics(
+        "declaration in a clean declaration file",
+        "class C {}\n",
+        .{ .lang = .dts },
+        &.{.{
+            .start = 0,
+            .end = 5,
+            .code = 1046,
+            .message = "Top-level declarations in .d.ts files must start with either a" ++
+                " 'declare' or 'export' modifier.",
+        }},
+    );
+
+    // 负例：`declare export default declare;` 不是装饰器语句，第二条 `declare` 是名字
+    try expectDiagnostics(
+        "declared default export of a bare name",
+        "declare export default declare;\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 0,
+            .end = 7,
+            .code = 1120,
+            .message = "An export assignment cannot have modifiers.",
+        }},
     );
 }
 
@@ -889,6 +988,7 @@ test "a decorated declaration reports the modifiers error on the first modifier"
                 .{ .start = 29, .end = 30, .code = 1183, .message = implementation },
             },
         },
+
         .{
             .source = "function f() { declare export default @dec class C {} }\n",
             .expect = &.{.{ .start = 15, .end = 22, .code = 1184, .message = modifiers_here }},
