@@ -2102,6 +2102,10 @@ const for_head_comma = "',' expected.";
 const extends_clause_seen = "'extends' clause already seen.";
 const extends_after_implements = "'extends' clause must precede 'implements' clause.";
 const single_super_class = "Classes can only extend a single class.";
+const trailing_comma_not_allowed = "Trailing comma not allowed.";
+const class_body_expected = "Expected '{' to start the class body, but found end of file";
+const parameter_expected = "Expected an identifier or a destructuring pattern, but found ';'";
+const parameter_list_close = "Expected ')' to close the parameter list, but found ';'";
 const definite_with_initializer = "Declarations with initializers cannot also have definite" ++
     " assignment assertions";
 const loop_initializer_expected = "Expected ';' after the loop initializer, but found '!'";
@@ -3779,6 +3783,71 @@ const parser_code_cases = [_]CodedCase{
         .source = "class C extends A implements I {}\nclass D implements A, B {}\n",
         .expect = &.{},
     },
+    // ---- 尾逗号：`extends A,` 后面没有子句项时 tsc 读成尾逗号（TS1009，锚在逗号上），
+    // 不把类体当第二个父类。同一条规则在 `with` 的 body 里沉默，body 外照报 ----
+    .{
+        .name = "heritage/trailing-comma",
+        .source = "class C extends A, {}\n",
+        .expect = &.{.{ .code = 1009, .start = 17, .end = 18, .message = trailing_comma_not_allowed }},
+    },
+    .{
+        .name = "heritage/trailing-comma-ambient",
+        .source = "declare class C extends A, {}\n",
+        .expect = &.{.{ .code = 1009, .start = 25, .end = 26, .message = trailing_comma_not_allowed }},
+    },
+    .{
+        // 逗号后面跟着下一条子句：列表到此为止，同样是尾逗号
+        .name = "heritage/trailing-comma-before-clause",
+        .source = "class C extends A, implements I {}\n",
+        .expect = &.{.{ .code = 1009, .start = 17, .end = 18, .message = trailing_comma_not_allowed }},
+    },
+    .{
+        // `{}` 与类体同形：后面还跟着类体时它才是子句项，1174 落在第一个 `{}` 上
+        .name = "heritage/trailing-comma-brace-entry",
+        .source = "class C extends A, {} {}\n",
+        .expect = &.{.{ .code = 1174, .start = 19, .end = 20, .message = single_super_class }},
+    },
+    .{
+        // body 里沉默，body 外照报：同一个尾逗号两段同形，闸门按位置分岔
+        .name = "heritage/trailing-comma-outside-and-inside",
+        .module = true,
+        .source = "class C extends A, {}\n" ++
+            "with (o) { class D extends B, {} }\n",
+        .expect = &.{
+            .{ .code = 1009, .start = 17, .end = 18, .message = trailing_comma_not_allowed },
+            .{ .code = 0, .start = 22, .end = 56, .message = with_strict },
+        },
+    },
+    .{
+        // 负例：缺 body 时 tsc 只剩那条期望，尾逗号让位（parsed 失败的类不报 grammar 规则）
+        .name = "heritage/trailing-comma-no-body",
+        .source = "class C extends A,\n",
+        .expect = &.{
+            .{ .code = 0, .start = 19, .end = 19, .message = class_body_expected },
+        },
+    },
+    .{
+        // 负例：同一个 `extends A, B` 加一个坏成员后 1174 让位给成员自己的解析错误
+        .name = "heritage/trailing-comma-broken-member",
+        .source = "class C extends A, B { m(;) {} }\n",
+        .expect = &.{
+            .{ .code = 0, .start = 25, .end = 26, .message = parameter_expected },
+            .{ .code = 0, .start = 25, .end = 26, .message = parameter_list_close },
+        },
+    },
+    // ---- 两种子句可以交替出现：tsc 的 `parseHeritageClauses` 一段一段读，顺序留给
+    // class 级的 grammar check；第二条 `implements` 也只读进树 ----
+    .{
+        .name = "heritage/alternating-clauses",
+        .source = "class C implements I extends A implements J {}\n",
+        .expect = &.{.{ .code = 1173, .start = 21, .end = 28, .message = extends_after_implements }},
+    },
+    .{
+        .name = "heritage/alternating-clauses-with-body",
+        .module = true,
+        .source = "with (o) { class C implements I extends A implements J {} }\n",
+        .expect = &.{.{ .code = 0, .start = 0, .end = 59, .message = with_strict }},
+    },
 };
 
 test "the coded rules report the diagnostics tsc reports for them" {
@@ -3816,6 +3885,16 @@ test "the coded rules report the diagnostics tsc reports for them" {
                     expected.message,
                 });
                 return error.UnexpectedDiagnostic;
+            }
+            // TS1172 / TS1173 / TS1174 / TS1009 是 tsc 的 checker grammar 规则，tsc 把它们
+            // 放在 semantic 诊断里（`with` 的 body 里 binder 不跑，文件有语法错误时也不报）：
+            // 层不是 parse 的 syntax，退回语法层会让下游把 grammar 规则当成 parse 错。
+            switch (diagnostic.code) {
+                1009, 1172, 1173, 1174 => try testing.expectEqual(
+                    ast.Layer.semantic,
+                    diagnostic.layer,
+                ),
+                else => {},
             }
         }
     }
