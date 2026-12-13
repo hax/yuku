@@ -392,8 +392,11 @@ fn parseExportDefaultDeclaration(parser: *Parser, start: u32) Error!?ast.NodeInd
     } orelse return null;
 
     const declaration_end = parser.tree.span(declaration).end;
+    // 缺分号只报那一条，语句照样进树：`export default declare class C {}` 是默认导出的
+    // 表达式 `declare` 加后半条语句，模块 block 的 TS1319 要在这条语句上报。丢节点会让
+    // recovery 停在那个未收尾的语句上，容器剩下的 `}` 再报一次。
     const end = if (is_expression)
-        try parser.eatSemicolon(declaration_end) orelse return null
+        (try parser.eatSemicolon(declaration_end)) orelse declaration_end
     else
         declaration_end;
 

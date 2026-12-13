@@ -658,6 +658,64 @@ test "a class implements index in a js file keeps the class" {
     try expectDiagnosticLooksLike(&tree, "Expected '{' to start the class body");
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .class));
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .variable_declaration));
+
+    // 装饰器后面读不成声明头时 tsc 报 TS1146（`Declaration expected.`），锚装饰器末尾
+    // 那个零宽位置；那条语句照常读成 `if`，不是 class 的 TS1206
+    var if_statement = try parser.parse(testing.allocator, "@dec if (true) {}\n", .{ .lang = .js });
+    defer if_statement.deinit();
+    try testing.expectEqual(@as(usize, 1), if_statement.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1146), if_statement.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 4), if_statement.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 4), if_statement.diagnostics.items[0].span.end);
+    try testing.expectEqualStrings("Declaration expected.", if_statement.diagnostics.items[0].message);
+    try testing.expectEqual(@as(usize, 1), countTag(&if_statement, .if_statement));
+
+    // 负例：读得成声明头（`var`）时仍是 TS1206，锚整个装饰器——同一处判定取另一支，
+    // 所以这两条证明 TS1146 那支真的按标记分类过，而不是碰巧沉默
+    var declares = try parser.parse(testing.allocator, "@dec var x = 1;\n", .{ .lang = .js });
+    defer declares.deinit();
+    try testing.expectEqual(@as(usize, 1), declares.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1206), declares.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 0), declares.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 4), declares.diagnostics.items[0].span.end);
+
+    // 负例：class 头一条都不报
+    var decorated_class = try parser.parse(testing.allocator, "@dec class C {}\n", .{ .lang = .js });
+    defer decorated_class.deinit();
+    try testing.expectEqual(@as(usize, 0), decorated_class.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 1), countTag(&decorated_class, .class));
+
+    // 码口径按文件语言判，不读 `Tree.isTs`：`.js` 的 `declare` 会把树的语言临时改成 ts，
+    // 同一个 `import.oops` 在这里是 code 0，同源文件换成 `.ts` 才带 17012（正负只差语言）
+    var declared = try parser.parse(
+        testing.allocator,
+        "declare const k = import.oops;\n",
+        .{ .lang = .js },
+    );
+    defer declared.deinit();
+    try testing.expectEqual(@as(usize, 2), declared.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 8009), declared.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u16, 0), declared.diagnostics.items[1].code);
+    try testing.expectEqual(@as(u32, 25), declared.diagnostics.items[1].span.start);
+    try testing.expectEqual(@as(u32, 29), declared.diagnostics.items[1].span.end);
+    try testing.expectEqualStrings(
+        "'oops' is not a valid meta-property for keyword 'import'",
+        declared.diagnostics.items[1].message,
+    );
+
+    var typed = try parser.parse(
+        testing.allocator,
+        "declare const k = import.oops;\n",
+        .{ .lang = .ts },
+    );
+    defer typed.deinit();
+    var meta_code: ?u16 = null;
+    for (typed.diagnostics.items) |diagnostic| {
+        if (std.mem.indexOf(u8, diagnostic.message, "is not a valid meta-property") != null) {
+            meta_code = diagnostic.code;
+        }
+    }
+    try testing.expectEqual(@as(?u16, 17012), meta_code);
 }
 
 // 负例：下标正常收在 `]` 上时接口体照常读 `{`，空 body 的合成不触发。
@@ -700,6 +758,41 @@ test "a statement-level destructuring assignment keeps the statements after it" 
     defer tree.deinit();
     try expectDiagnosticLooksLike(&tree, "This '=' follows a block of statements");
     try testing.expect(countTag(&tree, .variable_declaration) >= 2);
+
+    // 缺分号的默认导出照样进树：`export default declare class C {}` 是默认导出的表达式
+    // 加后半条语句，模块 block 的 TS1319 要在这条语句上报。丢节点会让 recovery 停在
+    // 那条未收尾的语句上，容器的 `}` 再报一次（改前这里是两条 code 0、没有 TS1319）
+    var default_export = try parser.parse(
+        testing.allocator,
+        "namespace Outer { export default declare class C {} }\n",
+        .{ .lang = .ts },
+    );
+    defer default_export.deinit();
+    try testing.expectEqual(@as(usize, 2), default_export.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1319), default_export.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 18), default_export.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 40), default_export.diagnostics.items[0].span.end);
+    try testing.expectEqualStrings(
+        "A default export can only be used in an ECMAScript-style module.",
+        default_export.diagnostics.items[0].message,
+    );
+    try testing.expectEqual(@as(u32, 41), default_export.diagnostics.items[1].span.start);
+    try testing.expectEqualStrings(
+        "Expected ';' after the statement, but found 'class'",
+        default_export.diagnostics.items[1].message,
+    );
+    try testing.expectEqual(@as(usize, 1), countTag(&default_export, .export_default_declaration));
+
+    // 负例：分号在的时候缺分号的回退不触发，只剩位置规则那一条
+    var terminated = try parser.parse(
+        testing.allocator,
+        "namespace Outer { export default declare; }\n",
+        .{ .lang = .ts },
+    );
+    defer terminated.deinit();
+    try testing.expectEqual(@as(usize, 1), terminated.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1319), terminated.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 41), terminated.diagnostics.items[0].span.end);
 }
 
 test "legal heritage and destructuring stay silent" {
