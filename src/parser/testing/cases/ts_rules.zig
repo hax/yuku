@@ -62,6 +62,33 @@ const cases = [_]Case{
             .{ .message = "Duplicate identifier 'm'", .code = 2300 },
         },
     },
+    // 文件有一条解析错误时，上面三条 grammar 规则（TS1117/1118/1119）让位，而同一个
+    // 字面量里重名方法的两条 TS2300 照报。2300 就在这份用例里自证：它和让位的那条出自
+    // 同一次字面量判定，报出来说明判定跑到了，三条 grammar 规则沉默是让位不是漏跑。
+    .{
+        .name = "object literal duplicate property beside a parse error",
+        .source = "const o = { a: 1, a: 2, m() {}, m() {} };\nconst tail = ;\n",
+        .expect = &.{
+            .{ .message = "Duplicate identifier 'm'", .code = 2300 },
+            .{ .message = "Duplicate identifier 'm'", .code = 2300 },
+        },
+    },
+    .{
+        .name = "object literal duplicate accessor beside a parse error",
+        .source = "const o = { get a() { return 1; }, get a() { return 2; } };\nconst tail = ;\n",
+        .expect = &.{
+            .{ .message = "Duplicate identifier 'a'", .code = 2300 },
+            .{ .message = "Duplicate identifier 'a'", .code = 2300 },
+        },
+    },
+    .{
+        .name = "object literal property and accessor beside a parse error",
+        .source = "const o = { a: 1, get a() { return 2; }, m() {}, m() {} };\nconst tail = ;\n",
+        .expect = &.{
+            .{ .message = "Duplicate identifier 'm'", .code = 2300 },
+            .{ .message = "Duplicate identifier 'm'", .code = 2300 },
+        },
+    },
     .{
         .name = "overload implementation name",
         .source = "function f(): void;\nfunction g(): void {}\n",
@@ -273,16 +300,25 @@ test "ts_rules diagnostics carry the tsc code of their rule" {
         defer tree.deinit();
         _ = try parser.semantic.analyze(&tree, .{ .check = true });
 
-        if (tree.diagnostics.items.len != case.expect.len) {
+        // 解析错误是 parser 自己的诊断（码 0），不属于本模块。用例断的是这份文件上本
+        // 模块还报了什么：文件有解析错误时还报什么，正是三条 grammar 规则让位要钉的。
+        var reported: std.ArrayList(parser.ast.Diagnostic) = .empty;
+        defer reported.deinit(testing.allocator);
+        for (tree.diagnostics.items) |diagnostic| {
+            if (diagnostic.parse_error) continue;
+            try reported.append(testing.allocator, diagnostic);
+        }
+
+        if (reported.items.len != case.expect.len) {
             std.debug.print("{s}: {d} diagnostics, expected {d}\n", .{
-                case.name, tree.diagnostics.items.len, case.expect.len,
+                case.name, reported.items.len, case.expect.len,
             });
-            for (tree.diagnostics.items) |d| {
+            for (reported.items) |d| {
                 std.debug.print("  {d} {s}\n", .{ d.code, d.message });
             }
             return error.UnexpectedDiagnosticCount;
         }
-        for (tree.diagnostics.items, case.expect) |diagnostic, expected| {
+        for (reported.items, case.expect) |diagnostic, expected| {
             if (diagnostic.code == 0 or diagnostic.code != expected.code or
                 !std.mem.eql(u8, diagnostic.message, expected.message))
             {
