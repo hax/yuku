@@ -295,8 +295,10 @@ const PendingRules = struct {
             };
         }
 
-        /// 子句顺序错让 tsc 那条 check 返回，后面的子句一条都不再看；尾逗号与空列表是
-        /// 子句自己的判定，按子句各报一条，不占这个位置
+        /// 这一位不是按码查表，而是 tsc 那条 check 的两种调用形状：子句顺序错是
+        /// `return grammarErrorOnFirstToken(...)`，返回之后整个循环结束；尾逗号与空列表
+        /// 走 `checkGrammarHeritageClause(...)`，返回值被丢掉，后面的子句照看。所以它
+        /// 是每个发射点自带的控制流事实，和 `checker_grammar` 一样属于发射点。
         fn stopsLaterClauses(self: Kind) bool {
             return switch (self) {
                 .trailing_comma, .extends_list_empty, .implements_list_empty => false,
