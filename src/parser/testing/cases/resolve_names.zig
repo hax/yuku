@@ -106,6 +106,71 @@ test "a deep dotted declare namespace keeps its uses and its export =" {
         resolved += 1;
     }
     try testing.expectEqual(@as(usize, 1), resolved);
+
+    // `declare module "m"` 在脚本里是 ambient 声明，在模块里是增强；脚本的模块事实由
+    // 合法的 `import.meta` 定。无效的 `import.<名字>` 只是带恢复节点的错：它既不是模块
+    // 信号，也不该让定位规则多报一条 tsc 没有的诊断。负例与正例只差决定性的那个输入，
+    // 同一组断言在正例上有输出，所以负例的沉默来自判据而不是提前返回。
+    const Signal = struct {
+        source: []const u8,
+        meta: bool,
+        augmentation: bool,
+        // 剩下那条诊断：17012 是无效属性，0 是定位规则
+        code: u16,
+        span: [2]u32,
+    };
+    const signals = [_]Signal{
+        .{
+            .source = "import.oops;\ndeclare module \"m\" { export const token: 1; }\n",
+            .meta = false,
+            .augmentation = false,
+            .code = 17012,
+            .span = .{ 7, 11 },
+        },
+        .{
+            .source = "import.meta;\ndeclare module \"m\" { export const token: 1; }\n",
+            .meta = true,
+            .augmentation = true,
+            .code = 0,
+            .span = .{ 0, 11 },
+        },
+        .{
+            .source = "import.m\\u0065ta;\ndeclare module \"m\" { export const token: 1; }\n",
+            .meta = true,
+            .augmentation = true,
+            .code = 0,
+            .span = .{ 0, 16 },
+        },
+        .{
+            .source = "import.o\\u006fps;\ndeclare module \"m\" { export const token: 1; }\n",
+            .meta = false,
+            .augmentation = false,
+            .code = 17012,
+            .span = .{ 7, 16 },
+        },
+    };
+    for (signals) |signal| {
+        var script = try parser.parse(alloc, signal.source, .{
+            .lang = .ts,
+            .source_type = .script,
+        });
+        defer script.deinit();
+        const script_sem = try semantic.analyze(&script, .{ .check = true });
+        const signal_records = try semantic.module_record.collect(&script, &script_sem);
+
+        try testing.expectEqual(signal.meta, signal_records.flags.uses_import_meta);
+        const augmentations = if (signal.augmentation) @as(usize, 1) else @as(usize, 0);
+        try testing.expectEqual(augmentations, signal_records.imports.len);
+        for (signal_records.imports) |record| {
+            try testing.expectEqual(semantic.module_record.Import.Kind.augmentation, record.kind);
+            try testing.expectEqualStrings("m", script.string(record.specifier));
+        }
+        try testing.expectEqual(@as(usize, 1), script.diagnostics.items.len);
+        const diagnostic = script.diagnostics.items[0];
+        try testing.expectEqual(signal.code, diagnostic.code);
+        try testing.expectEqual(signal.span[0], diagnostic.span.start);
+        try testing.expectEqual(signal.span[1], diagnostic.span.end);
+    }
 }
 
 test "a written-out namespace chain resolves the outer binding at every level" {
