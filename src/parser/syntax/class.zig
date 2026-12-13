@@ -712,7 +712,9 @@ fn validateElementName(
 ) Error!void {
     const prop = static_semantics.propName(&parser.tree, key) orelse return;
     if (is_static and prop.eql("prototype")) {
-        // TS2699 也是 binder 那条，`with` 的 body 里不报
+        // tsc 这条是 checker 的 TS2699（静态 prototype 与内建的冲突），`with` 的 body
+        // 整个不进类型检查，所以那里不报；body 里照报的是 binder 的重名判定 TS2300，
+        // 那是另一条规则，这里不建模。
         if (!ts_decl.skipsEarlyErrors(parser)) try parser.report(
             prop.span,
             "Classes may not have a static property named 'prototype'",

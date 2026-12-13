@@ -1596,6 +1596,55 @@ test "the with body still parses the members it silences" {
     try testing.expect(found);
 }
 
+// static `prototype` 这条在 body 内外只差位置：body 外照报，body 内沉默。沉默只来自
+// 闸门——成员照常建树就说明 `validateElementName` 的调用点走到了，而不是中途放弃。
+// tsc 在 body 里留下的是 binder 的重名判定 TS2300，那是另一条规则，这里没有它。
+test "a static prototype name is reported outside a with body and silent inside" {
+    try expectCheckedDiagnostics(
+        "static prototype method",
+        "class C { static prototype() {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 17,
+            .end = 26,
+            .code = 0,
+            .message = "Classes may not have a static property named 'prototype'",
+        }},
+    );
+
+    var tree = try parser.parse(
+        testing.allocator,
+        "with ({}) { class C { static prototype() {} } }\n",
+        .{ .lang = .ts },
+    );
+    defer tree.deinit();
+    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+    // 只剩 with 自己那条
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
+    try testing.expect(std.mem.endsWith(
+        u8,
+        tree.diagnostics.items[0].message,
+        "not allowed in strict mode",
+    ));
+
+    var class_node: ast.NodeIndex = .null;
+    var index: u32 = 0;
+    while (index < tree.nodes.len) : (index += 1) {
+        const node: ast.NodeIndex = @fromBackingInt(index);
+        if (std.meta.activeTag(tree.data(node)) == .class) class_node = node;
+    }
+    try testing.expect(class_node != .null);
+    const members = tree.extra(tree.data(tree.data(class_node).class.body).class_body.body);
+    try testing.expectEqual(@as(usize, 1), members.len);
+    const method = tree.data(members[0]).method_definition;
+    try testing.expect(method.static);
+    const key_span = tree.span(method.key);
+    try testing.expectEqual(@as(u32, 29), key_span.start);
+    try testing.expectEqual(@as(u32, 38), key_span.end);
+    try testing.expectEqualStrings("prototype", tree.source[key_span.start..key_span.end]);
+}
+
 // 同一个 body 里按名字分流：字符串名字的 constructor 字段沉默（binder 的 TS18006），
 // 裸标识符照报（tsc 那边是 parse 错误）——闸门确实走到了判定点，不是整体静音。
 test "the with body still reports a constructor field spelled as an identifier" {
