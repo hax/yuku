@@ -113,13 +113,18 @@ pub fn parseClass(
         };
     }
 
+    var heritage_end: ts_decl.HeritageIndexEnd = .{};
     const implements: ast.IndexRange = if (is_ts)
-        try ts_decl.parseHeritageClause(parser, .implements, .ts_class_implements) orelse
-            return null
+        try ts_decl.parseHeritageClause(
+            parser,
+            .implements,
+            .ts_class_implements,
+            &heritage_end,
+        ) orelse return null
     else
         .empty;
 
-    const body = try parseClassBody(parser) orelse return null;
+    const body = try parseClassBody(parser, heritage_end) orelse return null;
 
     return try parser.finish(start, .{ .class = .{
         .type = class_type,
@@ -172,22 +177,29 @@ inline fn canStartClassName(parser: *Parser) bool {
     return true;
 }
 
-fn parseClassBody(parser: *Parser) Error!?ast.NodeIndex {
-    const start = parser.current_token.span.start;
-    if (!try parser.expect(.left_brace, "Expected '{' to start the class body", null)) return null;
-
+/// tsc 的 `parseClassBody` 不让声明消失：缺 body 时类照样进树，只在挡路的标记上报
+/// 一条期望。那个位置已经解释过（`[}` 的下标恢复停在这里）时不再叠一条，空 body
+/// 因此零宽。
+fn parseClassBody(parser: *Parser, heritage_end: ts_decl.HeritageIndexEnd) Error!?ast.NodeIndex {
+    var start = parser.prev_token_end;
     const elements = parser.list();
     defer elements.deinit();
-    while (!parser.at(.right_brace) and !parser.at(.eof)) {
-        if (try parser.eat(.semicolon) orelse return null) continue;
-        try elements.append(try parseClassElement(parser) orelse return null);
-    }
+    if (parser.at(.left_brace)) {
+        start = try parser.take(.left_brace) orelse return null;
+        while (!parser.at(.right_brace) and !parser.at(.eof)) {
+            if (try parser.eat(.semicolon) orelse return null) continue;
+            try elements.append(try parseClassElement(parser) orelse return null);
+        }
 
-    if (!try parser.expect(
-        .right_brace,
-        "Expected '}' to close the class body",
-        "Check that every '{' in the class has a matching '}'",
-    )) return null;
+        if (!try parser.expect(
+            .right_brace,
+            "Expected '}' to close the class body",
+            "Check that every '{' in the class has a matching '}'",
+        )) return null;
+    } else if (!ts_decl.chargedHere(heritage_end, parser.current_token.span)) try parser.reportExpected(
+        "Expected '{' to start the class body",
+        .{},
+    );
     return try parser.finish(start, .{ .class_body = .{ .body = try elements.finish() } });
 }
 

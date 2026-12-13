@@ -564,6 +564,102 @@ test "a heritage index in a with body reports only the parse error" {
     try testing.expectEqual(@as(usize, 1), countTag(&recovered, .variable_declaration));
 }
 
+/// 第一个 class 体的 span：缺 body 时是零宽，真读到了 `{` 才有宽度。
+fn firstClassBodySpan(tree: *const ast.Tree) ast.Span {
+    var i: u32 = 0;
+    while (i < tree.nodes.len) : (i += 1) {
+        const node: ast.NodeIndex = @fromBackingInt(i);
+        if (std.meta.activeTag(tree.data(node)) == .class_body) return tree.span(node);
+    }
+    return .{ .start = 0, .end = 0 };
+}
+
+// implements 的下标停在 `}` 上时，类与接口走同一条恢复：只报 tsc 那两条（1109 与
+// 2500），类留在树上、body 零宽，文件顶层那个 `}` 由语句层替它吃掉，后面的声明照常解析。
+test "a class implements index stopped at a closing brace keeps the class" {
+    var tree = try parseRecovering(
+        \\class C implements A[}
+        \\class Tail {}
+        \\const keep = 1;
+        \\
+    );
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u32, 21), tree.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 22), tree.diagnostics.items[0].span.end);
+    try testing.expectEqual(@as(u16, 1109), tree.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 19), tree.diagnostics.items[1].span.start);
+    try testing.expectEqual(@as(u32, 21), tree.diagnostics.items[1].span.end);
+    try testing.expectEqual(@as(u16, 2500), tree.diagnostics.items[1].code);
+    // 两个类都在树上，第一个的 body 是合成的零宽节点
+    try testing.expectEqual(@as(usize, 2), countTag(&tree, .class));
+    try testing.expectEqual(@as(usize, 2), countTag(&tree, .class_body));
+    const body = firstClassBodySpan(&tree);
+    try testing.expectEqual(body.start, body.end);
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .variable_declaration));
+}
+
+// 同一个 `}` 落进 block / namespace 时是容器的足符，类不替它做主：容器照旧在那里
+// 收尾，后面那个 `}` 仍由语句层报（tsc 在它上面报 TS1128）。
+test "a class implements index stopped at a container brace leaves the container alone" {
+    const cases = [_]struct { source: []const u8, container_end: u32 }{
+        .{ .source = "{ class C implements A[} }\n", .container_end = 26 },
+        .{ .source = "namespace N { class C implements A[} }\n", .container_end = 38 },
+    };
+    for (cases) |case| {
+        var tree = try parseRecovering(case.source);
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 3), tree.diagnostics.items.len);
+        try testing.expectEqual(@as(u16, 1109), tree.diagnostics.items[0].code);
+        try testing.expectEqual(@as(u16, 2500), tree.diagnostics.items[1].code);
+        // 第三条落在容器后面那个 `}` 上：容器没有把它的足符让出去
+        try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[2].code);
+        try testing.expectEqual(case.container_end, tree.diagnostics.items[2].span.start + 1);
+        try testing.expectEqual(@as(usize, 1), countTag(&tree, .class));
+    }
+
+    // 负例自证：body 读到了就没有「停在 `}` 上」这回事，文件顶层那个 `}` 照旧由语句层
+    // 报——闸门判的是缺 body，不是「类后面任何 `}`」。
+    var tree = try parseRecovering(
+        \\class C implements A {}
+        \\}
+        \\
+    );
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 24), tree.diagnostics.items[0].span.start);
+    const body = firstClassBodySpan(&tree);
+    try testing.expect(body.end > body.start);
+}
+
+// `with` 的 body 里 2500 一条都不报，停下的 `}` 上只剩 parser 自己的 1109；类照样
+// 进树。同一形态移出 `with` 立刻回到 2500，负例因此确实走到了那条判定。
+test "a class implements index in a with body reports only the parse error" {
+    var tree = try parseRecovering("with ({}) { class C implements A[} }\n");
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1109), tree.diagnostics.items[0].code);
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .class));
+
+    var outside = try parseRecovering("class C implements A[}\n");
+    defer outside.deinit();
+    try testing.expectEqual(@as(usize, 2), outside.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 2500), outside.diagnostics.items[1].code);
+}
+
+// `.js` 里 implements 子句不解析，缺 body 的期望照报：让位判的是下标停下的位置，
+// 与语言无关。类留在树上，后面的语句照常进树。
+test "a class implements index in a js file keeps the class" {
+    var tree = try parser.parse(testing.allocator, "class C implements A[}\nconst keep = 1;\n", .{
+        .lang = .js,
+    });
+    defer tree.deinit();
+    try expectDiagnosticLooksLike(&tree, "Expected '{' to start the class body");
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .class));
+    try testing.expectEqual(@as(usize, 1), countTag(&tree, .variable_declaration));
+}
+
 // 负例：下标正常收在 `]` 上时接口体照常读 `{`，空 body 的合成不触发。
 test "a heritage index that closes normally keeps a real body" {
     var tree = try parseRecovering("interface I extends A[0] { x: number }\n");

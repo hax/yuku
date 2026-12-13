@@ -653,7 +653,7 @@ fn reportedAlready(parser: *const Parser, message: []const u8) bool {
 
 /// tsc 的 `parseErrorAtPosition` 在同一起点只留第一条错误，缺 `{` 这类级联期望因此
 /// 让位给下标的恢复；这里比对的是下标停下时记下的那个位置。
-fn chargedHere(end: HeritageIndexEnd, token: ast.Span) bool {
+pub fn chargedHere(end: HeritageIndexEnd, token: ast.Span) bool {
     const charged = end.charged orelse return false;
     return charged.start == token.start;
 }
@@ -792,30 +792,31 @@ fn afterDeclarationStatement(
         else => {},
     }
 
-    // 缺 body 的接口停在挡路的 `}` 上：那个位置已经解释过（`[}` 的 TS1109，或者这里
-    // 报过的缺 body），tsc 的 parseErrorAtPosition 让语句层的通用错误让位。文件顶层没有
-    // 容器会收下这个标记（block 与 namespace 的足 `}` 由容器自己吃），替它吃掉。
-    if (placement == .file and parser.at(.right_brace) and interfaceBodyMissing(parser, node)) {
+    // 缺 body 的接口与 class 停在挡路的 `}` 上：那个位置已经解释过（`[}` 的 TS1109，
+    // 或者这里报过的缺 body），tsc 的 parseErrorAtPosition 让语句层的通用错误让位。
+    // 文件顶层没有容器会收下这个标记（block 与 namespace 的足 `}` 由容器自己吃），替它吃掉。
+    if (placement == .file and parser.at(.right_brace) and declarationBodyMissing(parser, node)) {
         _ = try parser.advance();
     }
 
     return node;
 }
 
-/// 声明（去掉 export 包装）是没有 body 的接口：span 零宽的接口体只在没读到 `{` 时出现。
-fn interfaceBodyMissing(parser: *const Parser, node: ast.NodeIndex) bool {
+/// 声明（去掉 export 包装）的 body 零宽：接口体与 class 体只在没读到 `{` 时合成零宽节点。
+fn declarationBodyMissing(parser: *const Parser, node: ast.NodeIndex) bool {
     const declaration = switch (parser.tree.data(node)) {
         .export_named_declaration => |named| named.declaration,
         .export_default_declaration => |default| default.declaration,
         else => node,
     };
     if (declaration == .null) return false;
-    const interface = switch (parser.tree.data(declaration)) {
-        .ts_interface_declaration => |declaration_interface| declaration_interface,
+    const body = switch (parser.tree.data(declaration)) {
+        .ts_interface_declaration => |declaration_interface| declaration_interface.body,
+        .class => |declaration_class| declaration_class.body,
         else => return false,
     };
-    const body = parser.tree.span(interface.body);
-    return body.start == body.end;
+    const span = parser.tree.span(body);
+    return span.start == span.end;
 }
 
 /// ambient 语境里的初值：`var` / `let` 一律不许有初值（TS1039），`const` 带类型注解
@@ -1842,17 +1843,19 @@ pub fn parseInterfaceDeclaration(
     } });
 }
 
+/// `end` 收下最后一段下标停下的位置；类与接口缺 body 的期望据此让位。
 pub fn parseHeritageClause(
     parser: *Parser,
     comptime keyword: TokenTag,
     comptime tag: std.meta.Tag(ast.NodeData),
+    end: ?*HeritageIndexEnd,
 ) Error!?ast.IndexRange {
-    return parseHeritageClauseEnding(parser, keyword, tag, null);
+    return parseHeritageClauseEnding(parser, keyword, tag, end);
 }
 
 /// 下标没能自己收尾时停在哪：`]` 的期望报在那个标记上（`}` / EOF 处是 TS1109），
 /// 缺 body 的期望据此让位。空表示下标正常收在 `]` 上。
-const HeritageIndexEnd = struct {
+pub const HeritageIndexEnd = struct {
     charged: ?ast.Span = null,
 };
 
