@@ -945,10 +945,17 @@ fn checkModuleBlockExports(
     parser: *Parser,
     block: ast.NodeIndex,
     kind: ModuleBlockExports,
+    from: usize,
 ) Error!void {
     if (skipsEarlyErrors(parser)) return;
+    // 块里的语句按源码顺序过，诊断也按源码顺序进表：游标从块体解析的起点只往前推，
+    // 每条语句因此只看得到自己那几条诊断（TS1319 让位的判据），与块的大小和嵌套深度无关
+    var cursor = from;
     for (parser.tree.extra(parser.tree.data(block).ts_module_block.body)) |statement| {
         const span = parser.tree.span(statement);
+        while (cursor < parser.diagnostics.items.len and
+            parser.diagnostics.items[cursor].span.start < span.start) : (cursor += 1)
+        {}
         // TS1316 是 parser 的规则，与 block 是哪种语境无关，所以先于语境判定报；
         // tsc 的 TS2666 只锚 `export` 关键字，而 export 节点的 span 覆盖整条语句
         const export_span = exportKeywordSpan(span);
@@ -1019,6 +1026,7 @@ fn checkModuleBlockExports(
                         parser,
                         span,
                         declarationHeadEnd(parser, declaration),
+                        cursor,
                     )) try parser.report(
                         if (is_expression)
                             span
@@ -1047,12 +1055,18 @@ fn checkModuleBlockExports(
 
 /// tsc 对一条声明的修饰符错误只报一条：`export` 写错位置（TS1029）或 `declare` 重复
 /// （TS1038）之后，同一声明上的 TS1319 让位。修饰符诊断落在语句头里，也就是语句起点
-/// 到声明第一个子节点之间；从诊断表尾部往前扫，遇到上一条语句就停。
-fn modifierErrorOnStatement(parser: *const Parser, statement: ast.Span, head_end: u32) bool {
-    var index = parser.diagnostics.items.len;
-    while (index > 0) : (index -= 1) {
-        const diagnostic = parser.diagnostics.items[index - 1];
-        if (diagnostic.span.start < statement.start) break;
+/// 到声明第一个子节点之间。`from` 是块里第一条属于本语句的诊断：调用方按源码顺序走，
+/// 游标只往前推，所以这里扫的是本语句自己的那几条，与诊断表长度无关。
+fn modifierErrorOnStatement(
+    parser: *const Parser,
+    statement: ast.Span,
+    head_end: u32,
+    from: usize,
+) bool {
+    var index = from;
+    while (index < parser.diagnostics.items.len) : (index += 1) {
+        const diagnostic = parser.diagnostics.items[index];
+        if (diagnostic.span.start >= statement.end) break;
         if (diagnostic.span.start >= head_end) continue;
         if (diagnostic.code == codes.modifier_order or
             diagnostic.code == codes.redundant_declare) return true;
@@ -1269,23 +1283,17 @@ fn reportGlobalPlacement(
 /// `.js` 里这条语句已经报过「只有 TypeScript 才有」的语法码：TS8002 / TS8006 / TS8009 /
 /// TS8017。tsc 对一条语句只留一条这类错误，同一条语句上的修饰符与位置规则不再报。
 fn reportedNonTsSyntax(parser: *const Parser, statement: ast.Span) bool {
-    for (parser.diagnostics.items) |diagnostic| {
+    // 语句自己的诊断在表尾，解析又按源码顺序：往回扫到上一条语句就停，扫过的条目只与
+    // 本语句有关，不随整份文件的诊断数增长
+    var index = parser.diagnostics.items.len;
+    while (index > 0) : (index -= 1) {
+        const diagnostic = parser.diagnostics.items[index - 1];
+        if (diagnostic.span.start < statement.start) break;
         switch (diagnostic.code) {
             8002, 8006, 8009, 8017 => {},
             else => continue,
         }
-        if (diagnostic.span.start >= statement.start and
-            diagnostic.span.end <= statement.end) return true;
-    }
-    return false;
-}
-
-/// 同一处位置的 TS1184 已经报过：声明形态的修饰符位置错误在解析声明体之前就报，
-/// 这里查一下好让两条路径不重复。
-fn reportedModifiers(parser: *const Parser, head: ast.Span) bool {
-    for (parser.diagnostics.items) |diagnostic| {
-        if (diagnostic.code == 1184 and diagnostic.span.start == head.start and
-            diagnostic.span.end == head.end) return true;
+        if (diagnostic.span.end <= statement.end) return true;
     }
     return false;
 }
@@ -1346,8 +1354,9 @@ fn reportNestedPlacement(parser: *Parser, node: ast.NodeIndex, head_span: ast.Sp
     // tsc 让首修饰符是 `abstract` 的 class 通过：`abstract class` 不分位置报，连
     // 后面跟着的 `declare` 也不补 TS1184（`declare abstract class` 才报）
     if (std.mem.eql(u8, parser.source[head_span.start..head_span.end], "abstract")) return;
-    // 声明形态的那批已经在解析声明体之前报过（tsc 的顺序），这里只补 export 语句
-    if (reportedModifiers(parser, head)) return;
+    // 带 `declare` 的那条已经在解析声明体之前报过（tsc 的顺序，见 parseTsDeclaration）：
+    // 两条路径的判据在这里重合，只留前者。JS 里那条判定不跑，`declare` 仍由这里报。
+    if (fileIsTs(parser) and hasDeclareModifier(declared)) return;
     try parser.report(head, modifiers_here, .{
         .code = 1184,
         .help = "Remove the modifier",
@@ -2187,6 +2196,8 @@ fn parseModuleDeclaration(
     // 才知道（见 checkFilePlacement）：这里先按 ambient module 声明解析它的 block。
     const augmentation_block = placement == .file and
         kind == .module and parser.tree.data(id) == .string_literal;
+    // 块体的诊断从这里开始进表：checkModuleBlockExports 的游标也从这里起
+    const body_diagnostics = parser.diagnostics.items.len;
     const body: ast.NodeIndex = if (parser.at(.left_brace))
         try parseModuleBlock(parser, augmentation_block) orelse return null
     else
@@ -2208,6 +2219,7 @@ fn parseModuleDeclaration(
             parser,
             body,
             if (!quoted) .namespace else if (ambient_module) .ambient_module else .bare,
+            body_diagnostics,
         );
         // 只有「文件顶层、且确实是 ambient module 声明」的 block 才是 global augmentation
         // 的合法容器；嵌套位置与模块增强都要报 TS2669（增强那半在 checkFilePlacement）。
@@ -2243,8 +2255,9 @@ fn parseGlobalDeclaration(
     // exempts a nested module declaration the same way at the top level of a script
     // 顶层 global 块在解析阶段按 ambient module 的形状读：文件是不是模块只有整份文件
     // 读完才知道，嵌套的带引号模块那条由 checkFilePlacement 补。
+    const body_diagnostics = parser.diagnostics.items.len;
     const body = try parseModuleBlock(parser, placement == .file) orelse return null;
-    try checkModuleBlockExports(parser, body, .augmentation);
+    try checkModuleBlockExports(parser, body, .augmentation, body_diagnostics);
     // 直接嵌套的 global 块不合法（TS2669），与其父块是不是相同的形状无关
     try checkModuleBlockGlobals(parser, body, false);
     return try parser.finish(start, .{

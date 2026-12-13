@@ -11,6 +11,8 @@ const parser = @import("parser");
 const ast = parser.ast;
 const testing = std.testing;
 
+const helpers = @import("../helpers.zig");
+
 const Diag = struct {
     start: u32,
     end: u32,
@@ -2431,4 +2433,87 @@ test "the with body drops the accessor arity rules in a javascript file" {
             .message = "A 'get' accessor cannot have parameters",
         }},
     );
+}
+
+// 修饰符诊断的查重不再回扫诊断表：同一形态重复 200 次时每条声明各报一条 TS1184，
+// 既不漏也不互相压制；带 `declare` 的那条由解析声明体之前的判定报，这里只数一次。
+test "a batch of nested declarations reports one modifier error each" {
+    var tree = try parser.parse(
+        testing.allocator,
+        helpers.repeat("{ declare class C {} }\n", 200),
+        .{ .lang = .ts },
+    );
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 200), tree.diagnostics.items.len);
+    var previous: u32 = 0;
+    for (tree.diagnostics.items, 0..) |diagnostic, index| {
+        try testing.expectEqual(@as(u16, 1184), diagnostic.code);
+        try testing.expect(diagnostic.span.start > previous or index == 0);
+        previous = diagnostic.span.start;
+    }
+    try testing.expectEqual(@as(usize, 200), countTag(&tree, .class));
+
+    // 负例：同一批声明去掉 `declare` 后 `export` 那条路径照报 1184（每块另有 export 位置
+    // 码），说明上面那批的沉默不是位置判定整体没跑
+    var exported = try parser.parse(
+        testing.allocator,
+        helpers.repeat("{ export class C {} }\n", 200),
+        .{ .lang = .ts },
+    );
+    defer exported.deinit();
+    try testing.expectEqual(@as(usize, 400), exported.diagnostics.items.len);
+    var modifier_errors: usize = 0;
+    for (exported.diagnostics.items) |diagnostic| {
+        if (diagnostic.code == 1184) modifier_errors += 1;
+    }
+    try testing.expectEqual(@as(usize, 200), modifier_errors);
+}
+
+// `.js` 里每条语句只留一条「只有 TypeScript 才有」的码：同一条语句上的修饰符与位置
+// 规则让位。查重不随文件里的诊断总数增长。
+test "a batch of js declarations keeps one ts-only code each" {
+    var tree = try parser.parse(
+        testing.allocator,
+        helpers.repeat("{ type A = 1; }\n", 100),
+        .{ .lang = .js },
+    );
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 100), tree.diagnostics.items.len);
+    for (tree.diagnostics.items) |diagnostic| {
+        try testing.expectEqual(@as(u16, 8008), diagnostic.code);
+    }
+    try testing.expectEqual(@as(usize, 100), countTag(&tree, .ts_type_alias_declaration));
+
+    // 负例：`.js` 里没有 TypeScript 专属形态时位置规则照报，闸门确实走到了判定点
+    var plain = try parser.parse(
+        testing.allocator,
+        helpers.repeat("{ export class C {} }\n", 100),
+        .{ .lang = .js },
+    );
+    defer plain.deinit();
+    try testing.expectEqual(@as(usize, 200), plain.diagnostics.items.len);
+}
+
+// 模块 block 里 TS1319 让位给语句头上的修饰符诊断：块里第 K 条语句只看自己那几条，
+// 前面语句的诊断再多也不影响判定。
+test "a batch of default exports in a namespace keeps its modifier errors" {
+    const source = "namespace N {\n" ++
+        helpers.repeat("  declare export default class C {}\n", 100) ++
+        "}\n";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 100), tree.diagnostics.items.len);
+    for (tree.diagnostics.items) |diagnostic| {
+        try testing.expectEqual(@as(u16, 1029), diagnostic.code);
+    }
+    // 负例：不带修饰符的 default export 在命名空间里报 TS1319，让位只发生在有修饰符时
+    const plain_source = "namespace N {\n" ++
+        helpers.repeat("  export default class C {}\n", 100) ++
+        "}\n";
+    var plain = try parser.parse(testing.allocator, plain_source, .{ .lang = .ts });
+    defer plain.deinit();
+    try testing.expectEqual(@as(usize, 100), plain.diagnostics.items.len);
+    for (plain.diagnostics.items) |diagnostic| {
+        try testing.expectEqual(@as(u16, 1319), diagnostic.code);
+    }
 }
