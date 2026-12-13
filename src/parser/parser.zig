@@ -48,6 +48,25 @@ pub const Context = packed struct {
     await_operator: bool = false,
 };
 
+pub const AwaitContext = enum(u2) {
+    identifier,
+    module,
+    operator,
+
+    pub fn of(context: Context) AwaitContext {
+        return if (context.await_operator) .operator else if (context.await) .module else .identifier;
+    }
+
+    pub fn apply(self: AwaitContext, outer: Context) Context {
+        var context = outer;
+        context.await = self != .identifier;
+        context.await_operator = self == .operator;
+        return context;
+    }
+
+    pub const Set = std.EnumSet(AwaitContext);
+};
+
 pub const TsContext = packed struct {
     ambient: bool = false,
     disallow_conditional_types: bool = false,
@@ -109,6 +128,8 @@ pub const Parser = struct {
     scratch_string: std.ArrayList(u8) = .empty,
 
     context: Context = .{},
+    await_reads: ?*AwaitContext.Set = null,
+    jsx_recovery_head: bool = false,
     ts_context: TsContext = .{},
     state: ParserState = .{},
 
@@ -313,21 +334,52 @@ pub const Parser = struct {
         self.depth -= 1;
     }
 
-    /// Sets `[Await]` and `[Yield]` for a nested function and returns the context around it,
-    pub inline fn enterFunction(self: *Parser, is_async: bool, is_generator: bool) Context {
-        const outer = self.context;
-        self.context.await = is_async;
-        self.context.await_operator = is_async;
+    const AwaitRead = enum { enabled, reserved, computed_key };
+
+    // 只在真实语法分支上收窄可复用的语境；相同的分支可能对应不同的标志。
+    pub inline fn readAwait(self: *const Parser, comptime rule: AwaitRead) bool {
+        const actual = AwaitContext.of(self.context);
+        const enabled: AwaitContext.Set = switch (rule) {
+            .enabled => .initMany(&.{ .module, .operator }),
+            .reserved => if (self.tree.isModule()) .full else .initMany(&.{ .module, .operator }),
+            .computed_key => .initOne(.module),
+        };
+        const result = enabled.contains(actual);
+        if (self.await_reads) |reads| reads.* = reads.intersectWith(if (result) enabled else enabled.complement());
+        return result;
+    }
+
+    const FunctionContext = struct { context: Context, await_reads: ?*AwaitContext.Set };
+
+    pub inline fn functionContext(self: *const Parser) FunctionContext {
+        return .{ .context = self.context, .await_reads = self.await_reads };
+    }
+
+    /// 进入函数的 `[Await]` 和 `[Yield]` 语境，返回待恢复的外层。
+    pub inline fn enterFunction(self: *Parser, is_async: bool, is_generator: bool) FunctionContext {
+        const outer = self.functionContext();
+        self.setAwait(is_async);
         self.context.yield = is_generator;
         return outer;
     }
 
-    /// Restores `[Await]`, `[Yield]`, and `[Return]`. The other flags follow statements.
-    pub inline fn leaveFunction(self: *Parser, outer: Context) void {
-        self.context.await = outer.await;
-        self.context.await_operator = outer.await_operator;
-        self.context.yield = outer.yield;
-        self.context.@"return" = outer.@"return";
+    pub inline fn setAwait(self: *Parser, is_async: bool) void {
+        self.context.await = is_async;
+        self.context.await_operator = is_async;
+        self.await_reads = null;
+    }
+
+    /// 恢复 `[Await]`、`[Yield]` 和 `[Return]`；其余标志由语句维护。
+    pub inline fn leaveFunction(self: *Parser, outer: FunctionContext) void {
+        self.leaveAwait(outer);
+        self.context.yield = outer.context.yield;
+        self.context.@"return" = outer.context.@"return";
+    }
+
+    pub inline fn leaveAwait(self: *Parser, outer: FunctionContext) void {
+        self.context.await = outer.context.await;
+        self.context.await_operator = outer.context.await_operator;
+        self.await_reads = outer.await_reads;
     }
 
     pub inline fn at(self: *const Parser, tag: TokenTag) bool {

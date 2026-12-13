@@ -159,7 +159,7 @@ inline fn parsePrefix(
     if (tag == .increment or tag == .decrement) return parseUpdateExpression(parser, true, .null);
     if (tag.isUnaryOperator()) return parseUnaryExpression(parser);
     if (tag == .left_paren) return parseParenthesizedOrArrowFunction(parser, precedence, options);
-    if (tag == .await and parser.context.await) return parseAwaitExpression(parser);
+    if (tag == .await and parser.readAwait(.enabled)) return parseAwaitExpression(parser);
     if (tag == .yield and parser.context.yield and precedence < Precedence.Additive) {
         return parseYieldExpression(parser, options);
     }
@@ -326,10 +326,10 @@ fn parseParenthesizedOrArrowFunction(
                 .{ .allow_in = options.allow_in, .jsx_recovery = options.jsx_recovery }
             else
                 options;
-            switch (try ts.readParenthesizedHead(parser, start, arrow_options, arrow_head)) {
+            switch (try ts.readParenthesizedHead(parser, start, arrow_options, arrow_head, false)) {
                 .arrow => |arrow| return arrow,
                 .cover => |cover| return finishParenthesizedOrArrow(parser, cover, start, precedence, options),
-                .failed => return null,
+                .failed, .arrow_failed => return null,
             }
         }
     }
@@ -407,9 +407,14 @@ pub fn resumeAsyncFunctionOrArrow(
                 }
                 parser.rewind(cp);
             } else {
-                if (try ts.tryParseArrow(parser, true, start, arrow_options)) |arrow| {
-                    try parser.reportIfEscapedKeyword(async_token);
-                    return arrow;
+                switch (try ts.tryReadArrow(parser, true, start, arrow_options, parser.jsx_recovery_head)) {
+                    .arrow => |arrow| {
+                        try parser.reportIfEscapedKeyword(async_token);
+                        return arrow;
+                    },
+                    .cover => |cover| return finishAsyncCover(parser, cover, async_id, start),
+                    .failed => return null,
+                    .arrow_failed => {},
                 }
             }
         }
@@ -439,13 +444,12 @@ pub fn resumeAsyncFunctionOrArrow(
         if (after_id.tag == .arrow and !after_id.hasLineTerminatorBefore()) {
             try parser.reportIfEscapedKeyword(async_token);
             // an async arrow's parameter is read where `await` is a keyword
-            const outer_await = parser.context.await;
-            const outer_await_operator = parser.context.await_operator;
-            parser.context.await = true;
-            parser.context.await_operator = true;
-            const id = try literals.parseIdentifier(parser) orelse return null;
-            parser.context.await = outer_await;
-            parser.context.await_operator = outer_await_operator;
+            const id = blk: {
+                const outer = parser.functionContext();
+                parser.setAwait(true);
+                defer parser.leaveAwait(outer);
+                break :blk try literals.parseIdentifier(parser) orelse return null;
+            };
             return parenthesized.identifierToArrowFunction(parser, id, true, start, options);
         }
     }

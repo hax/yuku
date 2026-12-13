@@ -3,6 +3,7 @@ const ast = @import("../../ast.zig");
 const parser_module = @import("../../parser.zig");
 const Parser = parser_module.Parser;
 const Error = parser_module.Error;
+const AwaitContext = parser_module.AwaitContext;
 const Token = @import("../../token.zig").Token;
 const TokenTag = @import("../../token.zig").TokenTag;
 const Precedence = @import("../../token.zig").Precedence;
@@ -22,6 +23,7 @@ pub const Speculation = packed struct {
     context: parser_module.Context,
     ts_context: parser_module.TsContext,
     options: ParseExpressionOptions,
+    is_async: bool = false,
 
     pub const Rule = enum(u2) { arrow, type_arguments, call_type_arguments, infer_constraint };
 
@@ -36,7 +38,18 @@ pub const Speculation = packed struct {
     }
 
     pub fn isRejected(self: Speculation, parser: *const Parser) bool {
-        return parser.ts_rejected_speculations.contains(self);
+        if (!parser.ts_rejected_speculations.contains(self)) return false;
+        if (!self.is_async) if (parser.await_reads) |reads| {
+            // 命中的试读没有再走语法读点；只把已经试过且同样被拒绝的语境算作等价。
+            var contexts = reads.iterator();
+            while (contexts.next()) |context| {
+                if (context == AwaitContext.of(parser.context)) continue;
+                var other = self;
+                other.context = context.apply(other.context);
+                if (!parser.ts_rejected_speculations.contains(other)) reads.remove(context);
+            }
+        };
+        return true;
     }
 
     pub fn reject(self: Speculation, parser: *Parser) Error!void {
@@ -245,12 +258,9 @@ pub fn parseArrow(
     speculative: bool,
 ) Error!?ast.NodeIndex {
     const head_start = parser.diagnostics.items.len;
-    const saved_await = parser.context.await;
-    const saved_await_operator = parser.context.await_operator;
-    if (is_async) parser.context.await = true;
-    if (is_async) parser.context.await_operator = true;
-    defer parser.context.await = saved_await;
-    defer parser.context.await_operator = saved_await_operator;
+    const outer = parser.functionContext();
+    if (is_async) parser.setAwait(true);
+    defer parser.leaveAwait(outer);
 
     const has_angle = types.isAngleOpen(parser.current_token.tag);
     const type_parameters = try types.parseTypeParameters(parser);
@@ -304,6 +314,7 @@ fn finishArrowFromParameters(
 
 pub const ParenthesizedHead = union(enum) {
     failed,
+    arrow_failed,
     cover: grammar.Bracketed,
     arrow: ast.NodeIndex,
 };
@@ -313,6 +324,7 @@ pub fn readParenthesizedHead(
     arrow_start: u32,
     options: ParseExpressionOptions,
     classification: ArrowHead,
+    is_async: bool,
 ) Error!ParenthesizedHead {
     std.debug.assert(classification != .no);
     const head_start = parser.diagnostics.items.len;
@@ -333,7 +345,7 @@ pub fn readParenthesizedHead(
         const tag = token.tag;
         const distinct = switch (tag) {
             .left_bracket, .left_brace => false,
-            .await => parser.context.await or parser.tree.isModule(),
+            .await => parser.readAwait(.reserved),
             .yield => parser.context.yield,
             .this, .private_identifier, .at => true,
             else => !tag.isIdentifierLike() or tag.isUnconditionallyReserved() or
@@ -349,7 +361,7 @@ pub fn readParenthesizedHead(
                 if (try finishArrowFromParameters(
                     parser,
                     params,
-                    false,
+                    is_async,
                     arrow_start,
                     .null,
                     options,
@@ -397,7 +409,7 @@ pub fn readParenthesizedHead(
                     if (try finishArrowFromParameters(
                         parser,
                         params,
-                        false,
+                        is_async,
                         arrow_start,
                         .null,
                         options,
@@ -407,20 +419,22 @@ pub fn readParenthesizedHead(
                         if (acceptsReturnType(parser, arrow, options, speculative)) return .{ .arrow = arrow };
                     }
                 }
-            } else if (!speculative and spread and parser.at(.right_paren)) {
-                // 已承诺的参数表在 `...a: )` 保留类型错，继续读箭头与函数体。
+            } else if ((is_async or (!speculative and spread)) and parser.at(.right_paren)) {
+                // 参数入口读失败也可在右括号结束参数表；实参不能丢掉这个槽。
                 if (try functions.parseFormalParametersTail(parser, .arrow_formal_parameters, false, start, rest_before, false)) |tail| {
                     const params = try functions.completeFormalParameters(parser, parser.tree.span(tail), items, comma, null, tail, &edits);
                     if (try finishArrowFromParameters(
                         parser,
                         params,
-                        false,
+                        is_async,
                         arrow_start,
                         .null,
                         options,
-                        false,
+                        speculative,
                         head_start,
-                    )) |arrow| return .{ .arrow = arrow };
+                    )) |arrow| {
+                        if (acceptsReturnType(parser, arrow, options, speculative)) return .{ .arrow = arrow };
+                    }
                 }
             }
             edits.undo(parser);
@@ -441,7 +455,23 @@ pub fn readParenthesizedHead(
 
         if (parser.at(.assign) and !spread) {
             const value = (try functions.readParameterDefault(parser)).?;
-            if (value == .null) return .failed;
+            if (value == .null) {
+                // 实参不能丢掉读失败的默认值；形参可在右括号上收住，再检查箭头。
+                if (is_async and parser.at(.right_paren)) {
+                    const next = parser.peekAhead();
+                    if (next.tag == .colon or (next.tag == .arrow and !next.hasLineTerminatorBefore())) {
+                        const tail = try functions.parseFormalParametersTail(parser, .arrow_formal_parameters, false, start, rest_before, false) orelse return .failed;
+                        var edits: grammar.PatternEdits = .{};
+                        defer edits.deinit(parser);
+                        const params = try functions.completeFormalParameters(parser, parser.tree.span(tail), items, comma, null, tail, &edits);
+                        if (try finishArrowFromParameters(parser, params, true, arrow_start, .null, options, speculative, head_start)) |arrow| {
+                            if (acceptsReturnType(parser, arrow, options, speculative)) return .{ .arrow = arrow };
+                        }
+                        return .arrow_failed;
+                    }
+                }
+                return .failed;
+            }
             element = try parser.finishAt(element_start, value, .{ .assignment_expression = .{
                 .left = atom,
                 .right = value,
@@ -485,10 +515,10 @@ pub fn readParenthesizedHead(
             .null,
             null,
         );
-        return if (try parenthesized.buildArrowFunction(parser, params, false, arrow_start, .null, .null, options)) |arrow|
+        return if (try parenthesized.buildArrowFunction(parser, params, is_async, arrow_start, .null, .null, options)) |arrow|
             .{ .arrow = arrow }
         else
-            .failed;
+            .arrow_failed;
     }
     if (parser.at(.colon)) {
         const suffix = parser.checkpoint();
@@ -506,7 +536,7 @@ pub fn readParenthesizedHead(
         if (try finishArrowFromParameters(
             parser,
             params,
-            false,
+            is_async,
             arrow_start,
             .null,
             options,
@@ -576,30 +606,66 @@ fn acceptsReturnType(parser: *const Parser, arrow: ast.NodeIndex, options: Parse
         parser.tree.data(arrow).arrow_function_expression.return_type == .null or parser.at(.colon);
 }
 
-// rewind on failure so a parenthesized expression, call, jsx, or `<T>` assertion can win
 pub fn tryParseArrow(
     parser: *Parser,
     is_async: bool,
     arrow_start: u32,
     options: ParseExpressionOptions,
 ) Error!?ast.NodeIndex {
-    const speculation: Speculation = .at(parser, .arrow, options);
-    if (speculation.isRejected(parser)) return null;
+    return switch (try tryReadArrow(parser, is_async, arrow_start, options, false)) {
+        .arrow => |arrow| arrow,
+        .arrow_failed => null,
+        else => unreachable,
+    };
+}
+
+// 试读不成立时回到调用或 JSX；已经共读的前缀保留实际语法前沿。
+pub fn tryReadArrow(
+    parser: *Parser,
+    is_async: bool,
+    arrow_start: u32,
+    options: ParseExpressionOptions,
+    share_cover: bool,
+) Error!ParenthesizedHead {
+    var speculation: Speculation = .at(parser, .arrow, options);
+    speculation.is_async = is_async;
+    if (is_async) {
+        // async 形参及函数体不读外层的 Await 标志；重回调用语境时仍是同一次试读。
+        speculation.context = AwaitContext.operator.apply(speculation.context);
+    }
+    if (speculation.isRejected(parser)) return .arrow_failed;
 
     const cp = parser.checkpoint();
-    if (try parseArrow(parser, is_async, arrow_start, options, true)) |arrow| {
+    const head = if (share_cover) blk: {
+        std.debug.assert(is_async and parser.at(.left_paren));
+        break :blk try readAsyncRecoveryHead(parser, arrow_start, options);
+    } else if (try parseArrow(parser, is_async, arrow_start, options, true)) |arrow| blk: {
         // 有返回类型的箭头后面还跟着 `:`，它可能就是外层 conditional 的分隔符。
-        // 这个判定 tsc 只看位置：上下文不允许返回类型时，箭头后面必须还留着那个
-        // `:` 才算读对；头部有没有报错与它无关。
-        const return_type = parser.tree.data(arrow).arrow_function_expression.return_type;
-        if (options.allow_arrow_return_type or return_type == .null or parser.at(.colon)) {
-            return arrow;
-        }
-    }
-
-    parser.rewind(cp);
+        break :blk if (acceptsReturnType(parser, arrow, options, true))
+            ParenthesizedHead{ .arrow = arrow }
+        else
+            .arrow_failed;
+    } else .arrow_failed;
+    if (head == .arrow) return head;
     try speculation.reject(parser);
-    return null;
+    if (head == .arrow_failed) parser.rewind(cp);
+    return head;
+}
+
+fn readAsyncRecoveryHead(parser: *Parser, start: u32, options: ParseExpressionOptions) Error!ParenthesizedHead {
+    const outer = parser.functionContext();
+    const ambient = AwaitContext.of(parser.context);
+    var reads: AwaitContext.Set = .full;
+    parser.setAwait(true);
+    parser.await_reads = &reads;
+    defer parser.leaveAwait(outer);
+    const head = try readParenthesizedHead(parser, start, options, .maybe, true);
+    if (head == .arrow or head == .arrow_failed) return head;
+    if (!reads.contains(ambient)) return .arrow_failed;
+    if (head == .cover and parser.at(.arrow) and !parser.current_token.hasLineTerminatorBefore()) return .arrow_failed;
+    // 箭头自行确定语境；交给实参的读法才依赖于外层语境。
+    if (outer.await_reads) |outer_reads| outer_reads.setIntersection(reads);
+    return head;
 }
 
 // skip the checkpoint when jsx or a type assertion is likelier

@@ -163,9 +163,8 @@ pub fn parsePropertyKey(
         // (owner == .signature) has no expression form to recover into.
         const await_identifier_key = owner != .signature and
             parser.current_token.tag == .await and
-            parser.context.await and
-            !parser.context.await_operator and
-            parser.peekAhead().tag == .right_bracket;
+            parser.peekAhead().tag == .right_bracket and
+            parser.readAwait(.computed_key);
         const key = if (await_identifier_key)
             try literals.parseAwaitAsIdentifierReference(parser) orelse return null
         else
