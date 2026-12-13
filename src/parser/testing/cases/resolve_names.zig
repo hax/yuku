@@ -191,6 +191,26 @@ test "a member a sibling body exports still resolves from a deep chain" {
     try testing.expectEqual(@as(usize, 1), countNamed(&a, "y"));
 }
 
+// 共享成员索引在解析引用之前建，它自己也要分配；这一段的失败点必须同样不留尾巴
+fn sweepMergedBody(allocator: std.mem.Allocator, check: bool) !void {
+    const source = "namespace M { export const x = 1; } namespace M { const y = x; }";
+    var tree = try parser.parse(allocator, source, .{ .lang = .ts });
+    defer tree.deinit();
+    const sem = try semantic.analyze(&tree, .{ .check = check });
+    // 兄弟体导出的 x 只能靠共享成员索引找到，走到了才说明这一段的分配都发生过
+    const ref = sem.references[0];
+    try testing.expectEqualStrings("x", tree.string(ref.name));
+    try testing.expect(ref.symbol != SymbolId.none);
+}
+
+test "every allocation failure while sharing a merged body frees what it took (model)" {
+    try testing.checkAllAllocationFailures(testing.allocator, sweepMergedBody, .{false});
+}
+
+test "every allocation failure while sharing a merged body frees what it took (check)" {
+    try testing.checkAllAllocationFailures(testing.allocator, sweepMergedBody, .{true});
+}
+
 fn countNamed(a: *const helpers.Analyzed, name: []const u8) usize {
     var count: usize = 0;
     for (a.sem.symbols) |symbol| {
