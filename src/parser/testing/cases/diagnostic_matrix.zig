@@ -2098,7 +2098,10 @@ const computed_name = "Expected ']' to close the computed property name, but fou
 const index_signature_modifiers = "Index signatures only accept 'readonly', 'static', and" ++
     " accessibility modifiers";
 const index_signature_decorator = "Decorators cannot be applied to index signatures";
-const for_head_assertion = "A 'for' loop head cannot have a definite assignment assertion";
+const for_head_comma = "',' expected.";
+const extends_clause_seen = "'extends' clause already seen.";
+const extends_after_implements = "'extends' clause must precede 'implements' clause.";
+const single_super_class = "Classes can only extend a single class.";
 const definite_with_initializer = "Declarations with initializers cannot also have definite" ++
     " assignment assertions";
 const loop_initializer_expected = "Expected ';' after the loop initializer, but found '!'";
@@ -3305,14 +3308,46 @@ const parser_code_cases = [_]CodedCase{
         .expect = &.{.{ .code = 0, .start = 10, .end = 14, .message = index_signature_decorator }},
     },
     .{
-        // body 里 parse 级错误照报；收尾那条是 class 被丢掉后外层 block 的恢复
+        // body 里 parse 级错误照报；类收在自己的 `}` 上，外层不再多一条恢复
         .name = "index-signature/with-body-parse-error",
         .module = true,
         .source = "with (o) { class C { *[x: string]: any } }\n",
         .expect = &.{
             .{ .code = 0, .start = 24, .end = 25, .message = computed_name },
-            .{ .code = 0, .start = 41, .end = 42, .message = "Expected an expression, but found '}'" },
-            .{ .code = 0, .start = 0, .end = 40, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 42, .message = with_strict },
+        },
+    },
+    .{
+        // 三种容器里的同一个坏成员：首锚不动，容器各自收尾，不多出 `}` 的恢复
+        .name = "index-signature/broken-member-in-block",
+        .source = "{ class C { *[x: string]: any } } let after = 1;\n",
+        .expect = &.{.{ .code = 0, .start = 15, .end = 16, .message = computed_name }},
+    },
+    .{
+        .name = "index-signature/broken-member-in-function",
+        .source = "function f() { class C { *[x: string]: any } }\n",
+        .expect = &.{.{ .code = 0, .start = 28, .end = 29, .message = computed_name }},
+    },
+    .{
+        .name = "index-signature/broken-member-in-class-method",
+        .source = "class O { m() { class C { get [x: string]: any } } }\n",
+        .expect = &.{.{ .code = 0, .start = 32, .end = 33, .message = computed_name }},
+    },
+    .{
+        // `.js` 里同一个坏成员的锚点一样，外层同样不多一条恢复
+        .name = "index-signature/broken-member-js",
+        .source = "class C { *[x: string]: any }\n",
+        .lang = .js,
+        .expect = &.{.{ .code = 0, .start = 13, .end = 14, .message = computed_name }},
+    },
+    .{
+        // 成员体自己的 `}` 不算类体的结尾：后面的成员与语句照常解析
+        .name = "index-signature/broken-member-keeps-member-braces",
+        .source = "with ({}) { class C { *[key: number](){return 1;} tail = 2; } let after = 3; }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 27, .end = 28, .message = computed_name },
+            .{ .code = 0, .start = 0, .end = 78, .message = with_strict },
         },
     },
     .{
@@ -3338,45 +3373,52 @@ const parser_code_cases = [_]CodedCase{
         },
     },
 
-    // ---- for 头里的 `!`：tsc 不接受，报的是 parse 级错误 ----
-    // 确定赋值断言只在变量声明与 class 字段上成立，for 头连同一个空体都不算。
+    // ---- for 头里的 `!`：tsc 不接受，那里报的是分隔符那条 parse 级错误 ----
+    // 确定赋值断言只在变量声明与 class 字段上成立；for 头没有这个位，tsc 在同一个标记
+    // 上报 TS1005（`',' expected.`），所以这里跟着码而不是自造一条断言规则。
     .{
         .name = "for-head/definite-let",
         .source = "for (let a!: number = 0;;);\n",
-        .expect = &.{.{ .code = 0, .start = 10, .end = 11, .message = for_head_assertion }},
+        .expect = &.{.{ .code = 1005, .start = 10, .end = 11, .message = for_head_comma }},
     },
     .{
         .name = "for-head/definite-var",
         .source = "for (var a!: number = 0;;);\n",
-        .expect = &.{.{ .code = 0, .start = 10, .end = 11, .message = for_head_assertion }},
+        .expect = &.{.{ .code = 1005, .start = 10, .end = 11, .message = for_head_comma }},
     },
     .{
         // 声明位在 `of` 头里也一样
         .name = "for-head/definite-const-of",
         .source = "for (const a! of x);\n",
-        .expect = &.{.{ .code = 0, .start = 12, .end = 13, .message = for_head_assertion }},
+        .expect = &.{.{ .code = 1005, .start = 12, .end = 13, .message = for_head_comma }},
     },
     .{
         .name = "for-head/definite-const-init",
         .source = "for (const a! = 1;;);\n",
-        .expect = &.{.{ .code = 0, .start = 12, .end = 13, .message = for_head_assertion }},
+        .expect = &.{.{ .code = 1005, .start = 12, .end = 13, .message = for_head_comma }},
     },
     .{
         .name = "for-head/definite-let-in",
         .source = "for (let a! in x);\n",
-        .expect = &.{.{ .code = 0, .start = 10, .end = 11, .message = for_head_assertion }},
+        .expect = &.{.{ .code = 1005, .start = 10, .end = 11, .message = for_head_comma }},
     },
     .{
         // 解构掉的绑定位也要报，不比它前面的模式更可疑
         .name = "for-head/definite-destructuring",
         .source = "for (let [a]! of x);\n",
-        .expect = &.{.{ .code = 0, .start = 12, .end = 13, .message = for_head_assertion }},
+        .expect = &.{.{ .code = 1005, .start = 12, .end = 13, .message = for_head_comma }},
     },
     .{
         // 反面：声明与 class 字段上的同一条断言仍然成立
         .name = "for-head/declaration-keeps-assertion",
         .source = "let a!: number;\n",
         .expect = &.{},
+    },
+    .{
+        // 同一个文件里两段同样的文本：声明位沉默、for 头照报 —— 闸门确实按语境走
+        .name = "for-head/mixed-declaration-and-head",
+        .source = "let a!: number;\nfor (let a!: number = 0;;);\n",
+        .expect = &.{.{ .code = 1005, .start = 26, .end = 27, .message = for_head_comma }},
     },
     .{
         .name = "for-head/class-field-keeps-assertion",
@@ -3395,7 +3437,7 @@ const parser_code_cases = [_]CodedCase{
         .module = true,
         .source = "with (o) { for (let a!: number = 0;;); }\n",
         .expect = &.{
-            .{ .code = 0, .start = 21, .end = 22, .message = for_head_assertion },
+            .{ .code = 1005, .start = 21, .end = 22, .message = for_head_comma },
             .{ .code = 0, .start = 0, .end = 40, .message = with_strict },
         },
     },
@@ -3611,6 +3653,131 @@ const parser_code_cases = [_]CodedCase{
             },
             .{ .code = 0, .start = 0, .end = 23, .message = with_strict },
         },
+    },
+    // ---- heritage 子句的顺序与条数：tsc 两种顺序都读进树，规则在 checker 层 ----
+    // `with` 的 body 里 binder 不跑，TS1172 / TS1173 / TS1174 在那里一条都不报；同一个
+    // 文件里 body 外的同一条照报，闸门按位置分岔而不是没跑到。
+    .{
+        .name = "heritage/extends-after-implements",
+        .source = "class C implements B extends A {}\n",
+        .expect = &.{.{ .code = 1173, .start = 21, .end = 28, .message = extends_after_implements }},
+    },
+    .{
+        .name = "heritage/extends-after-implements-ambient",
+        .source = "declare class C implements B extends A {}\n",
+        .expect = &.{.{ .code = 1173, .start = 29, .end = 36, .message = extends_after_implements }},
+    },
+    .{
+        .name = "heritage/extends-after-implements-namespace",
+        .source = "namespace N { class C implements B extends A {} }\n",
+        .expect = &.{.{ .code = 1173, .start = 35, .end = 42, .message = extends_after_implements }},
+    },
+    .{
+        .name = "heritage/extends-after-implements-function",
+        .source = "function f() { class C implements B extends A {} }\n",
+        .expect = &.{.{ .code = 1173, .start = 36, .end = 43, .message = extends_after_implements }},
+    },
+    .{
+        .name = "heritage/extends-after-implements-block",
+        .source = "{ class C implements B extends A {} }\n",
+        .expect = &.{.{ .code = 1173, .start = 23, .end = 30, .message = extends_after_implements }},
+    },
+    .{
+        .name = "heritage/extends-after-implements-class-method",
+        .source = "class O { m() { class C implements B extends A {} } }\n",
+        .expect = &.{.{ .code = 1173, .start = 37, .end = 44, .message = extends_after_implements }},
+    },
+    .{
+        // body 里沉默，body 外照报 —— 两段同形，闸门确实走到了
+        .name = "heritage/extends-after-implements-outside-and-inside",
+        .module = true,
+        .source = "class C implements B extends A {}\n" ++
+            "with (o) { class D implements B extends A {} }\n",
+        .expect = &.{
+            .{ .code = 1173, .start = 21, .end = 28, .message = extends_after_implements },
+            .{ .code = 0, .start = 34, .end = 80, .message = with_strict },
+        },
+    },
+    .{
+        .name = "heritage/extends-after-implements-with-body",
+        .module = true,
+        .source = "with (o) { class C implements B extends A {} }\n",
+        .expect = &.{.{ .code = 0, .start = 0, .end = 46, .message = with_strict }},
+    },
+    .{
+        // 第二条 `extends` 子句：tsc 先报 already seen，不再叠 single class
+        .name = "heritage/extends-clause-twice",
+        .source = "class C extends A extends B {}\n",
+        .expect = &.{.{ .code = 1172, .start = 18, .end = 25, .message = extends_clause_seen }},
+    },
+    .{
+        // 一个类只报一条 heritage 规则：第一条子句的 single class 成立后，重复的
+        // `extends` 不再叠一条，tsc 的 grammar check 报出第一条就返回
+        .name = "heritage/extends-list-then-duplicate",
+        .source = "class C extends A, B extends D {}\n",
+        .expect = &.{.{ .code = 1174, .start = 19, .end = 20, .message = single_super_class }},
+    },
+    .{
+        // 反过来：重复子句在前，它的列表里那几条不再报
+        .name = "heritage/extends-duplicate-with-list",
+        .source = "class C extends A extends B, C {}\n",
+        .expect = &.{.{ .code = 1172, .start = 18, .end = 25, .message = extends_clause_seen }},
+    },
+    .{
+        // 错位的 extends 后面再跟一条 extends：仍只报错位那一条
+        .name = "heritage/misplaced-then-duplicate",
+        .source = "class C implements I extends A extends B {}\n",
+        .expect = &.{.{ .code = 1173, .start = 21, .end = 28, .message = extends_after_implements }},
+    },
+    .{
+        .name = "heritage/extends-list",
+        .source = "class C extends A, B {}\n",
+        .expect = &.{.{ .code = 1174, .start = 19, .end = 20, .message = single_super_class }},
+    },
+    .{
+        .name = "heritage/extends-list-ambient",
+        .source = "declare class C extends A, B {}\n",
+        .expect = &.{.{ .code = 1174, .start = 27, .end = 28, .message = single_super_class }},
+    },
+    .{
+        .name = "heritage/extends-list-namespace",
+        .source = "namespace N { class C extends A, B {} }\n",
+        .expect = &.{.{ .code = 1174, .start = 33, .end = 34, .message = single_super_class }},
+    },
+    .{
+        .name = "heritage/extends-list-function",
+        .source = "function f() { class C extends A, B {} }\n",
+        .expect = &.{.{ .code = 1174, .start = 34, .end = 35, .message = single_super_class }},
+    },
+    .{
+        .name = "heritage/extends-list-block",
+        .source = "{ class C extends A, B {} }\n",
+        .expect = &.{.{ .code = 1174, .start = 21, .end = 22, .message = single_super_class }},
+    },
+    .{
+        // 三条里只报一次，锚点是多出来那条的第一个标记（`B<C>` 只盖 `B`）
+        .name = "heritage/extends-list-three",
+        .source = "class C extends A, B<C>, D {}\n",
+        .expect = &.{.{ .code = 1174, .start = 19, .end = 20, .message = single_super_class }},
+    },
+    .{
+        .name = "heritage/extends-list-with-body",
+        .module = true,
+        .source = "with (o) { class C extends A, B {} }\n",
+        .expect = &.{.{ .code = 0, .start = 0, .end = 36, .message = with_strict }},
+    },
+    .{
+        // `extends` 是 JS 语法，这条规则在 `.js` 里也成立
+        .name = "heritage/extends-list-js",
+        .source = "class C extends A, B {}\n",
+        .lang = .js,
+        .expect = &.{.{ .code = 1174, .start = 19, .end = 20, .message = single_super_class }},
+    },
+    .{
+        // 反面：正常的顺序与合法的 implements 列表一条都不报
+        .name = "heritage/legal-clauses",
+        .source = "class C extends A implements I {}\nclass D implements A, B {}\n",
+        .expect = &.{},
     },
 };
 
@@ -3850,8 +4017,8 @@ test "a for head keeps the assertion out of its declarator" {
     try testing.expect(tree.data(inside[0]).variable_declarator.definite);
 
     try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
-    try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
-    try testing.expect(std.mem.eql(u8, tree.diagnostics.items[0].message, for_head_assertion));
+    try testing.expectEqual(@as(u16, 1005), tree.diagnostics.items[0].code);
+    try testing.expect(std.mem.eql(u8, tree.diagnostics.items[0].message, for_head_comma));
     try testing.expect(std.mem.endsWith(
         u8,
         tree.diagnostics.items[1].message,
