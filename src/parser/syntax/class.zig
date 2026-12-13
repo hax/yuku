@@ -258,6 +258,23 @@ inline fn canStartClassName(parser: *Parser) bool {
     return true;
 }
 
+/// 坏成员之后的恢复：跳到类体自己的 `}`。成员体里的 `{` 连它自己的 `}` 一起计入，
+/// 否则那道 `}` 会被当成类体的结尾，外层容器随后多报一条无关的恢复诊断。
+fn skipBrokenMember(parser: *Parser) Error!void {
+    var depth: u32 = 0;
+    while (!parser.at(.eof)) {
+        switch (parser.current_token.tag) {
+            .left_brace => depth += 1,
+            .right_brace => {
+                if (depth == 0) return;
+                depth -= 1;
+            },
+            else => {},
+        }
+        try parser.advance() orelse return;
+    }
+}
+
 /// 上一条诊断就落在当前标记上：同一个起点只留第一条错误（tsc 的
 /// `parseErrorAtPosition`），缺 body 的期望据此让位。只看最后一条 —— 解释过这个起点
 /// 的诊断总是紧邻的那条，遍历整张表会让坏文件上的报告变成二次复杂度。
@@ -278,7 +295,13 @@ fn parseClassBody(parser: *Parser, heritage_end: ts_decl.HeritageIndexEnd) Error
         start = try parser.take(.left_brace) orelse return null;
         while (!parser.at(.right_brace) and !parser.at(.eof)) {
             if (try parser.eat(.semicolon) orelse return null) continue;
-            try elements.append(try parseClassElement(parser) orelse return null);
+            // tsc 的成员列表不让一个坏成员带走整个类：跳过坏成员后 body 收在自己的
+            // `}` 上。丢下这个 `}` 会让外层容器提前收尾，多出一串与成员无关的恢复诊断
+            if (try parseClassElement(parser)) |element| {
+                try elements.append(element);
+            } else {
+                try skipBrokenMember(parser);
+            }
         }
 
         if (!try parser.expect(

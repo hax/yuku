@@ -3223,14 +3223,46 @@ const parser_code_cases = [_]CodedCase{
         .expect = &.{.{ .code = 0, .start = 10, .end = 14, .message = index_signature_decorator }},
     },
     .{
-        // body 里 parse 级错误照报；收尾那条是 class 被丢掉后外层 block 的恢复
+        // body 里 parse 级错误照报；类收在自己的 `}` 上，外层不再多一条恢复
         .name = "index-signature/with-body-parse-error",
         .module = true,
         .source = "with (o) { class C { *[x: string]: any } }\n",
         .expect = &.{
             .{ .code = 0, .start = 24, .end = 25, .message = computed_name },
-            .{ .code = 0, .start = 41, .end = 42, .message = "Expected an expression, but found '}'" },
-            .{ .code = 0, .start = 0, .end = 40, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 42, .message = with_strict },
+        },
+    },
+    .{
+        // 三种容器里的同一个坏成员：首锚不动，容器各自收尾，不多出 `}` 的恢复
+        .name = "index-signature/broken-member-in-block",
+        .source = "{ class C { *[x: string]: any } } let after = 1;\n",
+        .expect = &.{.{ .code = 0, .start = 15, .end = 16, .message = computed_name }},
+    },
+    .{
+        .name = "index-signature/broken-member-in-function",
+        .source = "function f() { class C { *[x: string]: any } }\n",
+        .expect = &.{.{ .code = 0, .start = 28, .end = 29, .message = computed_name }},
+    },
+    .{
+        .name = "index-signature/broken-member-in-class-method",
+        .source = "class O { m() { class C { get [x: string]: any } } }\n",
+        .expect = &.{.{ .code = 0, .start = 32, .end = 33, .message = computed_name }},
+    },
+    .{
+        // `.js` 里同一个坏成员的锚点一样，外层同样不多一条恢复
+        .name = "index-signature/broken-member-js",
+        .source = "class C { *[x: string]: any }\n",
+        .lang = .js,
+        .expect = &.{.{ .code = 0, .start = 13, .end = 14, .message = computed_name }},
+    },
+    .{
+        // 成员体自己的 `}` 不算类体的结尾：后面的成员与语句照常解析
+        .name = "index-signature/broken-member-keeps-member-braces",
+        .source = "with ({}) { class C { *[key: number](){return 1;} tail = 2; } let after = 3; }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 27, .end = 28, .message = computed_name },
+            .{ .code = 0, .start = 0, .end = 78, .message = with_strict },
         },
     },
     .{
