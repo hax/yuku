@@ -12,6 +12,16 @@ const statements = @import("statements.zig");
 const ts_statements = @import("ts/statements.zig");
 const static_semantics = @import("spec").static_semantics;
 
+/// for 头的链写位是语句头的专用文案，码也跟着语句头分：`for...in` = 2780，
+/// `for...of` = 2781。解构头里的元素不是这里报的，仍走赋值版（TS2779）。
+fn optionalHeadCode(tag: TokenTag) u16 {
+    return switch (tag) {
+        .in => 2780,
+        .of => 2781,
+        else => unreachable,
+    };
+}
+
 /// https://tc39.es/ecma262/#sec-for-statement
 /// https://tc39.es/ecma262/#sec-for-in-and-for-of-statements
 pub noinline fn parseForStatement(parser: *Parser) Error!?ast.NodeIndex {
@@ -155,7 +165,7 @@ fn parseForWithExpression(parser: *Parser, start: u32, is_for_await: bool) Error
                     span,
                     "The left-hand side of a 'for..." ++ @tagName(tag) ++
                         "' statement may not be an optional property access",
-                    .{ .help = "Use '.' instead of '?.'" },
+                    .{ .help = "Use '.' instead of '?.'", .code = optionalHeadCode(tag) },
                 );
             } else try grammar.expressionToPattern(parser, expr, .assignable);
             return parseForInOfStatementRest(parser, start, expr, is_for_await, tag);

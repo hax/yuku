@@ -464,7 +464,7 @@ fn parseMethodDefinition(
             body_start.span,
             "An implementation cannot be declared in ambient contexts.",
             .{
-                .code = 1183,
+                .code = functions.ambient_implementation_code,
                 .help = "Remove the body, or the surrounding 'declare' modifier",
             },
         );

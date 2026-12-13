@@ -11,6 +11,9 @@ const ts = @import("ts/types.zig");
 const ts_decl = @import("ts/statements.zig");
 const dialect = @import("../dialect.zig");
 
+/// TS1183 的唯一来源：函数与 class 成员的 ambient 实现是同一条规则、同一条码。
+pub const ambient_implementation_code: u16 = 1183;
+
 const ParseFunctionOptions = struct {
     is_async: bool = false,
     is_expression: bool = false,
@@ -74,11 +77,13 @@ pub fn parseFunction(
     }
 
     const is_ambient_declaration = parser.ts_context.ambient and !is_function_expression;
-    if (is_ambient_declaration and parser.at(.left_brace)) try parser.report(
+    // TS1183 也是 binder 那条：`with` 的 body 里 tsc 不报，body 只剩 with 自己那条
+    if (is_ambient_declaration and parser.at(.left_brace) and
+        !ts_decl.skipsEarlyErrors(parser)) try parser.report(
         parser.current_token.span,
         "An implementation cannot be declared in ambient contexts",
         .{
-            .code = 1183,
+            .code = ambient_implementation_code,
             .help = "Remove the function body, or the surrounding 'declare' modifier",
         },
     );

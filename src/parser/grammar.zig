@@ -169,6 +169,13 @@ fn optionalChainWriteMessage(comptime context: PatternContext) []const u8 {
         "The left-hand side of an assignment expression may not be an optional property access";
 }
 
+/// `with` 的 body 里 tsc 的 binder 不跑，它负责的写位规则（TS2779 与赋值目标那条）
+/// 在那里不报；绑定位置的报错是 parser 自己的规则，body 里照报（实测 inside/outside
+/// 只差 `with` 自己的 1101，1005 一条不少）。所以闸门只跟着 `.assignable` 走。
+inline fn skipsWriteReport(parser: *const Parser, comptime context: PatternContext) bool {
+    return context == .assignable and ts_statements.skipsEarlyErrors(parser);
+}
+
 pub fn expressionToPattern(
     parser: *Parser,
     expr: ast.NodeIndex,
@@ -198,7 +205,10 @@ pub fn expressionToPattern(
                 "Only '=' can assign a default value in a destructuring pattern",
                 .{ .help = "Replace the operator with '='" },
             );
-            try expressionToPattern(parser, assign.left, context);
+            // 赋值符的左侧写位在表达式那一遍就报过了（`parseAssignmentExpression` 对
+            // 每个 `=` 的左值都跑一次转换）。这里再下潜一次会就同一个链发第二条
+            // TS2779；绑定位置报的是另一条规则，仍要下潜。
+            if (context == .binding) try expressionToPattern(parser, assign.left, context);
             parser.tree.setData(expr, .{ .assignment_pattern = .{
                 .left = assign.left,
                 .right = assign.right,
@@ -230,8 +240,9 @@ pub fn expressionToPattern(
         },
 
         // `with` 的 body 里 binder 不跑，TS2779 在那里不报（tsc 7.1.0-beta 实测：
-        // 链写、括号、断言、复合赋值、解构目标各形态都只剩 1101）
-        .chain_expression => if (!ts_statements.skipsEarlyErrors(parser)) try parser.report(
+        // 链写、括号、断言、复合赋值、解构目标各形态都只剩 1101）；绑定位置的同一条
+        // 链照报，那里 tsc 报的是 parse 级的 1005
+        .chain_expression => if (!skipsWriteReport(parser, context)) try parser.report(
             parser.tree.span(expr),
             optionalChainWriteMessage(context),
             .{
@@ -261,7 +272,7 @@ pub fn expressionToPattern(
             );
         } else if (!expressions.isSimpleAssignmentTarget(parser, expr)) {
             // 断言的写位同样归 binder，`with` 的 body 里 2779 与 2364 都不报
-            if (ts_statements.skipsEarlyErrors(parser)) return;
+            if (skipsWriteReport(parser, context)) return;
             const chain = expressions.isOptionalChainOperand(parser, expr);
             try parser.report(
                 parser.tree.span(expr),
@@ -286,7 +297,7 @@ pub fn expressionToPattern(
             if (!expressions.isSimpleAssignmentTarget(parser, paren.expression)) {
                 // 诊断覆盖整个写位目标，括号也算，tsc 的 2779 / 2364 都如此；
                 // `with` 的 body 里两条都不报
-                if (ts_statements.skipsEarlyErrors(parser)) return;
+                if (skipsWriteReport(parser, context)) return;
                 const chain = expressions.isOptionalChainOperand(parser, paren.expression);
                 return parser.report(
                     parser.tree.span(expr),
@@ -345,8 +356,9 @@ pub fn expressionToPattern(
             try expressionToPattern(parser, rest.argument, context);
         },
 
-        // 同一条赋值目标规则：`with` 的 body 里 binder 不跑，这里也不报
-        else => if (!ts_statements.skipsEarlyErrors(parser)) try parser.report(
+        // 同一条赋值目标规则：`with` 的 body 里 binder 不跑，这里也不报；绑定位置那条
+        // 归 parser，body 里照报
+        else => if (!skipsWriteReport(parser, context)) try parser.report(
             parser.tree.span(expr),
             if (context == .binding)
                 "Binding patterns can only contain identifiers and nested patterns"

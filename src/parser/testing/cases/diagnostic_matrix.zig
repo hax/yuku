@@ -2077,6 +2077,14 @@ const optional_for_in = "The left-hand side of a 'for...in' statement may not be
 const optional_for_of = "The left-hand side of a 'for...of' statement may not be an" ++
     " optional property access";
 
+const optional_binding_write = "Optional chaining is not allowed in binding patterns";
+const no_ambient_implementation = "An implementation cannot be declared in ambient contexts";
+const ambient_implementation = no_ambient_implementation ++ ".";
+const non_ts_declare = "The 'declare' modifier can only be used in TypeScript files.";
+const only_assign_default = "Only '=' can assign a default value in a destructuring pattern";
+const binding_only_identifier =
+    "Binding patterns can only contain identifiers and nested patterns";
+
 const default_export = "A default export must be at the top level of a file or module" ++
     " declaration";
 
@@ -2630,11 +2638,11 @@ const parser_code_cases = [_]CodedCase{
         .expect = &.{.{ .code = 2779, .start = 6, .end = 10, .message = optional_write }},
     },
     .{
-        // 反面：for 头有自己的 2780 / 2781 文案，同一条链在这两处不带 2779
+        // 反面：for 头有自己的 2780 / 2781 文案与码，同一条链在这两处不带 2779
         .name = "ts2779/for-in-head",
         .source = "for (a?.b in {}) {}\n",
         .expect = &.{.{
-            .code = 0,
+            .code = 2780,
             .start = 5,
             .end = 9,
             .message = "The left-hand side of a 'for...in' statement may not be an optional" ++
@@ -2645,7 +2653,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "ts2779/for-of-head",
         .source = "for (a?.b of []) {}\n",
         .expect = &.{.{
-            .code = 0,
+            .code = 2781,
             .start = 5,
             .end = 9,
             .message = "The left-hand side of a 'for...of' statement may not be an optional" ++
@@ -2829,16 +2837,277 @@ const parser_code_cases = [_]CodedCase{
         },
     },
 
+    // ---- 绑定位置的写位：`with` 的 body 里照报 ----
+    // tsc 的 binder 不进 body，但它管的是赋值目标（TS2779）与同族的 for 头规则；
+    // 绑定位置的可选链是 parser 自己的报错，body 里照发（实测与 body 外同码同位置）。
+    .{
+        .name = "binding-write/with-body",
+        .source = "with (o) { ([a?.b]) => 1; ([1]) => 0; }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 13, .end = 17, .message = optional_binding_write },
+            .{ .code = 0, .start = 28, .end = 29, .message = binding_only_identifier },
+            .{ .code = 0, .start = 0, .end = 39, .message = with_strict },
+        },
+    },
+    .{
+        // 同一个 body、同一条链：绑定位置报，赋值位置沉默。差别只有 pattern 语境，
+        // 所以沉默来自闸门本身，不是判定没跑到。
+        .name = "binding-write/with-body-assignment-silent",
+        .source = "with (o) { a?.b = 1; ([a?.b]) => 1; }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 23, .end = 27, .message = optional_binding_write },
+            .{ .code = 0, .start = 0, .end = 37, .message = with_strict },
+        },
+    },
+    .{
+        // body 里的 block、函数体与普通语句是同一个 body 语境
+        .name = "binding-write/with-body-nested",
+        .source = "with (o) { { ([a?.b]) => 1; } function f() { ([1]) => 0; } }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 15, .end = 19, .message = optional_binding_write },
+            .{ .code = 0, .start = 47, .end = 48, .message = binding_only_identifier },
+            .{ .code = 0, .start = 0, .end = 60, .message = with_strict },
+        },
+    },
+    .{
+        // 反面：body 外与 namespace 里照报，条数与位置都与 body 内一致
+        .name = "binding-write/outside-nested",
+        .source = "([a?.b]) => 1;\n([1]) => 0;\nnamespace N { ([a?.b]) => 1; }\n",
+        .expect = &.{
+            .{ .code = 0, .start = 2, .end = 6, .message = optional_binding_write },
+            .{ .code = 0, .start = 17, .end = 18, .message = binding_only_identifier },
+            .{ .code = 0, .start = 43, .end = 47, .message = optional_binding_write },
+        },
+    },
+    .{
+        // ambient 与 `.d.ts` 共用同一条判定：`declare` 签名的参数照样是绑定位置
+        .name = "binding-write/ambient-param",
+        .source = "declare function f([a?.b]: any): void;\n",
+        .lang = .dts,
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 20, .end = 24, .message = optional_binding_write }},
+    },
+    .{
+        // `.js` 里同一个判定，body 内外的条数差与 `.ts` 一致
+        .name = "binding-write/with-body-js",
+        .source = "with (o) { ([a?.b]) => 1; }\n([a?.b]) => 1;\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 13, .end = 17, .message = optional_binding_write },
+            .{ .code = 0, .start = 30, .end = 34, .message = optional_binding_write },
+            .{ .code = 0, .start = 0, .end = 27, .message = with_strict },
+        },
+    },
+    .{
+        // `// @ts-check` 只改 strict/检查档，不改这条规则；span 随文件前移
+        .name = "binding-write/with-body-js-checked",
+        .source = "// @ts-check\nwith (o) { ([a?.b]) => 1; }\n([a?.b]) => 1;\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 26, .end = 30, .message = optional_binding_write },
+            .{ .code = 0, .start = 43, .end = 47, .message = optional_binding_write },
+            .{ .code = 0, .start = 13, .end = 40, .message = with_strict },
+        },
+    },
+
+    // ---- TS1183：`with` 的 body 里的 ambient 实现 ----
+    // tsc 的 binder 不进 body，1183 在那里不报；函数、方法、namespace 成员都是同一条。
+    .{
+        .name = "ts1183/with-body",
+        .source = "with (o) { declare function f(): void {} }\ndeclare function g(): void {}\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 1183, .start = 70, .end = 71, .message = no_ambient_implementation },
+            .{ .code = 0, .start = 0, .end = 42, .message = with_strict },
+        },
+    },
+    .{
+        // body 里的函数体、block 与 namespace 成员同属一个 body 语境
+        .name = "ts1183/with-body-nested",
+        .source = "with (o) { function inner() { declare function g(): void {} } }\n" ++
+            "with (o) { { declare function h(): void {} } }\n" ++
+            "with (o) { declare namespace N { function k(): void {} } }\n",
+        .module = true,
+        .expect = &.{
+            .{ .code = 0, .start = 0, .end = 63, .message = with_strict },
+            .{ .code = 0, .start = 64, .end = 110, .message = with_strict },
+            .{ .code = 0, .start = 111, .end = 169, .message = with_strict },
+        },
+    },
+    .{
+        // 反面：body 外的三种 ambient 容器照报，锚点都在 `{`
+        .name = "ts1183/outside-ambient",
+        .source = "declare function f(): void {}\n" ++
+            "declare class C { m() {} }\n" ++
+            "declare namespace N { function g(): void {} }\n" ++
+            "declare module \"m\" { function h(): void {} }\n",
+        .expect = &.{
+            .{ .code = 1183, .start = 27, .end = 28, .message = no_ambient_implementation },
+            .{ .code = 1183, .start = 52, .end = 53, .message = ambient_implementation },
+            .{ .code = 1183, .start = 98, .end = 99, .message = no_ambient_implementation },
+            .{ .code = 1183, .start = 143, .end = 144, .message = no_ambient_implementation },
+        },
+    },
+    .{
+        // `.d.ts` 与 `.ts` 同一条：语言不改判定
+        .name = "ts1183/dts",
+        .source = "declare function f(): void {}\n",
+        .lang = .dts,
+        .module = true,
+        .expect = &.{.{ .code = 1183, .start = 27, .end = 28, .message = no_ambient_implementation }},
+    },
+    .{
+        // `.js` 里同一形状报的是 8009；body 内外的条数一样，说明这条 1183 的闸门
+        // 没有顺手把体外的报错也压掉
+        .name = "ts1183/with-body-js",
+        .source = "with (o) { declare function f() {} }\ndeclare function g() {}\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{
+            .{ .code = 8009, .start = 11, .end = 18, .message = non_ts_declare },
+            .{ .code = 8009, .start = 37, .end = 44, .message = non_ts_declare },
+            .{ .code = 0, .start = 0, .end = 36, .message = with_strict },
+        },
+    },
+    .{
+        .name = "ts1183/with-body-js-checked",
+        .source = "// @ts-check\nwith (o) { declare function f() {} }\ndeclare function g() {}\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{
+            .{ .code = 8009, .start = 24, .end = 31, .message = non_ts_declare },
+            .{ .code = 8009, .start = 50, .end = 57, .message = non_ts_declare },
+            .{ .code = 0, .start = 13, .end = 49, .message = with_strict },
+        },
+    },
+
+    // ---- TS2779：同一个链只报一条 ----
+    // 赋值符左侧的写位由表达式那一遍负责（`parseAssignmentExpression` 对每个 `=` 的左值
+    // 都转换一次），解构转换再下潜就会对同一个链发第二条。tsc 一个链一条。
+    .{
+        .name = "ts2779/pattern-default",
+        .source = "declare const a: any, c: any, e: any;\n" ++
+            "({p: a?.b = 1} = {});\n" ++
+            "[a?.b = 1] = [];\n" ++
+            "({p: {q: a?.b = 1} = {}} = {});\n",
+        .expect = &.{
+            .{ .code = 2779, .start = 43, .end = 47, .message = optional_write },
+            .{ .code = 2779, .start = 61, .end = 65, .message = optional_write },
+            .{ .code = 2779, .start = 86, .end = 90, .message = optional_write },
+        },
+    },
+    .{
+        // 反面：同一个模式里两个不同的链各报一条，去重不合并两条真事实
+        .name = "ts2779/pattern-two-chains",
+        .source = "declare const a: any, c: any;\n" ++
+            "({p: a?.b = 1, q: c?.d = 2} = {});\n" ++
+            "[a?.b = 1, c?.d = 2] = [];\n",
+        .expect = &.{
+            .{ .code = 2779, .start = 35, .end = 39, .message = optional_write },
+            .{ .code = 2779, .start = 48, .end = 52, .message = optional_write },
+            .{ .code = 2779, .start = 66, .end = 70, .message = optional_write },
+            .{ .code = 2779, .start = 76, .end = 80, .message = optional_write },
+        },
+    },
+    .{
+        // 反面：不是默认值左值的裸链只有解构这一遍，照报一条
+        .name = "ts2779/pattern-bare-chain",
+        .source = "declare const a: any;\n({p: a?.b} = {});\n[a?.b] = [];\n",
+        .expect = &.{
+            .{ .code = 2779, .start = 27, .end = 31, .message = optional_write },
+            .{ .code = 2779, .start = 41, .end = 45, .message = optional_write },
+        },
+    },
+    .{
+        // 复合赋值：两条各有自己的判定，去重只碰重复的那一条
+        .name = "ts2779/pattern-compound",
+        .source = "declare const a: any;\n({p: a?.b += 1} = {});\n",
+        .expect = &.{
+            .{ .code = 2779, .start = 27, .end = 31, .message = optional_write },
+            .{ .code = 0, .start = 27, .end = 36, .message = only_assign_default },
+        },
+    },
+    .{
+        // for 头解构里的默认值同样一条
+        .name = "ts2779/for-head",
+        .source = "declare const a: any, e: any;\nfor ([a?.b = 1] of e) {}\n" ++
+            "for ({x: a?.b = 1} in e) {}\n",
+        .expect = &.{
+            .{ .code = 2779, .start = 36, .end = 40, .message = optional_write },
+            .{ .code = 2779, .start = 64, .end = 68, .message = optional_write },
+        },
+    },
+    .{
+        // `.js` 的 `// @ts-check` 与 `.ts` 同码同位
+        .name = "ts2779/pattern-default-js-checked",
+        .source = "// @ts-check\n({p: a?.b = 1} = {});\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{.{ .code = 2779, .start = 18, .end = 22, .message = optional_write }},
+    },
+    .{
+        // 反面：`with` 的 body 里赋值那条归 binder，一条都不报
+        .name = "ts2779/with-body",
+        .source = "with (o) { ({p: a?.b = 1} = {}); [a?.b = 1] = []; }\n",
+        .module = true,
+        .expect = &.{.{ .code = 0, .start = 0, .end = 51, .message = with_strict }},
+    },
+
     // ---- TS2780 / TS2781：for 头的可选链写位 ----
+    // 语句头的码跟着头走：`for...in` 是 2780，`for...of` 是 2781，文案与 span 都不变。
+    .{
+        .name = "ts2780/head-codes",
+        .source = "declare const x: any;\nfor (x?.p in x) {}\nfor (x?.p of x) {}\n",
+        .expect = &.{
+            .{ .code = 2780, .start = 27, .end = 31, .message = optional_for_in },
+            .{ .code = 2781, .start = 46, .end = 50, .message = optional_for_of },
+        },
+    },
+    .{
+        // 反面：同一个码在 namespace、函数体与 block 里都不变，位置随容器平移
+        .name = "ts2780/head-codes-nested",
+        .source = "declare const x: any;\nnamespace N { for (x?.p in x) {} }\n" ++
+            "function f() { for (x?.p of x) {} }\n{ for (x?.p in x) {} }\n",
+        .expect = &.{
+            .{ .code = 2780, .start = 41, .end = 45, .message = optional_for_in },
+            .{ .code = 2781, .start = 77, .end = 81, .message = optional_for_of },
+            .{ .code = 2780, .start = 100, .end = 104, .message = optional_for_in },
+        },
+    },
+    .{
+        // ambient 语境只多一条 1036，2780 的码与位置不变
+        .name = "ts2780/head-code-ambient",
+        .source = "declare const x: any;\ndeclare namespace N { for (x?.p in x) {} }\n",
+        .expect = &.{
+            .{ .code = 2780, .start = 49, .end = 53, .message = optional_for_in },
+            .{ .code = 1036, .start = 44, .end = 47, .message = ambient_statement },
+        },
+    },
+    .{
+        // `// @ts-check` 下 `.js` 与 `.ts` 同码；未检查的 `.js` 是既有的差异面
+        .name = "ts2780/head-codes-js-checked",
+        .source = "// @ts-check\nfor (x?.p in x) {}\nfor (x?.p of x) {}\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{
+            .{ .code = 2780, .start = 18, .end = 22, .message = optional_for_in },
+            .{ .code = 2781, .start = 37, .end = 41, .message = optional_for_of },
+        },
+    },
     .{
         .name = "ts2780/statement",
         .source = "for (a?.b in xs) {}\nfor (a?.b of xs) {}\n" ++
             "for ((a?.b) in xs) {}\nfor (a?.b.c of xs) {}\n",
         .expect = &.{
-            .{ .code = 0, .start = 5, .end = 9, .message = optional_for_in },
-            .{ .code = 0, .start = 25, .end = 29, .message = optional_for_of },
-            .{ .code = 0, .start = 45, .end = 51, .message = optional_for_in },
-            .{ .code = 0, .start = 67, .end = 73, .message = optional_for_of },
+            .{ .code = 2780, .start = 5, .end = 9, .message = optional_for_in },
+            .{ .code = 2781, .start = 25, .end = 29, .message = optional_for_of },
+            .{ .code = 2780, .start = 45, .end = 51, .message = optional_for_in },
+            .{ .code = 2781, .start = 67, .end = 73, .message = optional_for_of },
         },
     },
     .{
@@ -2883,9 +3152,9 @@ const parser_code_cases = [_]CodedCase{
             "namespace N { for (a?.b in xs) {} }\n",
         .module = true,
         .expect = &.{
-            .{ .code = 0, .start = 20, .end = 24, .message = optional_for_in },
-            .{ .code = 0, .start = 44, .end = 48, .message = optional_for_of },
-            .{ .code = 0, .start = 80, .end = 84, .message = optional_for_in },
+            .{ .code = 2780, .start = 20, .end = 24, .message = optional_for_in },
+            .{ .code = 2781, .start = 44, .end = 48, .message = optional_for_of },
+            .{ .code = 2780, .start = 80, .end = 84, .message = optional_for_in },
         },
     },
     .{
@@ -2895,7 +3164,7 @@ const parser_code_cases = [_]CodedCase{
         .lang = .js,
         .module = true,
         .expect = &.{
-            .{ .code = 0, .start = 5, .end = 9, .message = optional_for_in },
+            .{ .code = 2780, .start = 5, .end = 9, .message = optional_for_in },
             .{ .code = 0, .start = 20, .end = 52, .message = with_strict },
         },
     },
@@ -2967,4 +3236,108 @@ test "a with body still builds the write positions it stays silent on" {
     try expectNodeTag(&tree, tree.data(update).update_expression.argument, .chain_expression);
 
     try expectNodeTag(&tree, tree.data(inner[1]).for_in_statement.left, .chain_expression);
+}
+
+// 沉默一侧的自证：`with` 的 body 里赋值写位照样解析成赋值表达式、左值是链节点，同一个
+// body 里绑定位置的同一条链照报 —— 闸门确实按 pattern 语境分岔，不是判定没跑到。
+test "a with body keeps the assignment write silent and the binding write loud" {
+    const source = "with (o) { a?.b = 1; ([a?.b]) => 1; }\n";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts, .source_type = .module });
+    defer tree.deinit();
+    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+
+    const statements = tree.extra(tree.data(tree.root).program.body);
+    try testing.expectEqual(@as(usize, 1), statements.len);
+    const body = tree.data(statements[0]).with_statement.body;
+    const inner = tree.extra(tree.data(body).block_statement.body);
+    try testing.expectEqual(@as(usize, 2), inner.len);
+
+    const assign = tree.data(inner[0]).expression_statement.expression;
+    try expectNodeTag(&tree, assign, .assignment_expression);
+    const left = tree.data(assign).assignment_expression.left;
+    try expectNodeTag(&tree, left, .chain_expression);
+
+    const arrow = tree.data(inner[1]).expression_statement.expression;
+    try expectNodeTag(&tree, arrow, .arrow_function_expression);
+    const params = tree.data(arrow).arrow_function_expression.params;
+    const parameter = tree.extra(tree.data(params).formal_parameters.items)[0];
+    try expectNodeTag(&tree, parameter, .formal_parameter);
+    const param = tree.data(parameter).formal_parameter.pattern;
+    try expectNodeTag(&tree, param, .array_pattern);
+    const element = tree.extra(tree.data(param).array_pattern.elements)[0];
+    try expectNodeTag(&tree, element, .chain_expression);
+
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
+    try testing.expect(std.mem.eql(u8, tree.diagnostics.items[0].message, optional_binding_write));
+    try testing.expect(std.mem.endsWith(
+        u8,
+        tree.diagnostics.items[1].message,
+        "not allowed in strict mode",
+    ));
+}
+
+// 门只压诊断不压解析：`with` 的 body 里 `declare function` 照样解析出函数体，同一个文件
+// 里 body 外的同一条照报 —— 沉默来自语境，不是解析中途放弃。
+test "a with body still parses the declare function it stays silent on" {
+    const source = "with (o) { declare function f(): void {} }\ndeclare function g(): void {}\n";
+    var tree = try parser.parse(testing.allocator, source, .{
+        .lang = .ts,
+        .source_type = .module,
+    });
+    defer tree.deinit();
+    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+
+    const statements = tree.extra(tree.data(tree.root).program.body);
+    try testing.expectEqual(@as(usize, 2), statements.len);
+    const body = tree.data(statements[0]).with_statement.body;
+    const inner = tree.extra(tree.data(body).block_statement.body);
+    try testing.expectEqual(@as(usize, 1), inner.len);
+    const declaration = tree.data(inner[0]).function;
+    try testing.expectEqual(ast.FunctionType.function_declaration, declaration.type);
+    try testing.expect(declaration.declare);
+    try expectNodeTag(&tree, declaration.body, .function_body);
+
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 1183), tree.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 70), tree.diagnostics.items[0].span.start);
+    try testing.expect(std.mem.endsWith(
+        u8,
+        tree.diagnostics.items[1].message,
+        "not allowed in strict mode",
+    ));
+}
+
+// 去重只压那一条重复：默认值节点确实转成了 `assignment_pattern`、左值还是链节点，
+// 同一个模式里两个不同的链各报一条 —— 判定跑完全程，没有中途提前返回。
+test "a pattern default keeps one report per chain" {
+    const source = "({p: a?.b = 1, q: c?.d = 2} = {});\n";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+    defer tree.deinit();
+    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+
+    const statements = tree.extra(tree.data(tree.root).program.body);
+    try testing.expectEqual(@as(usize, 1), statements.len);
+    const paren = tree.data(statements[0]).expression_statement.expression;
+    try expectNodeTag(&tree, paren, .parenthesized_expression);
+    const assign = tree.data(paren).parenthesized_expression.expression;
+    try expectNodeTag(&tree, assign, .assignment_expression);
+    const pattern = tree.data(assign).assignment_expression.left;
+    try expectNodeTag(&tree, pattern, .object_pattern);
+
+    const properties = tree.extra(tree.data(pattern).object_pattern.properties);
+    try testing.expectEqual(@as(usize, 2), properties.len);
+    for (properties) |property| {
+        try expectNodeTag(&tree, property, .binding_property);
+        const value = tree.data(property).binding_property.value;
+        try expectNodeTag(&tree, value, .assignment_pattern);
+        try expectNodeTag(&tree, tree.data(value).assignment_pattern.left, .chain_expression);
+    }
+
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    for (tree.diagnostics.items) |diagnostic| {
+        try testing.expectEqual(@as(u16, 2779), diagnostic.code);
+    }
+    try testing.expectEqual(@as(u32, 5), tree.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 18), tree.diagnostics.items[1].span.start);
 }
