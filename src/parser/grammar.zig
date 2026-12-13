@@ -74,6 +74,8 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
     defer elements.deinit();
     var end = start + 1;
     var has_trailing_comma = false;
+    // 本对象里 `{ ...a: b }` 的记录：对象的 span 到收尾括号才知道，先攒着
+    var rest_records: ?std.ArrayListUnmanaged(ast.RestPropertyName) = null;
 
     while (!parser.at(bracket.close) and !parser.at(.eof)) {
         if (kind == .array and parser.at(.comma)) {
@@ -88,17 +90,26 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
         else
             try expressions.parseSpreadOrAssignment(parser) orelse return null;
         if (kind == .object and is_spread and parser.at(.colon)) {
-            // `{ ...a: b }` — a rest element cannot have a property name. Keep the
-            // rest, consume the misplaced name and report it at the name, so the
-            // object (and whatever follows) still parses (TS2566). TS2566 是 checker
-            // 的 grammar 规则，文件有解析错误时让位。
+            // `{ ...a: b }` — rest 元素不能带属性名。tsc 的 `parseObjectLiteralExpression`
+            // 在 `:` 上报解析错误（`,` 期望），`parseObjectBindingPattern` 在名字上报
+            // checker 的 grammar 规则（TS2566）。同一个对象落在哪一边要到转换时才知道
+            // （嵌套图案、括号 cover、赋值目标都先按表达式读），所以这里先报表达式位那条，
+            // 记下位置；真按绑定图案转换时由 `restoreRestPropertyName` 收回。
+            const colon_start = parser.current_token.span.start;
             try parser.advance() orelse return null;
             const value = try expressions.parseAssignment(parser) orelse return null;
-            try parser.report(
-                parser.tree.span(value),
-                "A rest element cannot have a property name",
-                .{ .help = "Remove the name after the rest element", .checker_grammar = true },
-            );
+            try parser.report(.{ .start = colon_start, .end = colon_start + 1 }, rest_property_message, .{
+                .help = rest_property_help,
+                .parse_error = true,
+            });
+            const record: ast.RestPropertyName = .{
+                .object = .{ .start = start, .end = 0 },
+                .colon_start = colon_start,
+                .value = parser.tree.span(value),
+                .diagnostic = @intCast(parser.diagnostics.items.len - 1),
+            };
+            if (rest_records == null) rest_records = .empty;
+            try rest_records.?.append(parser.allocator(), record);
         }
         try elements.append(element);
         end = parser.tree.span(element).end;
@@ -124,12 +135,61 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
     }
     try parser.advance() orelse return null;
 
+    const object_end = parser.prev_token_end;
+    if (rest_records) |*list| {
+        // 重解析（checkpoint/rewind）会留下收尾更晚的旧记录：丢掉它们，列表才保持按
+        // 收尾位置递增——查找与判档都靠这个不变量
+        const records = &parser.tree.rest_property_names;
+        while (records.items.len > 0 and records.items[records.items.len - 1].object.end > object_end) {
+            _ = records.pop();
+        }
+        for (list.items) |record| {
+            var placed = record;
+            placed.object = .{ .start = start, .end = object_end };
+            try records.append(parser.allocator(), placed);
+        }
+    }
+
     return .{
         .elements = try elements.finish(),
         .start = start,
-        .end = parser.prev_token_end,
+        .end = object_end,
         .has_trailing_comma = has_trailing_comma,
     };
+}
+
+const rest_property_message = "A rest element cannot have a property name";
+const rest_property_help = "Remove the name after the rest element";
+
+/// 对象按绑定图案转换时，把表达式位那条解析错误收回成 tsc 的 grammar 规则：
+/// `{ ...a: b }` 在绑定图案里报在名字上（TS2566）。判据只有「这个对象是不是按绑定
+/// 图案转换」，不看码也不看层。
+pub fn restoreRestPropertyName(parser: *Parser, literal_span: ast.Span) void {
+    const records = parser.tree.rest_property_names.items;
+    // 记录按收尾位置递增：二分到本对象那一段，代价与文件里别的对象无关
+    var lo: usize = 0;
+    var hi: usize = records.len;
+    while (lo < hi) {
+        const mid = lo + (hi - lo) / 2;
+        if (records[mid].object.end < literal_span.end) lo = mid + 1 else hi = mid;
+    }
+    var i = lo;
+    while (i < records.len and records[i].object.end == literal_span.end) : (i += 1) {
+        if (records[i].object.start != literal_span.start) continue;
+        restPropertyToGrammar(parser, records[i]);
+    }
+}
+
+fn restPropertyToGrammar(parser: *Parser, record: ast.RestPropertyName) void {
+    // 重解析会把记录与它那条诊断一起丢掉：下标在列表外、位置或内容对不上，说明这条
+    // 记录是上一遍读出来的，不能再改判
+    if (record.diagnostic >= parser.diagnostics.items.len) return;
+    const diagnostic = &parser.diagnostics.items[record.diagnostic];
+    if (diagnostic.span.start != record.colon_start or !diagnostic.parse_error) return;
+    if (!std.mem.eql(u8, diagnostic.message, rest_property_message)) return;
+    diagnostic.span = record.value;
+    diagnostic.parse_error = false;
+    diagnostic.checker_grammar = true;
 }
 
 pub fn reportCoverInitializedNames(parser: *Parser) Error!void {
@@ -362,6 +422,9 @@ pub fn expressionToPattern(
         },
 
         .object_pattern => |pattern| if (context == .binding) {
+            // 先按赋值目标位转换过一遍的对象已经是图案：绑定图案这一遍仍要把它记的
+            // `{ ...a: b }` 收回成名字上那条规则
+            restoreRestPropertyName(parser, parser.tree.span(expr));
             for (parser.tree.extra(pattern.properties)) |property| {
                 const property_data = parser.tree.data(property);
                 // a method or accessor keeps its object_property shape and is already diagnosed
@@ -473,6 +536,9 @@ pub fn objectToPattern(
     literal_span: ast.Span,
     comptime context: PatternContext,
 ) Error!ast.ObjectPattern {
+    // 绑定图案里的 `{ ...a: b }` 报在名字上，表达式位与赋值目标位报 `:` 上的解析错误：
+    // 解析时先按后者报，走到这里才定得下来是不是图案
+    if (context == .binding) restoreRestPropertyName(parser, literal_span);
     // 同 arrayToPattern：rest 之后的属性仍要转换进图案。rest 不进 properties
     // （那里只收 binding_property），列表按源码顺序重建，rest 的位置看 span。
     var rest: ast.NodeIndex = .null;
