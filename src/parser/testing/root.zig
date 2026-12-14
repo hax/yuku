@@ -3,6 +3,7 @@ test {
     _ = @import("cases/walk_order.zig");
     _ = @import("cases/scope.zig");
     _ = @import("cases/symbol.zig");
+    _ = @import("cases/private_names.zig");
     _ = @import("cases/corpus.zig");
     _ = @import("cases/tokens.zig");
     _ = @import("cases/jsx_recovery.zig");

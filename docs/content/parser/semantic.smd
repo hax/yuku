@@ -1,6 +1,6 @@
 ---
 .title = "Semantic Analysis",
-.description = "Scopes, symbols, resolved references, early errors, and module records for a parsed tree.",
+.description = "Scopes, symbols, resolved references, private names, early errors, and module records for a parsed tree.",
 .author = "Arshad Yaseen",
 .date = @date("2026-07-11T00:00:00"),
 .layout = "page.shtml",
@@ -147,6 +147,25 @@ function f() {
 | `.any`       | Alias positions, such as `export { x }`           |
 
 `lookup` resolves by scope alone, without the position rules a reference follows, such as an `infer` type parameter being visible only in its true branch.
+
+## [Private names]($section.id('private-names'))
+
+Private class names have a separate index in the Zig model. They are not symbols or references. Both modes of `analyze` and the semantic traverser populate the index; `parse` and standalone `check` do not.
+
+```zig
+pub fn privateNameOf(self: *const Semantic, name_node: ast.NodeIndex) ?PrivateName
+pub fn privateGroup(self: *const Semantic, id: PrivateGroupId) PrivateGroup
+pub fn privateGroupDecls(self: *const Semantic, id: PrivateGroupId) []const ast.NodeIndex
+```
+
+Pass the `private_identifier` leaf: a class member's key, the property of `obj.#x`, or the left operand of `#x in obj`. `null` means the node is not a private name in a supported position. A recognized use with no lexical declaration has a row with both candidates set to `.none`.
+
+- `PrivateName.role` is `.declaration`, `.member` (including writes and calls), `.brand_check`, or `.super_member`.
+- `PrivateName.lexical` has `.instance` and `.static_` candidates (`PrivateGroupId` or `.none`). A declaration gives only its own side. A use gives all candidates for the decoded name in the nearest declaring class body, regardless of the receiver. If recovery leaves a conflicting static and instance declaration in that body, both candidates are retained.
+- `PrivateGroup.class_node` is the `.class` node, even for anonymous classes; `side` is `.instance` or `.static_`. `shadowed` records the same name's candidates in the nearest enclosing class body that declares it. A class's own decorators and heritage are outside its body, and base classes are not enclosing class bodies.
+- `privateGroupDecls` gives the name leaves in source order. A single group per class, name, and side collects accessor pairs, overloads, and even conflicting declarations. A group or a candidate, including for `super.#x`, does not prove that a declaration or access is legal.
+
+Group IDs are local to the model. Class node indices identify classes for the lifetime of the unmodified tree; do not compare either kind of ID across trees. Reanalyze after reparsing or transforming the AST.
 
 ## [Module records]($section.id('module-records'))
 
