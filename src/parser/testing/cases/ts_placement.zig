@@ -2441,20 +2441,20 @@ test "the class member rules outside the with body" {
             .label = "class without a name",
             .source = "class {}\n",
             .expect = &.{.{
-                .start = 6,
-                .end = 7,
-                .code = 0,
-                .message = "A class declaration without the 'default' modifier must have a name",
+                .start = 0,
+                .end = 5,
+                .code = 1211,
+                .message = "A class declaration without the 'default' modifier must have a name.",
             }},
         },
         .{
             .label = "class without a name before a heritage clause",
             .source = "class extends B {}\n",
             .expect = &.{.{
-                .start = 6,
-                .end = 13,
-                .code = 0,
-                .message = "A class declaration without the 'default' modifier must have a name",
+                .start = 0,
+                .end = 5,
+                .code = 1211,
+                .message = "A class declaration without the 'default' modifier must have a name.",
             }},
         },
         .{
@@ -4043,6 +4043,148 @@ test "a batch of default exports in a namespace keeps its modifier errors" {
     }
 }
 
+test "type references use the strict reserved keyword diagnostics" {
+    const class_source = "class Foo { banana(x: public) {} }";
+    const script_source = "async function f(): await {}\nfunction* g(): yield {}";
+    const module_source = script_source ++ "\nexport {};";
+    const strict_message = "Identifier expected. 'yield' is a reserved word in strict mode.";
+    try expectCheckedDiagnostics("class parameter type", class_source, .{ .lang = .ts }, &.{.{
+        .start = 22,
+        .end = 28,
+        .code = 1213,
+        .message = "Identifier expected. 'public' is a reserved word in strict mode. Class definitions are automatically in strict mode.",
+    }});
+    try expectCheckedDiagnostics("script return types in a module parse goal", script_source, .{
+        .lang = .ts,
+        .source_type = .module,
+    }, &.{.{ .start = 44, .end = 49, .code = 1212, .message = strict_message }});
+    try expectCheckedDiagnostics("module return types", module_source, .{ .lang = .ts, .source_type = .module }, &.{.{
+        .start = 44,
+        .end = 49,
+        .code = 1214,
+        .message = strict_message ++ " Modules are automatically in strict mode.",
+    }});
+}
+
+test "ambient type names keep their references but skip strict reserved diagnostics" {
+    const ambient = "declare var a: yield;\n" ++
+        "declare function f(): public;\n" ++
+        "declare module 'x' { export const y: static; }\n" ++
+        "declare class C { p: yield; m(): public; }\n";
+    const ordinary = "namespace N { export let n: yield; }\n" ++
+        "interface I { m(): public; }\n" ++
+        "class D { declare q: yield; p: static; }\n" ++
+        "type Q = typeof yield;\n" ++
+        "function h(): public;\n" ++
+        "function h(): unknown {}\n";
+    const cases = [_]struct { source: []const u8, lang: ast.Lang, refs: usize, reported: []const []const u8 }{
+        .{
+            .source = "declare var a: yield;\ndeclare function f(): public;\nexport declare const b: static;\n",
+            .lang = .dts,
+            .refs = 3,
+            .reported = &.{},
+        },
+        .{
+            .source = ambient ++ ordinary,
+            .lang = .ts,
+            .refs = 11,
+            .reported = &.{ "yield", "public", "static", "yield", "public" },
+        },
+    };
+    for (cases) |case| {
+        var tree = try parser.parse(testing.allocator, case.source, .{ .lang = case.lang });
+        defer tree.deinit();
+        _ = try parser.semantic.analyze(&tree, .{ .check = true });
+        try testing.expectEqual(case.refs, countTag(&tree, .identifier_reference));
+        try testing.expectEqual(case.reported.len, tree.diagnostics.items.len);
+        for (tree.diagnostics.items, case.reported, 0..) |d, name, i| {
+            try testing.expectEqual(@as(u16, if (i == 2) 1213 else 1212), d.code);
+            try testing.expect(d.span.start >= ambient.len);
+            try testing.expectEqualStrings(name, case.source[d.span.start..d.span.end]);
+        }
+    }
+}
+
+test "object property recovery resumes the list after an assertion write" {
+    const source = "foo as any = 10;\n({ a: b as any = 2000 } = x);";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+    defer tree.deinit();
+    try expectTreeDiagnostics("assertion before an object separator", &tree, &.{
+        .{ .start = 11, .end = 12, .code = 1005, .message = "';' expected." },
+        .{ .start = 32, .end = 33, .code = 1005, .message = "',' expected." },
+        .{ .start = 39, .end = 40, .code = 1005, .message = "':' expected." },
+    });
+    const body = tree.extra(tree.data(tree.root).program.body);
+    try testing.expectEqual(@as(usize, 2), body.len);
+    const paren = tree.data(body[1]).expression_statement.expression;
+    const assignment = tree.data(tree.data(paren).parenthesized_expression.expression).assignment_expression;
+    const props = tree.extra(tree.data(assignment.left).object_pattern.properties);
+    try testing.expectEqual(@as(usize, 2), props.len);
+    const first = tree.data(props[0]).binding_property;
+    try testing.expectEqual(ast.Span{ .start = 23, .end = 31 }, tree.span(first.value));
+    try testing.expect(tree.data(first.value) == .ts_as_expression);
+    const second = tree.data(props[1]).binding_property;
+    try testing.expectEqual(ast.Span{ .start = 34, .end = 38 }, tree.span(second.key));
+    try testing.expect(tree.data(second.key) == .numeric_literal);
+    try testing.expectEqual(ast.Span{ .start = 38, .end = 38 }, tree.span(second.value));
+    try testing.expectEqual(@as(u32, 0), tree.data(second.value).sequence_expression.expressions.len);
+}
+
+test "object property recovery leaves legal assignments intact" {
+    const source = "({ a: (b as any) = 1, c: d = 2 } = x);";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+    defer tree.deinit();
+    try expectTreeDiagnostics("legal parenthesized and plain assignments", &tree, &.{});
+    const statement = tree.extra(tree.data(tree.root).program.body)[0];
+    const paren = tree.data(statement).expression_statement.expression;
+    const assignment = tree.data(tree.data(paren).parenthesized_expression.expression).assignment_expression;
+    const props = tree.extra(tree.data(assignment.left).object_pattern.properties);
+    try testing.expectEqual(@as(usize, 2), props.len);
+    for (props) |prop| {
+        const value = tree.data(prop).binding_property.value;
+        try testing.expect(tree.data(value) == .assignment_pattern);
+        try testing.expect(tree.data(tree.data(value).assignment_pattern.right) == .numeric_literal);
+    }
+}
+
+const rest_parameter_comma_message = "A rest parameter or binding pattern may not have a trailing comma.";
+
+test "rest parameter comma keeps the real separator in each parameter reader" {
+    const cases = [_]struct { source: []const u8, lang: ast.Lang }{
+        .{ .source = "function f(...a: string[] /* gap */ ,) {}", .lang = .ts },
+        .{ .source = "const f = (...a: string[] /* gap */ ,) => 0;", .lang = .ts },
+        .{ .source = "const f = (...a /* gap */ ,) => 0;", .lang = .ts },
+        .{ .source = "const f = (...a /* gap */ ,) => 0;", .lang = .js },
+    };
+    for (cases) |case| {
+        const comma: u32 = @intCast(std.mem.indexOfScalar(u8, case.source, ',').?);
+        try expectDiagnostics(case.source, case.source, .{ .lang = case.lang }, &.{.{
+            .start = comma,
+            .end = comma + 1,
+            .code = 1013,
+            .message = rest_parameter_comma_message,
+        }});
+    }
+
+    const source = "declare function f(...a: string[] /* gap */ ,): void;";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts, .tokens = true });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+    const decl = tree.extra(tree.data(tree.root).program.body)[0];
+    const function = tree.data(decl).function;
+    try testing.expect(function.declare);
+    const rest = tree.data(function.params).formal_parameters.rest;
+    try testing.expect(tree.data(rest).binding_rest_element.type_annotation != .null);
+    const comma = std.mem.indexOfScalar(u8, source, ',').?;
+    for (tree.tokens) |token| {
+        if (token.tag != .comma) continue;
+        try testing.expectEqual(@as(u32, @intCast(comma)), token.span.start);
+        try testing.expect(tree.span(rest).end < token.span.start);
+        try testing.expect(token.span.end < tree.span(function.params).end);
+        break;
+    } else return error.MissingComma;
+}
+
 // 带返回类型的箭头试解析：头部已经读成参数表加类型时，头部里的 grammar 规则（rest 的尾
 // 逗号、rest 带属性名）不是「读不下去」，试解析必须留下箭头，否则声明被退回的表达式读法
 // 丢掉，重名规则连第二个 `x` 都看不见。对照 tsc：`({...a: b}): number => 0` 是箭头加
@@ -4078,10 +4220,10 @@ test "a typed arrow head keeps the declaration its grammar rule reports on" {
         .{ .lang = .ts },
         &.{
             .{
-                .start = 22,
-                .end = 26,
-                .code = 0,
-                .message = "A rest parameter cannot have a trailing comma",
+                .start = 26,
+                .end = 27,
+                .code = 1013,
+                .message = rest_parameter_comma_message,
             },
             .{ .start = 11, .end = 12, .code = 0, .message = "Cannot redeclare block-scoped variable 'x'" },
         },

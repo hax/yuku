@@ -18,7 +18,11 @@ pub fn parseObjectExpression(parser: *Parser) Error!?ast.NodeIndex {
     });
 }
 
-pub fn parseProperty(parser: *Parser) Error!?ast.NodeIndex {
+pub fn parseProperty(
+    parser: *Parser,
+    after_unexpected_assignment: bool,
+    stopped_at_assignment: *bool,
+) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
     var is_async = false;
     var is_generator = false;
@@ -70,8 +74,17 @@ pub fn parseProperty(parser: *Parser) Error!?ast.NodeIndex {
         return parser.failExpected("Expected '(' to start the method parameters", .{});
     }
 
-    if (try parser.eat(.colon) orelse return null) {
-        const value = try expressions.parseAssignment(parser) orelse return null;
+    const key_data = parser.tree.data(key);
+    const has_colon = try parser.eat(.colon) orelse return null;
+    if (has_colon or (after_unexpected_assignment and (computed or key_data != .identifier_name))) {
+        const value = if (has_colon)
+            try expressions.parseObjectPropertyValue(parser, stopped_at_assignment) orelse return null
+        else blk: {
+            try parser.report(parser.current_token.span, "':' expected.", .{ .code = 1005, .parse_error = true });
+            // 和空括号恢复一样，用零宽空序列保住值位，不凭空引入名字引用。
+            const end = parser.tree.span(key).end;
+            break :blk try parser.tree.addNode(.{ .sequence_expression = .{ .expressions = .empty } }, .{ .start = end, .end = end });
+        };
         return try parser.finishAt(start, value, .{ .object_property = .{
             .key = key,
             .value = value,
@@ -84,7 +97,6 @@ pub fn parseProperty(parser: *Parser) Error!?ast.NodeIndex {
 
     // a shorthand `a`, or the CoverInitializedName `a = default`
     const key_span = parser.tree.span(key);
-    const key_data = parser.tree.data(key);
     const has_default = parser.at(.assign);
     if (computed) return parser.fail(
         key_span,
