@@ -3618,8 +3618,7 @@ const parser_code_cases = [_]CodedCase{
     },
 
     // ---- 无效的 meta 属性名：码只挂 TypeScript，短文案沿用上游 ----
-    // tsc 的那条在 `.js --allowJs` 也带 17012，但 yuku 的通用语义规则与上游来源的规则
-    // 一律 code 0；17012 是 TypeScript 那条规则的码，所以只有 `.ts` 带。
+    // tsc 在检查 JS 时也带 17012，但 yuku 的 ECMAScript 文法诊断沿用上游口径：code 0。
     .{
         // 非 ambient 的相邻语境：顶层、namespace、函数体、block、class 方法体与字段
         .name = "meta/property-positions",
@@ -3656,13 +3655,16 @@ const parser_code_cases = [_]CodedCase{
         },
     },
     .{
-        // 合法的 `import.meta` 与转义写法都不报：判的是解码后的标识符
+        // 转义写法破坏 ECMAScript 的文法，但没有对应的 tsc 码。
         .name = "meta/property-legal-and-escaped",
         .module = true,
         .source = "const a = import.meta;\n" ++
             "const b = import.m\\u0065ta;\n" ++
             "function f() { return new.t\\u0061rget; }\n",
-        .expect = &.{},
+        .expect = &.{
+            .{ .code = 0, .start = 40, .end = 49, .message = escaped_meta },
+            .{ .code = 0, .start = 77, .end = 88, .message = escaped_target },
+        },
     },
     .{
         // tag 起不了名字时 tsc 只报语法错：这条路不走 17012，节点也不造
@@ -3752,12 +3754,12 @@ const parser_code_cases = [_]CodedCase{
         .expect = &.{},
     },
     .{
-        // `.js` 的 body 同样沉默：闸门按层判，不按语言分
+        // JS 的文法规则不受 with body 闸门约束。
         .name = "meta/property-with-body-js",
         .lang = .js,
         .source = "with ({}) import.foo;\n",
         .module = false,
-        .expect = &.{},
+        .expect = &.{.{ .code = 0, .start = 17, .end = 20, .message = import_property }},
     },
     .{
         // script 下 object 位置的同一形态照报，模块定位规则也照报
@@ -5136,8 +5138,98 @@ fn countMetaProperties(tree: *const ast.Tree) usize {
     return count;
 }
 
-// 闸门压的是语义层那一条，不压解析：body 里的 meta 属性节点照样完整造出来，同一条
-// 语句放在 body 外就报。只凭「零诊断」证明不了门被走到——门前的任何提前返回都沉默。
+fn expectJsMetaProperty(
+    source: []const u8,
+    source_type: ast.SourceType,
+    name: []const u8,
+    expected: ?CodedDiag,
+) !void {
+    for ([_]bool{ false, true }) |tokens| {
+        var tree = try parser.parse(testing.allocator, source, .{
+            .lang = .js,
+            .source_type = source_type,
+            .tokens = tokens,
+        });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 1), countMetaProperties(&tree));
+        for (tree.nodes.items(.data)) |data| switch (data) {
+            .meta_property => |prop| try testing.expectEqualStrings(
+                name,
+                tree.string(tree.data(prop.property).identifier_name.name),
+            ),
+            else => {},
+        };
+        const length: usize = if (expected != null) 1 else 0;
+        try testing.expectEqual(length, tree.diagnostics.items.len);
+        if (expected) |want| {
+            const actual = tree.diagnostics.items[0];
+            try testing.expectEqual(ast.Layer.syntax, actual.layer);
+            try testing.expectEqual(ast.Severity.@"error", actual.severity);
+            try testing.expectEqual(want.code, actual.code);
+            try testing.expectEqual(ast.Span{ .start = want.start, .end = want.end }, actual.span);
+            try testing.expectEqualStrings(want.message, actual.message);
+        }
+        try parser.semantic.check(&tree);
+        try testing.expectEqual(length, tree.diagnostics.items.len);
+    }
+}
+
+const escaped_target = "'new.target' must not contain escaped characters";
+const escaped_meta = "'import.meta' must not contain escaped characters";
+
+test "new target rejects an escaped a" {
+    try expectJsMetaProperty("function f() {\n    new.t\\u0061rget;\n}\n", .script, "target", .{
+        .code = 0,
+        .start = 23,
+        .end = 34,
+        .message = escaped_target,
+    });
+}
+
+test "new target rejects an escaped r" {
+    try expectJsMetaProperty("function f() { new.ta\\u0072get; }\n", .script, "target", .{
+        .code = 0,
+        .start = 19,
+        .end = 30,
+        .message = escaped_target,
+    });
+}
+
+test "new target rejects an escaped first letter" {
+    try expectJsMetaProperty("function a() { new.\\u0074arget; }\n", .script, "target", .{
+        .code = 0,
+        .start = 19,
+        .end = 30,
+        .message = escaped_target,
+    });
+}
+
+test "import meta rejects an escaped e" {
+    try expectJsMetaProperty("import.m\\u0065ta;\n", .module, "meta", .{
+        .code = 0,
+        .start = 7,
+        .end = 16,
+        .message = escaped_meta,
+    });
+}
+
+test "javascript rejects an unknown import property inside with" {
+    try expectJsMetaProperty("with ({}) {\n  import.UNKNOWN('./empty_FIXTURE.js');\n}\n", .script, "UNKNOWN", .{
+        .code = 0,
+        .start = 21,
+        .end = 28,
+        .message = "'UNKNOWN' is not a valid meta-property for keyword 'import'",
+    });
+}
+
+// 节点及解码后的属性名自证走过同一入口，不是提前结束解析才沉默。
+test "literal meta property names stay valid" {
+    try expectJsMetaProperty("function f() { with ({}) new.target; }\n", .script, "target", null);
+    try expectJsMetaProperty("import /* trivia */ . /* trivia */ meta;\n", .module, "meta", null);
+}
+
+// 闸门压的是 TypeScript 的 checker 规则，不压解析：body 里的 meta 属性节点照样完整
+// 造出来，同一条语句放在 body 外就报。
 test "a with body keeps the meta property it stays silent on" {
     var tree = try parser.parse(testing.allocator, "with ({}) import.bogus;\n", .{
         .lang = .ts,

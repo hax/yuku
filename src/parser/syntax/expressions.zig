@@ -622,28 +622,28 @@ fn parseMetaProperty(
     help: []const u8,
 ) Error!?ast.NodeIndex {
     const token = parser.current_token;
-    // 名字按解码后的标识符判：`import.m\u0065ta` 就是 `import.meta`，tsc 两路都不报
-    const named = if (token.tag.isIdentifierLike())
-        std.mem.eql(u8, parser.tree.string(try parser.identifierName(token)), property_name)
-    else
-        false;
-    if (!named) {
+    const is_name = token.tag.isIdentifierLike();
+    const named = is_name and
+        std.mem.eql(u8, parser.tree.string(try parser.identifierName(token)), property_name);
+    if (named) {
+        // 文法要求字面拼写；tsc 仍接受解码后的名字，不把这条记为 tsc 的解析错误。
+        if (token.isEscaped()) try parser.report(
+            token.span,
+            "'" ++ keyword ++ "." ++ property_name ++ "' must not contain escaped characters",
+            .{ .help = help },
+        );
+    } else {
         const message = try parser.fmt(
             "{s} is not a valid meta-property for keyword '" ++ keyword ++ "'",
             .{try parser.describeToken(token)},
         );
-        // tsc 的 parseMetaProperty 只在标记起不了名字时报错并造一个空名字；是名字时
-        // 节点照样完整，那条 17012 是语义层的
-        if (!token.tag.isIdentifierLike()) {
-            return parser.fail(token.span, message, .{ .help = help });
-        }
-        // 语义层诊断受 `with` body 闸门约束：tsc 的 checker 不进入 body，那里一条都不报
-        if (!ts_statements.skipsEarlyErrors(parser)) try parser.report(token.span, message, .{
-            // 上游的短文案不带码：17012 是 TypeScript 那条规则的码，`.js` 里同一形态
-            // 只报文案。码口径按文件语言判，不能读 `Tree.isTs`——`.js` 里的 `declare`
-            // 会把树的语言临时改成 ts，只有 options 里的语言才是这份文件的
-            .code = if (ts_statements.fileIsTs(parser)) 17012 else 0,
-            .layer = .semantic,
+        if (!is_name) return parser.fail(token.span, message, .{ .help = help });
+
+        // 只有 TS 的 checker 不进 with body；两种文件都给已有的解析错误让位。
+        const is_ts = ts_statements.fileIsTs(parser);
+        if (!is_ts or !ts_statements.skipsEarlyErrors(parser)) try parser.report(token.span, message, .{
+            .code = if (is_ts) 17012 else 0,
+            .layer = if (is_ts) .semantic else .syntax,
             .help = help,
             .checker_grammar = true,
         });

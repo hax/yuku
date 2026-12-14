@@ -108,8 +108,8 @@ test "a deep dotted declare namespace keeps its uses and its export =" {
     try testing.expectEqual(@as(usize, 1), resolved);
 
     // `declare module "m"` 在脚本里是 ambient 声明，在模块里是增强；脚本的模块事实由
-    // 合法的 `import.meta` 定。无效的 `import.<名字>` 只是带恢复节点的错：它既不是模块
-    // 信号，也不该让定位规则多报一条 tsc 没有的诊断。负例与正例只差决定性的那个输入，
+    // `import.meta` 定；转义后解码为 `meta` 时，保留 tsc 的模块信号，另报文法错误。
+    // 解码后名字仍不对的恢复节点既不是模块信号，也不会触发定位规则。负例与正例只差决定性的输入，
     // 同一组断言在正例上有输出，所以负例的沉默来自判据而不是提前返回。
     const Signal = struct {
         source: []const u8,
@@ -118,6 +118,7 @@ test "a deep dotted declare namespace keeps its uses and its export =" {
         // 剩下那条诊断：17012 是无效属性，0 是定位规则
         code: u16,
         span: [2]u32,
+        escaped: bool = false,
     };
     const signals = [_]Signal{
         .{
@@ -140,6 +141,7 @@ test "a deep dotted declare namespace keeps its uses and its export =" {
             .augmentation = true,
             .code = 0,
             .span = .{ 0, 16 },
+            .escaped = true,
         },
         .{
             .source = "import.o\\u006fps;\ndeclare module \"m\" { export const token: 1; }\n",
@@ -165,8 +167,14 @@ test "a deep dotted declare namespace keeps its uses and its export =" {
             try testing.expectEqual(semantic.module_record.Import.Kind.augmentation, record.kind);
             try testing.expectEqualStrings("m", script.string(record.specifier));
         }
-        try testing.expectEqual(@as(usize, 1), script.diagnostics.items.len);
-        const diagnostic = script.diagnostics.items[0];
+        try testing.expectEqual(@as(usize, if (signal.escaped) 2 else 1), script.diagnostics.items.len);
+        if (signal.escaped) {
+            const escape = script.diagnostics.items[0];
+            try testing.expectEqual(@as(u16, 0), escape.code);
+            try testing.expectEqual(ast.Layer.syntax, escape.layer);
+            try testing.expectEqual(ast.Span{ .start = 7, .end = 16 }, escape.span);
+        }
+        const diagnostic = script.diagnostics.items[script.diagnostics.items.len - 1];
         try testing.expectEqual(signal.code, diagnostic.code);
         try testing.expectEqual(signal.span[0], diagnostic.span.start);
         try testing.expectEqual(signal.span[1], diagnostic.span.end);
