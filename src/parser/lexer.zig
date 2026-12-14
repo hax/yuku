@@ -1218,7 +1218,7 @@ pub fn getLexicalErrorMessage(error_type: LexicalError) []const u8 {
         error.ExponentialBigInt => "A bigint literal cannot use exponential notation.",
         error.NonIntegerBigInt => "A bigint literal must be an integer.",
         error.IdentifierAfterNumericLiteral => "An identifier or keyword cannot immediately" ++
-            " follow a numeric literal",
+            " follow a numeric literal.",
         error.InvalidUtf8 => "Invalid UTF-8 byte sequence",
         error.OutOfMemory => "Out of memory",
         error.JsxIdentifierCannotContainEscapes => "JSX tag names cannot contain escape" ++

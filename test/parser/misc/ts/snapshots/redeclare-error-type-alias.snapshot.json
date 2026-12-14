@@ -281,7 +281,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Duplicate identifier 'A1'",
+      "message": "Duplicate identifier 'A1'.",
       "path": null,
       "start": 120,
       "end": 122,
@@ -301,7 +301,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'A2'",
+      "message": "Duplicate identifier 'A2'.",
       "path": null,
       "start": 188,
       "end": 190,
@@ -321,7 +321,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'A3'",
+      "message": "Duplicate identifier 'A3'.",
       "path": null,
       "start": 286,
       "end": 288,
@@ -341,7 +341,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'A4'",
+      "message": "Duplicate identifier 'A4'.",
       "path": null,
       "start": 346,
       "end": 348,

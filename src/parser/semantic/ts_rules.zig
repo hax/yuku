@@ -2023,7 +2023,7 @@ pub const Merged = struct {
         const formatted = switch (message) {
             .duplicate_identifier => try allocator.print("Duplicate identifier '{s}'.", .{text}),
             .block_scoped => try allocator.print(
-                "Cannot redeclare block-scoped variable '{s}'",
+                "Cannot redeclare block-scoped variable '{s}'.",
                 .{text},
             ),
             .enum_merge => "Enum declarations can only merge with namespace or other enum declarations.",

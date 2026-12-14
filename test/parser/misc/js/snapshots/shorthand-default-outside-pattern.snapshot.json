@@ -1145,7 +1145,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern",
+      "message": "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern.",
       "path": null,
       "start": 120,
       "end": 125,
@@ -1154,7 +1154,7 @@
     },
     {
       "severity": "error",
-      "message": "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern",
+      "message": "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern.",
       "path": null,
       "start": 141,
       "end": 146,
@@ -1163,7 +1163,7 @@
     },
     {
       "severity": "error",
-      "message": "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern",
+      "message": "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern.",
       "path": null,
       "start": 161,
       "end": 166,
@@ -1172,7 +1172,7 @@
     },
     {
       "severity": "error",
-      "message": "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern",
+      "message": "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern.",
       "path": null,
       "start": 176,
       "end": 181,
@@ -1181,7 +1181,7 @@
     },
     {
       "severity": "error",
-      "message": "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern",
+      "message": "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern.",
       "path": null,
       "start": 191,
       "end": 196,
@@ -1190,7 +1190,7 @@
     },
     {
       "severity": "error",
-      "message": "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern",
+      "message": "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern.",
       "path": null,
       "start": 204,
       "end": 209,
@@ -1199,7 +1199,7 @@
     },
     {
       "severity": "error",
-      "message": "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern",
+      "message": "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern.",
       "path": null,
       "start": 217,
       "end": 222,
@@ -1208,7 +1208,7 @@
     },
     {
       "severity": "error",
-      "message": "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern",
+      "message": "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern.",
       "path": null,
       "start": 236,
       "end": 241,
@@ -1217,7 +1217,7 @@
     },
     {
       "severity": "error",
-      "message": "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern",
+      "message": "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern.",
       "path": null,
       "start": 256,
       "end": 261,
@@ -1226,7 +1226,7 @@
     },
     {
       "severity": "error",
-      "message": "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern",
+      "message": "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern.",
       "path": null,
       "start": 273,
       "end": 278,

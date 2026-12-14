@@ -300,10 +300,10 @@ pub fn parseFormalParametersTail(
                     };
                     try parser.report(
                         span,
-                        "A parameter property cannot be declared using a rest parameter",
+                        "A parameter property cannot be declared using a rest parameter.",
                         .{ .parse_error = true },
                     );
-                    try parser.report(span, "A parameter property is only allowed in a constructor implementation", .{});
+                    try parser.report(span, "A parameter property is only allowed in a constructor implementation.", .{});
                 }
             }
 
@@ -444,7 +444,7 @@ fn parseFormalParameter(
             // first modifier token (leading trivia excluded)
             try parser.report(
                 .{ .start = modifier_start, .end = parser.tree.span(pattern).end },
-                "A parameter property is only allowed in a constructor implementation",
+                "A parameter property is only allowed in a constructor implementation.",
                 .{},
             );
         } else {

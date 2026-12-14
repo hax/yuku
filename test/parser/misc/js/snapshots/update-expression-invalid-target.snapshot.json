@@ -313,7 +313,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "The operand of an increment or decrement operator must be a variable or a property access",
+      "message": "The operand of an increment or decrement operator must be a variable or a property access.",
       "path": null,
       "start": 385,
       "end": 387,
@@ -322,7 +322,7 @@
     },
     {
       "severity": "error",
-      "message": "The operand of an increment or decrement operator must be a variable or a property access",
+      "message": "The operand of an increment or decrement operator must be a variable or a property access.",
       "path": null,
       "start": 389,
       "end": 391,
@@ -331,7 +331,7 @@
     },
     {
       "severity": "error",
-      "message": "The operand of an increment or decrement operator must be a variable or a property access",
+      "message": "The operand of an increment or decrement operator must be a variable or a property access.",
       "path": null,
       "start": 397,
       "end": 398,
@@ -340,7 +340,7 @@
     },
     {
       "severity": "error",
-      "message": "The operand of an increment or decrement operator must be a variable or a property access",
+      "message": "The operand of an increment or decrement operator must be a variable or a property access.",
       "path": null,
       "start": 402,
       "end": 409,
@@ -349,7 +349,7 @@
     },
     {
       "severity": "error",
-      "message": "The operand of an increment or decrement operator must be a variable or a property access",
+      "message": "The operand of an increment or decrement operator must be a variable or a property access.",
       "path": null,
       "start": 411,
       "end": 414,

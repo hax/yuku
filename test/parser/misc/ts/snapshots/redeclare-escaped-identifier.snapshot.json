@@ -489,7 +489,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Cannot redeclare block-scoped variable 'a'",
+      "message": "Cannot redeclare block-scoped variable 'a'.",
       "path": null,
       "start": 421,
       "end": 422,

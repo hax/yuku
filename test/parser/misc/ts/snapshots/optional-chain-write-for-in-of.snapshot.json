@@ -549,7 +549,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "The left-hand side of a 'for...of' statement may not be an optional property access",
+      "message": "The left-hand side of a 'for...of' statement may not be an optional property access.",
       "path": null,
       "start": 316,
       "end": 320,
@@ -558,7 +558,7 @@
     },
     {
       "severity": "error",
-      "message": "The left-hand side of a 'for...in' statement may not be an optional property access",
+      "message": "The left-hand side of a 'for...in' statement may not be an optional property access.",
       "path": null,
       "start": 336,
       "end": 340,
@@ -567,7 +567,7 @@
     },
     {
       "severity": "error",
-      "message": "The left-hand side of a 'for...of' statement may not be an optional property access",
+      "message": "The left-hand side of a 'for...of' statement may not be an optional property access.",
       "path": null,
       "start": 356,
       "end": 362,
@@ -576,7 +576,7 @@
     },
     {
       "severity": "error",
-      "message": "The left-hand side of a 'for...of' statement may not be an optional property access",
+      "message": "The left-hand side of a 'for...of' statement may not be an optional property access.",
       "path": null,
       "start": 378,
       "end": 389,

@@ -641,7 +641,7 @@ pub const Parser = struct {
                 escapes.* = escapes.*[1..];
             } else {
                 const kind = error.IdentifierAfterNumericLiteral;
-                const message = comptime lexer.getLexicalErrorMessage(kind) ++ ".";
+                const message = comptime lexer.getLexicalErrorMessage(kind);
                 try self.report(suffixes.*[0], message, .{
                     .help = lexer.getLexicalErrorHelp(kind),
                     .code = 1351,

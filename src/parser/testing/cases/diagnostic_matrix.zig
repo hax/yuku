@@ -1996,14 +1996,14 @@ const coded_cases = [_]CodedCase{
         .name = "hoisting-var/function-body-is-silent",
         .source = "function f() { let x; var x; }\n",
         .expect = &.{
-            .{ .code = 0, .start = 26, .end = 27, .message = "Cannot redeclare block-scoped variable 'x'" },
+            .{ .code = 0, .start = 26, .end = 27, .message = "Cannot redeclare block-scoped variable 'x'." },
         },
     },
     .{
         .name = "hoisting-var/static-block",
         .source = "class C { static { let x; var x; } }\n",
         .expect = &.{
-            .{ .code = 0, .start = 30, .end = 31, .message = "Cannot redeclare block-scoped variable 'x'" },
+            .{ .code = 0, .start = 30, .end = 31, .message = "Cannot redeclare block-scoped variable 'x'." },
             .{
                 .code = 2481,
                 .start = 30,
@@ -2017,7 +2017,7 @@ const coded_cases = [_]CodedCase{
         .name = "hoisting-var/static-block-nested-block",
         .source = "class C { static { let x; { var x; } } }\n",
         .expect = &.{
-            .{ .code = 0, .start = 32, .end = 33, .message = "Cannot redeclare block-scoped variable 'x'" },
+            .{ .code = 0, .start = 32, .end = 33, .message = "Cannot redeclare block-scoped variable 'x'." },
             .{
                 .code = 2481,
                 .start = 32,
@@ -2073,12 +2073,12 @@ const optional_write = "The left-hand side of an assignment expression may not b
 const optional_update = "The operand of an increment or decrement operator may not be an" ++
     " optional property access.";
 const update_operand = "The operand of an increment or decrement operator must be a" ++
-    " variable or a property access";
+    " variable or a property access.";
 
 const optional_for_in = "The left-hand side of a 'for...in' statement may not be an" ++
-    " optional property access";
+    " optional property access.";
 const optional_for_of = "The left-hand side of a 'for...of' statement may not be an" ++
-    " optional property access";
+    " optional property access.";
 
 const optional_binding_write = "Optional chaining is not allowed in binding patterns";
 const ambient_implementation = "An implementation cannot be declared in ambient contexts.";
@@ -2430,7 +2430,7 @@ const parser_code_cases = [_]CodedCase{
             .code = 0,
             .start = 9,
             .end = 10,
-            .message = "An enum member cannot have a numeric name",
+            .message = "An enum member cannot have a numeric name.",
         }},
     },
     .{
@@ -2502,7 +2502,7 @@ const parser_code_cases = [_]CodedCase{
                 .code = 0,
                 .start = 17,
                 .end = 20,
-                .message = "An enum member cannot have a numeric name",
+                .message = "An enum member cannot have a numeric name.",
             },
         },
     },
@@ -2524,7 +2524,7 @@ const parser_code_cases = [_]CodedCase{
                 .code = 0,
                 .start = 28,
                 .end = 31,
-                .message = "An enum member cannot have a numeric name",
+                .message = "An enum member cannot have a numeric name.",
             },
             .{ .code = 0, .start = 0, .end = 39, .message = with_strict },
         },
@@ -2910,7 +2910,7 @@ const parser_code_cases = [_]CodedCase{
             .start = 5,
             .end = 9,
             .message = "The left-hand side of a 'for...in' statement may not be an optional" ++
-                " property access",
+                " property access.",
         }},
     },
     .{
@@ -2921,7 +2921,7 @@ const parser_code_cases = [_]CodedCase{
             .start = 5,
             .end = 9,
             .message = "The left-hand side of a 'for...of' statement may not be an optional" ++
-                " property access",
+                " property access.",
         }},
     },
     .{
@@ -4155,7 +4155,7 @@ const parser_code_cases = [_]CodedCase{
         .source = "class A {}\nclass B extends A, A {}\nconst x = <div>;\nconst q = /b/uv;\n",
         .lang = .tsx,
         .expect = &.{
-            .{ .code = 0, .start = 69, .end = 69, .message = "JSX element 'div' has no corresponding closing tag" },
+            .{ .code = 0, .start = 69, .end = 69, .message = "JSX element 'div' has no corresponding closing tag." },
         },
     },
     .{
@@ -4411,7 +4411,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "gate/g137-cover-initialized-alone",
         .source = "const x = { a = 1 };\n",
         .expect = &.{
-            .{ .code = 0, .start = 12, .end = 17, .message = "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern" },
+            .{ .code = 0, .start = 12, .end = 17, .message = "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern." },
         },
     },
     .{
@@ -4507,7 +4507,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "gate/g277-assertion-target-keeps-point-with-parse-error",
         .source = "(a + b)! = x;\nconst tail = ;\n",
         .expect = &.{
-            .{ .code = 0, .start = 0, .end = 8, .message = "The left-hand side of an assignment expression must be a variable or a property access" },
+            .{ .code = 0, .start = 0, .end = 8, .message = "The left-hand side of an assignment expression must be a variable or a property access." },
             .{ .code = 0, .start = 27, .end = 28, .message = "Expected an expression, but found ';'" },
         },
     },
@@ -4523,7 +4523,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "gate/g361-literal-target-keeps-point-with-parse-error",
         .source = "1 = 2;\nconst tail = ;\n",
         .expect = &.{
-            .{ .code = 0, .start = 0, .end = 1, .message = "The left-hand side of an assignment expression must be a variable or a property access" },
+            .{ .code = 0, .start = 0, .end = 1, .message = "The left-hand side of an assignment expression must be a variable or a property access." },
             .{ .code = 0, .start = 20, .end = 21, .message = "Expected an expression, but found ';'" },
         },
     },
@@ -4559,7 +4559,7 @@ const parser_code_cases = [_]CodedCase{
         .expect = &.{
             .{ .code = 0, .start = 25, .end = 26, .message = "'super' must be followed by an argument list or member access." },
             .{ .code = 2500, .start = 19, .end = 24, .message = "A class can only implement an identifier/qualified-name with optional" ++ " type arguments." },
-            .{ .code = 0, .start = 32, .end = 33, .message = "Duplicate identifier 'C'" },
+            .{ .code = 0, .start = 32, .end = 33, .message = "Duplicate identifier 'C'." },
         },
     },
     .{
@@ -4576,7 +4576,7 @@ const parser_code_cases = [_]CodedCase{
         .source = "class C extends super {}\nlet C;\n",
         .expect = &.{
             .{ .code = 0, .start = 22, .end = 23, .message = "'super' must be followed by an argument list or member access." },
-            .{ .code = 0, .start = 29, .end = 30, .message = "Duplicate identifier 'C'" },
+            .{ .code = 0, .start = 29, .end = 30, .message = "Duplicate identifier 'C'." },
         },
     },
     // 没有声明的 export 声明：TS1206 只在那条模块元素规则（TS1233）真的报出来时让位。
@@ -4668,7 +4668,7 @@ const parser_code_cases = [_]CodedCase{
         .expect = &.{
             .{ .code = 1319, .start = 14, .end = 28, .message = "A default export can only be used in an ECMAScript-style module." },
             .{ .code = 1109, .start = 29, .end = 31, .message = "Expression expected." },
-            .{ .code = 0, .start = 49, .end = 50, .message = "Cannot redeclare block-scoped variable 'q'" },
+            .{ .code = 0, .start = 49, .end = 50, .message = "Cannot redeclare block-scoped variable 'q'." },
         },
     },
     .{
@@ -4695,7 +4695,7 @@ const parser_code_cases = [_]CodedCase{
         .expect = &.{
             .{ .code = 0, .start = 25, .end = 26, .message = "'super' must be followed by an argument list or member access." },
             .{ .code = 2500, .start = 19, .end = 24, .message = "A class can only implement an identifier/qualified-name with optional type arguments." },
-            .{ .code = 0, .start = 32, .end = 33, .message = "Duplicate identifier 'C'" },
+            .{ .code = 0, .start = 32, .end = 33, .message = "Duplicate identifier 'C'." },
         },
     },
     .{
@@ -4713,7 +4713,7 @@ const parser_code_cases = [_]CodedCase{
         .source = "async function f() {\n  await x += 1;\n}\n" ++
             "class C extends Object, Object {}\n",
         .expect = &.{
-            .{ .code = 0, .start = 23, .end = 30, .message = "The left-hand side of an assignment expression must be a variable or a property access" },
+            .{ .code = 0, .start = 23, .end = 30, .message = "The left-hand side of an assignment expression must be a variable or a property access." },
         },
     },
     .{
@@ -4722,7 +4722,7 @@ const parser_code_cases = [_]CodedCase{
         .source = "function f() {\n  f() += 1;\n}\n" ++
             "class C extends Object, Object {}\n",
         .expect = &.{
-            .{ .code = 0, .start = 17, .end = 20, .message = "The left-hand side of an assignment expression must be a variable or a property access" },
+            .{ .code = 0, .start = 17, .end = 20, .message = "The left-hand side of an assignment expression must be a variable or a property access." },
             .{ .code = 1174, .start = 53, .end = 59, .message = "Classes can only extend a single class." },
         },
     },
@@ -4732,7 +4732,7 @@ const parser_code_cases = [_]CodedCase{
         .source = "function f() {\n  (x + y) += 1;\n}\n" ++
             "class C extends Object, Object {}\n",
         .expect = &.{
-            .{ .code = 0, .start = 17, .end = 24, .message = "The left-hand side of an assignment expression must be a variable or a property access" },
+            .{ .code = 0, .start = 17, .end = 24, .message = "The left-hand side of an assignment expression must be a variable or a property access." },
             .{ .code = 1174, .start = 57, .end = 63, .message = "Classes can only extend a single class." },
         },
     },

@@ -120,7 +120,7 @@ fn parseJsxClosingElement(
         const opening_text = parser.spanText(opening_span);
         return parser.fail(
             parser.current_token.span,
-            try parser.fmt("JSX element '{s}' has no corresponding closing tag", .{opening_text}),
+            try parser.fmt("JSX element '{s}' has no corresponding closing tag.", .{opening_text}),
             .{
                 .help = try parser.fmt("Add '</{s}>' to close the element", .{opening_text}),
                 .label = .{ .span = opening_span, .message = "opening tag" },

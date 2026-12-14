@@ -327,7 +327,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Duplicate identifier 'F1'",
+      "message": "Duplicate identifier 'F1'.",
       "path": null,
       "start": 94,
       "end": 96,
@@ -347,7 +347,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'F2'",
+      "message": "Duplicate identifier 'F2'.",
       "path": null,
       "start": 142,
       "end": 144,
@@ -367,7 +367,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'F3'",
+      "message": "Duplicate identifier 'F3'.",
       "path": null,
       "start": 232,
       "end": 234,
@@ -387,7 +387,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'F5'",
+      "message": "Duplicate identifier 'F5'.",
       "path": null,
       "start": 316,
       "end": 318,

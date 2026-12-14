@@ -2734,7 +2734,7 @@ fn parseEnumMemberName(parser: *Parser) Error!?struct { ast.NodeIndex, bool } {
                 .numeric => try reportEnumMemberNumericName(parser, span),
                 .computed => try parser.report(
                     span,
-                    "Computed property names are not allowed in enums",
+                    "Computed property names are not allowed in enums.",
                     .{ .help = "Name the member with an identifier or a string literal" },
                 ),
             }
@@ -2810,7 +2810,7 @@ fn enumMemberNameKind(
 }
 
 fn reportEnumMemberNumericName(parser: *Parser, span: ast.Span) Error!void {
-    try parser.report(span, "An enum member cannot have a numeric name", .{
+    try parser.report(span, "An enum member cannot have a numeric name.", .{
         .help = "Name the member with an identifier or a non-numeric string",
     });
 }

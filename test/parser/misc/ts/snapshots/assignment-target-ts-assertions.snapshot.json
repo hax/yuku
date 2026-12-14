@@ -633,7 +633,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "The left-hand side of an assignment expression must be a variable or a property access",
+      "message": "The left-hand side of an assignment expression must be a variable or a property access.",
       "path": null,
       "start": 890,
       "end": 894,

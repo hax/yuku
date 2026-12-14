@@ -812,7 +812,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Type parameters cannot appear on a constructor declaration",
+      "message": "Type parameters cannot appear on a constructor declaration.",
       "path": null,
       "start": 162,
       "end": 165,
@@ -821,7 +821,7 @@
     },
     {
       "severity": "error",
-      "message": "Type parameters cannot appear on a constructor declaration",
+      "message": "Type parameters cannot appear on a constructor declaration.",
       "path": null,
       "start": 217,
       "end": 220,
@@ -830,7 +830,7 @@
     },
     {
       "severity": "error",
-      "message": "Type parameters cannot appear on a constructor declaration",
+      "message": "Type parameters cannot appear on a constructor declaration.",
       "path": null,
       "start": 278,
       "end": 281,
@@ -839,7 +839,7 @@
     },
     {
       "severity": "error",
-      "message": "Type parameters cannot appear on a constructor declaration",
+      "message": "Type parameters cannot appear on a constructor declaration.",
       "path": null,
       "start": 340,
       "end": 343,
@@ -848,7 +848,7 @@
     },
     {
       "severity": "error",
-      "message": "Type parameters cannot appear on a constructor declaration",
+      "message": "Type parameters cannot appear on a constructor declaration.",
       "path": null,
       "start": 402,
       "end": 405,

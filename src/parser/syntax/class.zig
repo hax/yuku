@@ -816,7 +816,7 @@ fn parseMethodDefinition(
     if (kind == .constructor and type_parameters != .null and !ts_decl.skipsEarlyErrors(parser)) {
         try parser.report(
             parser.tree.span(type_parameters),
-            "Type parameters cannot appear on a constructor declaration",
+            "Type parameters cannot appear on a constructor declaration.",
             .{ .help = "Declare the type parameters on the class instead", .checker_grammar = true },
         );
     }

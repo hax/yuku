@@ -211,7 +211,7 @@ fn parseSingleStatementWithClassCheck(parser: *Parser, check_class: bool) Error!
             else => |kind| .{
                 1156,
                 span.end,
-                try parser.fmt("'{s}' declarations can only be declared inside a block", .{
+                try parser.fmt("'{s}' declarations can only be declared inside a block.", .{
                     kind.toString(),
                 }),
             },
@@ -275,7 +275,7 @@ fn checkImportExportPosition(
     const ts_file = ts_decl.fileIsTs(parser);
     const nested = switch (data) {
         .import_declaration => if (ts_file)
-            "An import declaration can only be used at the top level of a module"
+            "An import declaration can only be used at the top level of a module."
         else
             "An import declaration can only be used at the top level of a module.",
         .export_named_declaration, .export_all_declaration => if (ts_file)

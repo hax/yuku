@@ -814,7 +814,7 @@ fn parseUpdateExpression(parser: *Parser, prefix: bool, left: ast.NodeIndex) Err
                         " optional property access."
                 else
                     "The operand of an increment or decrement operator must be a variable or a" ++
-                        " property access",
+                        " property access.",
                 .{},
             );
         }
@@ -1016,7 +1016,7 @@ fn parseAssignmentExpression(
                         " property access."
                 else
                     "The left-hand side of an assignment expression must be a variable or a" ++
-                        " property access",
+                        " property access.",
                 .{
                     .code = if (chain) ts_statements.codes.optional_chain_write else 0,
                     .parse_error = non_lhs_left,

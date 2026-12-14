@@ -1863,7 +1863,7 @@ test "a write on a non-left-hand-side operand opens the parse error gate" {
     defer tree.deinit();
     const write = findDiagnostic(
         &tree,
-        "The left-hand side of an assignment expression must be a variable or a property access",
+        "The left-hand side of an assignment expression must be a variable or a property access.",
     ).?;
     try testing.expectEqual(ast.Span{ .start = 17, .end = 31 }, write.span);
     try testing.expect(write.parse_error);
@@ -1884,7 +1884,7 @@ test "a write on a non-left-hand-side operand opens the parse error gate" {
     defer js.deinit();
     const js_write = findDiagnostic(
         &js,
-        "The left-hand side of an assignment expression must be a variable or a property access",
+        "The left-hand side of an assignment expression must be a variable or a property access.",
     ).?;
     try testing.expect(js_write.parse_error);
     try testing.expect(findDiagnostic(&js, "Classes can only extend a single class.") == null);
@@ -1903,7 +1903,7 @@ test "a non-left-hand-side write inside a with body keeps its parse error" {
     defer tree.deinit();
     const write = findDiagnostic(
         &tree,
-        "The left-hand side of an assignment expression must be a variable or a property access",
+        "The left-hand side of an assignment expression must be a variable or a property access.",
     ).?;
     try testing.expectEqual(ast.Span{ .start = 34, .end = 39 }, write.span);
     try testing.expect(write.parse_error);
@@ -1921,7 +1921,7 @@ test "a left-hand-side write target keeps the binder rule" {
     defer literal.deinit();
     const number = findDiagnostic(
         &literal,
-        "The left-hand side of an assignment expression must be a variable or a property access",
+        "The left-hand side of an assignment expression must be a variable or a property access.",
     ).?;
     try testing.expect(!number.parse_error);
     try testing.expect(findDiagnostic(&literal, "Classes can only extend a single class.") != null);
@@ -1935,7 +1935,7 @@ test "a left-hand-side write target keeps the binder rule" {
     defer call.deinit();
     const invoked = findDiagnostic(
         &call,
-        "The left-hand side of an assignment expression must be a variable or a property access",
+        "The left-hand side of an assignment expression must be a variable or a property access.",
     ).?;
     try testing.expectEqual(ast.Span{ .start = 27, .end = 30 }, invoked.span);
     try testing.expect(!invoked.parse_error);
@@ -1954,7 +1954,7 @@ test "a pattern element and a for head keep the binder rule" {
     defer element.deinit();
     const pattern = findDiagnostic(
         &element,
-        "The left-hand side of an assignment expression must be a variable or a property access",
+        "The left-hand side of an assignment expression must be a variable or a property access.",
     ).?;
     try testing.expectEqual(ast.Span{ .start = 13, .end = 18 }, pattern.span);
     try testing.expect(!pattern.parse_error);
@@ -1969,7 +1969,7 @@ test "a pattern element and a for head keep the binder rule" {
     defer head.deinit();
     const loop = findDiagnostic(
         &head,
-        "The left-hand side of an assignment expression must be a variable or a property access",
+        "The left-hand side of an assignment expression must be a variable or a property access.",
     ).?;
     try testing.expectEqual(ast.Span{ .start = 17, .end = 22 }, loop.span);
     try testing.expect(!loop.parse_error);
@@ -2007,7 +2007,7 @@ test "the write gate reads one left-hand-side table for compound and asserted wr
     try testing.expectEqual(@as(usize, 1), compound.diagnostics.items.len);
     const write = compound.diagnostics.items[0];
     try testing.expectEqualStrings(
-        "The left-hand side of an assignment expression must be a variable or a property access",
+        "The left-hand side of an assignment expression must be a variable or a property access.",
         write.message,
     );
     try testing.expectEqual(ast.Span{ .start = 28, .end = 33 }, write.span);

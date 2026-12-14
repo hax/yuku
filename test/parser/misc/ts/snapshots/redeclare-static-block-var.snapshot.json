@@ -481,7 +481,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Cannot redeclare block-scoped variable 'x'",
+      "message": "Cannot redeclare block-scoped variable 'x'.",
       "path": null,
       "start": 126,
       "end": 127,
@@ -510,7 +510,7 @@
     },
     {
       "severity": "error",
-      "message": "Cannot redeclare block-scoped variable 'y'",
+      "message": "Cannot redeclare block-scoped variable 'y'.",
       "path": null,
       "start": 197,
       "end": 198,
@@ -539,7 +539,7 @@
     },
     {
       "severity": "error",
-      "message": "Cannot redeclare block-scoped variable 'w'",
+      "message": "Cannot redeclare block-scoped variable 'w'.",
       "path": null,
       "start": 346,
       "end": 347,
@@ -559,7 +559,7 @@
     },
     {
       "severity": "error",
-      "message": "Cannot redeclare block-scoped variable 'v'",
+      "message": "Cannot redeclare block-scoped variable 'v'.",
       "path": null,
       "start": 411,
       "end": 412,

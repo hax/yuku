@@ -291,7 +291,7 @@ pub fn reportCoverInitializedNames(parser: *Parser) Error!void {
         try parser.report(
             parser.tree.span(@fromBackingInt(@intCast(i))),
             "An '=' can only follow a property name when the containing object literal is" ++
-                " part of a destructuring pattern",
+                " part of a destructuring pattern.",
             .{
                 .help = "Use ':' to give the property a value, or destructure into the object",
                 // TS1312 由 checker 的 grammar 路径报，文件有解析错误时让位
@@ -498,7 +498,7 @@ pub fn expressionToPatternWithEdits(
                     optionalChainWriteMessage(context)
                 else
                     "The left-hand side of an assignment expression must be a variable or a" ++
-                        " property access",
+                        " property access.",
                 .{
                     .help = if (chain)
                         "Use '.' instead of '?.'"
@@ -590,7 +590,7 @@ pub fn expressionToPatternWithEdits(
                     "Binding patterns can only contain identifiers and nested patterns"
                 else
                     "The left-hand side of an assignment expression must be a variable or a" ++
-                        " property access",
+                        " property access.",
                 // 绑定图案里的非法元素在 tsc 是 parse 错（1181/1005）；赋值目标位的 2364
                 // 归 binder，文件有解析错误时照报 —— 除非赋值符左边根本不是左值表达式，
                 // 那一位在 tsc 的 parseDiagnostics 里，要进文件闸门

@@ -336,7 +336,7 @@ test "a broken rest parameter keeps the arrow declaration and its duplicate name
     try testing.expectEqual(@as(u16, 0), redeclaration.code);
     try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, redeclaration.span);
     try testing.expectEqualStrings(
-        "Cannot redeclare block-scoped variable 'x'",
+        "Cannot redeclare block-scoped variable 'x'.",
         redeclaration.message,
     );
 }
@@ -372,7 +372,7 @@ test "a broken jsx attribute value keeps the element and its duplicate name" {
     );
     try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, a.tree.diagnostics.items[1].span);
     try testing.expectEqualStrings(
-        "Cannot redeclare block-scoped variable 'x'",
+        "Cannot redeclare block-scoped variable 'x'.",
         a.tree.diagnostics.items[1].message,
     );
 }
@@ -426,7 +426,7 @@ test "a duplicate name is still reported when the file has a parse error" {
     );
     try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, a.tree.diagnostics.items[1].span);
     try testing.expectEqualStrings(
-        "Cannot redeclare block-scoped variable 'x'",
+        "Cannot redeclare block-scoped variable 'x'.",
         a.tree.diagnostics.items[1].message,
     );
 }
@@ -661,7 +661,7 @@ test "a broken parenthesized initializer keeps the declaration and its duplicate
         const redeclaration = a.tree.diagnostics.items[1];
         try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, redeclaration.span);
         try testing.expectEqualStrings(
-            "Cannot redeclare block-scoped variable 'x'",
+            "Cannot redeclare block-scoped variable 'x'.",
             redeclaration.message,
         );
     }
@@ -711,7 +711,7 @@ test "a broken jsx attribute value keeps the element and the following statement
     );
     try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, a.tree.diagnostics.items[1].span);
     try testing.expectEqualStrings(
-        "Cannot redeclare block-scoped variable 'x'",
+        "Cannot redeclare block-scoped variable 'x'.",
         a.tree.diagnostics.items[1].message,
     );
 }
@@ -775,7 +775,7 @@ test "a broken jsx attribute value stops before the next attribute" {
     try testing.expectEqualStrings("Expected an attribute value, but found 'b'", parse_error.message);
     try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, a.tree.diagnostics.items[1].span);
     try testing.expectEqualStrings(
-        "Cannot redeclare block-scoped variable 'x'",
+        "Cannot redeclare block-scoped variable 'x'.",
         a.tree.diagnostics.items[1].message,
     );
 }
@@ -805,7 +805,7 @@ test "a division inside a jsx expression is not the tag end" {
     try testing.expectEqual(ast.Span{ .start = 23, .end = 24 }, parse_error.span);
     try testing.expectEqualStrings("Expected an attribute value, but found 'b'", parse_error.message);
     try testing.expectEqualStrings(
-        "Cannot redeclare block-scoped variable 'x'",
+        "Cannot redeclare block-scoped variable 'x'.",
         a.tree.diagnostics.items[1].message,
     );
 }
@@ -833,7 +833,7 @@ test "a brace group after a broken jsx attribute value keeps both attributes" {
     try testing.expectEqual(ast.Span{ .start = 22, .end = 23 }, parse_error.span);
     try testing.expectEqualStrings("Expected an attribute value, but found '1'", parse_error.message);
     try testing.expectEqualStrings(
-        "Cannot redeclare block-scoped variable 'x'",
+        "Cannot redeclare block-scoped variable 'x'.",
         a.tree.diagnostics.items[1].message,
     );
 }
@@ -885,7 +885,7 @@ test "a regex in a broken jsx value keeps the group and the next statement" {
             parse_error.message,
         );
         try testing.expectEqualStrings(
-            "Cannot redeclare block-scoped variable 'x'",
+            "Cannot redeclare block-scoped variable 'x'.",
             a.tree.diagnostics.items[1].message,
         );
     }

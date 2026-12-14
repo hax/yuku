@@ -92,7 +92,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Duplicate identifier 'A'",
+      "message": "Duplicate identifier 'A'.",
       "path": null,
       "start": 20,
       "end": 21,
@@ -112,7 +112,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'B'",
+      "message": "Duplicate identifier 'B'.",
       "path": null,
       "start": 50,
       "end": 51,

@@ -363,7 +363,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "'super' can only be referenced in members of derived classes or object literal expressions",
+      "message": "'super' can only be referenced in members of derived classes or object literal expressions.",
       "path": null,
       "start": 205,
       "end": 212,
@@ -381,7 +381,7 @@
     },
     {
       "severity": "error",
-      "message": "'super' can only be referenced in members of derived classes or object literal expressions",
+      "message": "'super' can only be referenced in members of derived classes or object literal expressions.",
       "path": null,
       "start": 260,
       "end": 267,

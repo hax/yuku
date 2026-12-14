@@ -137,7 +137,7 @@ fn parseForWithExpression(parser: *Parser, start: u32, is_for_await: bool) Error
             if (parser.tree.data(expr) == .assignment_expression) try parser.report(
                 span,
                 "The left-hand side of a 'for..." ++ @tagName(tag) ++
-                    "' statement must be a variable or a property access",
+                    "' statement must be a variable or a property access.",
                 .{},
             );
             if (tag == .of) {
@@ -173,7 +173,7 @@ fn parseForWithExpression(parser: *Parser, start: u32, is_for_await: bool) Error
                     !parser.options.allow_optional_chaining_assignment) try parser.report(
                     span,
                     "The left-hand side of a 'for..." ++ @tagName(tag) ++
-                        "' statement may not be an optional property access",
+                        "' statement may not be an optional property access.",
                     .{ .help = "Use '.' instead of '?.'", .code = optionalHeadCode(tag) },
                 );
             } else try grammar.expressionToPattern(parser, expr, .assignable);

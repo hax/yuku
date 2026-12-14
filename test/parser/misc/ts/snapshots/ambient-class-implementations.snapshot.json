@@ -836,7 +836,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 708,
       "end": 725,

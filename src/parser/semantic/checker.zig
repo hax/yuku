@@ -213,7 +213,7 @@ pub const Checker = struct {
         const holder = enclosing(ctx, &.{ .function, .property_definition, .static_block });
         if (holder != null and holder.? != .function) {
             const message = "'arguments' cannot be referenced in property initializers or class" ++
-                " static initialization blocks";
+                " static initialization blocks.";
             try self.report(node, message, .{});
         }
     }
@@ -571,7 +571,7 @@ pub const Checker = struct {
     ) Error!void {
         if (on_super and !isSuperPropertyValid(ctx)) {
             const message = "'super' can only be referenced in members of derived classes or" ++
-                " object literal expressions";
+                " object literal expressions.";
             try self.report(node, message, .{
                 .help = "Use an arrow function to keep the method's 'super' binding",
             });
@@ -1020,7 +1020,7 @@ pub const Checker = struct {
 
         if (declarators.len > 1) {
             const message = "Only a single variable declaration is allowed in a 'for..." ++
-                (if (is_for_in) "in" else "of") ++ "' statement";
+                (if (is_for_in) "in" else "of") ++ "' statement.";
             return self.report(left, message, .{});
         }
         if (!isStrict(ctx)) return;
@@ -1148,7 +1148,7 @@ pub const Checker = struct {
         }
         try self.report(node, try self.fmt("Cannot find label '{s}'", .{name}), .{
             .help = if (comptime eql(u8, keyword, "break"))
-                "A 'break' statement can only jump to a label of an enclosing statement"
+                "A 'break' statement can only jump to a label of an enclosing statement."
             else
                 continue_label_message,
         });
@@ -1358,9 +1358,9 @@ pub const Checker = struct {
             else => "a",
         };
         const message = if (flags.block_scoped_var)
-            try self.fmt("Cannot redeclare block-scoped variable '{s}'", .{name})
+            try self.fmt("Cannot redeclare block-scoped variable '{s}'.", .{name})
         else
-            try self.fmt("Duplicate identifier '{s}'", .{name});
+            try self.fmt("Duplicate identifier '{s}'.", .{name});
         const first = try self.fmt(
             "'{s}' was first declared as {s} {s} here",
             .{ name, article, kind },

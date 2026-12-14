@@ -219,7 +219,7 @@ const static_block_var = Case{
     \\
     ,
     .expect = &.{
-        .{ .code = 0, .start = 52, .end = 53, .message = "Cannot redeclare block-scoped variable 'a'" },
+        .{ .code = 0, .start = 52, .end = 53, .message = "Cannot redeclare block-scoped variable 'a'." },
         .{
             .code = 2481,
             .start = 52,

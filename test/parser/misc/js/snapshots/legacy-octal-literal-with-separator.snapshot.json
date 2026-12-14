@@ -23,7 +23,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal.",
       "path": null,
       "start": 3,
       "end": 4,

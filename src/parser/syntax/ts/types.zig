@@ -904,12 +904,12 @@ fn parseTypeParameter(parser: *Parser) Error!?ast.NodeIndex {
         if (seen[index]) {
             try parser.report(
                 parser.current_token.span,
-                try parser.fmt("'{s}' modifier already seen", .{keyword}),
+                try parser.fmt("'{s}' modifier already seen.", .{keyword}),
                 .{ .help = "Remove the repeated modifier", .checker_grammar = true },
             );
         } else if (index < last_seen) {
             try parser.report(parser.current_token.span, try parser.fmt(
-                "'{s}' modifier must precede '{s}' modifier",
+                "'{s}' modifier must precede '{s}' modifier.",
                 .{ keyword, modifiers[last_seen].toString().? },
             ), .{ .checker_grammar = true });
         }
@@ -1157,7 +1157,7 @@ pub fn parseIndexSignature(
     const name = try literals.parseBindingIdentifier(parser) orelse return null;
     if (!parser.at(.colon)) return parser.fail(
         parser.current_token.span,
-        "An index signature parameter must have a type annotation",
+        "An index signature parameter must have a type annotation.",
         .{ .help = "Add a type after the name, such as '[key: string]'" },
     );
     const param = try parsePatternTypeAnnotation(parser, name) orelse return null;
@@ -1215,7 +1215,7 @@ fn parsePropertyOrMethodSignature(
     if (kind != .method or parser.at(.left_paren) or parser.at(.less_than)) {
         if (is_readonly) try parser.report(
             .{ .start = start, .end = parser.tree.span(key).end },
-            "'readonly' modifier can only appear on a property declaration or index signature",
+            "'readonly' modifier can only appear on a property declaration or index signature.",
             .{ .help = "Remove 'readonly'", .checker_grammar = true },
         );
 

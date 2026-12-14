@@ -443,7 +443,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "An enum member cannot have a numeric name",
+      "message": "An enum member cannot have a numeric name.",
       "path": null,
       "start": 17,
       "end": 20,
@@ -452,7 +452,7 @@
     },
     {
       "severity": "error",
-      "message": "Computed property names are not allowed in enums",
+      "message": "Computed property names are not allowed in enums.",
       "path": null,
       "start": 48,
       "end": 52,
@@ -461,7 +461,7 @@
     },
     {
       "severity": "error",
-      "message": "Computed property names are not allowed in enums",
+      "message": "Computed property names are not allowed in enums.",
       "path": null,
       "start": 80,
       "end": 85,
@@ -470,7 +470,7 @@
     },
     {
       "severity": "error",
-      "message": "Computed property names are not allowed in enums",
+      "message": "Computed property names are not allowed in enums.",
       "path": null,
       "start": 191,
       "end": 196,
@@ -479,7 +479,7 @@
     },
     {
       "severity": "error",
-      "message": "Computed property names are not allowed in enums",
+      "message": "Computed property names are not allowed in enums.",
       "path": null,
       "start": 234,
       "end": 239,

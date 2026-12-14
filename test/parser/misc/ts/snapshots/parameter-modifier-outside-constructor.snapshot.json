@@ -2017,7 +2017,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 477,
       "end": 494,
@@ -2026,7 +2026,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 511,
       "end": 521,
@@ -2035,7 +2035,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 538,
       "end": 564,
@@ -2044,7 +2044,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 581,
       "end": 599,
@@ -2053,7 +2053,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 616,
       "end": 632,
@@ -2062,7 +2062,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 634,
       "end": 653,
@@ -2071,7 +2071,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property cannot be declared using a rest parameter",
+      "message": "A parameter property cannot be declared using a rest parameter.",
       "path": null,
       "start": 670,
       "end": 696,
@@ -2080,7 +2080,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 670,
       "end": 696,
@@ -2089,7 +2089,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 712,
       "end": 729,
@@ -2098,7 +2098,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 748,
       "end": 758,
@@ -2107,7 +2107,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 783,
       "end": 800,
@@ -2116,7 +2116,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 839,
       "end": 857,
@@ -2125,7 +2125,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 902,
       "end": 920,
@@ -2134,7 +2134,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 942,
       "end": 960,
@@ -2143,7 +2143,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 985,
       "end": 1003,
@@ -2152,7 +2152,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 1013,
       "end": 1031,
@@ -2161,7 +2161,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 1064,
       "end": 1082,
@@ -2170,7 +2170,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 1089,
       "end": 1107,
@@ -2179,7 +2179,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 1126,
       "end": 1143,
@@ -2188,7 +2188,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 1161,
       "end": 1178,
@@ -2197,7 +2197,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 1203,
       "end": 1221,
@@ -2206,7 +2206,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 1244,
       "end": 1268,
@@ -2224,7 +2224,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 1917,
       "end": 1936,
@@ -2242,7 +2242,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property cannot be declared using a rest parameter",
+      "message": "A parameter property cannot be declared using a rest parameter.",
       "path": null,
       "start": 2171,
       "end": 2204,
@@ -2251,7 +2251,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 2171,
       "end": 2204,
