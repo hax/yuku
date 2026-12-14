@@ -3,6 +3,7 @@ const ast = @import("../ast.zig");
 const wk = @import("walk.zig");
 const sc = @import("../semantic/scope.zig");
 const bi = @import("../semantic/binder.zig");
+const private_names = @import("../semantic/private_names.zig");
 
 const Allocator = std.mem.Allocator;
 const NodePath = wk.NodePath;
@@ -25,6 +26,7 @@ pub const Ctx = struct {
     // empty in a `check` walk
     node_scopes: []ScopeId,
     node_parents: []ast.NodeIndex,
+    private: private_names.Builder = .{},
 
     pub fn init(tree: *ast.Tree, mode: Mode) Allocator.Error!Ctx {
         const node_count = if (mode == .analyze) tree.nodes.len else 0;
@@ -46,7 +48,9 @@ pub const Ctx = struct {
     pub fn finalize(self: *Ctx) Allocator.Error!Semantic {
         std.debug.assert(self.mode == .analyze);
         std.debug.assert(self.path.depth() == 0);
-        return self.symbols.finalize(self.scope.toScopeTree(), self.node_scopes, self.node_parents);
+        var model = try self.symbols.finalize(self.scope.toScopeTree(), self.node_scopes, self.node_parents);
+        model.private_names = try self.private.finish(self.symbols.allocator);
+        return model;
     }
 
     /// Whether the walk is inside a TypeScript type-only subtree.
@@ -76,6 +80,11 @@ pub const Ctx = struct {
         if (self.mode == .analyze) {
             self.node_scopes[@backingInt(index)] = self.scope.current;
             self.node_parents[@backingInt(index)] = parent;
+            if (tag == .class_body) {
+                try self.private.enterClassBody(self.symbols.allocator, self.tree, parent, index, data.class_body);
+            } else if (tag == .private_identifier) {
+                try self.private.use(self.symbols.allocator, self.tree, parent, index, data.private_identifier);
+            }
         }
         if (data.isTypeContext()) self.type_position_depth += 1;
 
@@ -114,6 +123,9 @@ pub const Ctx = struct {
         self.symbols.exit(tag);
         self.scope.exit(tag, index);
         if (data.isTypeContext()) self.type_position_depth -= 1;
+        if (tag == .class_body and self.mode == .analyze) {
+            self.private.exitClassBody(self.path.parent() orelse .null);
+        }
         self.path.pop();
     }
 };

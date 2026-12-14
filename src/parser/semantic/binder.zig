@@ -4,6 +4,7 @@ const static_semantics = @import("spec").static_semantics;
 const sc = @import("scope.zig");
 const lexical = @import("../lexical.zig");
 const dialect = @import("../dialect.zig");
+const private_names = @import("private_names.zig");
 
 const Allocator = std.mem.Allocator;
 const String = ast.String;
@@ -377,6 +378,7 @@ pub const Semantic = struct {
     node_scopes: []const ScopeId,
     node_parents: []const NodeIndex,
     node_links: []const NodeLink,
+    private_names: private_names.Table = .{},
 
     /// Yields the symbols declared directly in a scope.
     pub const BindingIterator = ScopeMap.Iterator;
@@ -418,6 +420,21 @@ pub const Semantic = struct {
     pub fn referenceOf(self: Semantic, node: NodeIndex) ?ReferenceId {
         const link = self.node_links[@backingInt(node)];
         return if (link == NodeLink.none or !link.reference) null else @fromBackingInt(link.id);
+    }
+
+    /// 名字叶节点上的私有声明或词法候选；非支持位置返回 null。
+    pub fn privateNameOf(self: *const Semantic, name_node: NodeIndex) ?private_names.PrivateName {
+        return self.private_names.nameOf(name_node);
+    }
+
+    /// 获取当前模型中有效、非 .none 的声明组。
+    pub fn privateGroup(self: *const Semantic, id: private_names.PrivateGroupId) private_names.PrivateGroup {
+        return self.private_names.group(id);
+    }
+
+    /// 声明组的名字叶节点，按源码顺序排列。
+    pub fn privateGroupDecls(self: *const Semantic, id: private_names.PrivateGroupId) []const NodeIndex {
+        return self.private_names.groupDecls(id);
     }
 
     /// The innermost scope of `node`, the one it creates if any.
