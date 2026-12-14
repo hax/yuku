@@ -378,6 +378,76 @@ test "the leftover ts_rules diagnostics carry the code, span and message of tsc"
     for (overload_modifiers) |case| try expectDiagnostics(case);
 }
 
+test "ambient overloads use the binder export context" {
+    // 只加独立导出列表，隐式导出就关闭；两次都比较同一对重载。
+    try expectDiagnostics(.{
+        .name = "implicitly exported overloads",
+        .source = "declare namespace N { function f(): void; export function f(x: string): void; }",
+        .expect = &.{},
+    });
+    try expectDiagnostics(.{
+        .name = "explicit overload alongside an export list",
+        .source = "declare namespace N { function f(): void; export function f(x: string): void; export {}; }",
+        .expect = &.{.{
+            .code = 2383,
+            .start = 58,
+            .end = 59,
+            .message = "Overload signatures must all be exported or non-exported.",
+        }},
+    });
+}
+
+test "static and instance overloads have independent implementations and flags" {
+    // 字段隔开同名的两组；两组各自比较修饰符，但签名各自紧跟实现，所以没有 TS2391。
+    try expectDiagnostics(.{
+        .name = "two implemented overloads with differing flags",
+        .source = "class C { private m(): void; public m() {} p = 1; protected static m(): void; static m() {} }",
+        .expect = &.{
+            .{ .code = 2385, .start = 18, .end = 19, .message = "Overload signatures must all be public, private or protected." },
+            .{ .code = 2385, .start = 67, .end = 68, .message = "Overload signatures must all be public, private or protected." },
+        },
+    });
+    try expectDiagnostics(.{
+        .name = "a member splits an instance overload from its implementation",
+        .source = "class C { m(): void; p = 1; m() {} static m(): void; static m() {} }",
+        .expect = &.{.{
+            .code = 2391,
+            .start = 10,
+            .end = 11,
+            .message = "Function implementation is missing or not immediately following the declaration.",
+        }},
+    });
+}
+
+test "an export list disables implicit exports only in its ambient namespace body" {
+    try expectDiagnostics(.{
+        .name = "a specifier exports the local declaration",
+        .source = "declare namespace N { const x: number; export {x}; }",
+        .expect = &.{},
+    });
+    // 同一个说明符只改为遇上显式导出的声明，立即变成冲突。
+    try expectDiagnostics(.{
+        .name = "a specifier conflicts with an explicit export",
+        .source = "declare namespace N { export const x: number; export {x}; }",
+        .expect = &.{.{
+            .code = 2484,
+            .start = 54,
+            .end = 55,
+            .message = "Export declaration conflicts with exported declaration of 'x'.",
+        }},
+    });
+    try expectDiagnostics(.{
+        .name = "another body retains its implicit exports",
+        .source = "declare namespace N { const x: number; } declare namespace N { const y: number; export {y as x}; }",
+        .expect = &.{.{
+            .code = 2484,
+            .start = 88,
+            .end = 94,
+            .message = "Export declaration conflicts with exported declaration of 'x'.",
+        }},
+    });
+}
+
 test "the shapes a leftover rule answers stay silent" {
     for (silent) |case| try expectDiagnostics(case);
 }

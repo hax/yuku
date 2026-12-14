@@ -1670,9 +1670,29 @@ test "the write gate reads one left-hand-side table for compound and asserted wr
     defer asserted.deinit();
     try testing.expectEqual(@as(usize, 1), asserted.diagnostics.items.len);
     const cast = asserted.diagnostics.items[0];
-    try testing.expectEqualStrings("Expected ';' after the assertion", cast.message);
+    try testing.expectEqualStrings("';' expected.", cast.message);
+    try testing.expectEqual(@as(u16, 1005), cast.code);
     try testing.expectEqual(ast.Span{ .start = 29, .end = 30 }, cast.span);
     try testing.expect(cast.parse_error);
+}
+
+test "assertion writes report TS1005 but writing a property of the asserted value does not" {
+    var asserted = try parseRecovering("let x: unknown; <string>x = 'a';\n");
+    defer asserted.deinit();
+    try testing.expectEqual(@as(usize, 1), asserted.diagnostics.items.len);
+    const diagnostic = asserted.diagnostics.items[0];
+    try testing.expectEqual(@as(u16, 1005), diagnostic.code);
+    try testing.expectEqual(ast.Span{ .start = 26, .end = 27 }, diagnostic.span);
+    try testing.expectEqualStrings("';' expected.", diagnostic.message);
+    try testing.expect(diagnostic.parse_error);
+
+    var property = try parseRecovering("let x: unknown; (x as {a: number}).a = 1;\n");
+    defer property.deinit();
+    try testing.expectEqual(@as(usize, 0), property.diagnostics.items.len);
+    // 赋值确实建立了属性访问作目标，未因恢复而丢掉整个表达式。
+    const body = property.extra(property.data(property.root).program.body);
+    const assignment = property.data(body[1]).expression_statement.expression;
+    try testing.expect(property.data(property.data(assignment).assignment_expression.left) == .member_expression);
 }
 
 test "rewinding an async call with many fresh strings preserves earlier ids" {

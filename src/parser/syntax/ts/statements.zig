@@ -1248,12 +1248,10 @@ fn reportExportedAmbientModule(
     });
 }
 
-/// 模块 block 的语境决定它允许哪些 export 形式：命名空间不算模块，augmentation
-/// 不接受 export 声明，ambient 模块接受 `export {}` 但仍只收名字形态的 export assignment。
+/// 命名空间不是模块；ambient 模块只收名字形态的 export assignment。
 const ModuleBlockExports = enum {
     namespace,
     ambient_module,
-    augmentation,
     /// 带引号名字的模块不在 ambient 语境里：tsc 停在 TS1035 上，block 里那些
     /// binder 规则一条都不跑，只剩 parser 自己的 TS1316 照报。
     bare,
@@ -1347,9 +1345,7 @@ fn checkModuleBlockExports(
         {}
         // 这条语句的插入点：同一条语句上的几条按报出来的顺序排，不会因为插回而反过来
         const slot = cursor;
-        // TS1316 是 parser 的规则，与 block 是哪种语境无关，所以先于语境判定报；
-        // tsc 的 TS2666 只锚 `export` 关键字，而 export 节点的 span 覆盖整条语句
-        const export_span = exportKeywordSpan(span);
+        // TS1316 是 parser 的规则，与 block 是哪种语境无关，所以先于语境判定报。
         // TS1316 是 TS 专属的规则：`.js` 里同一个 `export as namespace` 一条都不报
         if (parser.tree.data(statement) == .ts_namespace_export_declaration) {
             if (fileIsTs(parser)) try reports.report(slot, span, global_export_outside_module, .{
@@ -1366,12 +1362,6 @@ fn checkModuleBlockExports(
                         span,
                         export_assignment_in_namespace,
                         .{ .code = codes.export_assignment_in_namespace },
-                    ),
-                    .augmentation => try reports.report(
-                        slot,
-                        export_span,
-                        exports_in_augmentation,
-                        .{ .code = codes.exports_in_augmentation, .checker_grammar = true },
                     ),
                     .ambient_module, .bare => {},
                 }
@@ -1395,12 +1385,6 @@ fn checkModuleBlockExports(
                             export_in_namespace,
                             .{ .code = codes.export_in_namespace },
                         ),
-                    .augmentation => try reports.report(
-                        slot,
-                        export_span,
-                        exports_in_augmentation,
-                        .{ .code = codes.exports_in_augmentation, .checker_grammar = true },
-                    ),
                     .ambient_module, .bare => {},
                 }
             },
@@ -1411,12 +1395,6 @@ fn checkModuleBlockExports(
                     parser.tree.span(all.source),
                     export_in_namespace,
                     .{ .code = codes.export_in_namespace },
-                ),
-                .augmentation => try reports.report(
-                    slot,
-                    export_span,
-                    exports_in_augmentation,
-                    .{ .code = codes.exports_in_augmentation, .checker_grammar = true },
                 ),
                 .ambient_module, .bare => {},
             },
@@ -1440,15 +1418,6 @@ fn checkModuleBlockExports(
                         export_default_in_namespace,
                         .{ .code = codes.export_default_in_namespace, .checker_grammar = !is_expression },
                     ),
-                    .augmentation => if (is_expression) {
-                        try reports.report(slot, export_span, exports_in_augmentation, .{
-                            .code = codes.exports_in_augmentation,
-                            .checker_grammar = true,
-                        });
-                        try reportAmbientExportAssignment(parser, declaration, .{
-                            .block = .{ .reports = &reports, .at = slot },
-                        });
-                    },
                     .ambient_module => if (is_expression) {
                         try reportAmbientExportAssignment(parser, declaration, .{
                             .block = .{ .reports = &reports, .at = slot },
@@ -1868,6 +1837,9 @@ fn checkModuleBlockGlobals(
 ///
 /// 判定仍在这里：checker 只把事实交过来。
 pub fn checkFilePlacement(tree: *ast.Tree, module_syntax: bool) std.mem.Allocator.Error!void {
+    const has_parse_error = for (tree.diagnostics.items) |diagnostic| {
+        if (diagnostic.parse_error) break true;
+    } else false;
     const program = tree.data(tree.root).program;
     for (tree.extra(program.body)) |statement| {
         const declaration = switch (tree.data(statement)) {
@@ -1885,6 +1857,7 @@ pub fn checkFilePlacement(tree: *ast.Tree, module_syntax: bool) std.mem.Allocato
                     continue;
                 }
                 if (global.body == .null) continue;
+                if (!has_parse_error) try checkGlobalAugmentationExports(tree, global.body);
                 for (tree.extra(tree.data(global.body).ts_module_block.body)) |child| {
                     const nested = switch (tree.data(child)) {
                         .export_named_declaration => |named| named.declaration,
@@ -1904,13 +1877,13 @@ pub fn checkFilePlacement(tree: *ast.Tree, module_syntax: bool) std.mem.Allocato
             },
             else => {},
         }
-        if (!module_syntax) continue;
         const module = switch (tree.data(declaration)) {
             .ts_module_declaration => |module| module,
             else => continue,
         };
         if (module.kind != .module or module.id == .null or
             tree.data(module.id) != .string_literal or module.body == .null) continue;
+        if (!module_syntax and (has_parse_error or (!module.declare and tree.lang != .dts))) continue;
         for (tree.extra(tree.data(module.body).ts_module_block.body)) |child| {
             // `export declare module "inner" { }` 仍在 block 里，`export` 只是修饰符
             const nested_declaration = switch (tree.data(child)) {
@@ -1918,6 +1891,13 @@ pub fn checkFilePlacement(tree: *ast.Tree, module_syntax: bool) std.mem.Allocato
                 else => child,
             };
             if (nested_declaration == .null) continue;
+            if (!module_syntax) {
+                const nested = tree.data(nested_declaration);
+                if (nested == .ts_global_declaration and nested.ts_global_declaration.body != .null) {
+                    try checkGlobalAugmentationExports(tree, nested.ts_global_declaration.body);
+                }
+                continue;
+            }
             switch (tree.data(nested_declaration)) {
                 .ts_global_declaration => |global| try addDiagnostic(
                     tree,
@@ -1938,6 +1918,25 @@ pub fn checkFilePlacement(tree: *ast.Tree, module_syntax: bool) std.mem.Allocato
                 else => {},
             }
         }
+    }
+}
+
+/// 只有位置合法的 global 增强才检查块体；带引号的模块增强还需要程序层的合并事实。
+fn checkGlobalAugmentationExports(tree: *ast.Tree, block: ast.NodeIndex) std.mem.Allocator.Error!void {
+    for (tree.extra(tree.data(block).ts_module_block.body)) |statement| {
+        const forbidden = switch (tree.data(statement)) {
+            .ts_export_assignment, .export_all_declaration => true,
+            .export_named_declaration => |named| named.declaration == .null,
+            .export_default_declaration => |default| tree.data(default.declaration).isExpression(),
+            else => false,
+        };
+        if (!forbidden) continue;
+        try tree.addDiagnostic(.{
+            .span = exportKeywordSpan(tree.span(statement)),
+            .message = exports_in_augmentation,
+            .code = codes.exports_in_augmentation,
+            .checker_grammar = true,
+        });
     }
 }
 
@@ -1984,32 +1983,46 @@ fn needsDeclareInDts(data: ast.NodeData) bool {
     };
 }
 
-/// TS1254 只判初值的形态：字面量，以及可能是字面量枚举引用的名字链。类型不在 parser
-/// 的视野里，所以名字一律放行——漏报比拿残缺类型误报可靠。
+/// TS1254：只有语法足以否定初值时才报。枚举成员的类型要由类型检查器判定。
 pub fn isAmbientConstInitializer(tree: *const ast.Tree, expression: ast.NodeIndex) bool {
-    // 点分名与负号的层数由输入决定（可以到几十万层），所以走循环而不是递归
-    var current = expression;
-    while (true) switch (tree.data(current)) {
-        .numeric_literal, .string_literal, .bigint_literal, .boolean_literal => return true,
-        .template_literal => |literal| return literal.expressions.len == 0,
-        .identifier_reference => return true,
-        // 点分名才算名字；`E["A"]` 与 `this.x` 都被 tsc 判定过
-        .member_expression => |member| {
-            if (member.computed or tree.data(member.property) == .private_identifier) {
-                return false;
-            }
-            current = member.object;
-        },
-        // 负号只放过数字字面量：`-1` / `-1n` 是字面量，`-true`、`-"a"`、`+1`、`-E.A`
-        // 都被 tsc 判成 TS1254（实测 7.1.0-beta）。不必解析枚举引用就能收窄。
+    return classifyAmbientConstInitializer(tree, expression) != .invalid;
+}
+
+const AmbientInitializer = enum { literal, invalid, not_modeled };
+
+fn classifyAmbientConstInitializer(tree: *const ast.Tree, expression: ast.NodeIndex) AmbientInitializer {
+    switch (tree.data(expression)) {
+        .bigint_literal, .boolean_literal => return .literal,
+        .identifier_reference => return .not_modeled,
         .unary_expression => |unary| {
-            if (unary.operator != .negate) return false;
-            return switch (tree.data(unary.argument)) {
-                .numeric_literal, .bigint_literal => true,
-                else => false,
+            if (unary.operator == .negate and tree.data(unary.argument) == .bigint_literal) return .literal;
+        },
+        .member_expression => |member| {
+            // tsc 对下标多查两个语法事实：键是字符串或数字字面量，接收者是实体名。
+            if (member.computed and !isStringOrNumericInitializer(tree, member.property)) return .invalid;
+            if (tree.data(member.property) == .private_identifier) return .invalid;
+            var receiver = member.object;
+            // 限定名可有任意多段，迭代检查，不递归。
+            while (true) switch (tree.data(receiver)) {
+                .identifier_reference => return .not_modeled,
+                .member_expression => |segment| {
+                    if (segment.computed or tree.data(segment.property) == .private_identifier) return .invalid;
+                    receiver = segment.object;
+                },
+                else => return .invalid,
             };
         },
-        else => return false,
+        else => {},
+    }
+    return if (isStringOrNumericInitializer(tree, expression)) .literal else .invalid;
+}
+
+fn isStringOrNumericInitializer(tree: *const ast.Tree, node: ast.NodeIndex) bool {
+    return switch (tree.data(node)) {
+        .numeric_literal, .string_literal => true,
+        .template_literal => |literal| literal.expressions.len == 0,
+        .unary_expression => |unary| unary.operator == .negate and tree.data(unary.argument) == .numeric_literal,
+        else => false,
     };
 }
 
@@ -2869,7 +2882,7 @@ fn parseGlobalDeclaration(
     // 读完才知道，嵌套的带引号模块那条由 checkFilePlacement 补。
     const body_diagnostics = parser.diagnostics.items.len;
     const body = try parseModuleBlock(parser, placement == .file) orelse return null;
-    try checkModuleBlockExports(parser, body, .augmentation, body_diagnostics);
+    try checkModuleBlockExports(parser, body, .ambient_module, body_diagnostics);
     // 直接嵌套的 global 块不合法（TS2669），与其父块是不是相同的形状无关
     try checkModuleBlockGlobals(parser, body, false);
     return try parser.finish(start, .{

@@ -1194,6 +1194,29 @@ test "the file level module fact decides the global placement" {
     );
 }
 
+test "global augmentation exports are checked only at valid placement" {
+    // 同一个 global 块只增删文件级 export；脚本里的 TS2669 证明位置判断已运行。
+    try expectCheckedDiagnostics("script global export", "declare global { export {}; }\n", .{ .lang = .ts }, &.{.{
+        .start = 8,
+        .end = 14,
+        .code = 2669,
+        .message = "Augmentations for the global scope can only be directly nested in external modules or ambient module declarations.",
+    }});
+    const forbidden = "Exports and export assignments are not permitted in module augmentations.";
+    try expectCheckedDiagnostics("global export before module indicator", "declare global { export {}; } export {};\n", .{ .lang = .ts }, &.{.{
+        .start = 17,
+        .end = 23,
+        .code = 2666,
+        .message = forbidden,
+    }});
+    try expectCheckedDiagnostics("global export in an ambient module", "declare module \"m\" { global { export {}; } }\n", .{ .lang = .ts }, &.{.{
+        .start = 30,
+        .end = 36,
+        .code = 2666,
+        .message = forbidden,
+    }});
+}
+
 // ambient 语境里的初值：`var` / `let` 与带注解的 `const` 报 TS1039，没有注解的
 // `const` 只收字面量（TS1254）。`export` 包在外面不改声明本身。
 test "ambient initializers report through the export wrapper" {
@@ -1245,6 +1268,19 @@ test "ambient initializers report through the export wrapper" {
         \\
     ;
     try expectDiagnostics("ambient literal initializers", silent, .{ .lang = .ts }, &.{});
+}
+
+test "ambient const and readonly initializers accept possible literal enum subscripts" {
+    // 同一枚举的静态键沉默，换为变量键则由同一闸门报 TS1254。
+    const source = "declare namespace N { enum E { A = \"a\" } const key = \"A\"; " ++
+        "const x = E[key]; const y = E[\"A\"], z = E[`A`]; }\n" ++
+        "declare class C { readonly x = N.E[\"A\"]; }\n";
+    try expectDiagnostics("ambient enum subscripts", source, .{ .lang = .ts }, &.{.{
+        .start = 68,
+        .end = 74,
+        .code = 1254,
+        .message = "A 'const' initializer in an ambient context must be a string or numeric literal or literal enum reference.",
+    }});
 }
 
 // `with` 的 body 里 tsc 的 binder 不跑，TS1232 / TS1234 / TS1235 / TS1184 都不报，
@@ -3340,7 +3376,7 @@ test "a batch of nested declarations reports one modifier error each" {
         }},
     );
     // 复核实测少压的三条：tsc 在文件有解析错误时让位，旧表里没有这几个码。
-    try expectDiagnostics(
+    try expectCheckedDiagnostics(
         "an augmentation export yields to a parse error",
         "export {};\ndeclare global { export {}; }\nconst malformed = ;\n",
         .{ .lang = .ts },
@@ -3351,7 +3387,7 @@ test "a batch of nested declarations reports one modifier error each" {
             .message = "Expected an expression, but found ';'",
         }},
     );
-    try expectDiagnostics(
+    try expectCheckedDiagnostics(
         "the same augmentation export without a parse error reports",
         "export {};\ndeclare global { export {}; }\n",
         .{ .lang = .ts },
