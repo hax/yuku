@@ -1,0 +1,522 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 500,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ClassDeclaration",
+        "start": 160,
+        "end": 304,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 166,
+          "end": 179,
+          "name": "DeclareMethod",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 180,
+          "end": 304,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 184,
+              "end": 202,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 192,
+                "end": 193,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "TSEmptyBodyFunctionExpression",
+                "start": 193,
+                "end": 202,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": null,
+                "expression": false,
+                "typeParameters": null,
+                "returnType": {
+                  "type": "TSTypeAnnotation",
+                  "start": 195,
+                  "end": 201,
+                  "typeAnnotation": {
+                    "type": "TSVoidKeyword",
+                    "start": 197,
+                    "end": 201
+                  }
+                },
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            },
+            {
+              "type": "MethodDefinition",
+              "start": 220,
+              "end": 245,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 235,
+                "end": 236,
+                "name": "s",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "TSEmptyBodyFunctionExpression",
+                "start": 236,
+                "end": 245,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": null,
+                "expression": false,
+                "typeParameters": null,
+                "returnType": {
+                  "type": "TSTypeAnnotation",
+                  "start": 238,
+                  "end": 244,
+                  "typeAnnotation": {
+                    "type": "TSVoidKeyword",
+                    "start": 240,
+                    "end": 244
+                  }
+                },
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": true,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            },
+            {
+              "type": "MethodDefinition",
+              "start": 263,
+              "end": 287,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 275,
+                "end": 276,
+                "name": "g",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "TSEmptyBodyFunctionExpression",
+                "start": 276,
+                "end": 287,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": null,
+                "expression": false,
+                "typeParameters": null,
+                "returnType": {
+                  "type": "TSTypeAnnotation",
+                  "start": 278,
+                  "end": 286,
+                  "typeAnnotation": {
+                    "type": "TSNumberKeyword",
+                    "start": 280,
+                    "end": 286
+                  }
+                },
+                "declare": false
+              },
+              "kind": "get",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 337,
+        "end": 499,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 343,
+          "end": 354,
+          "name": "PlainMethod",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 355,
+          "end": 499,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 359,
+              "end": 371,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 359,
+                "end": 360,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 360,
+                "end": 371,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 369,
+                  "end": 371,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": {
+                  "type": "TSTypeAnnotation",
+                  "start": 362,
+                  "end": 368,
+                  "typeAnnotation": {
+                    "type": "TSVoidKeyword",
+                    "start": 364,
+                    "end": 368
+                  }
+                },
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            },
+            {
+              "type": "MethodDefinition",
+              "start": 374,
+              "end": 393,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 381,
+                "end": 382,
+                "name": "s",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 382,
+                "end": 393,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 391,
+                  "end": 393,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": {
+                  "type": "TSTypeAnnotation",
+                  "start": 384,
+                  "end": 390,
+                  "typeAnnotation": {
+                    "type": "TSVoidKeyword",
+                    "start": 386,
+                    "end": 390
+                  }
+                },
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": true,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            },
+            {
+              "type": "MethodDefinition",
+              "start": 396,
+              "end": 431,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 400,
+                "end": 401,
+                "name": "g",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 401,
+                "end": 431,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 412,
+                  "end": 431,
+                  "body": [
+                    {
+                      "type": "ReturnStatement",
+                      "start": 418,
+                      "end": 427,
+                      "argument": {
+                        "type": "Literal",
+                        "start": 425,
+                        "end": 426,
+                        "value": 1,
+                        "raw": "1"
+                      }
+                    }
+                  ]
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": {
+                  "type": "TSTypeAnnotation",
+                  "start": 403,
+                  "end": 411,
+                  "typeAnnotation": {
+                    "type": "TSNumberKeyword",
+                    "start": 405,
+                    "end": 411
+                  }
+                },
+                "declare": false
+              },
+              "kind": "get",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            },
+            {
+              "type": "MethodDefinition",
+              "start": 434,
+              "end": 497,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 449,
+                "end": 452,
+                "name": "gen",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 452,
+                "end": 497,
+                "id": null,
+                "generator": true,
+                "async": true,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 479,
+                  "end": 497,
+                  "body": [
+                    {
+                      "type": "ExpressionStatement",
+                      "start": 485,
+                      "end": 493,
+                      "expression": {
+                        "type": "YieldExpression",
+                        "start": 485,
+                        "end": 492,
+                        "argument": {
+                          "type": "Literal",
+                          "start": 491,
+                          "end": 492,
+                          "value": 1,
+                          "raw": "1"
+                        },
+                        "delegate": false
+                      },
+                      "directive": null
+                    }
+                  ]
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": {
+                  "type": "TSTypeAnnotation",
+                  "start": 454,
+                  "end": 478,
+                  "typeAnnotation": {
+                    "type": "TSTypeReference",
+                    "start": 456,
+                    "end": 478,
+                    "typeName": {
+                      "type": "Identifier",
+                      "start": 456,
+                      "end": 470,
+                      "name": "AsyncGenerator",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    },
+                    "typeArguments": {
+                      "type": "TSTypeParameterInstantiation",
+                      "start": 470,
+                      "end": 478,
+                      "params": [
+                        {
+                          "type": "TSNumberKeyword",
+                          "start": 471,
+                          "end": 477
+                        }
+                      ]
+                    }
+                  }
+                },
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": "private"
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " `declare` 在方法上的位置：AST 把 declare 记在方法上（不是独立节点），打印器把它",
+      "start": 0,
+      "end": 54
+    },
+    {
+      "type": "Line",
+      "value": " 放在方法修饰符的最前面，和属性、class 的写法一致。tsc 不接受方法上的 declare",
+      "start": 55,
+      "end": 105
+    },
+    {
+      "type": "Line",
+      "value": " （TS1031），所以这条只钉打印形态：declare 与非 declare 方法必须各自原样往返。",
+      "start": 106,
+      "end": 159
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1031",
+      "start": 203,
+      "end": 217
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1031",
+      "start": 246,
+      "end": 260
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1031",
+      "start": 288,
+      "end": 302
+    },
+    {
+      "type": "Line",
+      "value": " 负例：没有 declare 的方法，打印输出一字不变。",
+      "start": 306,
+      "end": 336
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "'declare' modifier cannot appear on class elements of this kind",
+      "path": null,
+      "start": 184,
+      "end": 191,
+      "labels": [],
+      "help": "Remove 'declare'"
+    },
+    {
+      "severity": "error",
+      "message": "'declare' modifier cannot appear on class elements of this kind",
+      "path": null,
+      "start": 227,
+      "end": 234,
+      "labels": [],
+      "help": "Remove 'declare'"
+    },
+    {
+      "severity": "error",
+      "message": "'declare' modifier cannot appear on class elements of this kind",
+      "path": null,
+      "start": 263,
+      "end": 270,
+      "labels": [],
+      "help": "Remove 'declare'"
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 135,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExportDefaultDeclaration",
+        "start": 63,
+        "end": 92,
+        "declaration": {
+          "type": "FunctionDeclaration",
+          "start": 78,
+          "end": 92,
+          "id": null,
+          "generator": false,
+          "async": false,
+          "params": [],
+          "body": {
+            "type": "BlockStatement",
+            "start": 90,
+            "end": 92,
+            "body": []
+          },
+          "expression": false,
+          "typeParameters": null,
+          "returnType": null,
+          "declare": false
+        },
+        "exportKind": "value"
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 93,
+        "end": 107,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 99,
+            "end": 106,
+            "id": {
+              "type": "Identifier",
+              "start": 99,
+              "end": 102,
+              "name": "Bar",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 105,
+              "end": 106,
+              "value": 1,
+              "raw": "1"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 108,
+        "end": 134,
+        "declaration": null,
+        "specifiers": [
+          {
+            "type": "ExportSpecifier",
+            "start": 117,
+            "end": 131,
+            "local": {
+              "type": "Identifier",
+              "start": 117,
+              "end": 120,
+              "name": "Bar",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 124,
+              "end": 131,
+              "name": "default",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          }
+        ],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " 2323 锚在出声明的名字上；匿名 `export default` 没有名字，tsc 锚 `export` 关键字。",
+      "start": 0,
+      "end": 62
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Cannot use 'export default' outside a module",
+      "path": null,
+      "start": 63,
+      "end": 92,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an export declaration outside a module",
+      "path": null,
+      "start": 108,
+      "end": 134,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

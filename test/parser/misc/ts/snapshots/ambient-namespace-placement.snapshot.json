@@ -536,7 +536,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "A namespace declaration is only allowed at the top level of a namespace or module",
+      "message": "A namespace declaration is only allowed at the top level of a namespace or module.",
       "path": null,
       "start": 192,
       "end": 201,
@@ -545,7 +545,7 @@
     },
     {
       "severity": "error",
-      "message": "A namespace declaration is only allowed at the top level of a namespace or module",
+      "message": "A namespace declaration is only allowed at the top level of a namespace or module.",
       "path": null,
       "start": 272,
       "end": 281,
@@ -554,7 +554,7 @@
     },
     {
       "severity": "error",
-      "message": "A namespace declaration is only allowed at the top level of a namespace or module",
+      "message": "A namespace declaration is only allowed at the top level of a namespace or module.",
       "path": null,
       "start": 345,
       "end": 354,
@@ -563,7 +563,7 @@
     },
     {
       "severity": "error",
-      "message": "A namespace declaration is only allowed at the top level of a namespace or module",
+      "message": "A namespace declaration is only allowed at the top level of a namespace or module.",
       "path": null,
       "start": 402,
       "end": 411,
@@ -572,7 +572,7 @@
     },
     {
       "severity": "error",
-      "message": "A namespace declaration is only allowed at the top level of a namespace or module",
+      "message": "A namespace declaration is only allowed at the top level of a namespace or module.",
       "path": null,
       "start": 459,
       "end": 468,
@@ -581,7 +581,7 @@
     },
     {
       "severity": "error",
-      "message": "A namespace declaration is only allowed at the top level of a namespace or module",
+      "message": "A namespace declaration is only allowed at the top level of a namespace or module.",
       "path": null,
       "start": 541,
       "end": 550,
@@ -590,10 +590,19 @@
     },
     {
       "severity": "error",
-      "message": "Statements are not allowed in ambient contexts",
+      "message": "Statements are not allowed in ambient contexts.",
       "path": null,
       "start": 539,
       "end": 540,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A 'namespace' declaration should not be declared using the 'module' keyword. Please use the 'namespace' keyword instead.",
+      "path": null,
+      "start": 755,
+      "end": 760,
       "labels": [],
       "help": null
     }

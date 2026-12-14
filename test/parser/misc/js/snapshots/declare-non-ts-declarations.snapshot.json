@@ -1,0 +1,443 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 703,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 166,
+        "end": 191,
+        "id": {
+          "type": "Identifier",
+          "start": 176,
+          "end": 177,
+          "name": "I"
+        },
+        "typeParameters": null,
+        "extends": [],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 178,
+          "end": 191,
+          "body": [
+            {
+              "type": "TSPropertySignature",
+              "start": 180,
+              "end": 189,
+              "key": {
+                "type": "Identifier",
+                "start": 180,
+                "end": 181,
+                "name": "a"
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 181,
+                "end": 189,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 183,
+                  "end": 189
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start": 209,
+        "end": 225,
+        "id": {
+          "type": "Identifier",
+          "start": 214,
+          "end": 215,
+          "name": "T"
+        },
+        "typeParameters": null,
+        "typeAnnotation": {
+          "type": "TSNumberKeyword",
+          "start": 218,
+          "end": 224
+        },
+        "declare": false
+      },
+      {
+        "type": "TSEnumDeclaration",
+        "start": 252,
+        "end": 264,
+        "id": {
+          "type": "Identifier",
+          "start": 257,
+          "end": 258,
+          "name": "E"
+        },
+        "body": {
+          "type": "TSEnumBody",
+          "start": 259,
+          "end": 264,
+          "members": [
+            {
+              "type": "TSEnumMember",
+              "start": 261,
+              "end": 262,
+              "id": {
+                "type": "Identifier",
+                "start": 261,
+                "end": 262,
+                "name": "A"
+              },
+              "initializer": null,
+              "computed": false
+            }
+          ]
+        },
+        "const": false,
+        "declare": false
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 295,
+        "end": 310,
+        "id": {
+          "type": "Identifier",
+          "start": 305,
+          "end": 306,
+          "name": "N"
+        },
+        "kind": "namespace",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 307,
+          "end": 310,
+          "body": []
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 338,
+        "end": 350,
+        "id": {
+          "type": "Identifier",
+          "start": 345,
+          "end": 346,
+          "name": "M"
+        },
+        "kind": "module",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 347,
+          "end": 350,
+          "body": []
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 382,
+        "end": 406,
+        "id": {
+          "type": "Identifier",
+          "start": 400,
+          "end": 402,
+          "name": "DN"
+        },
+        "kind": "namespace",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 403,
+          "end": 406,
+          "body": []
+        }
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 425,
+        "end": 449,
+        "id": {
+          "type": "Identifier",
+          "start": 443,
+          "end": 445,
+          "name": "DI"
+        },
+        "typeParameters": null,
+        "extends": [],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 446,
+          "end": 449,
+          "body": []
+        },
+        "declare": true
+      },
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start": 468,
+        "end": 493,
+        "id": {
+          "type": "Identifier",
+          "start": 481,
+          "end": 483,
+          "name": "DT"
+        },
+        "typeParameters": null,
+        "typeAnnotation": {
+          "type": "TSNumberKeyword",
+          "start": 486,
+          "end": 492
+        },
+        "declare": true
+      },
+      {
+        "type": "TSEnumDeclaration",
+        "start": 511,
+        "end": 532,
+        "id": {
+          "type": "Identifier",
+          "start": 524,
+          "end": 526,
+          "name": "DE"
+        },
+        "body": {
+          "type": "TSEnumBody",
+          "start": 527,
+          "end": 532,
+          "members": [
+            {
+              "type": "TSEnumMember",
+              "start": 529,
+              "end": 530,
+              "id": {
+                "type": "Identifier",
+                "start": 529,
+                "end": 530,
+                "name": "A"
+              },
+              "initializer": null,
+              "computed": false
+            }
+          ]
+        },
+        "const": false,
+        "declare": true
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 665,
+        "end": 687,
+        "id": {
+          "type": "Literal",
+          "start": 680,
+          "end": 683,
+          "value": "m",
+          "raw": "\"m\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 684,
+          "end": 687,
+          "body": []
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 688,
+        "end": 702,
+        "id": {
+          "type": "Literal",
+          "start": 695,
+          "end": 698,
+          "value": "n",
+          "raw": "\"n\""
+        },
+        "kind": "module",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 699,
+          "end": 702,
+          "body": []
+        }
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " tsc parses these declarations in a JavaScript file and reports the kind on the",
+      "start": 0,
+      "end": 81
+    },
+    {
+      "type": "Line",
+      "value": " name: TS8006 for interface / enum / namespace / module, TS8008 for a type alias.",
+      "start": 82,
+      "end": 165
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS8006",
+      "start": 194,
+      "end": 208
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS8008",
+      "start": 237,
+      "end": 251
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS8006",
+      "start": 280,
+      "end": 294
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS8006",
+      "start": 323,
+      "end": 337
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS8006",
+      "start": 366,
+      "end": 380
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS8006",
+      "start": 410,
+      "end": 424
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS8006",
+      "start": 453,
+      "end": 467
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS8008",
+      "start": 496,
+      "end": 510
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS8006",
+      "start": 539,
+      "end": 553
+    },
+    {
+      "type": "Line",
+      "value": " silent: an ambient module declaration is legal in a JS file, and the quoted",
+      "start": 555,
+      "end": 633
+    },
+    {
+      "type": "Line",
+      "value": " name is not a TS8006 anchor",
+      "start": 634,
+      "end": 664
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "'interface' declarations can only be used in TypeScript files.",
+      "path": null,
+      "start": 176,
+      "end": 177,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Type aliases can only be used in TypeScript files.",
+      "path": null,
+      "start": 214,
+      "end": 215,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'enum' declarations can only be used in TypeScript files.",
+      "path": null,
+      "start": 257,
+      "end": 258,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'namespace' declarations can only be used in TypeScript files.",
+      "path": null,
+      "start": 305,
+      "end": 306,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'module' declarations can only be used in TypeScript files.",
+      "path": null,
+      "start": 345,
+      "end": 346,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'namespace' declarations can only be used in TypeScript files.",
+      "path": null,
+      "start": 400,
+      "end": 402,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'interface' declarations can only be used in TypeScript files.",
+      "path": null,
+      "start": 443,
+      "end": 445,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Type aliases can only be used in TypeScript files.",
+      "path": null,
+      "start": 481,
+      "end": 483,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'enum' declarations can only be used in TypeScript files.",
+      "path": null,
+      "start": 524,
+      "end": 526,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

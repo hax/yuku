@@ -295,7 +295,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 217,
       "end": 224,
@@ -304,7 +304,7 @@
     },
     {
       "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 283,
       "end": 290,
@@ -313,7 +313,7 @@
     },
     {
       "severity": "error",
-      "message": "Modifiers cannot appear here",
+      "message": "Modifiers cannot appear here.",
       "path": null,
       "start": 353,
       "end": 360,
@@ -322,7 +322,7 @@
     },
     {
       "severity": "error",
-      "message": "Statements are not allowed in ambient contexts",
+      "message": "Statements are not allowed in ambient contexts.",
       "path": null,
       "start": 351,
       "end": 352,
@@ -331,7 +331,7 @@
     },
     {
       "severity": "error",
-      "message": "Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier",
+      "message": "Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier.",
       "path": null,
       "start": 263,
       "end": 272,
@@ -340,7 +340,7 @@
     },
     {
       "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 449,
       "end": 456,

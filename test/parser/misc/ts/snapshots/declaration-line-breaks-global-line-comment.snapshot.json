@@ -69,5 +69,15 @@
       "end": 80
     }
   ],
-  "diagnostics": []
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Augmentations for the global scope can only be directly nested in external modules or ambient module declarations.",
+      "path": null,
+      "start": 64,
+      "end": 70,
+      "labels": [],
+      "help": null
+    }
+  ]
 }

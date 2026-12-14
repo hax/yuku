@@ -728,7 +728,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "An implementation cannot be declared in ambient contexts",
+      "message": "An implementation cannot be declared in ambient contexts.",
       "path": null,
       "start": 167,
       "end": 168,
@@ -737,7 +737,7 @@
     },
     {
       "severity": "error",
-      "message": "An implementation cannot be declared in ambient contexts",
+      "message": "An implementation cannot be declared in ambient contexts.",
       "path": null,
       "start": 181,
       "end": 182,
@@ -746,7 +746,7 @@
     },
     {
       "severity": "error",
-      "message": "An implementation cannot be declared in ambient contexts",
+      "message": "An implementation cannot be declared in ambient contexts.",
       "path": null,
       "start": 206,
       "end": 207,
@@ -755,7 +755,7 @@
     },
     {
       "severity": "error",
-      "message": "An implementation cannot be declared in ambient contexts",
+      "message": "An implementation cannot be declared in ambient contexts.",
       "path": null,
       "start": 226,
       "end": 227,
@@ -764,7 +764,7 @@
     },
     {
       "severity": "error",
-      "message": "Initializers are not allowed in ambient contexts",
+      "message": "Initializers are not allowed in ambient contexts.",
       "path": null,
       "start": 236,
       "end": 237,
@@ -782,7 +782,7 @@
     },
     {
       "severity": "error",
-      "message": "An implementation cannot be declared in ambient contexts",
+      "message": "An implementation cannot be declared in ambient contexts.",
       "path": null,
       "start": 428,
       "end": 429,
@@ -818,7 +818,7 @@
     },
     {
       "severity": "error",
-      "message": "Initializers are not allowed in ambient contexts",
+      "message": "Initializers are not allowed in ambient contexts.",
       "path": null,
       "start": 537,
       "end": 538,

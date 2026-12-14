@@ -247,6 +247,15 @@
   "diagnostics": [
     {
       "severity": "error",
+      "message": "A 'namespace' declaration should not be declared using the 'module' keyword. Please use the 'namespace' keyword instead.",
+      "path": null,
+      "start": 57,
+      "end": 70,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
       "message": "A namespace declaration requires a body",
       "path": null,
       "start": 157,
@@ -265,6 +274,15 @@
     },
     {
       "severity": "error",
+      "message": "A 'namespace' declaration should not be declared using the 'module' keyword. Please use the 'namespace' keyword instead.",
+      "path": null,
+      "start": 214,
+      "end": 228,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
       "message": "A module declaration requires a body",
       "path": null,
       "start": 207,
@@ -280,6 +298,15 @@
       "end": 263,
       "labels": [],
       "help": "Add a body after the name, such as '{}'"
+    },
+    {
+      "severity": "error",
+      "message": "A 'namespace' declaration should not be declared using the 'module' keyword. Please use the 'namespace' keyword instead.",
+      "path": null,
+      "start": 280,
+      "end": 301,
+      "labels": [],
+      "help": null
     },
     {
       "severity": "error",

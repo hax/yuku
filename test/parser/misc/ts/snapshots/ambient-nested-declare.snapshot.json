@@ -461,7 +461,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 315,
       "end": 322,
@@ -470,7 +470,7 @@
     },
     {
       "severity": "error",
-      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "message": "Ambient modules cannot be nested in other modules or namespaces.",
       "path": null,
       "start": 330,
       "end": 338,
@@ -479,7 +479,7 @@
     },
     {
       "severity": "error",
-      "message": "An ambient module declaration is only allowed at the top level in a file",
+      "message": "An ambient module declaration is only allowed at the top level in a file.",
       "path": null,
       "start": 384,
       "end": 391,
@@ -488,7 +488,7 @@
     },
     {
       "severity": "error",
-      "message": "Statements are not allowed in ambient contexts",
+      "message": "Statements are not allowed in ambient contexts.",
       "path": null,
       "start": 382,
       "end": 383,
@@ -506,7 +506,7 @@
     },
     {
       "severity": "error",
-      "message": "An ambient module declaration is only allowed at the top level in a file",
+      "message": "An ambient module declaration is only allowed at the top level in a file.",
       "path": null,
       "start": 477,
       "end": 484,
@@ -515,7 +515,7 @@
     },
     {
       "severity": "error",
-      "message": "An ambient module declaration is only allowed at the top level in a file",
+      "message": "An ambient module declaration is only allowed at the top level in a file.",
       "path": null,
       "start": 546,
       "end": 553,
@@ -524,7 +524,7 @@
     },
     {
       "severity": "error",
-      "message": "An ambient module declaration is only allowed at the top level in a file",
+      "message": "An ambient module declaration is only allowed at the top level in a file.",
       "path": null,
       "start": 641,
       "end": 648,
@@ -533,7 +533,7 @@
     },
     {
       "severity": "error",
-      "message": "An implementation cannot be declared in ambient contexts",
+      "message": "An implementation cannot be declared in ambient contexts.",
       "path": null,
       "start": 633,
       "end": 634,
@@ -542,7 +542,7 @@
     },
     {
       "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 714,
       "end": 721,
@@ -551,7 +551,7 @@
     },
     {
       "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 770,
       "end": 777,
@@ -560,7 +560,7 @@
     },
     {
       "severity": "error",
-      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "message": "Ambient modules cannot be nested in other modules or namespaces.",
       "path": null,
       "start": 862,
       "end": 875,
@@ -569,7 +569,7 @@
     },
     {
       "severity": "error",
-      "message": "An ambient module declaration is only allowed at the top level in a file",
+      "message": "An ambient module declaration is only allowed at the top level in a file.",
       "path": null,
       "start": 905,
       "end": 912,

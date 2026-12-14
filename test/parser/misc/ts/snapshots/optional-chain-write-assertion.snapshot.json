@@ -1,0 +1,648 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 554,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 258,
+        "end": 277,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 270,
+            "end": 276,
+            "id": {
+              "type": "Identifier",
+              "start": 270,
+              "end": 276,
+              "name": "a",
+              "decorators": [],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 271,
+                "end": 276,
+                "typeAnnotation": {
+                  "type": "TSAnyKeyword",
+                  "start": 273,
+                  "end": 276
+                }
+              },
+              "optional": false
+            },
+            "init": null,
+            "definite": false
+          }
+        ],
+        "declare": true
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 278,
+        "end": 297,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 290,
+            "end": 296,
+            "id": {
+              "type": "Identifier",
+              "start": 290,
+              "end": 296,
+              "name": "v",
+              "decorators": [],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 291,
+                "end": 296,
+                "typeAnnotation": {
+                  "type": "TSAnyKeyword",
+                  "start": 293,
+                  "end": 296
+                }
+              },
+              "optional": false
+            },
+            "init": null,
+            "definite": false
+          }
+        ],
+        "declare": true
+      },
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start": 298,
+        "end": 311,
+        "id": {
+          "type": "Identifier",
+          "start": 303,
+          "end": 304,
+          "name": "T",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "typeAnnotation": {
+          "type": "TSAnyKeyword",
+          "start": 307,
+          "end": 310
+        },
+        "declare": false
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 313,
+        "end": 329,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 313,
+          "end": 328,
+          "left": {
+            "type": "TSAsExpression",
+            "start": 313,
+            "end": 324,
+            "expression": {
+              "type": "ChainExpression",
+              "start": 313,
+              "end": 317,
+              "expression": {
+                "type": "MemberExpression",
+                "start": 313,
+                "end": 317,
+                "object": {
+                  "type": "Identifier",
+                  "start": 313,
+                  "end": 314,
+                  "name": "a",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "property": {
+                  "type": "Identifier",
+                  "start": 316,
+                  "end": 317,
+                  "name": "b",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "computed": false,
+                "optional": true
+              }
+            },
+            "typeAnnotation": {
+              "type": "TSAnyKeyword",
+              "start": 321,
+              "end": 324
+            }
+          },
+          "right": {
+            "type": "Identifier",
+            "start": 327,
+            "end": 328,
+            "name": "v",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "operator": "="
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 330,
+        "end": 343,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 330,
+          "end": 342,
+          "left": {
+            "type": "TSAsExpression",
+            "start": 330,
+            "end": 338,
+            "expression": {
+              "type": "Identifier",
+              "start": 330,
+              "end": 331,
+              "name": "a",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "typeAnnotation": {
+              "type": "TSAnyKeyword",
+              "start": 335,
+              "end": 338
+            }
+          },
+          "right": {
+            "type": "Identifier",
+            "start": 341,
+            "end": 342,
+            "name": "v",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "operator": "="
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 344,
+        "end": 367,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 344,
+          "end": 366,
+          "left": {
+            "type": "TSSatisfiesExpression",
+            "start": 344,
+            "end": 362,
+            "expression": {
+              "type": "ChainExpression",
+              "start": 344,
+              "end": 348,
+              "expression": {
+                "type": "MemberExpression",
+                "start": 344,
+                "end": 348,
+                "object": {
+                  "type": "Identifier",
+                  "start": 344,
+                  "end": 345,
+                  "name": "a",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "property": {
+                  "type": "Identifier",
+                  "start": 347,
+                  "end": 348,
+                  "name": "b",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "computed": false,
+                "optional": true
+              }
+            },
+            "typeAnnotation": {
+              "type": "TSAnyKeyword",
+              "start": 359,
+              "end": 362
+            }
+          },
+          "right": {
+            "type": "Identifier",
+            "start": 365,
+            "end": 366,
+            "name": "v",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "operator": "="
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 368,
+        "end": 377,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 368,
+          "end": 376,
+          "left": {
+            "type": "TSTypeAssertion",
+            "start": 368,
+            "end": 372,
+            "typeAnnotation": {
+              "type": "TSTypeReference",
+              "start": 369,
+              "end": 370,
+              "typeName": {
+                "type": "Identifier",
+                "start": 369,
+                "end": 370,
+                "name": "T",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeArguments": null
+            },
+            "expression": {
+              "type": "Identifier",
+              "start": 371,
+              "end": 372,
+              "name": "a",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            }
+          },
+          "right": {
+            "type": "Identifier",
+            "start": 375,
+            "end": 376,
+            "name": "v",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "operator": "="
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 378,
+        "end": 395,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 378,
+          "end": 394,
+          "left": {
+            "type": "TSAsExpression",
+            "start": 378,
+            "end": 389,
+            "expression": {
+              "type": "ChainExpression",
+              "start": 378,
+              "end": 382,
+              "expression": {
+                "type": "MemberExpression",
+                "start": 378,
+                "end": 382,
+                "object": {
+                  "type": "Identifier",
+                  "start": 378,
+                  "end": 379,
+                  "name": "a",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "property": {
+                  "type": "Identifier",
+                  "start": 381,
+                  "end": 382,
+                  "name": "b",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "computed": false,
+                "optional": true
+              }
+            },
+            "typeAnnotation": {
+              "type": "TSAnyKeyword",
+              "start": 386,
+              "end": 389
+            }
+          },
+          "right": {
+            "type": "Identifier",
+            "start": 393,
+            "end": 394,
+            "name": "v",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "operator": "+="
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 481,
+        "end": 496,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 481,
+          "end": 495,
+          "left": {
+            "type": "TSAsExpression",
+            "start": 482,
+            "end": 490,
+            "expression": {
+              "type": "Identifier",
+              "start": 482,
+              "end": 483,
+              "name": "a",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "typeAnnotation": {
+              "type": "TSAnyKeyword",
+              "start": 487,
+              "end": 490
+            }
+          },
+          "right": {
+            "type": "Identifier",
+            "start": 494,
+            "end": 495,
+            "name": "v",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "operator": "="
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 497,
+        "end": 519,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 497,
+          "end": 518,
+          "left": {
+            "type": "TSSatisfiesExpression",
+            "start": 498,
+            "end": 513,
+            "expression": {
+              "type": "Identifier",
+              "start": 498,
+              "end": 499,
+              "name": "a",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "typeAnnotation": {
+              "type": "TSAnyKeyword",
+              "start": 510,
+              "end": 513
+            }
+          },
+          "right": {
+            "type": "Identifier",
+            "start": 517,
+            "end": 518,
+            "name": "v",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "operator": "="
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 520,
+        "end": 531,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 520,
+          "end": 530,
+          "left": {
+            "type": "TSTypeAssertion",
+            "start": 521,
+            "end": 525,
+            "typeAnnotation": {
+              "type": "TSTypeReference",
+              "start": 522,
+              "end": 523,
+              "typeName": {
+                "type": "Identifier",
+                "start": 522,
+                "end": 523,
+                "name": "T",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeArguments": null
+            },
+            "expression": {
+              "type": "Identifier",
+              "start": 524,
+              "end": 525,
+              "name": "a",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            }
+          },
+          "right": {
+            "type": "Identifier",
+            "start": 529,
+            "end": 530,
+            "name": "v",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "operator": "="
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 532,
+        "end": 541,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 532,
+          "end": 540,
+          "left": {
+            "type": "TSNonNullExpression",
+            "start": 533,
+            "end": 535,
+            "expression": {
+              "type": "Identifier",
+              "start": 533,
+              "end": 534,
+              "name": "a",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            }
+          },
+          "right": {
+            "type": "Identifier",
+            "start": 539,
+            "end": 540,
+            "name": "v",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "operator": "="
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 543,
+        "end": 553,
+        "expression": {
+          "type": "CallExpression",
+          "start": 543,
+          "end": 552,
+          "callee": {
+            "type": "MemberExpression",
+            "start": 543,
+            "end": 550,
+            "object": {
+              "type": "Literal",
+              "start": 543,
+              "end": 545,
+              "value": "",
+              "raw": "\"\""
+            },
+            "property": {
+              "type": "Identifier",
+              "start": 546,
+              "end": 550,
+              "name": "trim",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "computed": false,
+            "optional": false
+          },
+          "arguments": [],
+          "optional": false,
+          "typeArguments": null
+        },
+        "directive": null
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " A cast is not an assignment target. tsc rejects `x as T = v` in the grammar, at",
+      "start": 0,
+      "end": 82
+    },
+    {
+      "type": "Line",
+      "value": " the operator, before any optional chain is considered: it reports TS1005 \"';'",
+      "start": 83,
+      "end": 163
+    },
+    {
+      "type": "Line",
+      "value": " expected.\" even for a plain `x`, and `allowOptionalChainingAssignment` must not reach it.",
+      "start": 164,
+      "end": 256
+    },
+    {
+      "type": "Line",
+      "value": " valid: parenthesizing the whole target makes it an ordinary parenthesized target",
+      "start": 397,
+      "end": 480
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Expected ';' after the assertion",
+      "path": null,
+      "start": 325,
+      "end": 326,
+      "labels": [],
+      "help": "A cast is not an assignment target; parenthesize the whole target"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the assertion",
+      "path": null,
+      "start": 339,
+      "end": 340,
+      "labels": [],
+      "help": "A cast is not an assignment target; parenthesize the whole target"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the assertion",
+      "path": null,
+      "start": 363,
+      "end": 364,
+      "labels": [],
+      "help": "A cast is not an assignment target; parenthesize the whole target"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the assertion",
+      "path": null,
+      "start": 373,
+      "end": 374,
+      "labels": [],
+      "help": "A cast is not an assignment target; parenthesize the whole target"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the assertion",
+      "path": null,
+      "start": 390,
+      "end": 392,
+      "labels": [],
+      "help": "A cast is not an assignment target; parenthesize the whole target"
+    }
+  ]
+}

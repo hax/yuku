@@ -1,0 +1,590 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 418,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ClassDeclaration",
+        "start": 96,
+        "end": 132,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 102,
+          "end": 103,
+          "name": "A",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 104,
+          "end": 132,
+          "body": [
+            {
+              "type": "StaticBlock",
+              "start": 106,
+              "end": 130,
+              "body": [
+                {
+                  "type": "VariableDeclaration",
+                  "start": 115,
+                  "end": 121,
+                  "kind": "let",
+                  "declarations": [
+                    {
+                      "type": "VariableDeclarator",
+                      "start": 119,
+                      "end": 120,
+                      "id": {
+                        "type": "Identifier",
+                        "start": 119,
+                        "end": 120,
+                        "name": "x",
+                        "decorators": [],
+                        "typeAnnotation": null,
+                        "optional": false
+                      },
+                      "init": null,
+                      "definite": false
+                    }
+                  ],
+                  "declare": false
+                },
+                {
+                  "type": "VariableDeclaration",
+                  "start": 122,
+                  "end": 128,
+                  "kind": "var",
+                  "declarations": [
+                    {
+                      "type": "VariableDeclarator",
+                      "start": 126,
+                      "end": 127,
+                      "id": {
+                        "type": "Identifier",
+                        "start": 126,
+                        "end": 127,
+                        "name": "x",
+                        "decorators": [],
+                        "typeAnnotation": null,
+                        "optional": false
+                      },
+                      "init": null,
+                      "definite": false
+                    }
+                  ],
+                  "declare": false
+                }
+              ]
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 165,
+        "end": 205,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 171,
+          "end": 172,
+          "name": "B",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 173,
+          "end": 205,
+          "body": [
+            {
+              "type": "StaticBlock",
+              "start": 175,
+              "end": 203,
+              "body": [
+                {
+                  "type": "VariableDeclaration",
+                  "start": 184,
+                  "end": 190,
+                  "kind": "let",
+                  "declarations": [
+                    {
+                      "type": "VariableDeclarator",
+                      "start": 188,
+                      "end": 189,
+                      "id": {
+                        "type": "Identifier",
+                        "start": 188,
+                        "end": 189,
+                        "name": "y",
+                        "decorators": [],
+                        "typeAnnotation": null,
+                        "optional": false
+                      },
+                      "init": null,
+                      "definite": false
+                    }
+                  ],
+                  "declare": false
+                },
+                {
+                  "type": "BlockStatement",
+                  "start": 191,
+                  "end": 201,
+                  "body": [
+                    {
+                      "type": "VariableDeclaration",
+                      "start": 193,
+                      "end": 199,
+                      "kind": "var",
+                      "declarations": [
+                        {
+                          "type": "VariableDeclarator",
+                          "start": 197,
+                          "end": 198,
+                          "id": {
+                            "type": "Identifier",
+                            "start": 197,
+                            "end": 198,
+                            "name": "y",
+                            "decorators": [],
+                            "typeAnnotation": null,
+                            "optional": false
+                          },
+                          "init": null,
+                          "definite": false
+                        }
+                      ],
+                      "declare": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 243,
+        "end": 283,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 249,
+          "end": 250,
+          "name": "C",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 251,
+          "end": 283,
+          "body": [
+            {
+              "type": "StaticBlock",
+              "start": 253,
+              "end": 281,
+              "body": [
+                {
+                  "type": "BlockStatement",
+                  "start": 262,
+                  "end": 272,
+                  "body": [
+                    {
+                      "type": "VariableDeclaration",
+                      "start": 264,
+                      "end": 270,
+                      "kind": "let",
+                      "declarations": [
+                        {
+                          "type": "VariableDeclarator",
+                          "start": 268,
+                          "end": 269,
+                          "id": {
+                            "type": "Identifier",
+                            "start": 268,
+                            "end": 269,
+                            "name": "z",
+                            "decorators": [],
+                            "typeAnnotation": null,
+                            "optional": false
+                          },
+                          "init": null,
+                          "definite": false
+                        }
+                      ],
+                      "declare": false
+                    }
+                  ]
+                },
+                {
+                  "type": "VariableDeclaration",
+                  "start": 273,
+                  "end": 279,
+                  "kind": "var",
+                  "declarations": [
+                    {
+                      "type": "VariableDeclarator",
+                      "start": 277,
+                      "end": 278,
+                      "id": {
+                        "type": "Identifier",
+                        "start": 277,
+                        "end": 278,
+                        "name": "z",
+                        "decorators": [],
+                        "typeAnnotation": null,
+                        "optional": false
+                      },
+                      "init": null,
+                      "definite": false
+                    }
+                  ],
+                  "declare": false
+                }
+              ]
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 320,
+        "end": 350,
+        "id": {
+          "type": "Identifier",
+          "start": 329,
+          "end": 330,
+          "name": "g",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 333,
+          "end": 350,
+          "body": [
+            {
+              "type": "VariableDeclaration",
+              "start": 335,
+              "end": 341,
+              "kind": "let",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 339,
+                  "end": 340,
+                  "id": {
+                    "type": "Identifier",
+                    "start": 339,
+                    "end": 340,
+                    "name": "w",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "init": null,
+                  "definite": false
+                }
+              ],
+              "declare": false
+            },
+            {
+              "type": "VariableDeclaration",
+              "start": 342,
+              "end": 348,
+              "kind": "var",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 346,
+                  "end": 347,
+                  "id": {
+                    "type": "Identifier",
+                    "start": 346,
+                    "end": 347,
+                    "name": "w",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "init": null,
+                  "definite": false
+                }
+              ],
+              "declare": false
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 383,
+        "end": 417,
+        "id": {
+          "type": "Identifier",
+          "start": 392,
+          "end": 393,
+          "name": "h",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 396,
+          "end": 417,
+          "body": [
+            {
+              "type": "BlockStatement",
+              "start": 398,
+              "end": 415,
+              "body": [
+                {
+                  "type": "VariableDeclaration",
+                  "start": 400,
+                  "end": 406,
+                  "kind": "let",
+                  "declarations": [
+                    {
+                      "type": "VariableDeclarator",
+                      "start": 404,
+                      "end": 405,
+                      "id": {
+                        "type": "Identifier",
+                        "start": 404,
+                        "end": 405,
+                        "name": "v",
+                        "decorators": [],
+                        "typeAnnotation": null,
+                        "optional": false
+                      },
+                      "init": null,
+                      "definite": false
+                    }
+                  ],
+                  "declare": false
+                },
+                {
+                  "type": "VariableDeclaration",
+                  "start": 407,
+                  "end": 413,
+                  "kind": "var",
+                  "declarations": [
+                    {
+                      "type": "VariableDeclarator",
+                      "start": 411,
+                      "end": 412,
+                      "id": {
+                        "type": "Identifier",
+                        "start": 411,
+                        "end": 412,
+                        "name": "v",
+                        "decorators": [],
+                        "typeAnnotation": null,
+                        "optional": false
+                      },
+                      "init": null,
+                      "definite": false
+                    }
+                  ],
+                  "declare": false
+                }
+              ]
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " TS2481：static block 里的 var 与同一可见范围的块级声明同名。tsc 另有两条 TS2451，",
+      "start": 0,
+      "end": 61
+    },
+    {
+      "type": "Line",
+      "value": " yuku 只在 var 位报一条，首位由 label 复原。",
+      "start": 62,
+      "end": 95
+    },
+    {
+      "type": "Line",
+      "value": " var 在 static block 的嵌套块里同样发",
+      "start": 134,
+      "end": 164
+    },
+    {
+      "type": "Line",
+      "value": " 块级声明在嵌套块、var 在 static block 层时不发",
+      "start": 207,
+      "end": 242
+    },
+    {
+      "type": "Line",
+      "value": " 函数体是名字解析的边界：只有 TS2451，没有 TS2481",
+      "start": 285,
+      "end": 319
+    },
+    {
+      "type": "Line",
+      "value": " 函数体内的嵌套块同样不在 static block 里",
+      "start": 352,
+      "end": 382
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Cannot redeclare block-scoped variable 'x'",
+      "path": null,
+      "start": 126,
+      "end": 127,
+      "labels": [
+        {
+          "start": 119,
+          "end": 120,
+          "message": "'x' was first declared as a variable here"
+        },
+        {
+          "start": 126,
+          "end": 127,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'x'"
+    },
+    {
+      "severity": "error",
+      "message": "Cannot initialize outer scoped variable 'x' in the same scope as block scoped declaration 'x'.",
+      "path": null,
+      "start": 126,
+      "end": 127,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare block-scoped variable 'y'",
+      "path": null,
+      "start": 197,
+      "end": 198,
+      "labels": [
+        {
+          "start": 188,
+          "end": 189,
+          "message": "'y' was first declared as a variable here"
+        },
+        {
+          "start": 197,
+          "end": 198,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'y'"
+    },
+    {
+      "severity": "error",
+      "message": "Cannot initialize outer scoped variable 'y' in the same scope as block scoped declaration 'y'.",
+      "path": null,
+      "start": 197,
+      "end": 198,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare block-scoped variable 'w'",
+      "path": null,
+      "start": 346,
+      "end": 347,
+      "labels": [
+        {
+          "start": 339,
+          "end": 340,
+          "message": "'w' was first declared as a variable here"
+        },
+        {
+          "start": 346,
+          "end": 347,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'w'"
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare block-scoped variable 'v'",
+      "path": null,
+      "start": 411,
+      "end": 412,
+      "labels": [
+        {
+          "start": 404,
+          "end": 405,
+          "message": "'v' was first declared as a variable here"
+        },
+        {
+          "start": 411,
+          "end": 412,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'v'"
+    },
+    {
+      "severity": "error",
+      "message": "Cannot initialize outer scoped variable 'v' in the same scope as block scoped declaration 'v'.",
+      "path": null,
+      "start": 411,
+      "end": 412,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

@@ -1,0 +1,205 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 154,
+    "sourceType": "module",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 16,
+        "end": 32,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 22,
+            "end": 31,
+            "id": {
+              "type": "Identifier",
+              "start": 22,
+              "end": 27,
+              "name": "local",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 30,
+              "end": 31,
+              "value": 1,
+              "raw": "1"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 33,
+        "end": 50,
+        "declaration": null,
+        "specifiers": [
+          {
+            "type": "ExportSpecifier",
+            "start": 42,
+            "end": 47,
+            "local": {
+              "type": "Identifier",
+              "start": 42,
+              "end": 47,
+              "name": "local",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 42,
+              "end": 47,
+              "name": "local",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          }
+        ],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 52,
+        "end": 78,
+        "declaration": {
+          "type": "VariableDeclaration",
+          "start": 59,
+          "end": 78,
+          "kind": "const",
+          "declarations": [
+            {
+              "type": "VariableDeclarator",
+              "start": 65,
+              "end": 77,
+              "id": {
+                "type": "Identifier",
+                "start": 65,
+                "end": 73,
+                "name": "exported",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "init": {
+                "type": "Literal",
+                "start": 76,
+                "end": 77,
+                "value": 1,
+                "raw": "1"
+              },
+              "definite": false
+            }
+          ],
+          "declare": false
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 79,
+        "end": 101,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 85,
+            "end": 100,
+            "id": {
+              "type": "Identifier",
+              "start": 85,
+              "end": 96,
+              "name": "alias_local",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 99,
+              "end": 100,
+              "value": 2,
+              "raw": "2"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 102,
+        "end": 134,
+        "declaration": null,
+        "specifiers": [
+          {
+            "type": "ExportSpecifier",
+            "start": 111,
+            "end": 131,
+            "local": {
+              "type": "Identifier",
+              "start": 111,
+              "end": 122,
+              "name": "alias_local",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 126,
+              "end": 131,
+              "name": "other",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          }
+        ],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "ExportDefaultDeclaration",
+        "start": 136,
+        "end": 153,
+        "declaration": {
+          "type": "Literal",
+          "start": 151,
+          "end": 152,
+          "value": 1,
+          "raw": "1"
+        },
+        "exportKind": "value"
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " 没有同名导出声明时沉默。",
+      "start": 0,
+      "end": 15
+    }
+  ],
+  "diagnostics": []
+}

@@ -224,7 +224,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Statements are not allowed in ambient contexts",
+      "message": "Statements are not allowed in ambient contexts.",
       "path": null,
       "start": 106,
       "end": 107,
@@ -233,7 +233,7 @@
     },
     {
       "severity": "error",
-      "message": "Statements are not allowed in ambient contexts",
+      "message": "Statements are not allowed in ambient contexts.",
       "path": null,
       "start": 244,
       "end": 245,
@@ -242,7 +242,7 @@
     },
     {
       "severity": "error",
-      "message": "Statements are not allowed in ambient contexts",
+      "message": "Statements are not allowed in ambient contexts.",
       "path": null,
       "start": 360,
       "end": 361,
@@ -251,7 +251,7 @@
     },
     {
       "severity": "error",
-      "message": "Statements are not allowed in ambient contexts",
+      "message": "Statements are not allowed in ambient contexts.",
       "path": null,
       "start": 358,
       "end": 359,
@@ -260,7 +260,7 @@
     },
     {
       "severity": "error",
-      "message": "Statements are not allowed in ambient contexts",
+      "message": "Statements are not allowed in ambient contexts.",
       "path": null,
       "start": 467,
       "end": 468,

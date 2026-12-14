@@ -1,0 +1,286 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 219,
+    "sourceType": "module",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 36,
+        "end": 60,
+        "declaration": {
+          "type": "VariableDeclaration",
+          "start": 43,
+          "end": 60,
+          "kind": "const",
+          "declarations": [
+            {
+              "type": "VariableDeclarator",
+              "start": 49,
+              "end": 59,
+              "id": {
+                "type": "Identifier",
+                "start": 49,
+                "end": 55,
+                "name": "target",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "init": {
+                "type": "Literal",
+                "start": 58,
+                "end": 59,
+                "value": 1,
+                "raw": "1"
+              },
+              "definite": false
+            }
+          ],
+          "declare": false
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 61,
+        "end": 78,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 67,
+            "end": 77,
+            "id": {
+              "type": "Identifier",
+              "start": 67,
+              "end": 73,
+              "name": "source",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 76,
+              "end": 77,
+              "value": 2,
+              "raw": "2"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 79,
+        "end": 107,
+        "declaration": null,
+        "specifiers": [
+          {
+            "type": "ExportSpecifier",
+            "start": 88,
+            "end": 104,
+            "local": {
+              "type": "Identifier",
+              "start": 88,
+              "end": 94,
+              "name": "source",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 98,
+              "end": 104,
+              "name": "target",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          }
+        ],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "ExportDefaultDeclaration",
+        "start": 143,
+        "end": 172,
+        "declaration": {
+          "type": "ClassDeclaration",
+          "start": 158,
+          "end": 172,
+          "decorators": [],
+          "id": {
+            "type": "Identifier",
+            "start": 164,
+            "end": 169,
+            "name": "Named",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "superClass": null,
+          "body": {
+            "type": "ClassBody",
+            "start": 170,
+            "end": 172,
+            "body": []
+          },
+          "typeParameters": null,
+          "superTypeArguments": null,
+          "implements": [],
+          "abstract": false,
+          "declare": false
+        },
+        "exportKind": "value"
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 173,
+        "end": 189,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 179,
+            "end": 188,
+            "id": {
+              "type": "Identifier",
+              "start": 179,
+              "end": 184,
+              "name": "other",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 187,
+              "end": 188,
+              "value": 3,
+              "raw": "3"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 190,
+        "end": 218,
+        "declaration": null,
+        "specifiers": [
+          {
+            "type": "ExportSpecifier",
+            "start": 199,
+            "end": 215,
+            "local": {
+              "type": "Identifier",
+              "start": 199,
+              "end": 204,
+              "name": "other",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 208,
+              "end": 215,
+              "name": "default",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          }
+        ],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " 说明符可以换名导出：冲突看导出的名字，不看 local 的名字。",
+      "start": 0,
+      "end": 35
+    },
+    {
+      "type": "Line",
+      "value": " default 声明参与同名判定，报冲突时打印声明自己的名字",
+      "start": 109,
+      "end": 142
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'target'.",
+      "path": null,
+      "start": 49,
+      "end": 55,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'target'.",
+      "path": null,
+      "start": 88,
+      "end": 104,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'default'.",
+      "path": null,
+      "start": 164,
+      "end": 169,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'default'.",
+      "path": null,
+      "start": 199,
+      "end": 215,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Export declaration conflicts with exported declaration of 'target'.",
+      "path": null,
+      "start": 88,
+      "end": 104,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Export declaration conflicts with exported declaration of 'Named'.",
+      "path": null,
+      "start": 199,
+      "end": 215,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

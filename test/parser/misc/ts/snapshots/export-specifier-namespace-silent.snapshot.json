@@ -1,0 +1,246 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 189,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSModuleDeclaration",
+        "start": 59,
+        "end": 188,
+        "id": {
+          "type": "Identifier",
+          "start": 69,
+          "end": 70,
+          "name": "N",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 71,
+          "end": 188,
+          "body": [
+            {
+              "type": "VariableDeclaration",
+              "start": 75,
+              "end": 91,
+              "kind": "const",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 81,
+                  "end": 90,
+                  "id": {
+                    "type": "Identifier",
+                    "start": 81,
+                    "end": 86,
+                    "name": "local",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "init": {
+                    "type": "Literal",
+                    "start": 89,
+                    "end": 90,
+                    "value": 1,
+                    "raw": "1"
+                  },
+                  "definite": false
+                }
+              ],
+              "declare": false
+            },
+            {
+              "type": "ExportNamedDeclaration",
+              "start": 94,
+              "end": 111,
+              "declaration": {
+                "type": "VariableDeclaration",
+                "start": 101,
+                "end": 111,
+                "kind": "var",
+                "declarations": [
+                  {
+                    "type": "VariableDeclarator",
+                    "start": 105,
+                    "end": 110,
+                    "id": {
+                      "type": "Identifier",
+                      "start": 105,
+                      "end": 106,
+                      "name": "a",
+                      "decorators": [],
+                      "typeAnnotation": null,
+                      "optional": false
+                    },
+                    "init": {
+                      "type": "Literal",
+                      "start": 109,
+                      "end": 110,
+                      "value": 1,
+                      "raw": "1"
+                    },
+                    "definite": false
+                  }
+                ],
+                "declare": false
+              },
+              "specifiers": [],
+              "source": null,
+              "attributes": [],
+              "exportKind": "value"
+            },
+            {
+              "type": "ExportNamedDeclaration",
+              "start": 114,
+              "end": 131,
+              "declaration": null,
+              "specifiers": [
+                {
+                  "type": "ExportSpecifier",
+                  "start": 123,
+                  "end": 128,
+                  "local": {
+                    "type": "Identifier",
+                    "start": 123,
+                    "end": 128,
+                    "name": "local",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "exported": {
+                    "type": "Identifier",
+                    "start": 123,
+                    "end": 128,
+                    "name": "local",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "exportKind": "value"
+                }
+              ],
+              "source": null,
+              "attributes": [],
+              "exportKind": "value"
+            },
+            {
+              "type": "ExportNamedDeclaration",
+              "start": 134,
+              "end": 158,
+              "declaration": null,
+              "specifiers": [
+                {
+                  "type": "ExportSpecifier",
+                  "start": 143,
+                  "end": 155,
+                  "local": {
+                    "type": "Identifier",
+                    "start": 143,
+                    "end": 144,
+                    "name": "a",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "exported": {
+                    "type": "Identifier",
+                    "start": 148,
+                    "end": 155,
+                    "name": "renamed",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "exportKind": "value"
+                }
+              ],
+              "source": null,
+              "attributes": [],
+              "exportKind": "value"
+            },
+            {
+              "type": "ExportNamedDeclaration",
+              "start": 161,
+              "end": 186,
+              "declaration": null,
+              "specifiers": [
+                {
+                  "type": "ExportSpecifier",
+                  "start": 170,
+                  "end": 183,
+                  "local": {
+                    "type": "Identifier",
+                    "start": 170,
+                    "end": 171,
+                    "name": "a",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "exported": {
+                    "type": "Literal",
+                    "start": 175,
+                    "end": 183,
+                    "value": "quoted",
+                    "raw": "\"quoted\""
+                  },
+                  "exportKind": "value"
+                }
+              ],
+              "source": null,
+              "attributes": [],
+              "exportKind": "value"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " 这些名字都不在 namespace 的导出表里，或者只是改名导出：tsc 只报 TS1194，没有 2484。",
+      "start": 0,
+      "end": 58
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Export declarations are not permitted in a namespace.",
+      "path": null,
+      "start": 114,
+      "end": 131,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Export declarations are not permitted in a namespace.",
+      "path": null,
+      "start": 134,
+      "end": 158,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Export declarations are not permitted in a namespace.",
+      "path": null,
+      "start": 161,
+      "end": 186,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

@@ -1,0 +1,191 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 587,
+    "sourceType": "module",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ImportDeclaration",
+        "start": 394,
+        "end": 415,
+        "specifiers": [],
+        "source": {
+          "type": "Literal",
+          "start": 401,
+          "end": 414,
+          "value": "side-effect",
+          "raw": "\"side-effect\""
+        },
+        "attributes": [],
+        "phase": null,
+        "importKind": "value"
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 456,
+        "end": 491,
+        "id": {
+          "type": "Literal",
+          "start": 471,
+          "end": 474,
+          "value": "m",
+          "raw": "\"m\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 475,
+          "end": 491,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 479,
+              "end": 489,
+              "id": {
+                "type": "Identifier",
+                "start": 479,
+                "end": 485,
+                "name": "global",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 486,
+                "end": 489,
+                "body": []
+              },
+              "kind": "global",
+              "declare": false,
+              "global": true
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 547,
+        "end": 586,
+        "id": {
+          "type": "Literal",
+          "start": 562,
+          "end": 565,
+          "value": "a",
+          "raw": "\"a\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 566,
+          "end": 586,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 570,
+              "end": 584,
+              "id": {
+                "type": "Literal",
+                "start": 577,
+                "end": 580,
+                "value": "b",
+                "raw": "\"b\""
+              },
+              "kind": "module",
+              "declare": false,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 581,
+                "end": 584,
+                "body": []
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " A file with an import or export is an external module, so a top level",
+      "start": 0,
+      "end": 72
+    },
+    {
+      "type": "Line",
+      "value": " `declare module \"x\"` is a module augmentation rather than an ambient module",
+      "start": 73,
+      "end": 151
+    },
+    {
+      "type": "Line",
+      "value": " declaration: a `global` directly inside it reports TS2669, and a nested module",
+      "start": 152,
+      "end": 233
+    },
+    {
+      "type": "Line",
+      "value": " declaration reports TS2435.",
+      "start": 234,
+      "end": 264
+    },
+    {
+      "type": "Line",
+      "value": "",
+      "start": 265,
+      "end": 267
+    },
+    {
+      "type": "Line",
+      "value": " tsc also reports TS2664 (whether the augmented module exists), which needs the",
+      "start": 268,
+      "end": 349
+    },
+    {
+      "type": "Line",
+      "value": " program, so these cases do not carry it.",
+      "start": 350,
+      "end": 393
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS2669 -- anchored on `global`",
+      "start": 417,
+      "end": 455
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS2435 -- the quoted name of the nested block",
+      "start": 493,
+      "end": 546
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Augmentations for the global scope can only be directly nested in external modules or ambient module declarations.",
+      "path": null,
+      "start": 479,
+      "end": 485,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Ambient modules cannot be nested in other modules or namespaces.",
+      "path": null,
+      "start": 577,
+      "end": 580,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

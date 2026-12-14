@@ -1,0 +1,99 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 132,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 59,
+        "end": 83,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 73,
+            "end": 82,
+            "id": {
+              "type": "Identifier",
+              "start": 73,
+              "end": 82,
+              "name": "A",
+              "decorators": [],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 74,
+                "end": 82,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 76,
+                  "end": 82
+                }
+              },
+              "optional": false
+            },
+            "init": null,
+            "definite": false
+          }
+        ],
+        "declare": true
+      },
+      {
+        "type": "ExportDefaultDeclaration",
+        "start": 84,
+        "end": 103,
+        "declaration": {
+          "type": "ParenthesizedExpression",
+          "start": 99,
+          "end": 102,
+          "expression": {
+            "type": "Identifier",
+            "start": 100,
+            "end": 101,
+            "name": "A",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          }
+        },
+        "exportKind": "value"
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " `export default <表达式>` 是 export assignment 的另一半，同样只收名字。",
+      "start": 0,
+      "end": 58
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS2714",
+      "start": 117,
+      "end": 131
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Cannot use 'export default' outside a module",
+      "path": null,
+      "start": 84,
+      "end": 103,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The expression of an export assignment must be an identifier or qualified name in an ambient context.",
+      "path": null,
+      "start": 99,
+      "end": 102,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

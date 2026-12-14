@@ -1,0 +1,276 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 480,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSModuleDeclaration",
+        "start": 63,
+        "end": 79,
+        "id": {
+          "type": "Identifier",
+          "start": 70,
+          "end": 76,
+          "name": "Legacy",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "module",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 77,
+          "end": 79,
+          "body": []
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 123,
+        "end": 154,
+        "id": {
+          "type": "Identifier",
+          "start": 138,
+          "end": 151,
+          "name": "LegacyAmbient",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 152,
+          "end": 154,
+          "body": []
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 183,
+        "end": 206,
+        "id": {
+          "type": "TSQualifiedName",
+          "start": 190,
+          "end": 203,
+          "left": {
+            "type": "Identifier",
+            "start": 190,
+            "end": 196,
+            "name": "Legacy",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "right": {
+            "type": "Identifier",
+            "start": 197,
+            "end": 203,
+            "name": "Dotted",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          }
+        },
+        "kind": "module",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 204,
+          "end": 206,
+          "body": []
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 255,
+        "end": 274,
+        "id": {
+          "type": "Identifier",
+          "start": 265,
+          "end": 271,
+          "name": "Modern",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 272,
+          "end": 274,
+          "body": []
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 315,
+        "end": 395,
+        "id": {
+          "type": "Identifier",
+          "start": 325,
+          "end": 331,
+          "name": "Nested",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 332,
+          "end": 395,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 336,
+              "end": 351,
+              "id": {
+                "type": "Identifier",
+                "start": 343,
+                "end": 348,
+                "name": "Inner",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "kind": "module",
+              "declare": false,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 349,
+                "end": 351,
+                "body": []
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 397,
+        "end": 423,
+        "id": {
+          "type": "Literal",
+          "start": 412,
+          "end": 420,
+          "value": "quoted",
+          "raw": "\"quoted\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 421,
+          "end": 423,
+          "body": []
+        }
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " #34：用 `module` 关键字声明命名空间要换成 `namespace`（TS1540），点分名每一段各报一条。",
+      "start": 0,
+      "end": 62
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1540",
+      "start": 108,
+      "end": 122
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1540",
+      "start": 168,
+      "end": 182
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1540 and TS1540",
+      "start": 228,
+      "end": 253
+    },
+    {
+      "type": "Line",
+      "value": " tsc: silent",
+      "start": 300,
+      "end": 314
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1540",
+      "start": 379,
+      "end": 393
+    },
+    {
+      "type": "Line",
+      "value": " tsc: silent -- 引号名是 ambient module",
+      "start": 442,
+      "end": 479
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "A 'namespace' declaration should not be declared using the 'module' keyword. Please use the 'namespace' keyword instead.",
+      "path": null,
+      "start": 70,
+      "end": 76,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A 'namespace' declaration should not be declared using the 'module' keyword. Please use the 'namespace' keyword instead.",
+      "path": null,
+      "start": 138,
+      "end": 151,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A 'namespace' declaration should not be declared using the 'module' keyword. Please use the 'namespace' keyword instead.",
+      "path": null,
+      "start": 190,
+      "end": 196,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A 'namespace' declaration should not be declared using the 'module' keyword. Please use the 'namespace' keyword instead.",
+      "path": null,
+      "start": 197,
+      "end": 203,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A 'namespace' declaration should not be declared using the 'module' keyword. Please use the 'namespace' keyword instead.",
+      "path": null,
+      "start": 343,
+      "end": 348,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

@@ -583,6 +583,15 @@
     },
     {
       "severity": "error",
+      "message": "A label is not allowed here.",
+      "path": null,
+      "start": 290,
+      "end": 291,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
       "message": "Async generators can only be declared at the top level or inside a block",
       "path": null,
       "start": 293,

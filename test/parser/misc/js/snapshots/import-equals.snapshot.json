@@ -1,0 +1,197 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 286,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSImportEqualsDeclaration",
+        "start": 52,
+        "end": 76,
+        "id": {
+          "type": "Identifier",
+          "start": 59,
+          "end": 60,
+          "name": "x"
+        },
+        "moduleReference": {
+          "type": "TSExternalModuleReference",
+          "start": 63,
+          "end": 75,
+          "expression": {
+            "type": "Literal",
+            "start": 71,
+            "end": 74,
+            "value": "m",
+            "raw": "\"m\""
+          }
+        },
+        "importKind": "value"
+      },
+      {
+        "type": "TSImportEqualsDeclaration",
+        "start": 100,
+        "end": 127,
+        "id": {
+          "type": "Identifier",
+          "start": 107,
+          "end": 111,
+          "name": "type"
+        },
+        "moduleReference": {
+          "type": "TSExternalModuleReference",
+          "start": 114,
+          "end": 126,
+          "expression": {
+            "type": "Literal",
+            "start": 122,
+            "end": 125,
+            "value": "m",
+            "raw": "\"m\""
+          }
+        },
+        "importKind": "value"
+      },
+      {
+        "type": "TSImportEqualsDeclaration",
+        "start": 160,
+        "end": 189,
+        "id": {
+          "type": "Identifier",
+          "start": 172,
+          "end": 173,
+          "name": "y"
+        },
+        "moduleReference": {
+          "type": "TSExternalModuleReference",
+          "start": 176,
+          "end": 188,
+          "expression": {
+            "type": "Literal",
+            "start": 184,
+            "end": 187,
+            "value": "m",
+            "raw": "\"m\""
+          }
+        },
+        "importKind": "type"
+      },
+      {
+        "type": "TSImportEqualsDeclaration",
+        "start": 221,
+        "end": 235,
+        "id": {
+          "type": "Identifier",
+          "start": 228,
+          "end": 229,
+          "name": "z"
+        },
+        "moduleReference": {
+          "type": "Identifier",
+          "start": 232,
+          "end": 234,
+          "name": "ns"
+        },
+        "importKind": "value"
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 269,
+        "end": 285,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 275,
+            "end": 284,
+            "id": {
+              "type": "Identifier",
+              "start": 275,
+              "end": 280,
+              "name": "after"
+            },
+            "init": {
+              "type": "Literal",
+              "start": 283,
+              "end": 284,
+              "value": 1,
+              "raw": "1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " `.js` 里 tsc 照样解析 `import ... =`，只在整条语句上报 TS8002。",
+      "start": 0,
+      "end": 51
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS8002",
+      "start": 85,
+      "end": 99
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS8002（`type` 是别名）",
+      "start": 133,
+      "end": 159
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS8002（`type` 是修饰符）",
+      "start": 193,
+      "end": 220
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS8002",
+      "start": 254,
+      "end": 268
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "'import ... =' can only be used in TypeScript files.",
+      "path": null,
+      "start": 52,
+      "end": 76,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'import ... =' can only be used in TypeScript files.",
+      "path": null,
+      "start": 100,
+      "end": 127,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'import ... =' can only be used in TypeScript files.",
+      "path": null,
+      "start": 160,
+      "end": 189,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'import ... =' can only be used in TypeScript files.",
+      "path": null,
+      "start": 221,
+      "end": 235,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

@@ -1,0 +1,469 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 496,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "LabeledStatement",
+        "start": 103,
+        "end": 137,
+        "label": {
+          "type": "Identifier",
+          "start": 103,
+          "end": 108,
+          "name": "label",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "TSDeclareFunction",
+          "start": 110,
+          "end": 137,
+          "id": {
+            "type": "Identifier",
+            "start": 127,
+            "end": 128,
+            "name": "f",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "generator": false,
+          "async": false,
+          "params": [],
+          "body": null,
+          "expression": false,
+          "typeParameters": null,
+          "returnType": {
+            "type": "TSTypeAnnotation",
+            "start": 130,
+            "end": 136,
+            "typeAnnotation": {
+              "type": "TSVoidKeyword",
+              "start": 132,
+              "end": 136
+            }
+          },
+          "declare": true
+        }
+      },
+      {
+        "type": "LabeledStatement",
+        "start": 166,
+        "end": 196,
+        "label": {
+          "type": "Identifier",
+          "start": 166,
+          "end": 180,
+          "name": "labelInterface",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "TSInterfaceDeclaration",
+          "start": 182,
+          "end": 196,
+          "id": {
+            "type": "Identifier",
+            "start": 192,
+            "end": 193,
+            "name": "I",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "typeParameters": null,
+          "extends": [],
+          "body": {
+            "type": "TSInterfaceBody",
+            "start": 194,
+            "end": 196,
+            "body": []
+          },
+          "declare": false
+        }
+      },
+      {
+        "type": "LabeledStatement",
+        "start": 212,
+        "end": 239,
+        "label": {
+          "type": "Identifier",
+          "start": 212,
+          "end": 221,
+          "name": "labelType",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "TSTypeAliasDeclaration",
+          "start": 223,
+          "end": 239,
+          "id": {
+            "type": "Identifier",
+            "start": 228,
+            "end": 229,
+            "name": "T",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "typeParameters": null,
+          "typeAnnotation": {
+            "type": "TSNumberKeyword",
+            "start": 232,
+            "end": 238
+          },
+          "declare": false
+        }
+      },
+      {
+        "type": "LabeledStatement",
+        "start": 255,
+        "end": 275,
+        "label": {
+          "type": "Identifier",
+          "start": 255,
+          "end": 264,
+          "name": "labelEnum",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "TSEnumDeclaration",
+          "start": 266,
+          "end": 275,
+          "id": {
+            "type": "Identifier",
+            "start": 271,
+            "end": 272,
+            "name": "E",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "body": {
+            "type": "TSEnumBody",
+            "start": 273,
+            "end": 275,
+            "members": []
+          },
+          "const": false,
+          "declare": false
+        }
+      },
+      {
+        "type": "LabeledStatement",
+        "start": 334,
+        "end": 375,
+        "label": {
+          "type": "Identifier",
+          "start": 334,
+          "end": 339,
+          "name": "outer",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "LabeledStatement",
+          "start": 341,
+          "end": 375,
+          "label": {
+            "type": "Identifier",
+            "start": 341,
+            "end": 346,
+            "name": "inner",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "body": {
+            "type": "TSDeclareFunction",
+            "start": 348,
+            "end": 375,
+            "id": {
+              "type": "Identifier",
+              "start": 365,
+              "end": 366,
+              "name": "g",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "generator": false,
+            "async": false,
+            "params": [],
+            "body": null,
+            "expression": false,
+            "typeParameters": null,
+            "returnType": {
+              "type": "TSTypeAnnotation",
+              "start": 368,
+              "end": 374,
+              "typeAnnotation": {
+                "type": "TSVoidKeyword",
+                "start": 370,
+                "end": 374
+              }
+            },
+            "declare": true
+          }
+        }
+      },
+      {
+        "type": "LabeledStatement",
+        "start": 428,
+        "end": 459,
+        "label": {
+          "type": "Identifier",
+          "start": 428,
+          "end": 439,
+          "name": "silentBlock",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "BlockStatement",
+          "start": 441,
+          "end": 459,
+          "body": [
+            {
+              "type": "VariableDeclaration",
+              "start": 445,
+              "end": 457,
+              "kind": "const",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 451,
+                  "end": 456,
+                  "id": {
+                    "type": "Identifier",
+                    "start": 451,
+                    "end": 452,
+                    "name": "y",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "init": {
+                    "type": "Literal",
+                    "start": 455,
+                    "end": 456,
+                    "value": 1,
+                    "raw": "1"
+                  },
+                  "definite": false
+                }
+              ],
+              "declare": false
+            }
+          ]
+        }
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 460,
+        "end": 470,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 464,
+            "end": 469,
+            "id": {
+              "type": "Identifier",
+              "start": 464,
+              "end": 465,
+              "name": "z",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 468,
+              "end": 469,
+              "value": 1,
+              "raw": "1"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "LabeledStatement",
+        "start": 471,
+        "end": 495,
+        "label": {
+          "type": "Identifier",
+          "start": 471,
+          "end": 487,
+          "name": "silentExpression",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "ExpressionStatement",
+          "start": 489,
+          "end": 495,
+          "expression": {
+            "type": "AssignmentExpression",
+            "start": 489,
+            "end": 494,
+            "left": {
+              "type": "Identifier",
+              "start": 489,
+              "end": 490,
+              "name": "z",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "right": {
+              "type": "Literal",
+              "start": 493,
+              "end": 494,
+              "value": 2,
+              "raw": "2"
+            },
+            "operator": "="
+          },
+          "directive": null
+        }
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " 标签后面的声明：TS1344 锚在 label 上，在源码里排在 body 前面，所以它比 body 自己",
+      "start": 0,
+      "end": 56
+    },
+    {
+      "type": "Line",
+      "value": " 的诊断先发（tsc 的 parse 诊断顺序如此）。这里挑的都是两侧逐条一致的形状。",
+      "start": 57,
+      "end": 102
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1344, then TS1184",
+      "start": 138,
+      "end": 165
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1344",
+      "start": 197,
+      "end": 211
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1344",
+      "start": 240,
+      "end": 254
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1344",
+      "start": 276,
+      "end": 290
+    },
+    {
+      "type": "Line",
+      "value": " 嵌套标签只报内层：内层的 body 才是声明，外层的 body 是标签语句。",
+      "start": 292,
+      "end": 333
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1344, then TS1184",
+      "start": 376,
+      "end": 403
+    },
+    {
+      "type": "Line",
+      "value": " 非声明 body 不报 TS1344。",
+      "start": 405,
+      "end": 427
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "A label is not allowed here.",
+      "path": null,
+      "start": 103,
+      "end": 108,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Modifiers cannot appear here.",
+      "path": null,
+      "start": 110,
+      "end": 117,
+      "labels": [],
+      "help": "Remove the modifier"
+    },
+    {
+      "severity": "error",
+      "message": "A label is not allowed here.",
+      "path": null,
+      "start": 166,
+      "end": 180,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A label is not allowed here.",
+      "path": null,
+      "start": 212,
+      "end": 221,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A label is not allowed here.",
+      "path": null,
+      "start": 255,
+      "end": 264,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A label is not allowed here.",
+      "path": null,
+      "start": 341,
+      "end": 346,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Modifiers cannot appear here.",
+      "path": null,
+      "start": 348,
+      "end": 355,
+      "labels": [],
+      "help": "Remove the modifier"
+    }
+  ]
+}

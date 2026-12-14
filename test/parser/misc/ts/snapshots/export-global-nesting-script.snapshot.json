@@ -191,7 +191,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible",
+      "message": "'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible.",
       "path": null,
       "start": 238,
       "end": 244,
@@ -200,7 +200,7 @@
     },
     {
       "severity": "error",
-      "message": "'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible",
+      "message": "'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible.",
       "path": null,
       "start": 307,
       "end": 313,
@@ -209,7 +209,7 @@
     },
     {
       "severity": "error",
-      "message": "Augmentations for the global scope can only be directly nested in external modules or ambient module declarations",
+      "message": "Augmentations for the global scope can only be directly nested in external modules or ambient module declarations.",
       "path": null,
       "start": 253,
       "end": 259,
@@ -218,7 +218,7 @@
     },
     {
       "severity": "error",
-      "message": "Augmentations for the global scope can only be directly nested in external modules or ambient module declarations",
+      "message": "Augmentations for the global scope can only be directly nested in external modules or ambient module declarations.",
       "path": null,
       "start": 314,
       "end": 320,
@@ -227,7 +227,7 @@
     },
     {
       "severity": "error",
-      "message": "Augmentations for the global scope should have 'declare' modifier unless they appear in already ambient context",
+      "message": "Augmentations for the global scope should have 'declare' modifier unless they appear in already ambient context.",
       "path": null,
       "start": 314,
       "end": 320,
@@ -236,7 +236,7 @@
     },
     {
       "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 415,
       "end": 422,
@@ -245,7 +245,7 @@
     },
     {
       "severity": "error",
-      "message": "'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible",
+      "message": "'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible.",
       "path": null,
       "start": 408,
       "end": 414,

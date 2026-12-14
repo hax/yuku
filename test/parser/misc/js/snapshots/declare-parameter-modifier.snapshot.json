@@ -1,0 +1,229 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 383,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ClassDeclaration",
+        "start": 135,
+        "end": 185,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 149,
+          "end": 150,
+          "name": "C"
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 151,
+          "end": 185,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 153,
+              "end": 183,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 153,
+                "end": 164,
+                "name": "constructor"
+              },
+              "value": {
+                "type": "TSEmptyBodyFunctionExpression",
+                "start": 164,
+                "end": 183,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [
+                  {
+                    "type": "Identifier",
+                    "start": 172,
+                    "end": 181,
+                    "name": "x"
+                  }
+                ],
+                "body": null,
+                "expression": false
+              },
+              "kind": "constructor",
+              "computed": false,
+              "static": false
+            }
+          ]
+        }
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 218,
+        "end": 257,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 224,
+          "end": 225,
+          "name": "D"
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 226,
+          "end": 257,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 228,
+              "end": 255,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 228,
+                "end": 239,
+                "name": "constructor"
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 239,
+                "end": 255,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [
+                  {
+                    "type": "Identifier",
+                    "start": 249,
+                    "end": 250,
+                    "name": "y"
+                  }
+                ],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 252,
+                  "end": 255,
+                  "body": []
+                },
+                "expression": false
+              },
+              "kind": "constructor",
+              "computed": false,
+              "static": false
+            }
+          ]
+        }
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 354,
+        "end": 382,
+        "id": {
+          "type": "Identifier",
+          "start": 363,
+          "end": 368,
+          "name": "plain"
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "Identifier",
+            "start": 369,
+            "end": 377,
+            "name": "readonly"
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 379,
+          "end": 382,
+          "body": []
+        },
+        "expression": false
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " A parameter modifier in a JavaScript file is TS8012, not TS2369: tsc does not",
+      "start": 0,
+      "end": 80
+    },
+    {
+      "type": "Line",
+      "value": " treat the parameter as a parameter property there.",
+      "start": 81,
+      "end": 134
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS8012, TS8017, TS8010",
+      "start": 187,
+      "end": 217
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS8012",
+      "start": 270,
+      "end": 284
+    },
+    {
+      "type": "Line",
+      "value": " silent: `readonly` is the parameter name when nothing follows it",
+      "start": 286,
+      "end": 353
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "The 'declare' modifier can only be used in TypeScript files.",
+      "path": null,
+      "start": 135,
+      "end": 142,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Parameter modifiers can only be used in TypeScript files.",
+      "path": null,
+      "start": 165,
+      "end": 171,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Type annotations can only be used in TypeScript files.",
+      "path": null,
+      "start": 175,
+      "end": 181,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Signature declarations can only be used in TypeScript files.",
+      "path": null,
+      "start": 153,
+      "end": 183,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Parameter modifiers can only be used in TypeScript files.",
+      "path": null,
+      "start": 240,
+      "end": 248,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

@@ -332,7 +332,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier",
+      "message": "Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier.",
       "path": null,
       "start": 160,
       "end": 165,
@@ -341,7 +341,7 @@
     },
     {
       "severity": "error",
-      "message": "Initializers are not allowed in ambient contexts",
+      "message": "Initializers are not allowed in ambient contexts.",
       "path": null,
       "start": 383,
       "end": 384,

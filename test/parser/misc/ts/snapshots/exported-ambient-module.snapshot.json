@@ -359,7 +359,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible",
+      "message": "'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible.",
       "path": null,
       "start": 383,
       "end": 389,
@@ -368,7 +368,7 @@
     },
     {
       "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 488,
       "end": 495,
@@ -377,7 +377,7 @@
     },
     {
       "severity": "error",
-      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "message": "Ambient modules cannot be nested in other modules or namespaces.",
       "path": null,
       "start": 503,
       "end": 516,
@@ -386,7 +386,7 @@
     },
     {
       "severity": "error",
-      "message": "'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible",
+      "message": "'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible.",
       "path": null,
       "start": 481,
       "end": 487,
@@ -395,7 +395,7 @@
     },
     {
       "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 596,
       "end": 603,
@@ -404,16 +404,7 @@
     },
     {
       "severity": "error",
-      "message": "Ambient modules cannot be nested in other modules or namespaces",
-      "path": null,
-      "start": 611,
-      "end": 618,
-      "labels": [],
-      "help": null
-    },
-    {
-      "severity": "error",
-      "message": "'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible",
+      "message": "'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible.",
       "path": null,
       "start": 589,
       "end": 595,
@@ -422,7 +413,7 @@
     },
     {
       "severity": "error",
-      "message": "An ambient module declaration is only allowed at the top level in a file",
+      "message": "An ambient module declaration is only allowed at the top level in a file.",
       "path": null,
       "start": 683,
       "end": 689,
@@ -431,7 +422,7 @@
     },
     {
       "severity": "error",
-      "message": "'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible",
+      "message": "'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible.",
       "path": null,
       "start": 683,
       "end": 689,
@@ -440,10 +431,19 @@
     },
     {
       "severity": "error",
-      "message": "'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible",
+      "message": "'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible.",
       "path": null,
       "start": 884,
       "end": 890,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Ambient modules cannot be nested in other modules or namespaces.",
+      "path": null,
+      "start": 611,
+      "end": 618,
       "labels": [],
       "help": null
     }

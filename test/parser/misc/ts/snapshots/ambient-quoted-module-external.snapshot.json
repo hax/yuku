@@ -140,7 +140,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Only ambient modules can use quoted names",
+      "message": "Only ambient modules can use quoted names.",
       "path": null,
       "start": 174,
       "end": 192,
@@ -149,7 +149,7 @@
     },
     {
       "severity": "error",
-      "message": "Only ambient modules can use quoted names",
+      "message": "Only ambient modules can use quoted names.",
       "path": null,
       "start": 251,
       "end": 264,
@@ -158,7 +158,7 @@
     },
     {
       "severity": "error",
-      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "message": "Ambient modules cannot be nested in other modules or namespaces.",
       "path": null,
       "start": 251,
       "end": 264,

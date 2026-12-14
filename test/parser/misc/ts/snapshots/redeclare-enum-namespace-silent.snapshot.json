@@ -1,0 +1,322 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 299,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSEnumDeclaration",
+        "start": 119,
+        "end": 136,
+        "id": {
+          "type": "Identifier",
+          "start": 124,
+          "end": 130,
+          "name": "Merged",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "body": {
+          "type": "TSEnumBody",
+          "start": 131,
+          "end": 136,
+          "members": [
+            {
+              "type": "TSEnumMember",
+              "start": 133,
+              "end": 134,
+              "id": {
+                "type": "Identifier",
+                "start": 133,
+                "end": 134,
+                "name": "A",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "initializer": null,
+              "computed": false
+            }
+          ]
+        },
+        "const": false,
+        "declare": false
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 137,
+        "end": 175,
+        "id": {
+          "type": "Identifier",
+          "start": 147,
+          "end": 153,
+          "name": "Merged",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 154,
+          "end": 175,
+          "body": [
+            {
+              "type": "ExportNamedDeclaration",
+              "start": 156,
+              "end": 173,
+              "declaration": {
+                "type": "VariableDeclaration",
+                "start": 163,
+                "end": 173,
+                "kind": "var",
+                "declarations": [
+                  {
+                    "type": "VariableDeclarator",
+                    "start": 167,
+                    "end": 172,
+                    "id": {
+                      "type": "Identifier",
+                      "start": 167,
+                      "end": 168,
+                      "name": "B",
+                      "decorators": [],
+                      "typeAnnotation": null,
+                      "optional": false
+                    },
+                    "init": {
+                      "type": "Literal",
+                      "start": 171,
+                      "end": 172,
+                      "value": 1,
+                      "raw": "1"
+                    },
+                    "definite": false
+                  }
+                ],
+                "declare": false
+              },
+              "specifiers": [],
+              "source": null,
+              "attributes": [],
+              "exportKind": "value"
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSEnumDeclaration",
+        "start": 177,
+        "end": 203,
+        "id": {
+          "type": "Identifier",
+          "start": 188,
+          "end": 193,
+          "name": "Twice",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "body": {
+          "type": "TSEnumBody",
+          "start": 194,
+          "end": 203,
+          "members": [
+            {
+              "type": "TSEnumMember",
+              "start": 196,
+              "end": 201,
+              "id": {
+                "type": "Identifier",
+                "start": 196,
+                "end": 197,
+                "name": "A",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "initializer": {
+                "type": "Literal",
+                "start": 200,
+                "end": 201,
+                "value": 1,
+                "raw": "1"
+              },
+              "computed": false
+            }
+          ]
+        },
+        "const": true,
+        "declare": false
+      },
+      {
+        "type": "TSEnumDeclaration",
+        "start": 204,
+        "end": 230,
+        "id": {
+          "type": "Identifier",
+          "start": 215,
+          "end": 220,
+          "name": "Twice",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "body": {
+          "type": "TSEnumBody",
+          "start": 221,
+          "end": 230,
+          "members": [
+            {
+              "type": "TSEnumMember",
+              "start": 223,
+              "end": 228,
+              "id": {
+                "type": "Identifier",
+                "start": 223,
+                "end": 224,
+                "name": "B",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "initializer": {
+                "type": "Literal",
+                "start": 227,
+                "end": 228,
+                "value": 2,
+                "raw": "2"
+              },
+              "computed": false
+            }
+          ]
+        },
+        "const": true,
+        "declare": false
+      },
+      {
+        "type": "TSEnumDeclaration",
+        "start": 232,
+        "end": 258,
+        "id": {
+          "type": "Identifier",
+          "start": 245,
+          "end": 252,
+          "name": "Ambient",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "body": {
+          "type": "TSEnumBody",
+          "start": 253,
+          "end": 258,
+          "members": [
+            {
+              "type": "TSEnumMember",
+              "start": 255,
+              "end": 256,
+              "id": {
+                "type": "Identifier",
+                "start": 255,
+                "end": 256,
+                "name": "A",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "initializer": null,
+              "computed": false
+            }
+          ]
+        },
+        "const": false,
+        "declare": true
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 259,
+        "end": 298,
+        "id": {
+          "type": "Identifier",
+          "start": 269,
+          "end": 276,
+          "name": "Ambient",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 277,
+          "end": 298,
+          "body": [
+            {
+              "type": "ExportNamedDeclaration",
+              "start": 279,
+              "end": 296,
+              "declaration": {
+                "type": "VariableDeclaration",
+                "start": 286,
+                "end": 296,
+                "kind": "var",
+                "declarations": [
+                  {
+                    "type": "VariableDeclarator",
+                    "start": 290,
+                    "end": 295,
+                    "id": {
+                      "type": "Identifier",
+                      "start": 290,
+                      "end": 291,
+                      "name": "B",
+                      "decorators": [],
+                      "typeAnnotation": null,
+                      "optional": false
+                    },
+                    "init": {
+                      "type": "Literal",
+                      "start": 294,
+                      "end": 295,
+                      "value": 1,
+                      "raw": "1"
+                    },
+                    "definite": false
+                  }
+                ],
+                "declare": false
+              },
+              "specifiers": [],
+              "source": null,
+              "attributes": [],
+              "exportKind": "value"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " 普通 enum 与 namespace 合并是合法的，const enum 之间也合并；两种都应沉默。同样的形状",
+      "start": 0,
+      "end": 59
+    },
+    {
+      "type": "Line",
+      "value": " 换成 const enum 就会报 TS2567，见 redeclare-enum-namespace.ts。",
+      "start": 60,
+      "end": 118
+    }
+  ],
+  "diagnostics": []
+}

@@ -1,0 +1,301 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 243,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ClassDeclaration",
+        "start": 36,
+        "end": 86,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 42,
+          "end": 47,
+          "name": "Quiet",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 48,
+          "end": 86,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 52,
+              "end": 69,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 59,
+                "end": 60,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "TSEmptyBodyFunctionExpression",
+                "start": 60,
+                "end": 69,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": null,
+                "expression": false,
+                "typeParameters": null,
+                "returnType": {
+                  "type": "TSTypeAnnotation",
+                  "start": 62,
+                  "end": 68,
+                  "typeAnnotation": {
+                    "type": "TSVoidKeyword",
+                    "start": 64,
+                    "end": 68
+                  }
+                },
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": "public"
+            },
+            {
+              "type": "MethodDefinition",
+              "start": 72,
+              "end": 84,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 72,
+                "end": 73,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 73,
+                "end": 84,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 82,
+                  "end": 84,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": {
+                  "type": "TSTypeAnnotation",
+                  "start": 75,
+                  "end": 81,
+                  "typeAnnotation": {
+                    "type": "TSVoidKeyword",
+                    "start": 77,
+                    "end": 81
+                  }
+                },
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "TSDeclareFunction",
+        "start": 88,
+        "end": 115,
+        "id": {
+          "type": "Identifier",
+          "start": 97,
+          "end": 106,
+          "name": "overloads",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": null,
+        "expression": false,
+        "typeParameters": null,
+        "returnType": {
+          "type": "TSTypeAnnotation",
+          "start": 108,
+          "end": 114,
+          "typeAnnotation": {
+            "type": "TSVoidKeyword",
+            "start": 110,
+            "end": 114
+          }
+        },
+        "declare": false
+      },
+      {
+        "type": "TSDeclareFunction",
+        "start": 116,
+        "end": 143,
+        "id": {
+          "type": "Identifier",
+          "start": 125,
+          "end": 134,
+          "name": "overloads",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": null,
+        "expression": false,
+        "typeParameters": null,
+        "returnType": {
+          "type": "TSTypeAnnotation",
+          "start": 136,
+          "end": 142,
+          "typeAnnotation": {
+            "type": "TSVoidKeyword",
+            "start": 138,
+            "end": 142
+          }
+        },
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 144,
+        "end": 173,
+        "id": {
+          "type": "Identifier",
+          "start": 153,
+          "end": 162,
+          "name": "overloads",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 171,
+          "end": 173,
+          "body": []
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": {
+          "type": "TSTypeAnnotation",
+          "start": 164,
+          "end": 170,
+          "typeAnnotation": {
+            "type": "TSVoidKeyword",
+            "start": 166,
+            "end": 170
+          }
+        },
+        "declare": false
+      },
+      {
+        "type": "TSDeclareFunction",
+        "start": 175,
+        "end": 208,
+        "id": {
+          "type": "Identifier",
+          "start": 192,
+          "end": 199,
+          "name": "ambient",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": null,
+        "expression": false,
+        "typeParameters": null,
+        "returnType": {
+          "type": "TSTypeAnnotation",
+          "start": 201,
+          "end": 207,
+          "typeAnnotation": {
+            "type": "TSVoidKeyword",
+            "start": 203,
+            "end": 207
+          }
+        },
+        "declare": true
+      },
+      {
+        "type": "TSDeclareFunction",
+        "start": 209,
+        "end": 242,
+        "id": {
+          "type": "Identifier",
+          "start": 226,
+          "end": 233,
+          "name": "ambient",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": null,
+        "expression": false,
+        "typeParameters": null,
+        "returnType": {
+          "type": "TSTypeAnnotation",
+          "start": 235,
+          "end": 241,
+          "typeAnnotation": {
+            "type": "TSVoidKeyword",
+            "start": 237,
+            "end": 241
+          }
+        },
+        "declare": true
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " 修饰符一致、或全组只有实现位（那里 tsc 报重复实现）时不报。",
+      "start": 0,
+      "end": 35
+    }
+  ],
+  "diagnostics": []
+}

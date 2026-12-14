@@ -1,0 +1,1029 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 638,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "FunctionDeclaration",
+        "start": 87,
+        "end": 167,
+        "id": {
+          "type": "Identifier",
+          "start": 96,
+          "end": 97,
+          "name": "f",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 100,
+          "end": 167,
+          "body": [
+            {
+              "type": "ClassDeclaration",
+              "start": 104,
+              "end": 129,
+              "decorators": [],
+              "id": {
+                "type": "Identifier",
+                "start": 110,
+                "end": 111,
+                "name": "D",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "superClass": null,
+              "body": {
+                "type": "ClassBody",
+                "start": 112,
+                "end": 129,
+                "body": [
+                  {
+                    "type": "PropertyDefinition",
+                    "start": 114,
+                    "end": 127,
+                    "decorators": [],
+                    "key": {
+                      "type": "Identifier",
+                      "start": 121,
+                      "end": 122,
+                      "name": "z",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    },
+                    "value": {
+                      "type": "Literal",
+                      "start": 125,
+                      "end": 126,
+                      "value": 1,
+                      "raw": "1"
+                    },
+                    "computed": false,
+                    "static": true,
+                    "typeAnnotation": null,
+                    "declare": false,
+                    "override": false,
+                    "optional": false,
+                    "definite": false,
+                    "readonly": false,
+                    "accessibility": null
+                  }
+                ]
+              },
+              "typeParameters": null,
+              "superTypeArguments": null,
+              "implements": [],
+              "abstract": false,
+              "declare": false
+            },
+            {
+              "type": "TSModuleDeclaration",
+              "start": 132,
+              "end": 165,
+              "id": {
+                "type": "Identifier",
+                "start": 142,
+                "end": 143,
+                "name": "D",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "kind": "namespace",
+              "declare": false,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 144,
+                "end": 165,
+                "body": [
+                  {
+                    "type": "ExportNamedDeclaration",
+                    "start": 146,
+                    "end": 163,
+                    "declaration": {
+                      "type": "VariableDeclaration",
+                      "start": 153,
+                      "end": 163,
+                      "kind": "var",
+                      "declarations": [
+                        {
+                          "type": "VariableDeclarator",
+                          "start": 157,
+                          "end": 162,
+                          "id": {
+                            "type": "Identifier",
+                            "start": 157,
+                            "end": 158,
+                            "name": "z",
+                            "decorators": [],
+                            "typeAnnotation": null,
+                            "optional": false
+                          },
+                          "init": {
+                            "type": "Literal",
+                            "start": 161,
+                            "end": 162,
+                            "value": 2,
+                            "raw": "2"
+                          },
+                          "definite": false
+                        }
+                      ],
+                      "declare": false
+                    },
+                    "specifiers": [],
+                    "source": null,
+                    "attributes": [],
+                    "exportKind": "value"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 169,
+        "end": 240,
+        "id": {
+          "type": "Identifier",
+          "start": 178,
+          "end": 179,
+          "name": "g",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 182,
+          "end": 240,
+          "body": [
+            {
+              "type": "TSEnumDeclaration",
+              "start": 186,
+              "end": 202,
+              "id": {
+                "type": "Identifier",
+                "start": 191,
+                "end": 192,
+                "name": "E",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "body": {
+                "type": "TSEnumBody",
+                "start": 193,
+                "end": 202,
+                "members": [
+                  {
+                    "type": "TSEnumMember",
+                    "start": 195,
+                    "end": 200,
+                    "id": {
+                      "type": "Identifier",
+                      "start": 195,
+                      "end": 196,
+                      "name": "A",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    },
+                    "initializer": {
+                      "type": "Literal",
+                      "start": 199,
+                      "end": 200,
+                      "value": 1,
+                      "raw": "1"
+                    },
+                    "computed": false
+                  }
+                ]
+              },
+              "const": false,
+              "declare": false
+            },
+            {
+              "type": "TSModuleDeclaration",
+              "start": 205,
+              "end": 238,
+              "id": {
+                "type": "Identifier",
+                "start": 215,
+                "end": 216,
+                "name": "E",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "kind": "namespace",
+              "declare": false,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 217,
+                "end": 238,
+                "body": [
+                  {
+                    "type": "ExportNamedDeclaration",
+                    "start": 219,
+                    "end": 236,
+                    "declaration": {
+                      "type": "VariableDeclaration",
+                      "start": 226,
+                      "end": 236,
+                      "kind": "var",
+                      "declarations": [
+                        {
+                          "type": "VariableDeclarator",
+                          "start": 230,
+                          "end": 235,
+                          "id": {
+                            "type": "Identifier",
+                            "start": 230,
+                            "end": 231,
+                            "name": "A",
+                            "decorators": [],
+                            "typeAnnotation": null,
+                            "optional": false
+                          },
+                          "init": {
+                            "type": "Literal",
+                            "start": 234,
+                            "end": 235,
+                            "value": 2,
+                            "raw": "2"
+                          },
+                          "definite": false
+                        }
+                      ],
+                      "declare": false
+                    },
+                    "specifiers": [],
+                    "source": null,
+                    "attributes": [],
+                    "exportKind": "value"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 242,
+        "end": 330,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 248,
+            "end": 329,
+            "id": {
+              "type": "Identifier",
+              "start": 248,
+              "end": 253,
+              "name": "arrow",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "ArrowFunctionExpression",
+              "start": 256,
+              "end": 329,
+              "id": null,
+              "generator": false,
+              "async": false,
+              "params": [],
+              "body": {
+                "type": "BlockStatement",
+                "start": 262,
+                "end": 329,
+                "body": [
+                  {
+                    "type": "ClassDeclaration",
+                    "start": 266,
+                    "end": 291,
+                    "decorators": [],
+                    "id": {
+                      "type": "Identifier",
+                      "start": 272,
+                      "end": 273,
+                      "name": "F",
+                      "decorators": [],
+                      "typeAnnotation": null,
+                      "optional": false
+                    },
+                    "superClass": null,
+                    "body": {
+                      "type": "ClassBody",
+                      "start": 274,
+                      "end": 291,
+                      "body": [
+                        {
+                          "type": "PropertyDefinition",
+                          "start": 276,
+                          "end": 289,
+                          "decorators": [],
+                          "key": {
+                            "type": "Identifier",
+                            "start": 283,
+                            "end": 284,
+                            "name": "w",
+                            "decorators": [],
+                            "optional": false,
+                            "typeAnnotation": null
+                          },
+                          "value": {
+                            "type": "Literal",
+                            "start": 287,
+                            "end": 288,
+                            "value": 1,
+                            "raw": "1"
+                          },
+                          "computed": false,
+                          "static": true,
+                          "typeAnnotation": null,
+                          "declare": false,
+                          "override": false,
+                          "optional": false,
+                          "definite": false,
+                          "readonly": false,
+                          "accessibility": null
+                        }
+                      ]
+                    },
+                    "typeParameters": null,
+                    "superTypeArguments": null,
+                    "implements": [],
+                    "abstract": false,
+                    "declare": false
+                  },
+                  {
+                    "type": "TSModuleDeclaration",
+                    "start": 294,
+                    "end": 327,
+                    "id": {
+                      "type": "Identifier",
+                      "start": 304,
+                      "end": 305,
+                      "name": "F",
+                      "decorators": [],
+                      "typeAnnotation": null,
+                      "optional": false
+                    },
+                    "kind": "namespace",
+                    "declare": false,
+                    "global": false,
+                    "body": {
+                      "type": "TSModuleBlock",
+                      "start": 306,
+                      "end": 327,
+                      "body": [
+                        {
+                          "type": "ExportNamedDeclaration",
+                          "start": 308,
+                          "end": 325,
+                          "declaration": {
+                            "type": "VariableDeclaration",
+                            "start": 315,
+                            "end": 325,
+                            "kind": "var",
+                            "declarations": [
+                              {
+                                "type": "VariableDeclarator",
+                                "start": 319,
+                                "end": 324,
+                                "id": {
+                                  "type": "Identifier",
+                                  "start": 319,
+                                  "end": 320,
+                                  "name": "w",
+                                  "decorators": [],
+                                  "typeAnnotation": null,
+                                  "optional": false
+                                },
+                                "init": {
+                                  "type": "Literal",
+                                  "start": 323,
+                                  "end": 324,
+                                  "value": 2,
+                                  "raw": "2"
+                                },
+                                "definite": false
+                              }
+                            ],
+                            "declare": false
+                          },
+                          "specifiers": [],
+                          "source": null,
+                          "attributes": [],
+                          "exportKind": "value"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "expression": false,
+              "typeParameters": null,
+              "returnType": null
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 332,
+        "end": 426,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 338,
+          "end": 339,
+          "name": "K",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 340,
+          "end": 426,
+          "body": [
+            {
+              "type": "StaticBlock",
+              "start": 344,
+              "end": 424,
+              "body": [
+                {
+                  "type": "ClassDeclaration",
+                  "start": 357,
+                  "end": 382,
+                  "decorators": [],
+                  "id": {
+                    "type": "Identifier",
+                    "start": 363,
+                    "end": 364,
+                    "name": "L",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "superClass": null,
+                  "body": {
+                    "type": "ClassBody",
+                    "start": 365,
+                    "end": 382,
+                    "body": [
+                      {
+                        "type": "PropertyDefinition",
+                        "start": 367,
+                        "end": 380,
+                        "decorators": [],
+                        "key": {
+                          "type": "Identifier",
+                          "start": 374,
+                          "end": 375,
+                          "name": "v",
+                          "decorators": [],
+                          "optional": false,
+                          "typeAnnotation": null
+                        },
+                        "value": {
+                          "type": "Literal",
+                          "start": 378,
+                          "end": 379,
+                          "value": 1,
+                          "raw": "1"
+                        },
+                        "computed": false,
+                        "static": true,
+                        "typeAnnotation": null,
+                        "declare": false,
+                        "override": false,
+                        "optional": false,
+                        "definite": false,
+                        "readonly": false,
+                        "accessibility": null
+                      }
+                    ]
+                  },
+                  "typeParameters": null,
+                  "superTypeArguments": null,
+                  "implements": [],
+                  "abstract": false,
+                  "declare": false
+                },
+                {
+                  "type": "TSModuleDeclaration",
+                  "start": 387,
+                  "end": 420,
+                  "id": {
+                    "type": "Identifier",
+                    "start": 397,
+                    "end": 398,
+                    "name": "L",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "kind": "namespace",
+                  "declare": false,
+                  "global": false,
+                  "body": {
+                    "type": "TSModuleBlock",
+                    "start": 399,
+                    "end": 420,
+                    "body": [
+                      {
+                        "type": "ExportNamedDeclaration",
+                        "start": 401,
+                        "end": 418,
+                        "declaration": {
+                          "type": "VariableDeclaration",
+                          "start": 408,
+                          "end": 418,
+                          "kind": "var",
+                          "declarations": [
+                            {
+                              "type": "VariableDeclarator",
+                              "start": 412,
+                              "end": 417,
+                              "id": {
+                                "type": "Identifier",
+                                "start": 412,
+                                "end": 413,
+                                "name": "v",
+                                "decorators": [],
+                                "typeAnnotation": null,
+                                "optional": false
+                              },
+                              "init": {
+                                "type": "Literal",
+                                "start": 416,
+                                "end": 417,
+                                "value": 2,
+                                "raw": "2"
+                              },
+                              "definite": false
+                            }
+                          ],
+                          "declare": false
+                        },
+                        "specifiers": [],
+                        "source": null,
+                        "attributes": [],
+                        "exportKind": "value"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 484,
+        "end": 637,
+        "id": {
+          "type": "Identifier",
+          "start": 493,
+          "end": 494,
+          "name": "h",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 497,
+          "end": 637,
+          "body": [
+            {
+              "type": "ClassDeclaration",
+              "start": 501,
+              "end": 523,
+              "decorators": [],
+              "id": {
+                "type": "Identifier",
+                "start": 507,
+                "end": 508,
+                "name": "M",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "superClass": null,
+              "body": {
+                "type": "ClassBody",
+                "start": 509,
+                "end": 523,
+                "body": [
+                  {
+                    "type": "StaticBlock",
+                    "start": 511,
+                    "end": 521,
+                    "body": []
+                  }
+                ]
+              },
+              "typeParameters": null,
+              "superTypeArguments": null,
+              "implements": [],
+              "abstract": false,
+              "declare": false
+            },
+            {
+              "type": "TSModuleDeclaration",
+              "start": 526,
+              "end": 563,
+              "id": {
+                "type": "Identifier",
+                "start": 536,
+                "end": 537,
+                "name": "M",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "kind": "namespace",
+              "declare": false,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 538,
+                "end": 563,
+                "body": [
+                  {
+                    "type": "ExportNamedDeclaration",
+                    "start": 540,
+                    "end": 561,
+                    "declaration": {
+                      "type": "VariableDeclaration",
+                      "start": 547,
+                      "end": 561,
+                      "kind": "var",
+                      "declarations": [
+                        {
+                          "type": "VariableDeclarator",
+                          "start": 551,
+                          "end": 560,
+                          "id": {
+                            "type": "Identifier",
+                            "start": 551,
+                            "end": 556,
+                            "name": "other",
+                            "decorators": [],
+                            "typeAnnotation": null,
+                            "optional": false
+                          },
+                          "init": {
+                            "type": "Literal",
+                            "start": 559,
+                            "end": 560,
+                            "value": 2,
+                            "raw": "2"
+                          },
+                          "definite": false
+                        }
+                      ],
+                      "declare": false
+                    },
+                    "specifiers": [],
+                    "source": null,
+                    "attributes": [],
+                    "exportKind": "value"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "ClassDeclaration",
+              "start": 566,
+              "end": 591,
+              "decorators": [],
+              "id": {
+                "type": "Identifier",
+                "start": 572,
+                "end": 573,
+                "name": "P",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "superClass": null,
+              "body": {
+                "type": "ClassBody",
+                "start": 574,
+                "end": 591,
+                "body": [
+                  {
+                    "type": "PropertyDefinition",
+                    "start": 576,
+                    "end": 589,
+                    "decorators": [],
+                    "key": {
+                      "type": "Identifier",
+                      "start": 583,
+                      "end": 584,
+                      "name": "z",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    },
+                    "value": {
+                      "type": "Literal",
+                      "start": 587,
+                      "end": 588,
+                      "value": 1,
+                      "raw": "1"
+                    },
+                    "computed": false,
+                    "static": true,
+                    "typeAnnotation": null,
+                    "declare": false,
+                    "override": false,
+                    "optional": false,
+                    "definite": false,
+                    "readonly": false,
+                    "accessibility": null
+                  }
+                ]
+              },
+              "typeParameters": null,
+              "superTypeArguments": null,
+              "implements": [],
+              "abstract": false,
+              "declare": false
+            },
+            {
+              "type": "TSModuleDeclaration",
+              "start": 594,
+              "end": 635,
+              "id": {
+                "type": "Identifier",
+                "start": 604,
+                "end": 605,
+                "name": "P",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "kind": "namespace",
+              "declare": false,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 606,
+                "end": 635,
+                "body": [
+                  {
+                    "type": "ExportNamedDeclaration",
+                    "start": 608,
+                    "end": 633,
+                    "declaration": {
+                      "type": "VariableDeclaration",
+                      "start": 615,
+                      "end": 633,
+                      "kind": "var",
+                      "declarations": [
+                        {
+                          "type": "VariableDeclarator",
+                          "start": 619,
+                          "end": 632,
+                          "id": {
+                            "type": "Identifier",
+                            "start": 619,
+                            "end": 628,
+                            "name": "prototype",
+                            "decorators": [],
+                            "typeAnnotation": null,
+                            "optional": false
+                          },
+                          "init": {
+                            "type": "Literal",
+                            "start": 631,
+                            "end": 632,
+                            "value": 2,
+                            "raw": "2"
+                          },
+                          "definite": false
+                        }
+                      ],
+                      "declare": false
+                    },
+                    "specifiers": [],
+                    "source": null,
+                    "attributes": [],
+                    "exportKind": "value"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " 函数体与 static block 里 namespace 另报 TS1235，但成员冲突照顶层 clodule 的口径：",
+      "start": 0,
+      "end": 64
+    },
+    {
+      "type": "Line",
+      "value": " 冲突的两条声明各一条 TS2300。",
+      "start": 65,
+      "end": 86
+    },
+    {
+      "type": "Line",
+      "value": " 只有类型声明的 namespace 不占值空间，内建 prototype 没有源码声明位：两种都只报一条",
+      "start": 428,
+      "end": 483
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "A namespace declaration is only allowed at the top level of a namespace or module.",
+      "path": null,
+      "start": 132,
+      "end": 141,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A namespace declaration is only allowed at the top level of a namespace or module.",
+      "path": null,
+      "start": 205,
+      "end": 214,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A namespace declaration is only allowed at the top level of a namespace or module.",
+      "path": null,
+      "start": 294,
+      "end": 303,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A namespace declaration is only allowed at the top level of a namespace or module.",
+      "path": null,
+      "start": 387,
+      "end": 396,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A namespace declaration is only allowed at the top level of a namespace or module.",
+      "path": null,
+      "start": 526,
+      "end": 535,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A namespace declaration is only allowed at the top level of a namespace or module.",
+      "path": null,
+      "start": 594,
+      "end": 603,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'z'",
+      "path": null,
+      "start": 121,
+      "end": 122,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'z'",
+      "path": null,
+      "start": 157,
+      "end": 158,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'A'",
+      "path": null,
+      "start": 195,
+      "end": 196,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'A'",
+      "path": null,
+      "start": 230,
+      "end": 231,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'w'",
+      "path": null,
+      "start": 283,
+      "end": 284,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'w'",
+      "path": null,
+      "start": 319,
+      "end": 320,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'v'",
+      "path": null,
+      "start": 374,
+      "end": 375,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'v'",
+      "path": null,
+      "start": 412,
+      "end": 413,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'prototype'",
+      "path": null,
+      "start": 619,
+      "end": 628,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 93,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 29,
+        "end": 69,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 43,
+            "end": 68,
+            "id": {
+              "type": "Identifier",
+              "start": 43,
+              "end": 68,
+              "name": "Target",
+              "decorators": [],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 49,
+                "end": 68,
+                "typeAnnotation": {
+                  "type": "TSTypeLiteral",
+                  "start": 51,
+                  "end": 68,
+                  "members": [
+                    {
+                      "type": "TSPropertySignature",
+                      "start": 53,
+                      "end": 66,
+                      "key": {
+                        "type": "Identifier",
+                        "start": 53,
+                        "end": 58,
+                        "name": "Inner",
+                        "decorators": [],
+                        "optional": false,
+                        "typeAnnotation": null
+                      },
+                      "typeAnnotation": {
+                        "type": "TSTypeAnnotation",
+                        "start": 58,
+                        "end": 66,
+                        "typeAnnotation": {
+                          "type": "TSNumberKeyword",
+                          "start": 60,
+                          "end": 66
+                        }
+                      },
+                      "computed": false,
+                      "optional": false,
+                      "readonly": false,
+                      "accessibility": null,
+                      "static": false
+                    }
+                  ]
+                }
+              },
+              "optional": false
+            },
+            "init": null,
+            "definite": false
+          }
+        ],
+        "declare": true
+      },
+      {
+        "type": "TSExportAssignment",
+        "start": 70,
+        "end": 92,
+        "expression": {
+          "type": "MemberExpression",
+          "start": 79,
+          "end": 91,
+          "object": {
+            "type": "Identifier",
+            "start": 79,
+            "end": 85,
+            "name": "Target",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "property": {
+            "type": "Identifier",
+            "start": 86,
+            "end": 91,
+            "name": "Inner",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "computed": false,
+          "optional": false
+        }
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " 名字与点分名在 ambient 文件顶层保持沉默。",
+      "start": 0,
+      "end": 28
+    }
+  ],
+  "diagnostics": []
+}

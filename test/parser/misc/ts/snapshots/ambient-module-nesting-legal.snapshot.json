@@ -216,5 +216,15 @@
       "end": 687
     }
   ],
-  "diagnostics": []
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "A 'namespace' declaration should not be declared using the 'module' keyword. Please use the 'namespace' keyword instead.",
+      "path": null,
+      "start": 394,
+      "end": 400,
+      "labels": [],
+      "help": null
+    }
+  ]
 }
