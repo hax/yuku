@@ -2155,7 +2155,7 @@ function _TSQualifiedName(n, ctx, d) {
     : typeof v0 === "object" ? _node(v0, ctx, d + 1) : _foreign(n, "left", v0, d);
   const v1 = n.right;
   const f1 = v1 == null ? _missing(n, "right")
-    : (v1.type === "Identifier") ? _IdentifierName(v1, NAME, d) : _foreign(n, "right", v1, d);
+    : (v1.type === "Identifier") ? _IdentifierName(v1, NAME, d) : (v1.type === "PrivateIdentifier") ? _PrivateIdentifier(v1, NAME, d) : _foreign(n, "right", v1, d);
   const i = _count++, b = i * WORDS;
   if (b === _u32.length) _u32 = _grow(_u32, b + WORDS);
   const u = _u32;

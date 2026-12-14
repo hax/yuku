@@ -174,6 +174,13 @@ test("a node outside the AST shapes throws, naming the field", () => {
       "`ClassBody.body` cannot be Identifier",
     ],
     [b.ReturnStatement({ argument: "x" as never }), '`ReturnStatement.argument` cannot be "x"'],
+    [
+      b.TSQualifiedName({
+        left: b.Identifier({ name: "foo" }),
+        right: { type: "UnknownName" } as never,
+      }),
+      "`TSQualifiedName.right` cannot be UnknownName",
+    ],
   ];
   for (const [node, message] of cases) expect(() => print(node)).toThrow(message);
 });

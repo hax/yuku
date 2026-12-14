@@ -627,12 +627,18 @@ fn childStatements(
                 ", n, d);\n";
         }
         const v = std.fmt.comptimePrint("v{d}", .{index});
-        const present = if (only) |child|
-            "(" ++ decoder.each(decoder.typesOf(child), v ++ ".type === \"{s}\"", " || ") ++
-                ") ? _" ++ pascalName(child) ++ "(" ++ v ++ ", " ++ role ++ ", d)"
-        else
-            "typeof " ++ v ++ " === \"object\" ? _node(" ++ v ++ ", " ++ role ++ ", d + 1)";
-        const check = if (rule.open or only != null) "" else "\n  if (" ++ f ++ " >= 0 && " ++
+        const direct = canWriteChildDirectly(rule);
+        const present = if (direct) blk: {
+            var code: []const u8 = "";
+            for (rule.tags, 0..) |child_tag, i| {
+                const child = @tagName(child_tag);
+                if (i != 0) code = code ++ " : ";
+                code = code ++ "(" ++ decoder.each(decoder.typesOf(child), v ++ ".type === \"{s}\"", " || ") ++
+                    ") ? _" ++ pascalName(child) ++ "(" ++ v ++ ", " ++ role ++ ", d)";
+            }
+            break :blk code;
+        } else "typeof " ++ v ++ " === \"object\" ? _node(" ++ v ++ ", " ++ role ++ ", d + 1)";
+        const check = if (rule.open or direct) "" else "\n  if (" ++ f ++ " >= 0 && " ++
             maskOf(rule) ++ "[_u32[" ++ f ++ " * WORDS] & 255] === 0 && _dialect === null)" ++
             " _wrong(" ++ key ++ ", " ++ v ++ ");";
         return std.fmt.comptimePrint(
@@ -650,6 +656,13 @@ fn childStatements(
             .check = check,
         });
     }
+}
+
+fn canWriteChildDirectly(comptime rule: schema.Field) bool {
+    if (rule.open) return false;
+    // 限定名的两种标识符沿用字段级报错，不经通用分派。
+    return rule.tags.len == 1 or
+        std.mem.eql(schema.Tag, rule.tags, &.{ .identifier_name, .private_identifier });
 }
 
 fn paramsKind(comptime tag: []const u8) []const u8 {
@@ -703,6 +716,7 @@ fn writeDispatch(w: *Writer) !void {
             const rule = comptime schema.of(tag, name);
             const mask = comptime maskOf(rule);
             if (rule.open or rule.tags.len < 2 or comptime decoder.has(masks, mask)) continue;
+            if (Field == ast.NodeIndex and comptime canWriteChildDirectly(rule)) continue;
             masks = masks ++ &[_][]const u8{mask};
             try w.print("const {s} = _mask([", .{mask});
             inline for (rule.tags, 0..) |t, i| {

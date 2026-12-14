@@ -1534,7 +1534,7 @@ pub const TSTypeReference = struct {
 pub const TSQualifiedName = struct {
     /// An identifier, `this_expression`, or `ts_qualified_name`.
     left: NodeIndex,
-    /// `identifier_name`.
+    /// `identifier_name`，或 type query 中的 `private_identifier`。
     right: NodeIndex,
 };
 
