@@ -46,6 +46,9 @@ pub const Context = packed struct {
     /// head and body, where an operand-less `await` is a syntax error rather than
     /// the identifier tsc's binder complains about (TS1262).
     await_operator: bool = false,
+    /// 同步函数和类字段不继承程序的顶层 await 位置。
+    nested_await_scope: bool = false,
+    class_strict: bool = false,
 };
 
 pub const AwaitContext = enum(u2) {
@@ -380,6 +383,7 @@ pub const Parser = struct {
         const outer = self.functionContext();
         self.setAwait(is_async);
         self.context.yield = is_generator;
+        self.context.nested_await_scope = true;
         return outer;
     }
 
@@ -394,6 +398,7 @@ pub const Parser = struct {
         self.leaveAwait(outer);
         self.context.yield = outer.context.yield;
         self.context.@"return" = outer.context.@"return";
+        self.context.nested_await_scope = outer.context.nested_await_scope;
     }
 
     pub inline fn leaveAwait(self: *Parser, outer: FunctionContext) void {

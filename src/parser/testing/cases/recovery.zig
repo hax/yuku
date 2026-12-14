@@ -61,6 +61,78 @@ fn expectDiagnosticLooksLike(tree: *const ast.Tree, needle: []const u8) !void {
     return error.DiagnosticNotFound;
 }
 
+test "a class declaration reads recovered heritage items before its own body" {
+    const cases = [_]struct {
+        source: []const u8,
+        first_tag: ast.NodeTag,
+        spans: []const ast.Span,
+    }{
+        .{
+            .source = "class C extends async () => {} {}",
+            .first_tag = .call_expression,
+            .spans = &.{.{ .start = 25, .end = 27 }},
+        },
+        .{
+            .source = "class C extends async x => x {}",
+            .first_tag = .identifier_reference,
+            .spans = &.{ .{ .start = 22, .end = 23 }, .{ .start = 24, .end = 26 } },
+        },
+        .{
+            .source = "class C extends Base\nfunction named(){} {}",
+            .first_tag = .identifier_reference,
+            .spans = &.{.{ .start = 21, .end = 29 }},
+        },
+        .{
+            .source = "class C extends async function(){} {}",
+            .first_tag = .function,
+            .spans = &.{},
+        },
+    };
+    for (cases) |case| {
+        for ([_]bool{ false, true }) |tokens| {
+            var tree = try parser.parse(testing.allocator, case.source, .{ .source_type = .script, .tokens = tokens });
+            defer tree.deinit();
+            const statements = tree.extra(tree.data(tree.root).program.body);
+            try testing.expectEqual(@as(usize, 1), statements.len);
+            const class = tree.data(statements[0]).class;
+            try testing.expectEqual(case.first_tag, std.meta.activeTag(tree.data(class.super_class)));
+            try testing.expectEqual(@as(u32, @intCast(case.source.len)), tree.span(class.body).end);
+            try testing.expectEqual(case.spans.len, tree.diagnostics.items.len);
+            for (tree.diagnostics.items, case.spans) |d, span| {
+                try testing.expectEqual(@as(u16, 1005), d.code);
+                try testing.expectEqual(span, d.span);
+                try testing.expectEqualStrings("',' expected.", d.message);
+                try testing.expect(d.parse_error);
+            }
+        }
+    }
+}
+
+test "an async arrow reserves await only in its own parenthesized head" {
+    const source = "async({await}) => 1; async await => 1; async(await x); async (await) => 1;";
+    for ([_]bool{ false, true }) |tokens| {
+        var tree = try parser.parse(testing.allocator, source, .{ .source_type = .script, .tokens = tokens });
+        defer tree.deinit();
+        const statements = tree.extra(tree.data(tree.root).program.body);
+        try testing.expectEqual(@as(usize, 4), statements.len);
+        const bare = tree.data(tree.data(statements[1]).expression_statement.expression).arrow_function_expression;
+        const param = tree.extra(tree.data(bare.params).formal_parameters.items)[0];
+        const binding = tree.data(tree.data(param).formal_parameter.pattern).binding_identifier;
+        try testing.expectEqualStrings("await", tree.string(binding.name));
+        try testing.expectEqual(@as(usize, 1), countTag(&tree, .await_expression));
+        try testing.expectEqual(@as(usize, 3), tree.diagnostics.items.len);
+        try testing.expectEqualSlices(u16, &.{ 1359, 1375, 1359 }, &.{
+            tree.diagnostics.items[0].code,
+            tree.diagnostics.items[1].code,
+            tree.diagnostics.items[2].code,
+        });
+        for (tree.diagnostics.items) |d| {
+            try testing.expect(d.checker_grammar);
+            try testing.expect(!d.parse_error);
+        }
+    }
+}
+
 test "an unterminated escape string recovers as one statement without a token" {
     const cases = [_]struct { source: []const u8, report_end: bool }{
         .{ .source = "'\\x1   ", .report_end = true },

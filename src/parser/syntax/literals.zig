@@ -351,21 +351,30 @@ fn reportReservedIdentifier(
     }
 
     if (tag == .yield and parser.context.yield) {
-        try parser.report(
-            token.span,
-            "'yield' is a reserved word in generators and cannot be used as " ++ as_what,
-            // TS1212 走 checker 的 grammar 路径
-            .{ .checker_grammar = true },
-        );
+        const base = "Identifier expected. 'yield' is a reserved word in strict mode.";
+        const code: u16, const message: []const u8 = if (parser.context.class_strict)
+            .{ 1213, base ++ " Class definitions are automatically in strict mode." }
+        else if (parser.tree.isModule())
+            .{ 1214, base ++ " Modules are automatically in strict mode." }
+        else
+            .{ 1212, base };
+        try parser.report(token.span, message, .{ .code = code, .checker_grammar = true });
     }
 
     if (tag == .await and parser.readAwait(.reserved)) {
-        try parser.report(
-            token.span,
-            "'await' is a reserved word in async functions and modules and cannot be used as " ++
-                as_what,
-            // TS1359 走 checker 的 grammar 路径
-            .{ .checker_grammar = true },
-        );
+        if (parser.context.await_operator) {
+            try parser.report(
+                token.span,
+                "Identifier expected. 'await' is a reserved word that cannot be used here.",
+                .{ .code = 1359, .checker_grammar = true },
+            );
+        } else {
+            try parser.report(
+                token.span,
+                "'await' is a reserved word in async functions and modules and cannot be used as " ++
+                    as_what,
+                .{ .checker_grammar = true },
+            );
+        }
     }
 }
