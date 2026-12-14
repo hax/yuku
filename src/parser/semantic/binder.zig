@@ -4,7 +4,7 @@ const static_semantics = @import("spec").static_semantics;
 const sc = @import("scope.zig");
 const lexical = @import("../lexical.zig");
 const dialect = @import("../dialect.zig");
-const private_names = @import("private_names.zig");
+const name_index = @import("name_index.zig");
 
 const Allocator = std.mem.Allocator;
 const String = ast.String;
@@ -162,7 +162,136 @@ const Range = struct {
     }
 };
 
-/// A declared binding, shared by every declaration that legally merges under its name.
+/// 名字类别是绑定键的一部分；私有名字节已解码且不含 `#`。
+pub const NameKey = union(enum) {
+    ordinary: []const u8,
+    private_name: []const u8,
+};
+
+// 同一张符号表的私有类别索引；不保存节点、声明或引用。
+const PrivateIndex = struct {
+    names: name_index.Names = .{},
+    branches: name_index.Branches = .{},
+    entries: std.ArrayList(Entry) = .empty,
+    scopes: []ScopeEntry = &.{},
+    ranges: []Range = &.{},
+    events: []Event = &.{},
+
+    const none = std.math.maxInt(u32);
+    const NameId = name_index.NameId;
+    const Entry = struct {
+        key: u64,
+        symbol: SymbolId,
+        next: u32 = none,
+
+        fn name(self: Entry) NameId {
+            return @fromBackingInt(@as(u32, @truncate(self.key)));
+        }
+
+        fn scope(self: Entry) ScopeId {
+            return @fromBackingInt(@as(u32, @truncate(self.key >> 32)));
+        }
+    };
+    const ScopeEntry = struct { first: u32 = none, time: u32 = 0 };
+    const Event = struct { time: u32, symbol: SymbolId };
+
+    fn keyFor(scope: ScopeId, name: NameId) u64 {
+        return (@as(u64, @backingInt(scope)) << 32) | @backingInt(name);
+    }
+
+    fn find(self: *const PrivateIndex, key: u64) ?SymbolId {
+        if (self.entries.items.len == 0) return null;
+        const entry = self.entries.items[self.branches.leaf(key)];
+        return if (entry.key == key) entry.symbol else null;
+    }
+
+    fn bind(self: *PrivateIndex, allocator: Allocator, key: u64, id: SymbolId) Allocator.Error!void {
+        const slot: u31 = @intCast(self.entries.items.len);
+        if (slot != 0) {
+            const old = self.entries.items[self.branches.leaf(key)].key;
+            try self.branches.split(allocator, key, old, slot);
+        }
+        try self.entries.append(allocator, .{ .key = key, .symbol = id });
+    }
+
+    fn lookup(self: *const PrivateIndex, scope: ScopeId, name: NameId) ?SymbolId {
+        const range = self.ranges[@backingInt(name)];
+        const events = self.events[range.start..][0..range.len];
+        const time = self.scopes[@backingInt(scope)].time;
+        var lo: usize = 0;
+        var hi = events.len;
+        while (lo < hi) {
+            const mid = lo + (hi - lo) / 2;
+            if (events[mid].time <= time) lo = mid + 1 else hi = mid;
+        }
+        if (lo == 0 or events[lo - 1].symbol == .none) return null;
+        return events[lo - 1].symbol;
+    }
+
+    fn startWalk(self: *PrivateIndex, allocator: Allocator, gpa: Allocator, count: usize) Allocator.Error!Walk {
+        self.scopes = try allocator.alloc(ScopeEntry, count);
+        @memset(self.scopes, .{});
+        self.ranges = try allocator.alloc(Range, self.names.count);
+        @memset(self.ranges, .{});
+        const entries = self.entries.items;
+        var i = entries.len;
+        while (i != 0) {
+            i -= 1;
+            const entry = &entries[i];
+            const head = &self.scopes[@backingInt(entry.scope())].first;
+            entry.next = head.*;
+            head.* = @intCast(i);
+            self.ranges[@backingInt(entry.name())].len += 2;
+        }
+        self.events = try allocator.alloc(Event, Range.layout(self.ranges));
+        const scratch = try gpa.alloc(SymbolId, self.names.count + entries.len);
+        @memset(scratch[0..self.names.count], .none);
+        return .{ .index = self, .scratch = scratch, .heads = scratch[0..self.names.count] };
+    }
+
+    const Walk = struct {
+        index: *PrivateIndex,
+        scratch: []SymbolId,
+        heads: []SymbolId,
+        time: u32 = 0,
+
+        fn enter(self: *Walk, scope: u32) void {
+            const at = &self.index.scopes[scope];
+            var i = at.first;
+            while (i != none) {
+                const entry = self.index.entries.items[i];
+                self.scratch[self.heads.len + i] = self.heads[@backingInt(entry.name())];
+                self.set(entry.name(), entry.symbol);
+                i = entry.next;
+            }
+            at.time = self.time;
+        }
+
+        fn exit(self: *Walk, scope: u32) void {
+            var i = self.index.scopes[scope].first;
+            while (i != none) {
+                const entry = self.index.entries.items[i];
+                self.set(entry.name(), self.scratch[self.heads.len + i]);
+                i = entry.next;
+            }
+        }
+
+        fn set(self: *Walk, name: NameId, symbol: SymbolId) void {
+            const i = @backingInt(name);
+            self.heads[i] = symbol;
+            // 时间只在绑定变化时递增；没有变化的作用域可以共享时间点。
+            self.time += 1;
+            self.index.events[self.index.ranges[i].push()] = .{ .time = self.time, .symbol = symbol };
+        }
+
+        fn resolve(self: *const Walk, bytes: []const u8) SymbolId {
+            const name = self.index.names.find(bytes);
+            return if (name == .none) .none else self.heads[@backingInt(name)];
+        }
+    };
+};
+
+/// 一个名字的绑定，声明是否可以合并由检查器另判。
 pub const Symbol = struct {
     name: String,
     flags: Flags,
@@ -190,7 +319,8 @@ pub const Symbol = struct {
         exported: bool = false,
         is_default: bool = false,
         enum_member: bool = false,
-        _: u12 = 0,
+        private_name: bool = false,
+        _: u11 = 0,
 
         /// Whether `a` and `b` share a flag.
         pub inline fn intersects(a: Flags, b: Flags) bool {
@@ -211,8 +341,9 @@ pub const Symbol = struct {
             return self.function_scoped_var and !self.parameter and !self.catch_var;
         }
 
-        /// Whether the binding is visible in `space`, as an import always is.
+        /// 普通名字在 `space` 中是否可见；不用于私有名查询。
         pub inline fn visibleIn(self: Flags, space: Reference.Space) bool {
+            if (self.private_name) return false;
             return self.intersects(any_import.merge(switch (space) {
                 .value, .typeof => value_space,
                 .type => type_space,
@@ -312,10 +443,11 @@ pub const Symbol = struct {
         // multiple `infer T` in one conditional unify, `<T, T>` is caught structurally
         pub const type_parameter: Flags = type_space.without(.{ .type_parameter = true });
         pub const enum_member: Flags = value_space.merge(type_space);
+        pub const private_name: Flags = .{};
     };
 };
 
-/// A use of a name by an identifier reference, a JSX tag, or a type predicate parameter.
+/// 一处普通或私有名字的引用。
 pub const Reference = struct {
     name: String,
     /// The scope the reference appears in.
@@ -327,13 +459,14 @@ pub const Reference = struct {
     flags: Flags = .{},
 
     pub const Flags = packed struct(u8) {
-        /// Whether the reference assigns its binding.
+        /// 普通名写绑定，私有名写成员。
         write: bool = false,
         /// The declaration space this position resolves in.
         space: Space = .value,
         /// Whether the use is erased with the types.
         type_position: bool = false,
-        _: u3 = 0,
+        private_name: bool = false,
+        _: u2 = 0,
     };
 
     /// The declaration space a reference resolves in, as in TypeScript.
@@ -378,10 +511,22 @@ pub const Semantic = struct {
     node_scopes: []const ScopeId,
     node_parents: []const NodeIndex,
     node_links: []const NodeLink,
-    private_names: private_names.Table = .{},
+    private_index: ?*const PrivateIndex = null,
 
-    /// Yields the symbols declared directly in a scope.
-    pub const BindingIterator = ScopeMap.Iterator;
+    /// 遍历一个作用域的普通和私有直接绑定。
+    pub const BindingIterator = struct {
+        ordinary: ScopeMap.Iterator,
+        private: []const PrivateIndex.Entry = &.{},
+        next_private: u32 = PrivateIndex.none,
+
+        pub fn next(self: *BindingIterator) ?SymbolId {
+            if (self.ordinary.next()) |id| return id;
+            if (self.next_private == PrivateIndex.none) return null;
+            const entry = self.private[self.next_private];
+            self.next_private = entry.next;
+            return entry.symbol;
+        }
+    };
 
     /// Yields node indices from a starting node up to the root.
     pub const AncestorIterator = struct {
@@ -422,21 +567,6 @@ pub const Semantic = struct {
         return if (link == NodeLink.none or !link.reference) null else @fromBackingInt(link.id);
     }
 
-    /// 名字叶节点上的私有声明或词法候选；非支持位置返回 null。
-    pub fn privateNameOf(self: *const Semantic, name_node: NodeIndex) ?private_names.PrivateName {
-        return self.private_names.nameOf(name_node);
-    }
-
-    /// 获取当前模型中有效、非 .none 的声明组。
-    pub fn privateGroup(self: *const Semantic, id: private_names.PrivateGroupId) private_names.PrivateGroup {
-        return self.private_names.group(id);
-    }
-
-    /// 声明组的名字叶节点，按源码顺序排列。
-    pub fn privateGroupDecls(self: *const Semantic, id: private_names.PrivateGroupId) []const NodeIndex {
-        return self.private_names.groupDecls(id);
-    }
-
     /// The innermost scope of `node`, the one it creates if any.
     pub inline fn scopeOf(self: Semantic, node: NodeIndex) ScopeId {
         return self.node_scopes[@backingInt(node)];
@@ -453,13 +583,14 @@ pub const Semantic = struct {
         return .{ .node_parents = self.node_parents, .current = node };
     }
 
-    /// The name node of every declaration of `id` in source order, conflicting ones included.
+    /// `id` 的全部声明叶（含冲突的），按遍历顺序。
+    /// rest 非末位时与源码顺序不一致：rest 单独占一个字段、最后被访问。
     pub fn decls(self: Semantic, id: SymbolId) []const NodeIndex {
         const range = self.decl_ranges[@backingInt(id)];
         return self.decl_nodes[range.start..][0..range.len];
     }
 
-    /// Every reference to `id` in source order.
+    /// `id` 的全部引用，按遍历顺序；与 `decls` 一样在 rest 非末位时偏离源码顺序。
     pub fn uses(self: Semantic, id: SymbolId) []const ReferenceId {
         const range = self.use_ranges[@backingInt(id)];
         return self.use_ids[range.start..][0..range.len];
@@ -473,9 +604,29 @@ pub const Semantic = struct {
             self.hoisting_variables[index].get(self.symbols, name, hash);
     }
 
-    /// Iterates the symbols declared directly in the scope.
+    /// 按类别查询指定作用域的绑定。
+    pub fn bindingKey(self: Semantic, scope_id: ScopeId, key: NameKey) ?SymbolId {
+        return switch (key) {
+            .ordinary => |name| self.binding(scope_id, name),
+            .private_name => |name| blk: {
+                if (scope_id == .none) return null;
+                const index = self.private_index orelse return null;
+                const id = index.names.find(name);
+                if (id == .none) return null;
+                break :blk index.find(PrivateIndex.keyFor(scope_id, id));
+            },
+        };
+    }
+
+    /// 遍历这个作用域的直接绑定。
     pub fn bindings(self: Semantic, scope_id: ScopeId) BindingIterator {
-        return self.scope_maps[@backingInt(scope_id)].iterator();
+        const i = @backingInt(scope_id);
+        var it: BindingIterator = .{ .ordinary = self.scope_maps[i].iterator() };
+        if (self.private_index) |index| {
+            it.private = index.entries.items;
+            it.next_private = index.scopes[i].first;
+        }
+        return it;
     }
 
     /// The nearest binding of `name` visible in `space` from the scope.
@@ -486,6 +637,20 @@ pub const Semantic = struct {
         space: Reference.Space,
     ) ?SymbolId {
         return self.resolveFrom(scope_id, name, space, null);
+    }
+
+    /// 按类别查找最近的绑定；私有名只沿词法父链查找。
+    pub fn lookupKey(self: Semantic, scope_id: ScopeId, key: NameKey, space: Reference.Space) ?SymbolId {
+        return switch (key) {
+            .ordinary => |name| self.lookup(scope_id, name, space),
+            .private_name => |name| blk: {
+                if (scope_id == .none or space == .type or space == .namespace) return null;
+                const index = self.private_index orelse return null;
+                const id = index.names.find(name);
+                if (id == .none) return null;
+                break :blk index.lookup(scope_id, id);
+            },
+        };
     }
 
     /// The member `name` of the namespace or enum `owner` visible in `space`, as `owner.name`
@@ -521,23 +686,31 @@ pub const Semantic = struct {
         tree: *const ast.Tree,
         references: []Reference,
         shares_members: bool,
+        private_index: ?*PrivateIndex,
+        allocator: Allocator,
         gpa: Allocator,
     ) Allocator.Error!void {
-        if (references.len == 0) return;
+        if (references.len == 0 and private_index == null) return;
         const scopes = self.scopes.list;
         const count = scopes.len;
         const none = std.math.maxInt(u32);
-        // 隐式 arguments 对象挡住的只有它自己的函数体，没有这种引用时整条链都不用算
+        // 私有引用或仅为查询保留的私有声明不触发普通名字的哈希解析。
+        var has_ordinary_references = false;
         var hides_arguments = false;
         for (references) |ref| {
+            if (ref.flags.private_name) continue;
+            has_ordinary_references = true;
             const space = ref.flags.space;
             if ((space != .value and space != .typeof) or !lexical.isArguments(tree.string(ref.name))) continue;
             hides_arguments = true;
             break;
         }
+        if (!has_ordinary_references and private_index == null) return;
         // 一张临时表：小文件上逐个分配比算出来的活还贵
         var binding_rows: usize = 0;
-        for (scopes, 0..) |_, index| binding_rows += self.scope_maps[index].len;
+        if (has_ordinary_references) {
+            for (self.scope_maps) |map| binding_rows += map.len;
+        }
         // 6 列每作用域各一个字，两处对齐各留一个字，绑定行各 5 个字
         const words = 6 * count + 3 + references.len + binding_rows * 5;
         // 按 8 字节分配，哈希列才能整字读
@@ -583,7 +756,7 @@ pub const Semantic = struct {
         // 释放登记必须在 `sharedMasks` 之前：它自己也会分配，失败时这里要提前返回
         var shared: []NameMask = &.{};
         defer if (shared.len > 0) gpa.free(shared);
-        if (shares_members) {
+        if (has_ordinary_references and shares_members) {
             shared = try gpa.alloc(NameMask, count);
             @memset(shared, .{});
             try self.sharedMasks(tree, gpa, shared);
@@ -645,14 +818,22 @@ pub const Semantic = struct {
         defer scoped.deinit(gpa);
         try scoped.heads.ensureTotalCapacity(gpa, @intCast(binding_rows));
         const members = self.bodies();
+        var private_walk = if (private_index) |index| try index.startWalk(allocator, gpa, count) else null;
+        const private = if (private_walk) |*active| active else null;
+        defer if (private) |active| gpa.free(active.scratch);
+        var scope_index: u32 = 0;
         const root_share = if (shared.len > 0) shared[0] else NameMask{};
         try stack.append(gpa, .{ .undo = 0, .child = first_child[0], .share = root_share });
-        try enterScope(self, tree, gpa, &scoped, members, nearest_shared, barrier, references, order, offsets, 0, root_share);
+        try enterScope(self, tree, gpa, &scoped, members, nearest_shared, barrier, references, order, offsets, 0, root_share, private);
         while (stack.items.len > 0) {
             const top = &stack.items[stack.items.len - 1];
             const child = top.child;
             if (child == none) {
                 try scoped.pop(tree, self.symbols, gpa, stack.pop().?.undo);
+                if (private) |active| {
+                    active.exit(scope_index);
+                    scope_index = @backingInt(scopes[scope_index].parent);
+                }
                 continue;
             }
             top.child = siblings[child];
@@ -662,7 +843,8 @@ pub const Semantic = struct {
                 .child = first_child[child],
                 .share = share,
             });
-            try enterScope(self, tree, gpa, &scoped, members, nearest_shared, barrier, references, order, offsets, child, share);
+            scope_index = child;
+            try enterScope(self, tree, gpa, &scoped, members, nearest_shared, barrier, references, order, offsets, child, share, private);
         }
     }
 
@@ -679,15 +861,24 @@ pub const Semantic = struct {
         offsets: []const u32,
         index: u32,
         share: NameMask,
+        private: ?*PrivateIndex.Walk,
     ) Allocator.Error!void {
-        const id: ScopeId = @fromBackingInt(index);
-        var it = self.bindings(id);
-        while (it.next()) |bound| {
-            const hash: NameHash = .of(tree.string(self.symbols[@backingInt(bound)].name));
-            try scoped.push(gpa, tree, self.symbols, id, bound, hash);
+        if (scoped.scopes.len != 0) {
+            const id: ScopeId = @fromBackingInt(index);
+            var it = self.scope_maps[index].iterator();
+            while (it.next()) |bound| {
+                const hash: NameHash = .of(tree.string(self.symbols[@backingInt(bound)].name));
+                try scoped.push(gpa, tree, self.symbols, id, bound, hash);
+            }
         }
+        if (private) |active| active.enter(index);
         for (order[offsets[index]..offsets[index + 1]]) |ref_id| {
-            self.resolveOne(tree, members, scoped, nearest_shared, barrier, share, &references[@backingInt(ref_id)]);
+            const ref = &references[@backingInt(ref_id)];
+            if (ref.flags.private_name) {
+                if (private) |active| ref.symbol = active.resolve(tree.string(ref.name));
+            } else {
+                self.resolveOne(tree, members, scoped, nearest_shared, barrier, share, ref);
+            }
         }
     }
 
@@ -765,7 +956,7 @@ pub const Semantic = struct {
             var body = first;
             while (true) {
                 seen[@backingInt(body)] = true;
-                var it = self.bindings(body);
+                var it = self.scope_maps[@backingInt(body)].iterator();
                 while (it.next()) |id| {
                     const flags = self.symbols[@backingInt(id)].flags;
                     if (!flags.exported and !flags.enum_member) continue;
@@ -1152,6 +1343,7 @@ pub const SymbolTracker = struct {
     body_owner: SymbolId = .none,
     global_body: ScopeId = .none,
     block_functions: std.ArrayList(BlockFunction) = .empty,
+    private_index: ?*PrivateIndex = null,
 
     /// What the next `binding_identifier` declares.
     pending: PendingBinding = .{},
@@ -1497,9 +1689,13 @@ pub const SymbolTracker = struct {
         data: ast.NodeData,
         scope: *const sc.ScopeTracker,
         type_position: bool,
+        private_declaration: bool,
     ) Allocator.Error!void {
         const scopes = scope.scopes.items;
         switch (tag) {
+            .private_identifier => if (private_declaration) {
+                try self.declarePrivate(data.private_identifier.name, index, scope.current);
+            },
             .binding_identifier => {
                 const id = data.binding_identifier;
                 const flags = self.pending.flags;
@@ -1558,6 +1754,9 @@ pub const SymbolTracker = struct {
             .identifier_reference => {
                 const name = data.identifier_reference.name;
                 try self.addReference(name, scope.current, index, identifier_flags);
+            },
+            .private_identifier => if (identifier_flags.private_name) {
+                try self.addReference(data.private_identifier.name, scope.current, index, identifier_flags);
             },
             // the `v` of `v is T` is an identifier_name, but renamers need its parameter link
             .ts_type_predicate => {
@@ -1679,17 +1878,44 @@ pub const SymbolTracker = struct {
             }
             break :existing existing;
         } else new: {
-            const id: SymbolId = @fromBackingInt(@intCast(self.symbols.items.len));
             var sym: Symbol = .{ .name = name, .flags = self.pending.flags, .scope = target };
             sym.flags.exported = exported;
             sym.flags.is_default = is_default;
-            try self.symbols.append(self.allocator, sym);
-            try self.first_decls.append(self.allocator, node);
+            const id = try self.newSymbol(sym, node);
             try self.bind(target, name_str, hash, id);
             break :new id;
         };
-        try self.decl_pairs.append(self.allocator, .{ .symbol = id, .node = node });
+        try self.recordDecl(id, node);
         return id;
+    }
+
+    fn newSymbol(self: *SymbolTracker, sym: Symbol, node: NodeIndex) Allocator.Error!SymbolId {
+        const id: SymbolId = @fromBackingInt(@intCast(self.symbols.items.len));
+        try self.symbols.append(self.allocator, sym);
+        try self.first_decls.append(self.allocator, node);
+        return id;
+    }
+
+    fn recordDecl(self: *SymbolTracker, id: SymbolId, node: NodeIndex) Allocator.Error!void {
+        try self.decl_pairs.append(self.allocator, .{ .symbol = id, .node = node });
+    }
+
+    noinline fn declarePrivate(self: *SymbolTracker, name: String, node: NodeIndex, scope: ScopeId) Allocator.Error!void {
+        const index = self.private_index orelse blk: {
+            const index = try self.allocator.create(PrivateIndex);
+            index.* = .{};
+            self.private_index = index;
+            break :blk index;
+        };
+        const name_id = try index.names.intern(self.allocator, self.tree.string(name));
+        const key = PrivateIndex.keyFor(scope, name_id);
+        const pending = PendingBinding.of(.private_name, false, scope);
+        const id = index.find(key) orelse blk: {
+            const id = try self.newSymbol(.{ .name = name, .scope = pending.scope, .flags = pending.flags }, node);
+            try index.bind(self.allocator, key, id);
+            break :blk id;
+        };
+        try self.recordDecl(id, node);
     }
 
     /// The symbol the pending declaration of `name` merges into, the scope's own binding or an
@@ -2077,6 +2303,9 @@ pub const SymbolTracker = struct {
         self.first_decls.shrinkRetainingCapacity(kept);
 
         for (self.decl_pairs.items) |*pair| pair.symbol = ids[@backingInt(pair.symbol)];
+        if (self.private_index) |index| {
+            for (index.entries.items) |*entry| entry.symbol = ids[@backingInt(entry.symbol)];
+        }
         for ([_][]ScopeMap{ self.scope_maps.items, self.hoisting_variables.items }) |maps| {
             for (maps) |*map| {
                 for (map.slots[0 .. map.mask + 1]) |*slot| {
@@ -2157,8 +2386,9 @@ pub const SymbolTracker = struct {
             .node_scopes = node_scopes,
             .node_parents = node_parents,
             .node_links = node_links,
+            .private_index = self.private_index,
         };
-        try sem.resolveAll(self.tree, references, self.shares_members, gpa);
+        try sem.resolveAll(self.tree, references, self.shares_members, self.private_index, allocator, gpa);
         for (references) |ref| {
             if (ref.symbol != .none) use_ranges[@backingInt(ref.symbol)].len += 1;
         }

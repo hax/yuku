@@ -47,6 +47,8 @@ pub const Scope = struct {
         ///   function f(a: T) { type T = {} }
         ///   //            ^ unresolved, T is local to the body
         function_body,
+        /// 类体的私有名作用域，不包含 heritage。
+        class_body,
 
         /// Whether a `var` can hoist to this kind. A `function_body` may still pass it on.
         pub fn isHoistTarget(self: Kind) bool {
@@ -98,6 +100,9 @@ pub const ScopeTracker = struct {
     scopes: std.ArrayList(Scope) = .empty,
     current: ScopeId = .root,
     decorator_saved: std.ArrayList(ScopeId) = .empty,
+    mode: Mode,
+
+    pub const Mode = enum { check, model };
 
     const opens_block = std.EnumSet(ast.NodeTag).initMany(&.{
         .for_statement,
@@ -127,13 +132,14 @@ pub const ScopeTracker = struct {
         .ts_module_block,
         .ts_module_declaration,
         .class,
+        .class_body,
         .static_block,
         .dialect,
     }));
 
-    pub fn init(tree: *ast.Tree) Allocator.Error!ScopeTracker {
+    pub fn init(tree: *ast.Tree, mode: Mode) Allocator.Error!ScopeTracker {
         const alloc = tree.allocator();
-        var self = ScopeTracker{ .tree = tree, .allocator = alloc };
+        var self = ScopeTracker{ .tree = tree, .allocator = alloc, .mode = mode };
         try self.scopes.ensureTotalCapacity(alloc, @max(16, tree.nodes.len / 16));
         self.scopes.appendAssumeCapacity(.{
             .node = tree.root,
@@ -243,6 +249,10 @@ pub const ScopeTracker = struct {
                 }
                 try self.pushScope(.class, index, true);
             },
+            .class_body => if (self.mode == .model and parent != .null) {
+                const owner = self.tree.data(parent);
+                if (owner == .class and owner.class.body == index) try self.pushScope(.class_body, index, false);
+            },
             .static_block => try self.pushScope(.static_block, index, false),
             .decorator => {
                 try self.decorator_saved.append(self.allocator, self.current);
@@ -275,7 +285,11 @@ pub const ScopeTracker = struct {
     fn decoratorScope(self: *const ScopeTracker, on_class: bool) ScopeId {
         var it = self.ancestors(self.current);
         const class = while (it.next()) |id| {
-            if (self.get(id).kind == .class) break id;
+            switch (self.get(id).kind) {
+                .class_body => if (!on_class) return id,
+                .class => break id,
+                else => {},
+            }
         } else return self.current;
         if (!on_class) return class;
         const outer = self.get(class).parent;

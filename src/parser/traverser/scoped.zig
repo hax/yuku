@@ -15,7 +15,7 @@ pub const Ctx = struct {
     scope: ScopeTracker,
 
     pub fn init(tree: *ast.Tree) Allocator.Error!Ctx {
-        return .{ .tree = tree, .scope = try ScopeTracker.init(tree) };
+        return .{ .tree = tree, .scope = try ScopeTracker.init(tree, .model) };
     }
 
     pub inline fn enter(
