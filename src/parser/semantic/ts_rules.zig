@@ -355,7 +355,7 @@ const Overload = struct {
     /// A `declare` declaration, or one in an ambient context, which tsc expects no
     /// implementation for unless a later declaration displaces it.
     ambient: bool,
-    /// 声明写了 `export`
+    /// 声明显式或隐式导出
     exported: bool = false,
     /// 声明是 `export default`，tsc 把它也并进 `default` 符号
     default_exported: bool = false,
@@ -366,6 +366,19 @@ const Overload = struct {
     accessibility: ast.Accessibility = .none,
     abstract: bool = false,
     optional: bool = false,
+};
+
+/// 类的静态成员和实例成员分属两张符号表。
+const OverloadKey = struct { name: Name, static: bool };
+
+const OverloadKeyContext = struct {
+    pub fn hash(_: OverloadKeyContext, key: OverloadKey) u64 {
+        return NameContext.hash(.{}, key.name) ^ @as(u64, @intFromBool(key.static));
+    }
+
+    pub fn eql(_: OverloadKeyContext, left: OverloadKey, right: OverloadKey) bool {
+        return left.static == right.static and NameContext.eql(.{}, left.name, right.name);
+    }
 };
 
 /// Where one declaration stands in the container, kept per name as tsc keeps it per
@@ -475,7 +488,8 @@ fn checkContainer(
     if (declarations == 0 or (declarations == 1 and !bodyless)) return;
 
     const ambient = ambientContext(ctx);
-    var groups: std.HashMapUnmanaged(Name, OverloadGroup, NameContext, std.hash_map.default_max_load_percentage) = .empty;
+    const implicitly_exported = ambient and overloadExportContext(ctx);
+    var groups: std.HashMapUnmanaged(OverloadKey, OverloadGroup, OverloadKeyContext, std.hash_map.default_max_load_percentage) = .empty;
     defer {
         var values = groups.valueIterator();
         while (values.next()) |group| group.compared.deinit(allocator);
@@ -487,8 +501,9 @@ fn checkContainer(
     for (lists, 0..) |list, list_index| {
         for (list.children, 0..) |child, item_index| {
             var declaration = overloadOf(tree, child) orelse continue;
+            declaration.exported = isExportedChild(tree, child) or
+                (implicitly_exported and !declaration.ambient);
             declaration.ambient = declaration.ambient or ambient;
-            declaration.exported = isExportedChild(tree, child);
 
             // `export default` 的声明 tsc 记在 `default` 符号上；具名的一条同时进它自己的符号
             var names: [2]Name = undefined;
@@ -505,7 +520,7 @@ fn checkContainer(
             if (name_count == 0) continue;
 
             for (names[0..name_count]) |name| {
-                const entry = try groups.getOrPut(allocator, name);
+                const entry = try groups.getOrPut(allocator, .{ .name = name, .static = declaration.static });
                 if (!entry.found_existing) entry.value_ptr.* = .{};
                 const group = entry.value_ptr;
                 const position: OverloadPosition = .{
@@ -624,6 +639,22 @@ fn overloadOf(tree: *const ast.Tree, node: NodeIndex) ?Overload {
     };
 }
 
+/// 重载只在直接所属的导出容器里继承 binder 记下的隐式导出；global 增强例外。
+fn overloadExportContext(ctx: *const Ctx) bool {
+    const container = ctx.path.ancestor(0) orelse return false;
+    switch (ctx.tree.data(container)) {
+        .program => {},
+        .ts_module_block => {
+            const parent = ctx.path.parent() orelse return false;
+            if (ctx.tree.data(parent) == .ts_global_declaration) return false;
+        },
+        else => return false,
+    }
+    const exports = ctx.symbols.export_contexts.items;
+    const index = @backingInt(ctx.scope.current);
+    return index < exports.len and exports[index];
+}
+
 /// Whether the container child is an exported declaration, as tsc's modifier flags record it.
 fn isExportedChild(tree: *const ast.Tree, child: NodeIndex) bool {
     return switch (tree.data(child)) {
@@ -653,8 +684,6 @@ fn queueFlagMismatches(
     for (group.compared.items) |position| {
         const declaration = position.declaration;
         if (position.list == reference.list and position.item == reference.item) continue;
-        // static 不一致是另一条规则（2387 / 2388），那时 tsc 只报它，不比这些修饰符
-        if (declaration.static != basis.static) continue;
         if (declaration.exported != basis.exported) {
             try queueFlag(tree, allocator, reports, declaration, .overload_exported);
         } else if (declaration.ambient != basis.ambient) {
@@ -2058,8 +2087,7 @@ fn addKeyMember(
     try out.append(allocator, .{ .name = name, .node = key, .kind = kind });
 }
 
-/// namespace 体的导出成员与 `export { … }` 列表。非 ambient 的体里只有写了 `export` 的声明
-/// 算导出。
+/// 有独立 export 语句的 ambient namespace 只导出显式列出的成员；隐式导出是逐个声明体的事实。
 fn namespaceMembers(
     tree: *const ast.Tree,
     allocator: Allocator,
@@ -2072,9 +2100,11 @@ fn namespaceMembers(
         .ts_module_block => |body| body,
         else => return,
     };
-    for (tree.extra(block.body)) |statement| {
+    const statements = tree.extra(block.body);
+    const implicit = ambient and !hasStandaloneExport(tree, statements);
+    for (statements) |statement| {
         var node = statement;
-        var exported = ambient;
+        var exported = implicit;
         if (tree.data(statement) == .export_named_declaration) {
             const declaration = tree.data(statement).export_named_declaration;
             exported = true;
@@ -2146,6 +2176,16 @@ fn namespaceMembers(
             else => {},
         }
     }
+}
+
+fn hasStandaloneExport(tree: *const ast.Tree, statements: []const NodeIndex) bool {
+    for (statements) |statement| switch (tree.data(statement)) {
+        .export_named_declaration => |named| if (named.declaration == .null) return true,
+        .export_all_declaration, .ts_export_assignment => return true,
+        .export_default_declaration => |default| if (tree.data(default.declaration).isExpression()) return true,
+        else => {},
+    };
+    return false;
 }
 
 /// 一个声明在 namespace 体里声明的名字，供说明符的 local 解析用。

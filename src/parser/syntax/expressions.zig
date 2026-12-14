@@ -925,8 +925,9 @@ fn parseAssignmentExpression(
         if (!allowsOptionalChainWrite(parser, left)) {
             try parser.report(
                 parser.current_token.span,
-                "Expected ';' after the assertion",
+                "';' expected.",
                 .{
+                    .code = 1005,
                     .help = "A cast is not an assignment target; parenthesize the whole target",
                     // tsc 在赋值符上报的是 parse 级 "';' expected."，同文件的 grammar
                     // 规则要让位；binder 那条「必须是变量或属性访问」不在这里

@@ -4677,7 +4677,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "write-target/assertion-grades-parse",
         .source = "let x;\nx as any = 1;\nclass C extends Object, Object {}\n",
         .expect = &.{
-            .{ .code = 0, .start = 16, .end = 17, .message = "Expected ';' after the assertion" },
+            .{ .code = 1005, .start = 16, .end = 17, .message = "';' expected." },
         },
     },
     .{
