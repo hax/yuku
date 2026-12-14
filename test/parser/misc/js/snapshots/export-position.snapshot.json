@@ -253,7 +253,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "An export declaration can only be used at the top level of a module",
+      "message": "An export declaration can only be used at the top level of a module.",
       "path": null,
       "start": 166,
       "end": 172,
@@ -262,7 +262,7 @@
     },
     {
       "severity": "error",
-      "message": "An export declaration can only be used at the top level of a module",
+      "message": "An export declaration can only be used at the top level of a module.",
       "path": null,
       "start": 224,
       "end": 230,
@@ -271,7 +271,7 @@
     },
     {
       "severity": "error",
-      "message": "A default export must be at the top level of a file or module declaration",
+      "message": "A default export must be at the top level of a file or module declaration.",
       "path": null,
       "start": 282,
       "end": 288,
@@ -280,7 +280,7 @@
     },
     {
       "severity": "error",
-      "message": "Modifiers cannot appear here",
+      "message": "Modifiers cannot appear here.",
       "path": null,
       "start": 340,
       "end": 346,
@@ -289,7 +289,7 @@
     },
     {
       "severity": "error",
-      "message": "Modifiers cannot appear here",
+      "message": "Modifiers cannot appear here.",
       "path": null,
       "start": 398,
       "end": 404,
@@ -298,7 +298,7 @@
     },
     {
       "severity": "error",
-      "message": "An import declaration can only be used at the top level of a module",
+      "message": "An import declaration can only be used at the top level of a module.",
       "path": null,
       "start": 456,
       "end": 462,
@@ -307,7 +307,7 @@
     },
     {
       "severity": "error",
-      "message": "An export declaration can only be used at the top level of a module",
+      "message": "An export declaration can only be used at the top level of a module.",
       "path": null,
       "start": 536,
       "end": 542,

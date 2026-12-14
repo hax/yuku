@@ -2713,8 +2713,34 @@ const parser_code_cases = [_]CodedCase{
             .code = 1474,
             .start = 15,
             .end = 21,
-            .message = "An export declaration can only be used at the top level of a module",
+            .message = "An export declaration can only be used at the top level of a module.",
         }},
+    },
+    .{
+        .name = "ts1473/js-nested-import",
+        .source = "import 'a';\n{ import 'b'; }\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{.{
+            .code = 1473,
+            .start = 14,
+            .end = 20,
+            .message = "An import declaration can only be used at the top level of a module.",
+        }},
+    },
+    .{
+        .name = "ts1005/js-default-export-missing-semicolon",
+        .source = "export default using resource = Bun;\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{.{ .code = 1005, .start = 21, .end = 29, .message = "';' expected." }},
+    },
+    .{
+        .name = "ts1005/js-default-export-inserts-semicolon",
+        .source = "export default using\nresource = Bun;\n",
+        .lang = .js,
+        .module = true,
+        .expect = &.{},
     },
     .{
         // 反面：同一个装饰器挡住带声明的 export 时仍是 TS1206，位置规则那条不成立
@@ -4563,7 +4589,7 @@ const parser_code_cases = [_]CodedCase{
         .lang = .js,
         .expect = &.{
             .{ .code = 1206, .start = 2, .end = 6, .message = "Decorators are not valid here." },
-            .{ .code = 1474, .start = 2, .end = 3, .message = "An export declaration can only be used at the top level of a module" },
+            .{ .code = 1474, .start = 2, .end = 3, .message = "An export declaration can only be used at the top level of a module." },
         },
     },
     .{

@@ -5,18 +5,53 @@
     "end": 37,
     "sourceType": "module",
     "hashbang": null,
-    "body": []
+    "body": [
+      {
+        "type": "ExportDefaultDeclaration",
+        "start": 0,
+        "end": 20,
+        "declaration": {
+          "type": "Identifier",
+          "start": 15,
+          "end": 20,
+          "name": "using"
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 21,
+        "end": 36,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 21,
+          "end": 35,
+          "left": {
+            "type": "Identifier",
+            "start": 21,
+            "end": 29,
+            "name": "resource"
+          },
+          "right": {
+            "type": "Identifier",
+            "start": 32,
+            "end": 35,
+            "name": "Bun"
+          },
+          "operator": "="
+        }
+      }
+    ]
   },
   "comments": [],
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Expected ';' after the statement, but found 'resource'",
+      "message": "';' expected.",
       "path": null,
       "start": 21,
       "end": 29,
       "labels": [],
-      "help": "Add ';' or a line break before it"
+      "help": null
     }
   ]
 }

@@ -212,8 +212,6 @@ fn parseParenthesizedHead(
     return expression;
 }
 
-/// A misplaced import or export declaration. 文案与锚点（整条语句）都是上游的，
-/// 不随文件语言分流：JS 与 TS 用同一句 `top level of a module`。
 fn checkImportExportPosition(
     parser: *Parser,
     statement: ?ast.NodeIndex,
@@ -247,28 +245,28 @@ fn checkImportExportPosition(
     };
     if (body == .module_block) std.debug.assert(parser.tree.isTs());
 
-    // 上游的文案与锚点（整条语句）在这里逐字节保留：`export const x = 1` 也照报，
-    // 即便声明规则会为同一个 `export` 修饰符另报一条。
-    // tsc 对没有声明的 export 声明（`export {}`、`export * from`）锚语句的第一个标记；
-    // 带上声明的那些走修饰符那条（TS1184）。文案与码随文件语言分：TS 是 TS1233
-    //（`namespace or module`），`.js` 是 tsc 的 jsDiagnostic TS1474（`of a module`）
+    // JS 的 TS1473 / TS1474 锚语句的首个标记；带声明的 export 走 TS1184。
     const ts_file = ts_decl.fileIsTs(parser);
     const nested = switch (data) {
-        .import_declaration => "An import declaration can only be used at the top level of a module",
+        .import_declaration => if (ts_file)
+            "An import declaration can only be used at the top level of a module"
+        else
+            "An import declaration can only be used at the top level of a module.",
         .export_named_declaration, .export_all_declaration => if (ts_file)
             "An export declaration can only be used at the top level of a namespace or module"
         else
-            "An export declaration can only be used at the top level of a module",
-        .export_default_declaration => "A default export must be at the top level of a file or module declaration",
+            "An export declaration can only be used at the top level of a module.",
+        .export_default_declaration => if (ts_file)
+            "A default export must be at the top level of a file or module declaration"
+        else
+            "A default export must be at the top level of a file or module declaration.",
         else => return node,
     };
 
     switch (body) {
         .program => if (!parser.tree.isModule()) try parser.report(span, outside_module, .{}),
         .module_block => {},
-        // 四条里只有 default export 这条的 tsc 码已核过，其余三条仍按上游留着无码。
-        // tsc 的 binder 不进入 `with` 的 body，这四条在那里一条都不报（tsc 7.1.0-beta
-        // 实测：default / named / `export *` / import 各形态都只剩 1101）
+        // tsc 的 binder 不进入 `with` 的 body，这四条在那里一条都不报。
         .function, .other, .single => if (!ts_decl.skipsEarlyErrors(parser)) {
             switch (data) {
                 // tsc 的 TS1258 只给默认导出的表达式（export assignment）：默认导出的是
@@ -304,7 +302,11 @@ fn checkImportExportPosition(
                         ts_decl.codes.js_export_declaration_placement,
                     .checker_grammar = true,
                 }),
-                else => try parser.report(span, nested, .{ .checker_grammar = true }),
+                .import_declaration => try parser.report(if (ts_file) span else head_span, nested, .{
+                    .code = if (ts_file) 0 else ts_decl.codes.js_import_declaration_placement,
+                    .checker_grammar = true,
+                }),
+                else => unreachable,
             }
         },
     }
