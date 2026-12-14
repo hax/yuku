@@ -240,7 +240,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "The Unicode (u) flag and the Unicode Sets (v) flag cannot be set simultaneously",
+      "message": "The Unicode (u) flag and the Unicode Sets (v) flag cannot be set simultaneously.",
       "path": null,
       "start": 17,
       "end": 18,
@@ -249,7 +249,7 @@
     },
     {
       "severity": "error",
-      "message": "The Unicode (u) flag and the Unicode Sets (v) flag cannot be set simultaneously",
+      "message": "The Unicode (u) flag and the Unicode Sets (v) flag cannot be set simultaneously.",
       "path": null,
       "start": 41,
       "end": 42,

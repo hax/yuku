@@ -507,7 +507,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "'readonly' modifier can only appear on a property declaration or index signature",
+      "message": "'readonly' modifier can only appear on a property declaration or index signature.",
       "path": null,
       "start": 112,
       "end": 127,
@@ -516,7 +516,7 @@
     },
     {
       "severity": "error",
-      "message": "'readonly' modifier can only appear on a property declaration or index signature",
+      "message": "'readonly' modifier can only appear on a property declaration or index signature.",
       "path": null,
       "start": 133,
       "end": 149,
@@ -525,7 +525,7 @@
     },
     {
       "severity": "error",
-      "message": "'readonly' modifier can only appear on a property declaration or index signature",
+      "message": "'readonly' modifier can only appear on a property declaration or index signature.",
       "path": null,
       "start": 169,
       "end": 188,
@@ -534,7 +534,7 @@
     },
     {
       "severity": "error",
-      "message": "'readonly' modifier can only appear on a property declaration or index signature",
+      "message": "'readonly' modifier can only appear on a property declaration or index signature.",
       "path": null,
       "start": 202,
       "end": 221,
@@ -543,7 +543,7 @@
     },
     {
       "severity": "error",
-      "message": "'readonly' modifier can only appear on a property declaration or index signature",
+      "message": "'readonly' modifier can only appear on a property declaration or index signature.",
       "path": null,
       "start": 240,
       "end": 252,
@@ -552,7 +552,7 @@
     },
     {
       "severity": "error",
-      "message": "'readonly' modifier can only appear on a property declaration or index signature",
+      "message": "'readonly' modifier can only appear on a property declaration or index signature.",
       "path": null,
       "start": 388,
       "end": 403,

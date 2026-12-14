@@ -445,7 +445,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "The variable declaration of a 'for...in' statement cannot have an initializer",
+      "message": "The variable declaration of a 'for...in' statement cannot have an initializer.",
       "path": null,
       "start": 32,
       "end": 37,
@@ -454,7 +454,7 @@
     },
     {
       "severity": "error",
-      "message": "The variable declaration of a 'for...in' statement cannot have an initializer",
+      "message": "The variable declaration of a 'for...in' statement cannot have an initializer.",
       "path": null,
       "start": 56,
       "end": 61,
@@ -463,7 +463,7 @@
     },
     {
       "severity": "error",
-      "message": "The variable declaration of a 'for...in' statement cannot have an initializer",
+      "message": "The variable declaration of a 'for...in' statement cannot have an initializer.",
       "path": null,
       "start": 78,
       "end": 85,
@@ -472,7 +472,7 @@
     },
     {
       "severity": "error",
-      "message": "The variable declaration of a 'for...in' statement cannot have an initializer",
+      "message": "The variable declaration of a 'for...in' statement cannot have an initializer.",
       "path": null,
       "start": 102,
       "end": 111,
@@ -481,7 +481,7 @@
     },
     {
       "severity": "error",
-      "message": "The variable declaration of a 'for...of' statement cannot have an initializer",
+      "message": "The variable declaration of a 'for...of' statement cannot have an initializer.",
       "path": null,
       "start": 129,
       "end": 134,
@@ -490,7 +490,7 @@
     },
     {
       "severity": "error",
-      "message": "The variable declaration of a 'for...of' statement cannot have an initializer",
+      "message": "The variable declaration of a 'for...of' statement cannot have an initializer.",
       "path": null,
       "start": 151,
       "end": 156,
@@ -499,7 +499,7 @@
     },
     {
       "severity": "error",
-      "message": "The variable declaration of a 'for...of' statement cannot have an initializer",
+      "message": "The variable declaration of a 'for...of' statement cannot have an initializer.",
       "path": null,
       "start": 175,
       "end": 180,
@@ -508,7 +508,7 @@
     },
     {
       "severity": "error",
-      "message": "The variable declaration of a 'for...of' statement cannot have an initializer",
+      "message": "The variable declaration of a 'for...of' statement cannot have an initializer.",
       "path": null,
       "start": 224,
       "end": 229,

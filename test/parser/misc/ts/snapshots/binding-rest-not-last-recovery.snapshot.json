@@ -1091,7 +1091,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "A rest element must be last in a destructuring pattern",
+      "message": "A rest element must be last in a destructuring pattern.",
       "path": null,
       "start": 386,
       "end": 390,
@@ -1100,7 +1100,7 @@
     },
     {
       "severity": "error",
-      "message": "A rest element must be last in a destructuring pattern",
+      "message": "A rest element must be last in a destructuring pattern.",
       "path": null,
       "start": 414,
       "end": 421,
@@ -1109,7 +1109,7 @@
     },
     {
       "severity": "error",
-      "message": "A rest element must be last in a destructuring pattern",
+      "message": "A rest element must be last in a destructuring pattern.",
       "path": null,
       "start": 519,
       "end": 523,
@@ -1118,7 +1118,7 @@
     },
     {
       "severity": "error",
-      "message": "A rest element must be last in a destructuring pattern",
+      "message": "A rest element must be last in a destructuring pattern.",
       "path": null,
       "start": 590,
       "end": 594,
@@ -1127,7 +1127,7 @@
     },
     {
       "severity": "error",
-      "message": "A rest element must be last in a destructuring pattern",
+      "message": "A rest element must be last in a destructuring pattern.",
       "path": null,
       "start": 683,
       "end": 687,

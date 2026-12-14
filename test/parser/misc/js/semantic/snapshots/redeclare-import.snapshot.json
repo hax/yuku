@@ -212,7 +212,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Duplicate identifier 'a'",
+      "message": "Duplicate identifier 'a'.",
       "path": null,
       "start": 23,
       "end": 24,
@@ -232,7 +232,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'b'",
+      "message": "Duplicate identifier 'b'.",
       "path": null,
       "start": 53,
       "end": 54,
@@ -252,7 +252,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'c'",
+      "message": "Duplicate identifier 'c'.",
       "path": null,
       "start": 84,
       "end": 85,
@@ -272,7 +272,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'd'",
+      "message": "Duplicate identifier 'd'.",
       "path": null,
       "start": 121,
       "end": 122,

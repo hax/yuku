@@ -99,7 +99,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Keywords cannot contain escape characters",
+      "message": "Keywords cannot contain escape characters.",
       "path": null,
       "start": 4,
       "end": 14,
@@ -108,7 +108,7 @@
     },
     {
       "severity": "error",
-      "message": "Keywords cannot contain escape characters",
+      "message": "Keywords cannot contain escape characters.",
       "path": null,
       "start": 45,
       "end": 55,
@@ -117,7 +117,7 @@
     },
     {
       "severity": "error",
-      "message": "Keywords cannot contain escape characters",
+      "message": "Keywords cannot contain escape characters.",
       "path": null,
       "start": 73,
       "end": 83,

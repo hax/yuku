@@ -662,7 +662,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Duplicate identifier 'T7'",
+      "message": "Duplicate identifier 'T7'.",
       "path": null,
       "start": 924,
       "end": 926,

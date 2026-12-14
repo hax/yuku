@@ -327,7 +327,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Duplicate identifier 'C1'",
+      "message": "Duplicate identifier 'C1'.",
       "path": null,
       "start": 116,
       "end": 118,
@@ -347,7 +347,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'C2'",
+      "message": "Duplicate identifier 'C2'.",
       "path": null,
       "start": 196,
       "end": 198,
@@ -367,7 +367,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'C3'",
+      "message": "Duplicate identifier 'C3'.",
       "path": null,
       "start": 285,
       "end": 287,
@@ -387,7 +387,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'C4'",
+      "message": "Duplicate identifier 'C4'.",
       "path": null,
       "start": 386,
       "end": 388,

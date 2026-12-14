@@ -1197,9 +1197,9 @@ pub const Lexer = struct {
 pub fn getLexicalErrorMessage(error_type: LexicalError) []const u8 {
     return switch (error_type) {
         error.InvalidHexEscape => "Invalid hexadecimal escape sequence",
-        error.UnterminatedString => "Unterminated string literal",
-        error.NonTerminatedTemplateLiteral => "Unterminated template literal",
-        error.UnterminatedRegexLiteral => "Unterminated regular expression literal",
+        error.UnterminatedString => "Unterminated string literal.",
+        error.NonTerminatedTemplateLiteral => "Unterminated template literal.",
+        error.UnterminatedRegexLiteral => "Unterminated regular expression literal.",
         error.InvalidRegexLineTerminator => "Line terminators are not allowed in regular" ++
             " expression literals",
         error.InvalidIdentifierStart => "Invalid character at the start of an identifier",
@@ -1214,11 +1214,11 @@ pub fn getLexicalErrorMessage(error_type: LexicalError) []const u8 {
         error.InvalidExponentPart => "An exponent must contain at least one digit",
         error.NumericSeparatorMisuse => "Numeric separators are only allowed between two digits",
         error.ConsecutiveNumericSeparators => "Multiple consecutive numeric separators are" ++
-            " not permitted",
-        error.ExponentialBigInt => "A bigint literal cannot use exponential notation",
-        error.NonIntegerBigInt => "A bigint literal must be an integer",
+            " not permitted.",
+        error.ExponentialBigInt => "A bigint literal cannot use exponential notation.",
+        error.NonIntegerBigInt => "A bigint literal must be an integer.",
         error.IdentifierAfterNumericLiteral => "An identifier or keyword cannot immediately" ++
-            " follow a numeric literal",
+            " follow a numeric literal.",
         error.InvalidUtf8 => "Invalid UTF-8 byte sequence",
         error.OutOfMemory => "Out of memory",
         error.JsxIdentifierCannotContainEscapes => "JSX tag names cannot contain escape" ++

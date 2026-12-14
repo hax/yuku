@@ -723,7 +723,7 @@
     },
     {
       "severity": "error",
-      "message": "JSX element 'a' has no corresponding closing tag",
+      "message": "JSX element 'a' has no corresponding closing tag.",
       "path": null,
       "start": 304,
       "end": 304,

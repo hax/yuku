@@ -109,7 +109,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Decorators may not appear after 'export' or 'export default' if they also appear before 'export'",
+      "message": "Decorators may not appear after 'export' or 'export default' if they also appear before 'export'.",
       "path": null,
       "start": 10,
       "end": 12,
@@ -118,7 +118,7 @@
     },
     {
       "severity": "error",
-      "message": "Decorators may not appear after 'export' or 'export default' if they also appear before 'export'",
+      "message": "Decorators may not appear after 'export' or 'export default' if they also appear before 'export'.",
       "path": null,
       "start": 42,
       "end": 44,

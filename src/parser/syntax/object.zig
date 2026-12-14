@@ -204,7 +204,7 @@ pub fn parsePropertyKey(
         const name = try literals.parsePrivateIdentifier(parser) orelse return null;
         if (owner != .class) try parser.report(
             parser.tree.span(name),
-            "Private identifiers are not allowed outside class bodies",
+            "Private identifiers are not allowed outside class bodies.",
             // TS18016 走 checker 的 grammar 路径
             .{
                 .help = "Move the private name into a class body, or use a normal property name",

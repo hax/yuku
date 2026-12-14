@@ -227,7 +227,7 @@ pub fn reportRestParameterSeparator(parser: *Parser, rest: ast.NodeIndex, separa
         .none => {},
         .between => try parser.report(
             parser.tree.span(rest),
-            "A rest parameter must be last in a parameter list",
+            "A rest parameter must be last in a parameter list.",
             .{ .help = "Move the rest parameter to the end", .checker_grammar = true },
         ),
         .trailing => |span| if (!parser.ts_context.ambient) try parser.report(
@@ -238,7 +238,7 @@ pub fn reportRestParameterSeparator(parser: *Parser, rest: ast.NodeIndex, separa
     }
 }
 
-const rest_property_message = "A rest element cannot have a property name";
+const rest_property_message = "A rest element cannot have a property name.";
 const rest_property_help = "Remove the name after the rest element";
 
 /// 对象按绑定图案转换时，把表达式位那条解析错误收回成 tsc 的 grammar 规则：
@@ -291,7 +291,7 @@ pub fn reportCoverInitializedNames(parser: *Parser) Error!void {
         try parser.report(
             parser.tree.span(@fromBackingInt(@intCast(i))),
             "An '=' can only follow a property name when the containing object literal is" ++
-                " part of a destructuring pattern",
+                " part of a destructuring pattern.",
             .{
                 .help = "Use ':' to give the property a value, or destructure into the object",
                 // TS1312 由 checker 的 grammar 路径报，文件有解析错误时让位
@@ -324,7 +324,7 @@ fn optionalChainWriteMessage(comptime context: PatternContext) []const u8 {
     return if (context == .binding)
         "Optional chaining is not allowed in binding patterns"
     else
-        "The left-hand side of an assignment expression may not be an optional property access";
+        "The left-hand side of an assignment expression may not be an optional property access.";
 }
 
 /// `with` 的 body 里 tsc 的 binder 不跑，它负责的写位规则（TS2779 与赋值目标那条）
@@ -442,7 +442,7 @@ pub fn expressionToPatternWithEdits(
             try expressionToPatternWithEdits(parser, spread.argument, context, edits);
             if (parser.tree.data(spread.argument) == .assignment_pattern) try parser.report(
                 parser.tree.span(expr),
-                "A rest element cannot have an initializer",
+                "A rest element cannot have an initializer.",
                 .{
                     .help = "Remove the initializer",
                     // TS1186 只在绑定图案里走 checker 的 grammar 路径；赋值目标位的同一条
@@ -498,7 +498,7 @@ pub fn expressionToPatternWithEdits(
                     optionalChainWriteMessage(context)
                 else
                     "The left-hand side of an assignment expression must be a variable or a" ++
-                        " property access",
+                        " property access.",
                 .{
                     .help = if (chain)
                         "Use '.' instead of '?.'"
@@ -590,7 +590,7 @@ pub fn expressionToPatternWithEdits(
                     "Binding patterns can only contain identifiers and nested patterns"
                 else
                     "The left-hand side of an assignment expression must be a variable or a" ++
-                        " property access",
+                        " property access.",
                 // 绑定图案里的非法元素在 tsc 是 parse 错（1181/1005）；赋值目标位的 2364
                 // 归 binder，文件有解析错误时照报 —— 除非赋值符左边根本不是左值表达式，
                 // 那一位在 tsc 的 parseDiagnostics 里，要进文件闸门
@@ -668,7 +668,7 @@ fn restToPattern(
     if (!is_last) {
         try parser.report(
             parser.tree.span(rest),
-            "A rest element must be last in a destructuring pattern",
+            "A rest element must be last in a destructuring pattern.",
             .{
                 .help = "Move the rest element to the end",
                 // 绑定图案里的 TS2462 是 checker 的 grammar 规则；赋值目标位的同一条
@@ -839,7 +839,7 @@ test "a rest element before other elements keeps them in the array pattern" {
     try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
     const diagnostic = tree.diagnostics.items[0];
     try testing.expectEqualStrings(
-        "A rest element must be last in a destructuring pattern",
+        "A rest element must be last in a destructuring pattern.",
         diagnostic.message,
     );
     try testing.expectEqual(@as(u32, 8), diagnostic.span.start);
@@ -877,7 +877,7 @@ test "a rest property before other properties keeps them in the object pattern" 
     try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
     const diagnostic = tree.diagnostics.items[0];
     try testing.expectEqualStrings(
-        "A rest element must be last in a destructuring pattern",
+        "A rest element must be last in a destructuring pattern.",
         diagnostic.message,
     );
     try testing.expectEqual(@as(u32, 9), diagnostic.span.start);

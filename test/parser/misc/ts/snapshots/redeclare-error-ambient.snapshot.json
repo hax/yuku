@@ -492,7 +492,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Cannot redeclare block-scoped variable 'A1'",
+      "message": "Cannot redeclare block-scoped variable 'A1'.",
       "path": null,
       "start": 106,
       "end": 108,
@@ -512,7 +512,7 @@
     },
     {
       "severity": "error",
-      "message": "Cannot redeclare block-scoped variable 'A2'",
+      "message": "Cannot redeclare block-scoped variable 'A2'.",
       "path": null,
       "start": 168,
       "end": 170,
@@ -532,7 +532,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'A3'",
+      "message": "Duplicate identifier 'A3'.",
       "path": null,
       "start": 228,
       "end": 230,
@@ -552,7 +552,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'A4'",
+      "message": "Duplicate identifier 'A4'.",
       "path": null,
       "start": 294,
       "end": 296,
@@ -572,7 +572,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'A5'",
+      "message": "Duplicate identifier 'A5'.",
       "path": null,
       "start": 370,
       "end": 372,
@@ -592,7 +592,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'A6'",
+      "message": "Duplicate identifier 'A6'.",
       "path": null,
       "start": 444,
       "end": 454,
@@ -612,7 +612,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'A7'",
+      "message": "Duplicate identifier 'A7'.",
       "path": null,
       "start": 561,
       "end": 563,

@@ -701,7 +701,7 @@
     },
     {
       "severity": "error",
-      "message": "'let' declarations can only be declared inside a block",
+      "message": "'let' declarations can only be declared inside a block.",
       "path": null,
       "start": 545,
       "end": 560,
@@ -710,7 +710,7 @@
     },
     {
       "severity": "error",
-      "message": "'const' declarations can only be declared inside a block",
+      "message": "'const' declarations can only be declared inside a block.",
       "path": null,
       "start": 605,
       "end": 624,

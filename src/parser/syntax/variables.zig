@@ -112,7 +112,7 @@ pub fn parseVariableDeclarator(
         const binding = try literals.parsePrivateBindingIdentifier(parser) orelse return null;
         try parser.report(
             parser.tree.span(binding),
-            "Private identifiers are not allowed in variable declarations",
+            "Private identifiers are not allowed in variable declarations.",
             // TS18029 在 tsc 的 parseDiagnostics 里
             .{
                 .help = "Declare a normal identifier and store the private name some other way",
@@ -162,7 +162,7 @@ pub fn parseVariableDeclarator(
 
     if (is_using and is_destructuring) try parser.report(
         id_span,
-        try parser.fmt("'{s}' declarations may not have binding patterns", .{kind.toString()}),
+        try parser.fmt("'{s}' declarations may not have binding patterns.", .{kind.toString()}),
         // TS1492 走 checker 的 grammar 路径
         .{ .code = 1492, .checker_grammar = true },
     );
@@ -182,14 +182,14 @@ pub fn parseVariableDeclarator(
         if (is_destructuring) {
             try parser.report(
                 id_span,
-                "A destructuring declaration must have an initializer",
+                "A destructuring declaration must have an initializer.",
                 // TS1182 走 checker 的 grammar 路径
                 .{ .help = "Add an initializer with the value to destructure", .checker_grammar = true },
             );
         } else if (kind == .@"const") {
             try parser.report(
                 id_span,
-                "'const' declarations must be initialized",
+                "'const' declarations must be initialized.",
                 // TS1155 走 checker 的 grammar 路径
                 .{
                     .help = "Add an initializer, or use 'let' to assign the value later",
@@ -199,7 +199,7 @@ pub fn parseVariableDeclarator(
         } else if (is_using) {
             try parser.report(
                 id_span,
-                try parser.fmt("'{s}' declarations must be initialized", .{kind.toString()}),
+                try parser.fmt("'{s}' declarations must be initialized.", .{kind.toString()}),
                 // TS1155 走 checker 的 grammar 路径
                 .{ .help = "Add an initializer with the resource to dispose", .checker_grammar = true },
             );

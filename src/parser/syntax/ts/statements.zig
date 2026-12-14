@@ -423,7 +423,7 @@ fn recoverStrayClausesAfterSplit(parser: *Parser, node: ast.NodeIndex, body: Par
     // 尾部没有所属子句；冒号也不能起语句。只越过这些标记，后继语句留给列表。
     while (true) {
         if (isClauseKeyword(parser.current_token.tag)) {
-            try parser.report(parser.current_token.span, "Declaration or statement expected", .{ .parse_error = true });
+            try parser.report(parser.current_token.span, "Declaration or statement expected.", .{ .parse_error = true });
         } else if (parser.at(.colon)) {
             try parser.reportExpected("Expected an expression", .{});
         } else return;
@@ -2734,7 +2734,7 @@ fn parseEnumMemberName(parser: *Parser) Error!?struct { ast.NodeIndex, bool } {
                 .numeric => try reportEnumMemberNumericName(parser, span),
                 .computed => try parser.report(
                     span,
-                    "Computed property names are not allowed in enums",
+                    "Computed property names are not allowed in enums.",
                     .{ .help = "Name the member with an identifier or a string literal" },
                 ),
             }
@@ -2810,7 +2810,7 @@ fn enumMemberNameKind(
 }
 
 fn reportEnumMemberNumericName(parser: *Parser, span: ast.Span) Error!void {
-    try parser.report(span, "An enum member cannot have a numeric name", .{
+    try parser.report(span, "An enum member cannot have a numeric name.", .{
         .help = "Name the member with an identifier or a non-numeric string",
     });
 }

@@ -420,7 +420,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "An enum member cannot have a numeric name",
+      "message": "An enum member cannot have a numeric name.",
       "path": null,
       "start": 20,
       "end": 23,
@@ -429,7 +429,7 @@
     },
     {
       "severity": "error",
-      "message": "An enum member cannot have a numeric name",
+      "message": "An enum member cannot have a numeric name.",
       "path": null,
       "start": 107,
       "end": 112,
@@ -438,7 +438,7 @@
     },
     {
       "severity": "error",
-      "message": "An enum member cannot have a numeric name",
+      "message": "An enum member cannot have a numeric name.",
       "path": null,
       "start": 120,
       "end": 126,
@@ -447,7 +447,7 @@
     },
     {
       "severity": "error",
-      "message": "An enum member cannot have a numeric name",
+      "message": "An enum member cannot have a numeric name.",
       "path": null,
       "start": 134,
       "end": 143,
@@ -456,7 +456,7 @@
     },
     {
       "severity": "error",
-      "message": "An enum member cannot have a numeric name",
+      "message": "An enum member cannot have a numeric name.",
       "path": null,
       "start": 151,
       "end": 159,
@@ -465,7 +465,7 @@
     },
     {
       "severity": "error",
-      "message": "An enum member cannot have a numeric name",
+      "message": "An enum member cannot have a numeric name.",
       "path": null,
       "start": 167,
       "end": 172,
@@ -474,7 +474,7 @@
     },
     {
       "severity": "error",
-      "message": "An enum member cannot have a numeric name",
+      "message": "An enum member cannot have a numeric name.",
       "path": null,
       "start": 225,
       "end": 231,
@@ -483,7 +483,7 @@
     },
     {
       "severity": "error",
-      "message": "An enum member cannot have a numeric name",
+      "message": "An enum member cannot have a numeric name.",
       "path": null,
       "start": 239,
       "end": 243,
@@ -492,7 +492,7 @@
     },
     {
       "severity": "error",
-      "message": "Computed property names are not allowed in enums",
+      "message": "Computed property names are not allowed in enums.",
       "path": null,
       "start": 290,
       "end": 297,
@@ -501,7 +501,7 @@
     },
     {
       "severity": "error",
-      "message": "An enum member cannot have a numeric name",
+      "message": "An enum member cannot have a numeric name.",
       "path": null,
       "start": 328,
       "end": 329,

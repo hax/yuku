@@ -120,7 +120,7 @@ pub fn parseTypeArgumentedCallOrInstantiation(
     });
     if (parser.at(.dot)) try parser.report(
         parser.tree.span(node),
-        "An instantiation expression cannot be followed by a property access",
+        "An instantiation expression cannot be followed by a property access.",
         .{ .help = "Wrap the instantiation expression in parentheses" },
     );
     return node;
@@ -298,7 +298,7 @@ fn finishArrowFromParameters(
     }
     if (parser.current_token.hasLineTerminatorBefore()) return parser.fail(
         parser.current_token.span,
-        "Line terminator not permitted before arrow",
+        "Line terminator not permitted before arrow.",
         .{ .help = "Move '=>' to the line of the parameters" },
     );
     return parenthesized.buildArrowFunction(

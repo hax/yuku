@@ -809,7 +809,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "The left-hand side of a 'for...in' statement must be a variable or a property access",
+      "message": "The left-hand side of a 'for...in' statement must be a variable or a property access.",
       "path": null,
       "start": 392,
       "end": 397,
@@ -827,7 +827,7 @@
     },
     {
       "severity": "error",
-      "message": "The left-hand side of a 'for...in' statement must be a variable or a property access",
+      "message": "The left-hand side of a 'for...in' statement must be a variable or a property access.",
       "path": null,
       "start": 412,
       "end": 430,

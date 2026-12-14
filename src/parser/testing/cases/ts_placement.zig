@@ -543,7 +543,7 @@ test "a meta property with the wrong name keeps the export assignment" {
 test "a declared default export after a decorator is an expression" {
     const modifiers_here = "Modifiers cannot appear here.";
     const default_export =
-        "A default export must be at the top level of a file or module declaration";
+        "A default export must be at the top level of a file or module declaration.";
 
     // 正例：语句在 `class` 上缺分号（tsc 的 TS1005 就在这个 span 上），没有任何
     // 修饰符规则；`class C {}` 留给下一条语句，块里不再有错位的 `}`
@@ -663,7 +663,7 @@ test "a declared default export after a decorator is an expression" {
         "decorated variable declaration in a with body",
         "with ({}) { @d var x = 1; }\n",
         .{ .lang = .ts, .source_type = .module },
-        &.{.{ .start = 0, .end = 27, .code = 0, .message = "'with' statements are not allowed in strict mode" }},
+        &.{.{ .start = 0, .end = 27, .code = 0, .message = "'with' statements are not allowed in strict mode." }},
     );
     // 缺分号收尾的那条语句把 parse error 记到下一条语句上：它在 .d.ts 里的声明起始
     // 规则（TS1046）让位，干净文件里同一条 class 照报
@@ -714,7 +714,7 @@ test "a declared default export reports only once its statement ends" {
         "The expression of an export assignment must be an identifier or qualified name" ++
         " in an ambient context.";
     const default_export =
-        "A default export must be at the top level of a file or module declaration";
+        "A default export must be at the top level of a file or module declaration.";
 
     // 正例：语句读完，两条都报
     try expectDiagnostics(
@@ -762,7 +762,7 @@ test "a declared default export reports only once its statement ends" {
             .start = 28,
             .end = 29,
             .code = 0,
-            .message = "'super' must be followed by an argument list or member access",
+            .message = "'super' must be followed by an argument list or member access.",
         }},
     );
     // 嵌套位置：修饰符与 ambient 两条都不报，位置错误照报（同一条入口）
@@ -967,7 +967,7 @@ test "a decorated export anchors the modifiers error at export" {
     const modifiers_here = "Modifiers cannot appear here.";
     const after_export =
         "Decorators may not appear after 'export' or 'export default' if they also appear before" ++
-        " 'export'";
+        " 'export'.";
     const cases = [_]struct {
         source: []const u8,
         export_start: u32,
@@ -1341,7 +1341,7 @@ test "the with body keeps only the parser placement rules" {
         try testing.expect(std.mem.endsWith(
             u8,
             tree.diagnostics.items[0].message,
-            "not allowed in strict mode",
+            "not allowed in strict mode.",
         ));
     }
 
@@ -1503,7 +1503,7 @@ test "the with body still parses the declarations it silences" {
 test "the with body keeps the export on an ambient module" {
     const exported_ambient_module = "'export' modifier cannot be applied to ambient modules" ++
         " and module augmentations since they are always visible.";
-    const strict_mode = "'with' statements are not allowed in strict mode";
+    const strict_mode = "'with' statements are not allowed in strict mode.";
     try expectCheckedDiagnostics(
         "exported ambient module in a with body",
         "with ({}) { export declare module \"x\" {} }\n",
@@ -2049,7 +2049,7 @@ test "the with body drops the class member rules" {
         try testing.expect(std.mem.endsWith(
             u8,
             tree.diagnostics.items[0].message,
-            "not allowed in strict mode",
+            "not allowed in strict mode.",
         ));
     }
 
@@ -2064,7 +2064,7 @@ test "the with body drops the class member rules" {
     try testing.expectEqual(@as(usize, 2), nested.diagnostics.items.len);
     for (nested.diagnostics.items) |diagnostic| {
         try testing.expectEqual(@as(u16, 0), diagnostic.code);
-        try testing.expect(std.mem.endsWith(u8, diagnostic.message, "not allowed in strict mode"));
+        try testing.expect(std.mem.endsWith(u8, diagnostic.message, "not allowed in strict mode."));
     }
 }
 
@@ -2147,7 +2147,7 @@ test "a static prototype name is reported outside a with body and silent inside"
     try testing.expect(std.mem.endsWith(
         u8,
         tree.diagnostics.items[0].message,
-        "not allowed in strict mode",
+        "not allowed in strict mode.",
     ));
 
     var class_node: ast.NodeIndex = .null;
@@ -2185,7 +2185,7 @@ test "the with body still reports a constructor field spelled as an identifier" 
                 .start = 0,
                 .end = 67,
                 .code = 0,
-                .message = "'with' statements are not allowed in strict mode",
+                .message = "'with' statements are not allowed in strict mode.",
             },
         },
     );
@@ -2242,7 +2242,7 @@ test "the class member rules outside the with body" {
                 .start = 30,
                 .end = 47,
                 .code = 0,
-                .message = "A parameter property is only allowed in a constructor implementation",
+                .message = "A parameter property is only allowed in a constructor implementation.",
             }},
         },
         .{
@@ -2252,7 +2252,7 @@ test "the class member rules outside the with body" {
                 .start = 32,
                 .end = 34,
                 .code = 0,
-                .message = "Method 'm' cannot have an implementation because it is marked abstract",
+                .message = "Method 'm' cannot have an implementation because it is marked abstract.",
             }},
         },
         .{
@@ -2262,7 +2262,7 @@ test "the class member rules outside the with body" {
                 .start = 36,
                 .end = 48,
                 .code = 0,
-                .message = "An abstract accessor cannot have an implementation",
+                .message = "An abstract accessor cannot have an implementation.",
             }},
         },
         .{
@@ -2272,7 +2272,7 @@ test "the class member rules outside the with body" {
                 .start = 32,
                 .end = 33,
                 .code = 0,
-                .message = "Property 'p' cannot have an initializer because it is marked abstract",
+                .message = "Property 'p' cannot have an initializer because it is marked abstract.",
             }},
         },
         .{
@@ -2282,7 +2282,7 @@ test "the class member rules outside the with body" {
                 .start = 21,
                 .end = 24,
                 .code = 0,
-                .message = "Type parameters cannot appear on a constructor declaration",
+                .message = "Type parameters cannot appear on a constructor declaration.",
             }},
         },
         .{
@@ -2292,7 +2292,7 @@ test "the class member rules outside the with body" {
                 .start = 20,
                 .end = 21,
                 .code = 0,
-                .message = "'accessor' modifier can only appear on a property declaration",
+                .message = "'accessor' modifier can only appear on a property declaration.",
             }},
         },
         .{
@@ -2303,7 +2303,7 @@ test "the class member rules outside the with body" {
                     .start = 10,
                     .end = 17,
                     .code = 0,
-                    .message = "'declare' modifier cannot appear on class elements of this kind",
+                    .message = "'declare' modifier cannot appear on class elements of this kind.",
                 },
                 .{
                     .start = 22,
@@ -2321,7 +2321,7 @@ test "the class member rules outside the with body" {
                 .end = 20,
                 .code = 0,
                 .message = "'readonly' modifier can only appear on a property declaration or" ++
-                    " index signature",
+                    " index signature.",
             }},
         },
         .{
@@ -2341,7 +2341,7 @@ test "the class member rules outside the with body" {
                 .start = 16,
                 .end = 27,
                 .code = 0,
-                .message = "'async' modifier cannot appear on a constructor declaration",
+                .message = "'async' modifier cannot appear on a constructor declaration.",
             }},
         },
         .{
@@ -2351,7 +2351,7 @@ test "the class member rules outside the with body" {
                 .start = 11,
                 .end = 22,
                 .code = 0,
-                .message = "Class constructor may not be a generator",
+                .message = "Class constructor may not be a generator.",
             }},
         },
         .{
@@ -2361,7 +2361,7 @@ test "the class member rules outside the with body" {
                 .start = 14,
                 .end = 25,
                 .code = 0,
-                .message = "Class constructor may not be an accessor",
+                .message = "Class constructor may not be an accessor.",
             }},
         },
         .{
@@ -2423,7 +2423,7 @@ test "the class member rules outside the with body" {
                 .end = 11,
                 .code = 0,
                 .message = "Declarations with initializers cannot also have definite assignment" ++
-                    " assertions",
+                    " assertions.",
             }},
         },
         .{
@@ -2434,7 +2434,7 @@ test "the class member rules outside the with body" {
                 .end = 11,
                 .code = 0,
                 .message = "Declarations with definite assignment assertions must also have type" ++
-                    " annotations",
+                    " annotations.",
             }},
         },
         .{
@@ -2464,7 +2464,7 @@ test "the class member rules outside the with body" {
                 .start = 10,
                 .end = 23,
                 .code = 0,
-                .message = "Classes may not have a field named 'constructor'",
+                .message = "Classes may not have a field named 'constructor'.",
             }},
         },
         .{
@@ -2474,7 +2474,7 @@ test "the class member rules outside the with body" {
                 .start = 10,
                 .end = 23,
                 .code = 0,
-                .message = "Classes may not have a field named 'constructor'",
+                .message = "Classes may not have a field named 'constructor'.",
             }},
         },
         .{
@@ -2543,7 +2543,7 @@ test "the class member rules outside the with body" {
                     .start = 31,
                     .end = 44,
                     .code = 0,
-                    .message = "Classes may not have a field named 'constructor'",
+                    .message = "Classes may not have a field named 'constructor'.",
                 },
             },
         },
@@ -2769,7 +2769,7 @@ test "the with body keeps the class parse errors" {
                 .start = 0,
                 .end = 38,
                 .code = 0,
-                .message = "'with' statements are not allowed in strict mode",
+                .message = "'with' statements are not allowed in strict mode.",
             },
         },
     );
@@ -2788,7 +2788,7 @@ test "the with body keeps the class parse errors" {
                 .start = 0,
                 .end = 33,
                 .code = 0,
-                .message = "'with' statements are not allowed in strict mode",
+                .message = "'with' statements are not allowed in strict mode.",
             },
         },
     );
@@ -2807,7 +2807,7 @@ test "the with body keeps the class parse errors" {
                 .start = 0,
                 .end = 48,
                 .code = 0,
-                .message = "'with' statements are not allowed in strict mode",
+                .message = "'with' statements are not allowed in strict mode.",
             },
         },
     );
@@ -2828,7 +2828,7 @@ test "the with body drops the class member rules in a javascript file" {
         try testing.expect(std.mem.endsWith(
             u8,
             tree.diagnostics.items[0].message,
-            "not allowed in strict mode",
+            "not allowed in strict mode.",
         ));
     }
     try expectDiagnostics(
@@ -2839,7 +2839,7 @@ test "the with body drops the class member rules in a javascript file" {
             .start = 11,
             .end = 22,
             .code = 0,
-            .message = "Class constructor may not be a generator",
+            .message = "Class constructor may not be a generator.",
         }},
     );
     try expectCheckedDiagnostics(
@@ -2863,7 +2863,7 @@ test "the with body drops the class member rules in a javascript file" {
                 .start = 0,
                 .end = 47,
                 .code = 0,
-                .message = "'with' statements are not allowed in strict mode",
+                .message = "'with' statements are not allowed in strict mode.",
             },
         },
     );
@@ -2893,7 +2893,7 @@ test "the with body drops the definite assignment rules" {
         try testing.expect(std.mem.endsWith(
             u8,
             tree.diagnostics.items[0].message,
-            "not allowed in strict mode",
+            "not allowed in strict mode.",
         ));
     }
 
@@ -2908,7 +2908,7 @@ test "the with body drops the definite assignment rules" {
     try testing.expectEqual(@as(usize, 2), nested.diagnostics.items.len);
     for (nested.diagnostics.items) |diagnostic| {
         try testing.expectEqual(@as(u16, 0), diagnostic.code);
-        try testing.expect(std.mem.endsWith(u8, diagnostic.message, "not allowed in strict mode"));
+        try testing.expect(std.mem.endsWith(u8, diagnostic.message, "not allowed in strict mode."));
     }
 }
 
@@ -2926,7 +2926,7 @@ test "the with body still builds the declarators it silences" {
     try testing.expect(std.mem.endsWith(
         u8,
         tree.diagnostics.items[0].message,
-        "not allowed in strict mode",
+        "not allowed in strict mode.",
     ));
 
     var class_members: usize = 0;
@@ -2978,7 +2978,7 @@ test "the definite assignment rules outside the with body" {
             .end = 11,
             .code = 0,
             .message = "Declarations with initializers cannot also have definite assignment" ++
-                " assertions",
+                " assertions.",
         }},
     );
     try expectDiagnostics(
@@ -2990,7 +2990,7 @@ test "the definite assignment rules outside the with body" {
             .end = 11,
             .code = 0,
             .message = "Declarations with definite assignment assertions must also have type" ++
-                " annotations",
+                " annotations.",
         }},
     );
     try expectDiagnostics(
@@ -3002,7 +3002,7 @@ test "the definite assignment rules outside the with body" {
             .end = 5,
             .code = 0,
             .message = "Declarations with initializers cannot also have definite assignment" ++
-                " assertions",
+                " assertions.",
         }},
     );
     try expectDiagnostics(
@@ -3014,7 +3014,7 @@ test "the definite assignment rules outside the with body" {
             .end = 5,
             .code = 0,
             .message = "Declarations with definite assignment assertions must also have type" ++
-                " annotations",
+                " annotations.",
         }},
     );
     // 函数体与 block 不是 with：容器换了，判定不变
@@ -3027,7 +3027,7 @@ test "the definite assignment rules outside the with body" {
             .end = 26,
             .code = 0,
             .message = "Declarations with initializers cannot also have definite assignment" ++
-                " assertions",
+                " assertions.",
         }},
     );
 }
@@ -3052,7 +3052,7 @@ test "the with body drops the accessor arity rules" {
         try testing.expect(std.mem.endsWith(
             u8,
             tree.diagnostics.items[0].message,
-            "not allowed in strict mode",
+            "not allowed in strict mode.",
         ));
     }
 }
@@ -3072,7 +3072,7 @@ test "the with body still builds the accessors it silences" {
     try testing.expect(std.mem.endsWith(
         u8,
         tree.diagnostics.items[0].message,
-        "not allowed in strict mode",
+        "not allowed in strict mode.",
     ));
 
     var class_accessors: usize = 0;
@@ -3123,7 +3123,7 @@ test "the accessor arity rules outside the with body" {
             .start = 15,
             .end = 26,
             .code = 0,
-            .message = "A 'get' accessor cannot have parameters",
+            .message = "A 'get' accessor cannot have parameters.",
         }},
     );
     try expectDiagnostics(
@@ -3134,7 +3134,7 @@ test "the accessor arity rules outside the with body" {
             .start = 15,
             .end = 17,
             .code = 0,
-            .message = "A 'set' accessor must have exactly one parameter",
+            .message = "A 'set' accessor must have exactly one parameter.",
         }},
     );
     try expectDiagnostics(
@@ -3145,7 +3145,7 @@ test "the accessor arity rules outside the with body" {
             .start = 15,
             .end = 37,
             .code = 0,
-            .message = "A 'set' accessor must have exactly one parameter",
+            .message = "A 'set' accessor must have exactly one parameter.",
         }},
     );
     try expectDiagnostics(
@@ -3156,7 +3156,7 @@ test "the accessor arity rules outside the with body" {
             .start = 17,
             .end = 28,
             .code = 0,
-            .message = "A 'get' accessor cannot have parameters",
+            .message = "A 'get' accessor cannot have parameters.",
         }},
     );
     try expectDiagnostics(
@@ -3167,7 +3167,7 @@ test "the accessor arity rules outside the with body" {
             .start = 17,
             .end = 19,
             .code = 0,
-            .message = "A 'set' accessor must have exactly one parameter",
+            .message = "A 'set' accessor must have exactly one parameter.",
         }},
     );
     // 容器不是 with：函数体里的同一写法照报
@@ -3179,7 +3179,7 @@ test "the accessor arity rules outside the with body" {
             .start = 30,
             .end = 41,
             .code = 0,
-            .message = "A 'get' accessor cannot have parameters",
+            .message = "A 'get' accessor cannot have parameters.",
         }},
     );
 }
@@ -3200,7 +3200,7 @@ test "the with body drops the accessor arity rules in a javascript file" {
         try testing.expect(std.mem.endsWith(
             u8,
             tree.diagnostics.items[0].message,
-            "not allowed in strict mode",
+            "not allowed in strict mode.",
         ));
     }
 
@@ -3212,7 +3212,7 @@ test "the with body drops the accessor arity rules in a javascript file" {
             .start = 15,
             .end = 17,
             .code = 0,
-            .message = "A 'set' accessor must have exactly one parameter",
+            .message = "A 'set' accessor must have exactly one parameter.",
         }},
     );
     try expectDiagnostics(
@@ -3223,7 +3223,7 @@ test "the with body drops the accessor arity rules in a javascript file" {
             .start = 17,
             .end = 20,
             .code = 0,
-            .message = "A 'get' accessor cannot have parameters",
+            .message = "A 'get' accessor cannot have parameters.",
         }},
     );
 }
@@ -3363,7 +3363,7 @@ test "a batch of nested declarations reports one modifier error each" {
             .start = 0,
             .end = 8,
             .code = 0,
-            .message = "Keywords cannot contain escape characters",
+            .message = "Keywords cannot contain escape characters.",
         }},
     );
     try expectDiagnostics(
@@ -3444,7 +3444,7 @@ test "a batch of nested declarations reports one modifier error each" {
             .start = 2,
             .end = 8,
             .code = 1258,
-            .message = "A default export must be at the top level of a file or module declaration",
+            .message = "A default export must be at the top level of a file or module declaration.",
         }},
     );
     try expectDiagnostics(
@@ -3492,7 +3492,7 @@ test "a batch of nested declarations reports one modifier error each" {
             .end = 20,
             .code = 0,
             .message = "A labeled tuple element is declared as optional with a question mark after" ++
-                " the name and before the colon, rather than after the type",
+                " the name and before the colon, rather than after the type.",
         }},
     );
     try expectDiagnostics(
@@ -3900,7 +3900,7 @@ test "a class accessor without a body needs a body site" {
             .end = 24,
             .code = 0,
             .message = "'readonly' modifier can only appear on a property declaration or" ++
-                " index signature",
+                " index signature.",
         }},
     );
 
@@ -4201,10 +4201,10 @@ test "a typed arrow head keeps the declaration its grammar rule reports on" {
                 .start = 23,
                 .end = 24,
                 .code = 0,
-                .message = "A rest element cannot have a property name",
+                .message = "A rest element cannot have a property name.",
             },
             .{ .start = 65, .end = 71, .code = 1174, .message = "Classes can only extend a single class." },
-            .{ .start = 11, .end = 12, .code = 0, .message = "Cannot redeclare block-scoped variable 'x'" },
+            .{ .start = 11, .end = 12, .code = 0, .message = "Cannot redeclare block-scoped variable 'x'." },
         },
     );
 
@@ -4225,7 +4225,7 @@ test "a typed arrow head keeps the declaration its grammar rule reports on" {
                 .code = 1013,
                 .message = rest_parameter_comma_message,
             },
-            .{ .start = 11, .end = 12, .code = 0, .message = "Cannot redeclare block-scoped variable 'x'" },
+            .{ .start = 11, .end = 12, .code = 0, .message = "Cannot redeclare block-scoped variable 'x'." },
         },
     );
 
@@ -4238,7 +4238,7 @@ test "a typed arrow head keeps the declaration its grammar rule reports on" {
             .start = 11,
             .end = 12,
             .code = 0,
-            .message = "Cannot redeclare block-scoped variable 'x'",
+            .message = "Cannot redeclare block-scoped variable 'x'.",
         }},
     );
 
@@ -4252,7 +4252,7 @@ test "a typed arrow head keeps the declaration its grammar rule reports on" {
             .start = 27,
             .end = 28,
             .code = 0,
-            .message = "A rest element cannot have a property name",
+            .message = "A rest element cannot have a property name.",
         }},
     );
 }

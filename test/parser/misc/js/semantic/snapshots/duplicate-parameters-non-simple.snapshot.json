@@ -660,7 +660,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Duplicate identifier 'a'",
+      "message": "Duplicate identifier 'a'.",
       "path": null,
       "start": 24,
       "end": 25,
@@ -680,7 +680,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'a'",
+      "message": "Duplicate identifier 'a'.",
       "path": null,
       "start": 73,
       "end": 74,
@@ -700,7 +700,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'a'",
+      "message": "Duplicate identifier 'a'.",
       "path": null,
       "start": 112,
       "end": 113,
@@ -720,7 +720,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'a'",
+      "message": "Duplicate identifier 'a'.",
       "path": null,
       "start": 150,
       "end": 151,
@@ -740,7 +740,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'a'",
+      "message": "Duplicate identifier 'a'.",
       "path": null,
       "start": 193,
       "end": 194,
@@ -760,7 +760,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'a'",
+      "message": "Duplicate identifier 'a'.",
       "path": null,
       "start": 237,
       "end": 238,
@@ -780,7 +780,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'a'",
+      "message": "Duplicate identifier 'a'.",
       "path": null,
       "start": 266,
       "end": 267,
@@ -800,7 +800,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'a'",
+      "message": "Duplicate identifier 'a'.",
       "path": null,
       "start": 306,
       "end": 307,
@@ -820,7 +820,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'a'",
+      "message": "Duplicate identifier 'a'.",
       "path": null,
       "start": 331,
       "end": 332,
@@ -840,7 +840,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'a'",
+      "message": "Duplicate identifier 'a'.",
       "path": null,
       "start": 354,
       "end": 355,
@@ -860,7 +860,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'a'",
+      "message": "Duplicate identifier 'a'.",
       "path": null,
       "start": 393,
       "end": 394,
@@ -880,7 +880,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'a'",
+      "message": "Duplicate identifier 'a'.",
       "path": null,
       "start": 429,
       "end": 430,

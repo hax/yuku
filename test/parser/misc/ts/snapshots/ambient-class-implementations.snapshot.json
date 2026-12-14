@@ -773,7 +773,7 @@
     },
     {
       "severity": "error",
-      "message": "'declare' modifier cannot appear on class elements of this kind",
+      "message": "'declare' modifier cannot appear on class elements of this kind.",
       "path": null,
       "start": 416,
       "end": 423,
@@ -791,7 +791,7 @@
     },
     {
       "severity": "error",
-      "message": "'declare' modifier cannot appear on class elements of this kind",
+      "message": "'declare' modifier cannot appear on class elements of this kind.",
       "path": null,
       "start": 434,
       "end": 441,
@@ -800,7 +800,7 @@
     },
     {
       "severity": "error",
-      "message": "'declare' modifier cannot appear on class elements of this kind",
+      "message": "'declare' modifier cannot appear on class elements of this kind.",
       "path": null,
       "start": 466,
       "end": 473,
@@ -809,7 +809,7 @@
     },
     {
       "severity": "error",
-      "message": "'declare' modifier cannot appear on class elements of this kind",
+      "message": "'declare' modifier cannot appear on class elements of this kind.",
       "path": null,
       "start": 497,
       "end": 504,
@@ -827,7 +827,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 684,
       "end": 701,
@@ -836,7 +836,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property is only allowed in a constructor implementation",
+      "message": "A parameter property is only allowed in a constructor implementation.",
       "path": null,
       "start": 708,
       "end": 725,

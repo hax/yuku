@@ -64,7 +64,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Tagged template expressions are not permitted in an optional chain",
+      "message": "Tagged template expressions are not permitted in an optional chain.",
       "path": null,
       "start": 17,
       "end": 19,

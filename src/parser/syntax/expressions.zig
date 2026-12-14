@@ -230,7 +230,7 @@ fn parseInfix(
         },
         .arrow => {
             if (!same_line) {
-                return parser.fail(token.span, "Line terminator not permitted before arrow", .{
+                return parser.fail(token.span, "Line terminator not permitted before arrow.", .{
                     .help = "Move '=>' to the line of the parameters",
                 });
             }
@@ -616,7 +616,7 @@ fn parseSuperExpression(parser: *Parser) Error!?ast.NodeIndex {
     _ = try parser.take(.super) orelse return null;
     if (!hasSuperSuffix(parser.current_token.tag)) return parser.fail(
         parser.current_token.span,
-        "'super' must be followed by an argument list or member access",
+        "'super' must be followed by an argument list or member access.",
         .{
             .help = "Call it as 'super()', or access a member as 'super.name' or" ++
                 " 'super[name]'",
@@ -811,10 +811,10 @@ fn parseUpdateExpression(parser: *Parser, prefix: bool, left: ast.NodeIndex) Err
                 argument_span,
                 if (optional_chain)
                     "The operand of an increment or decrement operator may not be an" ++
-                        " optional property access"
+                        " optional property access."
                 else
                     "The operand of an increment or decrement operator must be a variable or a" ++
-                        " property access",
+                        " property access.",
                 .{},
             );
         }
@@ -924,7 +924,7 @@ fn parseLogicalExpression(
             return parser.fail(
                 span,
                 try parser.fmt(
-                    "'{s}' and '{s}' operations cannot be mixed without parentheses",
+                    "'{s}' and '{s}' operations cannot be mixed without parentheses.",
                     .{ first.toString(), second.toString() },
                 ),
                 .{ .help = "Wrap one of the operations in parentheses" },
@@ -1013,10 +1013,10 @@ fn parseAssignmentExpression(
                 left_span,
                 if (chain)
                     "The left-hand side of an assignment expression may not be an optional" ++
-                        " property access"
+                        " property access."
                 else
                     "The left-hand side of an assignment expression must be a variable or a" ++
-                        " property access",
+                        " property access.",
                 .{
                     .code = if (chain) ts_statements.codes.optional_chain_write else 0,
                     .parse_error = non_lhs_left,
@@ -1250,7 +1250,7 @@ fn parseOptionalChain(parser: *Parser, left: ast.NodeIndex) Error!?ast.NodeIndex
             .template_head, .no_substitution_template => {
                 try parser.report(
                     parser.current_token.span,
-                    "Tagged template expressions are not permitted in an optional chain",
+                    "Tagged template expressions are not permitted in an optional chain.",
                     .{ .help = "Wrap the optional chain in parentheses" },
                 );
                 break;
@@ -1283,7 +1283,7 @@ fn parseOptionalChainElement(parser: *Parser, object_node: ast.NodeIndex) Error!
         .left_paren => parseCallExpression(parser, object_node, true, .null),
         .template_head, .no_substitution_template => parser.fail(
             parser.current_token.span,
-            "Tagged template expressions are not permitted in an optional chain",
+            "Tagged template expressions are not permitted in an optional chain.",
             .{ .help = "Remove the '?.' before the template" },
         ),
         else => parser.failExpected(

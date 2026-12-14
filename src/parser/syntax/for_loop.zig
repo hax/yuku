@@ -32,7 +32,7 @@ pub noinline fn parseForStatement(parser: *Parser) Error!?ast.NodeIndex {
         if (!parser.readAwait(.enabled)) try parser.report(
             parser.current_token.span,
             "'for await' loops are only allowed within async functions and at the top levels" ++
-                " of modules",
+                " of modules.",
             .{ .checker_grammar = true },
         );
         try parser.advance() orelse return null;
@@ -102,7 +102,7 @@ pub noinline fn parseForStatement(parser: *Parser) Error!?ast.NodeIndex {
                 decl_span,
                 try parser.fmt(
                     "The left-hand side of a 'for...in' statement cannot be {s} '{s}'" ++
-                        " declaration",
+                        " declaration.",
                     .{ if (kind == .using) "a" else "an", kind.toString() },
                 ),
                 .{
@@ -137,7 +137,7 @@ fn parseForWithExpression(parser: *Parser, start: u32, is_for_await: bool) Error
             if (parser.tree.data(expr) == .assignment_expression) try parser.report(
                 span,
                 "The left-hand side of a 'for..." ++ @tagName(tag) ++
-                    "' statement must be a variable or a property access",
+                    "' statement must be a variable or a property access.",
                 .{},
             );
             if (tag == .of) {
@@ -155,7 +155,7 @@ fn parseForWithExpression(parser: *Parser, start: u32, is_for_await: bool) Error
                 if (!is_for_await and parser.tree.data(expr) == .identifier_reference and
                     std.mem.eql(u8, parser.spanText(span), "async")) try parser.report(
                     span,
-                    "The left-hand side of a 'for...of' statement may not be 'async'",
+                    "The left-hand side of a 'for...of' statement may not be 'async'.",
                     .{
                         .help = "Wrap 'async' in parentheses, such as 'for ((async) of y)'",
                         .checker_grammar = true,
@@ -173,7 +173,7 @@ fn parseForWithExpression(parser: *Parser, start: u32, is_for_await: bool) Error
                     !parser.options.allow_optional_chaining_assignment) try parser.report(
                     span,
                     "The left-hand side of a 'for..." ++ @tagName(tag) ++
-                        "' statement may not be an optional property access",
+                        "' statement may not be an optional property access.",
                     .{ .help = "Use '.' instead of '?.'", .code = optionalHeadCode(tag) },
                 );
             } else try grammar.expressionToPattern(parser, expr, .assignable);
@@ -266,7 +266,7 @@ fn validateForInOfDeclarators(
         return parser.report(
             parser.tree.span(declarator),
             "The variable declaration of a 'for..." ++ @tagName(tag) ++
-                "' statement cannot have an initializer",
+                "' statement cannot have an initializer.",
             .{ .help = "Remove the initializer", .checker_grammar = true },
         );
     }

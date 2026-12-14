@@ -443,7 +443,7 @@ test "an unterminated escape string recovers as one statement without a token" {
                 const diagnostic = tree.diagnostics.items[1];
                 try testing.expectEqual(@as(u16, 1002), diagnostic.code);
                 try testing.expectEqual(ast.Span{ .start = end, .end = end }, diagnostic.span);
-                try testing.expectEqualStrings("Unterminated string literal", diagnostic.message);
+                try testing.expectEqualStrings("Unterminated string literal.", diagnostic.message);
             }
             if (tokens) {
                 try testing.expectEqual(@as(usize, 1), tree.tokens.len);
@@ -477,7 +477,7 @@ test "a private type member name is kept" {
     var tree = try parseRecovering("type A = { #foo: string; bar: number };\nconst after = 1;\n");
     defer tree.deinit();
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .private_identifier));
-    try expectDiagnosticLooksLike(&tree, "Private identifiers are not allowed outside class bodies");
+    try expectDiagnosticLooksLike(&tree, "Private identifiers are not allowed outside class bodies.");
     // the member after the private one, and the statement after the type alias, still parse
     try testing.expect(countTag(&tree, .binding_identifier) >= 1);
 }
@@ -486,7 +486,7 @@ test "a private object literal key is kept" {
     var tree = try parseRecovering("const o = { #foo: 1, bar: 2 };\nconst after = 1;\n");
     defer tree.deinit();
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .private_identifier));
-    try expectDiagnosticLooksLike(&tree, "Private identifiers are not allowed outside class bodies");
+    try expectDiagnosticLooksLike(&tree, "Private identifiers are not allowed outside class bodies.");
 }
 
 test "a private enum member name is kept" {
@@ -501,13 +501,13 @@ test "a private declared name is kept" {
     defer tree.deinit();
     // the recovered private binding plus the `after` binding
     try testing.expectEqual(@as(usize, 2), countTag(&tree, .binding_identifier));
-    try expectDiagnosticLooksLike(&tree, "Private identifiers are not allowed in variable declarations");
+    try expectDiagnosticLooksLike(&tree, "Private identifiers are not allowed in variable declarations.");
 }
 
 test "a private parameter name is kept" {
     var tree = try parseRecovering("class A { setFoo(#foo: string) {} }\nconst after = 1;\n");
     defer tree.deinit();
-    try expectDiagnosticLooksLike(&tree, "Private identifiers cannot be used as parameters");
+    try expectDiagnosticLooksLike(&tree, "Private identifiers cannot be used as parameters.");
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .function));
 }
 
@@ -584,7 +584,7 @@ test "a rest optional tuple member is reported" {
     try testing.expectEqual(@as(u32, 25), diagnostic.span.start);
     try testing.expectEqual(@as(u32, 43), diagnostic.span.end);
     try testing.expectEqualStrings(
-        "A tuple member cannot be both optional and rest",
+        "A tuple member cannot be both optional and rest.",
         diagnostic.message,
     );
     // the member stays a rest over a named member, and the alias after it survives
@@ -602,7 +602,7 @@ test "a postfix tuple optional marker is not both" {
     try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
     try testing.expectEqualStrings(
         "A labeled tuple element is declared as optional with a question mark after the name" ++
-            " and before the colon, rather than after the type",
+            " and before the colon, rather than after the type.",
         tree.diagnostics.items[0].message,
     );
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .ts_named_tuple_member));
@@ -696,7 +696,7 @@ test "named imports after defer keep the import" {
     var tree = try parseRecovering("import defer { foo } from \"./a\";\nconst after = 1;\n");
     defer tree.deinit();
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .import_declaration));
-    try expectDiagnosticLooksLike(&tree, "Named imports are not allowed in a deferred import");
+    try expectDiagnosticLooksLike(&tree, "Named imports are not allowed in a deferred import.");
     try testing.expect(countTag(&tree, .binding_identifier) >= 1);
 }
 
@@ -1318,7 +1318,7 @@ test "an object rest property name keeps the object" {
     var tree = try parseRecovering("const { ...a: b } = {};\nconst after = 1;\n");
     defer tree.deinit();
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .object_pattern));
-    try expectDiagnosticLooksLike(&tree, "A rest element cannot have a property name");
+    try expectDiagnosticLooksLike(&tree, "A rest element cannot have a property name.");
     try testing.expect(countTag(&tree, .binding_identifier) >= 1);
 }
 
@@ -1464,7 +1464,7 @@ test "an ambient function implementation keeps its braces" {
         try testing.expectEqual(shape.at + 1, diagnostic.span.end);
         try testing.expectEqual(@as(u16, 1183), diagnostic.code);
         try testing.expectEqualStrings(
-            "An implementation cannot be declared in ambient contexts",
+            "An implementation cannot be declared in ambient contexts.",
             diagnostic.message,
         );
         // the body closes itself, so the ambient block and the statement after it
@@ -1485,7 +1485,7 @@ test "a top-level declare function reports TS1183" {
     try testing.expectEqual(@as(u32, 28), diagnostic.span.end);
     try testing.expectEqual(@as(u16, 1183), diagnostic.code);
     try testing.expectEqualStrings(
-        "An implementation cannot be declared in ambient contexts",
+        "An implementation cannot be declared in ambient contexts.",
         diagnostic.message,
     );
 }
@@ -1607,7 +1607,7 @@ fn findDiagnostic(tree: *const ast.Tree, message: []const u8) ?ast.Diagnostic {
 test "an object rest property name in an expression is a parse error at the colon" {
     var tree = try parseRecovering("const c = {...namevalue: v};\n");
     defer tree.deinit();
-    const diagnostic = findDiagnostic(&tree, "A rest element cannot have a property name").?;
+    const diagnostic = findDiagnostic(&tree, "A rest element cannot have a property name.").?;
     try testing.expectEqual(@as(u32, 23), diagnostic.span.start);
     try testing.expectEqual(@as(u32, 24), diagnostic.span.end);
     try testing.expect(diagnostic.parse_error);
@@ -1619,7 +1619,7 @@ test "an object rest property name in an expression is a parse error at the colo
 test "an object rest property name in a binding pattern is a grammar error at the name" {
     var tree = try parseRecovering("let {...namevalue: v} = {};\n");
     defer tree.deinit();
-    const diagnostic = findDiagnostic(&tree, "A rest element cannot have a property name").?;
+    const diagnostic = findDiagnostic(&tree, "A rest element cannot have a property name.").?;
     try testing.expectEqual(@as(u32, 19), diagnostic.span.start);
     try testing.expectEqual(@as(u32, 20), diagnostic.span.end);
     try testing.expect(diagnostic.checker_grammar);
@@ -1632,12 +1632,12 @@ test "an object rest property name in a binding pattern is a grammar error at th
 test "only the expression form of an object rest property name survives a parse error" {
     var binding = try parseRecovering("let {...a: b} = {};\nconst tail = ;\n");
     defer binding.deinit();
-    try testing.expect(findDiagnostic(&binding, "A rest element cannot have a property name") == null);
+    try testing.expect(findDiagnostic(&binding, "A rest element cannot have a property name.") == null);
     try testing.expect(findDiagnostic(&binding, "Expected an expression, but found ';'") != null);
 
     var expression = try parseRecovering("const c = {...a: b};\nconst tail = ;\n");
     defer expression.deinit();
-    const kept = findDiagnostic(&expression, "A rest element cannot have a property name").?;
+    const kept = findDiagnostic(&expression, "A rest element cannot have a property name.").?;
     try testing.expectEqual(@as(u32, 15), kept.span.start);
     try testing.expect(kept.parse_error);
     try testing.expect(findDiagnostic(&expression, "Expected an expression, but found ';'") != null);
@@ -1655,7 +1655,7 @@ test "an object rest property name nested in a binding pattern stays a grammar e
     );
     defer tree.deinit();
     for (tree.diagnostics.items) |diagnostic| {
-        if (!std.mem.eql(u8, diagnostic.message, "A rest element cannot have a property name")) continue;
+        if (!std.mem.eql(u8, diagnostic.message, "A rest element cannot have a property name.")) continue;
         try testing.expect(diagnostic.checker_grammar);
         try testing.expect(!diagnostic.parse_error);
     }
@@ -1668,7 +1668,7 @@ test "an object rest property name nested in a binding pattern stays a grammar e
 test "a js arrow parameter cover keeps the binding rule" {
     var tree = try parser.parse(testing.allocator, "const f = ({...a: b}) => 0;\n", .{ .lang = .js });
     defer tree.deinit();
-    const diagnostic = findDiagnostic(&tree, "A rest element cannot have a property name").?;
+    const diagnostic = findDiagnostic(&tree, "A rest element cannot have a property name.").?;
     try testing.expectEqual(@as(u32, 18), diagnostic.span.start);
     try testing.expectEqual(@as(u32, 19), diagnostic.span.end);
     try testing.expect(diagnostic.checker_grammar);
@@ -1679,7 +1679,7 @@ test "a js arrow parameter cover keeps the binding rule" {
 test "an object rest property name in an assignment target is a parse error at the colon" {
     var tree = try parseRecovering("let z: any;\n({...namevalue: v} = z);\n");
     defer tree.deinit();
-    const diagnostic = findDiagnostic(&tree, "A rest element cannot have a property name").?;
+    const diagnostic = findDiagnostic(&tree, "A rest element cannot have a property name.").?;
     try testing.expectEqual(@as(u32, 26), diagnostic.span.start);
     try testing.expectEqual(@as(u32, 27), diagnostic.span.end);
     try testing.expect(diagnostic.parse_error);
@@ -1691,7 +1691,7 @@ test "an object rest property name in an assignment target is a parse error at t
 test "a using declaration with a binding pattern reports TS1492" {
     var single = try parseRecovering("using {y} = {} as any;\n");
     defer single.deinit();
-    const diagnostic = findDiagnostic(&single, "'using' declarations may not have binding patterns").?;
+    const diagnostic = findDiagnostic(&single, "'using' declarations may not have binding patterns.").?;
     try testing.expectEqual(@as(u16, 1492), diagnostic.code);
     try testing.expectEqual(@as(u32, 6), diagnostic.span.start);
     try testing.expectEqual(@as(u32, 9), diagnostic.span.end);
@@ -1699,7 +1699,7 @@ test "a using declaration with a binding pattern reports TS1492" {
 
     var second = try parseRecovering("using x = {} as any, {y} = {} as any;\n");
     defer second.deinit();
-    const later = findDiagnostic(&second, "'using' declarations may not have binding patterns").?;
+    const later = findDiagnostic(&second, "'using' declarations may not have binding patterns.").?;
     try testing.expectEqual(@as(u16, 1492), later.code);
     try testing.expectEqual(@as(u32, 21), later.span.start);
     try testing.expectEqual(@as(u32, 24), later.span.end);
@@ -1753,7 +1753,7 @@ test "only let takes a bracket as the start of a binding list" {
     // `{` 两侧都算：`using {y}` 仍是带图案的声明，TS1492 照报
     var object = try parseRecovering("using {y} = {} as any;\n");
     defer object.deinit();
-    try testing.expect(findDiagnostic(&object, "'using' declarations may not have binding patterns") != null);
+    try testing.expect(findDiagnostic(&object, "'using' declarations may not have binding patterns.") != null);
 
     // `[` 只有 `let` 算：`using [y] = x` 是元素访问赋值，没有任何诊断
     var using_bracket = try parseRecovering("using [y] = {} as any;\n");
@@ -1781,7 +1781,7 @@ test "a nested object as the rest property name keeps every binding rule" {
     var starts: [2]u32 = undefined;
     var named: usize = 0;
     for (tree.diagnostics.items) |diagnostic| {
-        if (!std.mem.eql(u8, diagnostic.message, "A rest element cannot have a property name")) continue;
+        if (!std.mem.eql(u8, diagnostic.message, "A rest element cannot have a property name.")) continue;
         try testing.expect(diagnostic.checker_grammar);
         try testing.expect(!diagnostic.parse_error);
         try testing.expect(named < starts.len);
@@ -1810,7 +1810,7 @@ test "a rest property whose name is not a binding name stays a parse error" {
     try testing.expectEqual(@as(u32, 23), invalid.span.start);
     try testing.expect(invalid.parse_error);
     // 它让整个文件进了闸门：2566 与 1174 都让位
-    try testing.expect(findDiagnostic(&literal, "A rest element cannot have a property name") == null);
+    try testing.expect(findDiagnostic(&literal, "A rest element cannot have a property name.") == null);
     try testing.expect(findDiagnostic(&literal, "Classes can only extend a single class.") == null);
 
     var member = try parseRecovering(
@@ -1821,7 +1821,7 @@ test "a rest property whose name is not a binding name stays a parse error" {
     );
     defer member.deinit();
     try testing.expect(findDiagnostic(&member, "Member expressions are not allowed in binding patterns") != null);
-    try testing.expect(findDiagnostic(&member, "A rest element cannot have a property name") == null);
+    try testing.expect(findDiagnostic(&member, "A rest element cannot have a property name.") == null);
     try testing.expect(findDiagnostic(&member, "Classes can only extend a single class.") == null);
 }
 
@@ -1863,7 +1863,7 @@ test "a write on a non-left-hand-side operand opens the parse error gate" {
     defer tree.deinit();
     const write = findDiagnostic(
         &tree,
-        "The left-hand side of an assignment expression must be a variable or a property access",
+        "The left-hand side of an assignment expression must be a variable or a property access.",
     ).?;
     try testing.expectEqual(ast.Span{ .start = 17, .end = 31 }, write.span);
     try testing.expect(write.parse_error);
@@ -1884,7 +1884,7 @@ test "a write on a non-left-hand-side operand opens the parse error gate" {
     defer js.deinit();
     const js_write = findDiagnostic(
         &js,
-        "The left-hand side of an assignment expression must be a variable or a property access",
+        "The left-hand side of an assignment expression must be a variable or a property access.",
     ).?;
     try testing.expect(js_write.parse_error);
     try testing.expect(findDiagnostic(&js, "Classes can only extend a single class.") == null);
@@ -1903,7 +1903,7 @@ test "a non-left-hand-side write inside a with body keeps its parse error" {
     defer tree.deinit();
     const write = findDiagnostic(
         &tree,
-        "The left-hand side of an assignment expression must be a variable or a property access",
+        "The left-hand side of an assignment expression must be a variable or a property access.",
     ).?;
     try testing.expectEqual(ast.Span{ .start = 34, .end = 39 }, write.span);
     try testing.expect(write.parse_error);
@@ -1921,7 +1921,7 @@ test "a left-hand-side write target keeps the binder rule" {
     defer literal.deinit();
     const number = findDiagnostic(
         &literal,
-        "The left-hand side of an assignment expression must be a variable or a property access",
+        "The left-hand side of an assignment expression must be a variable or a property access.",
     ).?;
     try testing.expect(!number.parse_error);
     try testing.expect(findDiagnostic(&literal, "Classes can only extend a single class.") != null);
@@ -1935,7 +1935,7 @@ test "a left-hand-side write target keeps the binder rule" {
     defer call.deinit();
     const invoked = findDiagnostic(
         &call,
-        "The left-hand side of an assignment expression must be a variable or a property access",
+        "The left-hand side of an assignment expression must be a variable or a property access.",
     ).?;
     try testing.expectEqual(ast.Span{ .start = 27, .end = 30 }, invoked.span);
     try testing.expect(!invoked.parse_error);
@@ -1954,7 +1954,7 @@ test "a pattern element and a for head keep the binder rule" {
     defer element.deinit();
     const pattern = findDiagnostic(
         &element,
-        "The left-hand side of an assignment expression must be a variable or a property access",
+        "The left-hand side of an assignment expression must be a variable or a property access.",
     ).?;
     try testing.expectEqual(ast.Span{ .start = 13, .end = 18 }, pattern.span);
     try testing.expect(!pattern.parse_error);
@@ -1969,7 +1969,7 @@ test "a pattern element and a for head keep the binder rule" {
     defer head.deinit();
     const loop = findDiagnostic(
         &head,
-        "The left-hand side of an assignment expression must be a variable or a property access",
+        "The left-hand side of an assignment expression must be a variable or a property access.",
     ).?;
     try testing.expectEqual(ast.Span{ .start = 17, .end = 22 }, loop.span);
     try testing.expect(!loop.parse_error);
@@ -2007,7 +2007,7 @@ test "the write gate reads one left-hand-side table for compound and asserted wr
     try testing.expectEqual(@as(usize, 1), compound.diagnostics.items.len);
     const write = compound.diagnostics.items[0];
     try testing.expectEqualStrings(
-        "The left-hand side of an assignment expression must be a variable or a property access",
+        "The left-hand side of an assignment expression must be a variable or a property access.",
         write.message,
     );
     try testing.expectEqual(ast.Span{ .start = 28, .end = 33 }, write.span);

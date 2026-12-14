@@ -480,7 +480,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Declarations with definite assignment assertions must also have type annotations",
+      "message": "Declarations with definite assignment assertions must also have type annotations.",
       "path": null,
       "start": 57,
       "end": 61,
@@ -489,7 +489,7 @@
     },
     {
       "severity": "error",
-      "message": "Declarations with definite assignment assertions must also have type annotations",
+      "message": "Declarations with definite assignment assertions must also have type annotations.",
       "path": null,
       "start": 68,
       "end": 75,
@@ -498,7 +498,7 @@
     },
     {
       "severity": "error",
-      "message": "Declarations with initializers cannot also have definite assignment assertions",
+      "message": "Declarations with initializers cannot also have definite assignment assertions.",
       "path": null,
       "start": 82,
       "end": 97,
@@ -507,7 +507,7 @@
     },
     {
       "severity": "error",
-      "message": "Declarations with initializers cannot also have definite assignment assertions",
+      "message": "Declarations with initializers cannot also have definite assignment assertions.",
       "path": null,
       "start": 108,
       "end": 132,
@@ -516,7 +516,7 @@
     },
     {
       "severity": "error",
-      "message": "Declarations with initializers cannot also have definite assignment assertions",
+      "message": "Declarations with initializers cannot also have definite assignment assertions.",
       "path": null,
       "start": 153,
       "end": 173,
@@ -525,7 +525,7 @@
     },
     {
       "severity": "error",
-      "message": "Declarations with definite assignment assertions must also have type annotations",
+      "message": "Declarations with definite assignment assertions must also have type annotations.",
       "path": null,
       "start": 256,
       "end": 260,
@@ -534,7 +534,7 @@
     },
     {
       "severity": "error",
-      "message": "Declarations with initializers cannot also have definite assignment assertions",
+      "message": "Declarations with initializers cannot also have definite assignment assertions.",
       "path": null,
       "start": 265,
       "end": 280,
@@ -543,7 +543,7 @@
     },
     {
       "severity": "error",
-      "message": "Declarations with initializers cannot also have definite assignment assertions",
+      "message": "Declarations with initializers cannot also have definite assignment assertions.",
       "path": null,
       "start": 289,
       "end": 313,
@@ -552,7 +552,7 @@
     },
     {
       "severity": "error",
-      "message": "Declarations with definite assignment assertions must also have type annotations",
+      "message": "Declarations with definite assignment assertions must also have type annotations.",
       "path": null,
       "start": 339,
       "end": 347,
@@ -561,7 +561,7 @@
     },
     {
       "severity": "error",
-      "message": "Declarations with initializers cannot also have definite assignment assertions",
+      "message": "Declarations with initializers cannot also have definite assignment assertions.",
       "path": null,
       "start": 361,
       "end": 380,

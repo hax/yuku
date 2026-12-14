@@ -819,7 +819,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Method 'method' cannot have an implementation because it is marked abstract",
+      "message": "Method 'method' cannot have an implementation because it is marked abstract.",
       "path": null,
       "start": 243,
       "end": 245,
@@ -828,7 +828,7 @@
     },
     {
       "severity": "error",
-      "message": "An abstract accessor cannot have an implementation",
+      "message": "An abstract accessor cannot have an implementation.",
       "path": null,
       "start": 270,
       "end": 272,
@@ -837,7 +837,7 @@
     },
     {
       "severity": "error",
-      "message": "An abstract accessor cannot have an implementation",
+      "message": "An abstract accessor cannot have an implementation.",
       "path": null,
       "start": 302,
       "end": 304,
@@ -846,7 +846,7 @@
     },
     {
       "severity": "error",
-      "message": "Method 'generator' cannot have an implementation because it is marked abstract",
+      "message": "Method 'generator' cannot have an implementation because it is marked abstract.",
       "path": null,
       "start": 329,
       "end": 331,
@@ -855,7 +855,7 @@
     },
     {
       "severity": "error",
-      "message": "Method 'asyncMethod' cannot have an implementation because it is marked abstract",
+      "message": "Method 'asyncMethod' cannot have an implementation because it is marked abstract.",
       "path": null,
       "start": 363,
       "end": 365,
@@ -882,7 +882,7 @@
     },
     {
       "severity": "error",
-      "message": "Property 'property' cannot have an initializer because it is marked abstract",
+      "message": "Property 'property' cannot have an initializer because it is marked abstract.",
       "path": null,
       "start": 566,
       "end": 567,
@@ -891,7 +891,7 @@
     },
     {
       "severity": "error",
-      "message": "Property 'annotated' cannot have an initializer because it is marked abstract",
+      "message": "Property 'annotated' cannot have an initializer because it is marked abstract.",
       "path": null,
       "start": 600,
       "end": 601,
@@ -900,7 +900,7 @@
     },
     {
       "severity": "error",
-      "message": "Property 'auto' cannot have an initializer because it is marked abstract",
+      "message": "Property 'auto' cannot have an initializer because it is marked abstract.",
       "path": null,
       "start": 630,
       "end": 631,

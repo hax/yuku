@@ -739,7 +739,7 @@
     },
     {
       "severity": "error",
-      "message": "'const' declarations can only be declared inside a block",
+      "message": "'const' declarations can only be declared inside a block.",
       "path": null,
       "start": 645,
       "end": 663,

@@ -946,7 +946,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'z'",
+      "message": "Duplicate identifier 'z'.",
       "path": null,
       "start": 121,
       "end": 122,
@@ -955,7 +955,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'z'",
+      "message": "Duplicate identifier 'z'.",
       "path": null,
       "start": 157,
       "end": 158,
@@ -964,7 +964,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'A'",
+      "message": "Duplicate identifier 'A'.",
       "path": null,
       "start": 195,
       "end": 196,
@@ -973,7 +973,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'A'",
+      "message": "Duplicate identifier 'A'.",
       "path": null,
       "start": 230,
       "end": 231,
@@ -982,7 +982,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'w'",
+      "message": "Duplicate identifier 'w'.",
       "path": null,
       "start": 283,
       "end": 284,
@@ -991,7 +991,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'w'",
+      "message": "Duplicate identifier 'w'.",
       "path": null,
       "start": 319,
       "end": 320,
@@ -1000,7 +1000,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'v'",
+      "message": "Duplicate identifier 'v'.",
       "path": null,
       "start": 374,
       "end": 375,
@@ -1009,7 +1009,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'v'",
+      "message": "Duplicate identifier 'v'.",
       "path": null,
       "start": 412,
       "end": 413,
@@ -1018,7 +1018,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'prototype'",
+      "message": "Duplicate identifier 'prototype'.",
       "path": null,
       "start": 619,
       "end": 628,

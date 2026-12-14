@@ -795,7 +795,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Duplicate identifier 'D1'",
+      "message": "Duplicate identifier 'D1'.",
       "path": null,
       "start": 153,
       "end": 155,
@@ -815,7 +815,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'D2'",
+      "message": "Duplicate identifier 'D2'.",
       "path": null,
       "start": 216,
       "end": 218,
@@ -835,7 +835,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'D3'",
+      "message": "Duplicate identifier 'D3'.",
       "path": null,
       "start": 321,
       "end": 323,
@@ -855,7 +855,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'D4'",
+      "message": "Duplicate identifier 'D4'.",
       "path": null,
       "start": 409,
       "end": 411,
@@ -875,7 +875,7 @@
     },
     {
       "severity": "error",
-      "message": "Cannot redeclare block-scoped variable 'a'",
+      "message": "Cannot redeclare block-scoped variable 'a'.",
       "path": null,
       "start": 514,
       "end": 515,
@@ -895,7 +895,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'a'",
+      "message": "Duplicate identifier 'a'.",
       "path": null,
       "start": 636,
       "end": 637,
@@ -915,7 +915,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'a'",
+      "message": "Duplicate identifier 'a'.",
       "path": null,
       "start": 787,
       "end": 788,

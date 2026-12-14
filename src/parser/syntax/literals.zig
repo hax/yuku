@@ -94,7 +94,7 @@ fn checkRegExpFlags(parser: *Parser, flags_start: u32, flags: []const u8) Error!
         } else if ((seen | bit) & unicode_modes == unicode_modes) {
             try parser.report(
                 span,
-                "The Unicode (u) flag and the Unicode Sets (v) flag cannot be set simultaneously",
+                "The Unicode (u) flag and the Unicode Sets (v) flag cannot be set simultaneously.",
                 // TS1502 走 checker 的 grammar 路径
                 .{ .help = "Keep only one of the two flags", .checker_grammar = true },
             );

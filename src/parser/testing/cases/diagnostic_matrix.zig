@@ -1917,17 +1917,17 @@ const coded_cases = [_]CodedCase{
         .name = "clodule/static-member",
         .source = "class C { static x = 1; }\nnamespace C { export var x = 2; }\n",
         .expect = &.{
-            .{ .code = 2300, .start = 17, .end = 18, .message = duplicate ++ " 'x'" },
-            .{ .code = 2300, .start = 51, .end = 52, .message = duplicate ++ " 'x'" },
+            .{ .code = 2300, .start = 17, .end = 18, .message = duplicate ++ " 'x'." },
+            .{ .code = 2300, .start = 51, .end = 52, .message = duplicate ++ " 'x'." },
         },
     },
     .{
         .name = "clodule/three-declarations",
         .source = "class C { static x = 1; }\nnamespace C { export var x = 2; }\nnamespace C { export var x = 3; }\n",
         .expect = &.{
-            .{ .code = 2300, .start = 17, .end = 18, .message = duplicate ++ " 'x'" },
-            .{ .code = 2300, .start = 51, .end = 52, .message = duplicate ++ " 'x'" },
-            .{ .code = 2300, .start = 85, .end = 86, .message = duplicate ++ " 'x'" },
+            .{ .code = 2300, .start = 17, .end = 18, .message = duplicate ++ " 'x'." },
+            .{ .code = 2300, .start = 51, .end = 52, .message = duplicate ++ " 'x'." },
+            .{ .code = 2300, .start = 85, .end = 86, .message = duplicate ++ " 'x'." },
         },
     },
     .{
@@ -1939,7 +1939,7 @@ const coded_cases = [_]CodedCase{
                 .code = 2300,
                 .start = 36,
                 .end = 45,
-                .message = duplicate ++ " 'prototype'",
+                .message = duplicate ++ " 'prototype'.",
             },
         },
     },
@@ -1954,8 +1954,8 @@ const coded_cases = [_]CodedCase{
                 .message = "A namespace declaration cannot be located prior to a class or" ++
                     " function with which it is merged.",
             },
-            .{ .code = 2300, .start = 25, .end = 26, .message = duplicate ++ " 'x'" },
-            .{ .code = 2300, .start = 51, .end = 52, .message = duplicate ++ " 'x'" },
+            .{ .code = 2300, .start = 25, .end = 26, .message = duplicate ++ " 'x'." },
+            .{ .code = 2300, .start = 51, .end = 52, .message = duplicate ++ " 'x'." },
         },
     },
     .{
@@ -1968,8 +1968,8 @@ const coded_cases = [_]CodedCase{
         .name = "endule/member-and-export",
         .source = "enum E { x = 1 }\nnamespace E { export var x = 2; }\n",
         .expect = &.{
-            .{ .code = 2300, .start = 9, .end = 10, .message = duplicate ++ " 'x'" },
-            .{ .code = 2300, .start = 42, .end = 43, .message = duplicate ++ " 'x'" },
+            .{ .code = 2300, .start = 9, .end = 10, .message = duplicate ++ " 'x'." },
+            .{ .code = 2300, .start = 42, .end = 43, .message = duplicate ++ " 'x'." },
         },
     },
     .{
@@ -1977,8 +1977,8 @@ const coded_cases = [_]CodedCase{
         .name = "endule/member-and-exported-type",
         .source = "enum E { x = 1 }\nnamespace E { export type x = number; }\n",
         .expect = &.{
-            .{ .code = 2300, .start = 9, .end = 10, .message = duplicate ++ " 'x'" },
-            .{ .code = 2300, .start = 43, .end = 44, .message = duplicate ++ " 'x'" },
+            .{ .code = 2300, .start = 9, .end = 10, .message = duplicate ++ " 'x'." },
+            .{ .code = 2300, .start = 43, .end = 44, .message = duplicate ++ " 'x'." },
         },
     },
     .{
@@ -1996,14 +1996,14 @@ const coded_cases = [_]CodedCase{
         .name = "hoisting-var/function-body-is-silent",
         .source = "function f() { let x; var x; }\n",
         .expect = &.{
-            .{ .code = 0, .start = 26, .end = 27, .message = "Cannot redeclare block-scoped variable 'x'" },
+            .{ .code = 0, .start = 26, .end = 27, .message = "Cannot redeclare block-scoped variable 'x'." },
         },
     },
     .{
         .name = "hoisting-var/static-block",
         .source = "class C { static { let x; var x; } }\n",
         .expect = &.{
-            .{ .code = 0, .start = 30, .end = 31, .message = "Cannot redeclare block-scoped variable 'x'" },
+            .{ .code = 0, .start = 30, .end = 31, .message = "Cannot redeclare block-scoped variable 'x'." },
             .{
                 .code = 2481,
                 .start = 30,
@@ -2017,7 +2017,7 @@ const coded_cases = [_]CodedCase{
         .name = "hoisting-var/static-block-nested-block",
         .source = "class C { static { let x; { var x; } } }\n",
         .expect = &.{
-            .{ .code = 0, .start = 32, .end = 33, .message = "Cannot redeclare block-scoped variable 'x'" },
+            .{ .code = 0, .start = 32, .end = 33, .message = "Cannot redeclare block-scoped variable 'x'." },
             .{
                 .code = 2481,
                 .start = 32,
@@ -2068,30 +2068,29 @@ const coded_cases = [_]CodedCase{
 };
 
 const optional_write = "The left-hand side of an assignment expression may not be an" ++
-    " optional property access";
+    " optional property access.";
 
 const optional_update = "The operand of an increment or decrement operator may not be an" ++
-    " optional property access";
+    " optional property access.";
 const update_operand = "The operand of an increment or decrement operator must be a" ++
-    " variable or a property access";
+    " variable or a property access.";
 
 const optional_for_in = "The left-hand side of a 'for...in' statement may not be an" ++
-    " optional property access";
+    " optional property access.";
 const optional_for_of = "The left-hand side of a 'for...of' statement may not be an" ++
-    " optional property access";
+    " optional property access.";
 
 const optional_binding_write = "Optional chaining is not allowed in binding patterns";
-const no_ambient_implementation = "An implementation cannot be declared in ambient contexts";
-const ambient_implementation = no_ambient_implementation ++ ".";
+const ambient_implementation = "An implementation cannot be declared in ambient contexts.";
 const non_ts_declare = "The 'declare' modifier can only be used in TypeScript files.";
 const only_assign_default = "Only '=' can assign a default value in a destructuring pattern";
 const binding_only_identifier =
     "Binding patterns can only contain identifiers and nested patterns";
 
 const default_export = "A default export must be at the top level of a file or module" ++
-    " declaration";
+    " declaration.";
 
-const with_strict = "'with' statements are not allowed in strict mode";
+const with_strict = "'with' statements are not allowed in strict mode.";
 
 const ambient_statement = "Statements are not allowed in ambient contexts.";
 const dts_declaration = "Top-level declarations in .d.ts files must start with either a" ++
@@ -2113,14 +2112,14 @@ const implements_only_in_ts = "'implements' clauses can only be used in TypeScri
 const default_export_in_namespace =
     "A default export can only be used in an ECMAScript-style module.";
 const export_declaration_placement =
-    "An export declaration can only be used at the top level of a namespace or module";
+    "An export declaration can only be used at the top level of a namespace or module.";
 const decorators_here = "Decorators are not valid here.";
 const export_in_namespace = "Export declarations are not permitted in a namespace.";
 const trailing_comma_not_allowed = "Trailing comma not allowed.";
 const class_body_expected = "Expected '{' to start the class body, but found end of file";
 const parameter_expected = "Expected an identifier or a destructuring pattern, but found ';'";
 const definite_with_initializer = "Declarations with initializers cannot also have definite" ++
-    " assignment assertions";
+    " assignment assertions.";
 const loop_initializer_expected = "Expected ';' after the loop initializer, but found '!'";
 
 const import_property = "'foo' is not a valid meta-property for keyword 'import'";
@@ -2199,7 +2198,7 @@ const parser_code_cases = [_]CodedCase{
                 .code = 1183,
                 .start = 19,
                 .end = 20,
-                .message = "An implementation cannot be declared in ambient contexts",
+                .message = "An implementation cannot be declared in ambient contexts.",
             },
             .{ .code = 1046, .start = 0, .end = 8, .message = dts_declaration },
         },
@@ -2431,7 +2430,7 @@ const parser_code_cases = [_]CodedCase{
             .code = 0,
             .start = 9,
             .end = 10,
-            .message = "An enum member cannot have a numeric name",
+            .message = "An enum member cannot have a numeric name.",
         }},
     },
     .{
@@ -2503,7 +2502,7 @@ const parser_code_cases = [_]CodedCase{
                 .code = 0,
                 .start = 17,
                 .end = 20,
-                .message = "An enum member cannot have a numeric name",
+                .message = "An enum member cannot have a numeric name.",
             },
         },
     },
@@ -2525,7 +2524,7 @@ const parser_code_cases = [_]CodedCase{
                 .code = 0,
                 .start = 28,
                 .end = 31,
-                .message = "An enum member cannot have a numeric name",
+                .message = "An enum member cannot have a numeric name.",
             },
             .{ .code = 0, .start = 0, .end = 39, .message = with_strict },
         },
@@ -2641,7 +2640,7 @@ const parser_code_cases = [_]CodedCase{
                 .code = 1183,
                 .start = 50,
                 .end = 51,
-                .message = "An implementation cannot be declared in ambient contexts",
+                .message = "An implementation cannot be declared in ambient contexts.",
             },
         },
     },
@@ -2911,7 +2910,7 @@ const parser_code_cases = [_]CodedCase{
             .start = 5,
             .end = 9,
             .message = "The left-hand side of a 'for...in' statement may not be an optional" ++
-                " property access",
+                " property access.",
         }},
     },
     .{
@@ -2922,7 +2921,7 @@ const parser_code_cases = [_]CodedCase{
             .start = 5,
             .end = 9,
             .message = "The left-hand side of a 'for...of' statement may not be an optional" ++
-                " property access",
+                " property access.",
         }},
     },
     .{
@@ -3187,7 +3186,7 @@ const parser_code_cases = [_]CodedCase{
         .source = "with (o) { declare function f(): void {} }\ndeclare function g(): void {}\n",
         .module = true,
         .expect = &.{
-            .{ .code = 1183, .start = 70, .end = 71, .message = no_ambient_implementation },
+            .{ .code = 1183, .start = 70, .end = 71, .message = ambient_implementation },
             .{ .code = 0, .start = 0, .end = 42, .message = with_strict },
         },
     },
@@ -3212,10 +3211,10 @@ const parser_code_cases = [_]CodedCase{
             "declare namespace N { function g(): void {} }\n" ++
             "declare module \"m\" { function h(): void {} }\n",
         .expect = &.{
-            .{ .code = 1183, .start = 27, .end = 28, .message = no_ambient_implementation },
+            .{ .code = 1183, .start = 27, .end = 28, .message = ambient_implementation },
             .{ .code = 1183, .start = 52, .end = 53, .message = ambient_implementation },
-            .{ .code = 1183, .start = 98, .end = 99, .message = no_ambient_implementation },
-            .{ .code = 1183, .start = 143, .end = 144, .message = no_ambient_implementation },
+            .{ .code = 1183, .start = 98, .end = 99, .message = ambient_implementation },
+            .{ .code = 1183, .start = 143, .end = 144, .message = ambient_implementation },
         },
     },
     .{
@@ -3224,7 +3223,7 @@ const parser_code_cases = [_]CodedCase{
         .source = "declare function f(): void {}\n",
         .lang = .dts,
         .module = true,
-        .expect = &.{.{ .code = 1183, .start = 27, .end = 28, .message = no_ambient_implementation }},
+        .expect = &.{.{ .code = 1183, .start = 27, .end = 28, .message = ambient_implementation }},
     },
     .{
         // `.js` 里同一形状报的是 8009；body 内外的条数一样，说明这条 1183 的闸门
@@ -4092,7 +4091,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "gate/v81-private-binding",
         .source = "const #x = 1;\nconst q = /b/uv;\n",
         .expect = &.{
-            .{ .code = 0, .start = 6, .end = 8, .message = "Private identifiers are not allowed in variable declarations" },
+            .{ .code = 0, .start = 6, .end = 8, .message = "Private identifiers are not allowed in variable declarations." },
         },
     },
     .{
@@ -4156,7 +4155,7 @@ const parser_code_cases = [_]CodedCase{
         .source = "class A {}\nclass B extends A, A {}\nconst x = <div>;\nconst q = /b/uv;\n",
         .lang = .tsx,
         .expect = &.{
-            .{ .code = 0, .start = 69, .end = 69, .message = "JSX element 'div' has no corresponding closing tag" },
+            .{ .code = 0, .start = 69, .end = 69, .message = "JSX element 'div' has no corresponding closing tag." },
         },
     },
     .{
@@ -4242,7 +4241,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "gate/v140-destructuring-initializer-alone",
         .source = "let [a];\n",
         .expect = &.{
-            .{ .code = 0, .start = 4, .end = 7, .message = "A destructuring declaration must have an initializer" },
+            .{ .code = 0, .start = 4, .end = 7, .message = "A destructuring declaration must have an initializer." },
         },
     },
     .{
@@ -4256,7 +4255,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "gate/v146-const-initializer-alone",
         .source = "const x;\n",
         .expect = &.{
-            .{ .code = 0, .start = 6, .end = 7, .message = "'const' declarations must be initialized" },
+            .{ .code = 0, .start = 6, .end = 7, .message = "'const' declarations must be initialized." },
         },
     },
     .{
@@ -4271,7 +4270,7 @@ const parser_code_cases = [_]CodedCase{
         .source = "using x;\n",
         .module = true,
         .expect = &.{
-            .{ .code = 0, .start = 6, .end = 7, .message = "'using' declarations must be initialized" },
+            .{ .code = 0, .start = 6, .end = 7, .message = "'using' declarations must be initialized." },
         },
     },
     .{
@@ -4286,7 +4285,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "gate/o186-private-outside-class-alone",
         .source = "const x = { #foo: 1 };\n",
         .expect = &.{
-            .{ .code = 0, .start = 12, .end = 16, .message = "Private identifiers are not allowed outside class bodies" },
+            .{ .code = 0, .start = 12, .end = 16, .message = "Private identifiers are not allowed outside class bodies." },
         },
     },
     .{
@@ -4328,7 +4327,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "gate/l89-regexp-unicode-mode-alone",
         .source = "const r = /a/uv;\n",
         .expect = &.{
-            .{ .code = 0, .start = 14, .end = 15, .message = "The Unicode (u) flag and the Unicode Sets (v) flag cannot be set simultaneously" },
+            .{ .code = 0, .start = 14, .end = 15, .message = "The Unicode (u) flag and the Unicode Sets (v) flag cannot be set simultaneously." },
         },
     },
     .{
@@ -4370,7 +4369,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "gate/p63-arrow-rest-order-alone",
         .source = "const f = (...a, b, c) => 1;\n",
         .expect = &.{
-            .{ .code = 0, .start = 11, .end = 15, .message = "A rest parameter must be last in a parameter list" },
+            .{ .code = 0, .start = 11, .end = 15, .message = "A rest parameter must be last in a parameter list." },
         },
     },
     .{
@@ -4398,7 +4397,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "gate/g96-rest-property-name-alone",
         .source = "let {...a: b} = x;\n",
         .expect = &.{
-            .{ .code = 0, .start = 11, .end = 12, .message = "A rest element cannot have a property name" },
+            .{ .code = 0, .start = 11, .end = 12, .message = "A rest element cannot have a property name." },
         },
     },
     .{
@@ -4412,7 +4411,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "gate/g137-cover-initialized-alone",
         .source = "const x = { a = 1 };\n",
         .expect = &.{
-            .{ .code = 0, .start = 12, .end = 17, .message = "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern" },
+            .{ .code = 0, .start = 12, .end = 17, .message = "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern." },
         },
     },
     .{
@@ -4426,7 +4425,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "gate/g232-rest-initializer-alone",
         .source = "let [...a = 1] = x;\n",
         .expect = &.{
-            .{ .code = 0, .start = 5, .end = 13, .message = "A rest element cannot have an initializer" },
+            .{ .code = 0, .start = 5, .end = 13, .message = "A rest element cannot have an initializer." },
         },
     },
     .{
@@ -4440,7 +4439,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "gate/g428-rest-order-binding-alone",
         .source = "const [...a, b] = x;\n",
         .expect = &.{
-            .{ .code = 0, .start = 7, .end = 11, .message = "A rest element must be last in a destructuring pattern" },
+            .{ .code = 0, .start = 7, .end = 11, .message = "A rest element must be last in a destructuring pattern." },
         },
     },
     .{
@@ -4492,7 +4491,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "gate/g232-rest-assignment-keeps-point-with-parse-error",
         .source = "([...a = 1] = x);\nconst tail = ;\n",
         .expect = &.{
-            .{ .code = 0, .start = 2, .end = 10, .message = "A rest element cannot have an initializer" },
+            .{ .code = 0, .start = 2, .end = 10, .message = "A rest element cannot have an initializer." },
             .{ .code = 0, .start = 31, .end = 32, .message = "Expected an expression, but found ';'" },
         },
     },
@@ -4500,7 +4499,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "gate/g245-optional-write-keeps-point-with-parse-error",
         .source = "a?.b = 1;\nconst tail = ;\n",
         .expect = &.{
-            .{ .code = 2779, .start = 0, .end = 4, .message = "The left-hand side of an assignment expression may not be an optional property access" },
+            .{ .code = 2779, .start = 0, .end = 4, .message = "The left-hand side of an assignment expression may not be an optional property access." },
             .{ .code = 0, .start = 23, .end = 24, .message = "Expected an expression, but found ';'" },
         },
     },
@@ -4508,7 +4507,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "gate/g277-assertion-target-keeps-point-with-parse-error",
         .source = "(a + b)! = x;\nconst tail = ;\n",
         .expect = &.{
-            .{ .code = 0, .start = 0, .end = 8, .message = "The left-hand side of an assignment expression must be a variable or a property access" },
+            .{ .code = 0, .start = 0, .end = 8, .message = "The left-hand side of an assignment expression must be a variable or a property access." },
             .{ .code = 0, .start = 27, .end = 28, .message = "Expected an expression, but found ';'" },
         },
     },
@@ -4524,7 +4523,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "gate/g361-literal-target-keeps-point-with-parse-error",
         .source = "1 = 2;\nconst tail = ;\n",
         .expect = &.{
-            .{ .code = 0, .start = 0, .end = 1, .message = "The left-hand side of an assignment expression must be a variable or a property access" },
+            .{ .code = 0, .start = 0, .end = 1, .message = "The left-hand side of an assignment expression must be a variable or a property access." },
             .{ .code = 0, .start = 20, .end = 21, .message = "Expected an expression, but found ';'" },
         },
     },
@@ -4532,7 +4531,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "gate/g428-rest-order-assignment-keeps-point-with-parse-error",
         .source = "let a, b; [...a, b] = [];\nconst tail = ;\n",
         .expect = &.{
-            .{ .code = 0, .start = 11, .end = 15, .message = "A rest element must be last in a destructuring pattern" },
+            .{ .code = 0, .start = 11, .end = 15, .message = "A rest element must be last in a destructuring pattern." },
             .{ .code = 0, .start = 39, .end = 40, .message = "Expected an expression, but found ';'" },
         },
     },
@@ -4558,16 +4557,16 @@ const parser_code_cases = [_]CodedCase{
         .name = "heritage/implements-super-keeps-the-class",
         .source = "class C implements super {}\nlet C;\n",
         .expect = &.{
-            .{ .code = 0, .start = 25, .end = 26, .message = "'super' must be followed by an argument list or member access" },
+            .{ .code = 0, .start = 25, .end = 26, .message = "'super' must be followed by an argument list or member access." },
             .{ .code = 2500, .start = 19, .end = 24, .message = "A class can only implement an identifier/qualified-name with optional" ++ " type arguments." },
-            .{ .code = 0, .start = 32, .end = 33, .message = "Duplicate identifier 'C'" },
+            .{ .code = 0, .start = 32, .end = 33, .message = "Duplicate identifier 'C'." },
         },
     },
     .{
         .name = "heritage/interface-extends-super-keeps-the-interface",
         .source = "interface I extends super {}\n",
         .expect = &.{
-            .{ .code = 0, .start = 26, .end = 27, .message = "'super' must be followed by an argument list or member access" },
+            .{ .code = 0, .start = 26, .end = 27, .message = "'super' must be followed by an argument list or member access." },
             .{ .code = 2499, .start = 20, .end = 25, .message = "An interface can only extend an identifier/qualified-name with" ++ " optional type arguments." },
         },
     },
@@ -4576,8 +4575,8 @@ const parser_code_cases = [_]CodedCase{
         .name = "heritage/extends-super-keeps-the-class",
         .source = "class C extends super {}\nlet C;\n",
         .expect = &.{
-            .{ .code = 0, .start = 22, .end = 23, .message = "'super' must be followed by an argument list or member access" },
-            .{ .code = 0, .start = 29, .end = 30, .message = "Duplicate identifier 'C'" },
+            .{ .code = 0, .start = 22, .end = 23, .message = "'super' must be followed by an argument list or member access." },
+            .{ .code = 0, .start = 29, .end = 30, .message = "Duplicate identifier 'C'." },
         },
     },
     // 没有声明的 export 声明：TS1206 只在那条模块元素规则（TS1233）真的报出来时让位。
@@ -4632,7 +4631,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "decorator/ts-block-bare-export-yields-to-1233",
         .source = "{ @dec export {}; }\n",
         .expect = &.{
-            .{ .code = 1233, .start = 2, .end = 3, .message = "An export declaration can only be used at the top level of a namespace or module" },
+            .{ .code = 1233, .start = 2, .end = 3, .message = "An export declaration can only be used at the top level of a namespace or module." },
         },
     },
     // `default` 后面起不了表达式的标记：普通入口与装饰器 / `declare` 入口走同一条分类，
@@ -4669,7 +4668,7 @@ const parser_code_cases = [_]CodedCase{
         .expect = &.{
             .{ .code = 1319, .start = 14, .end = 28, .message = "A default export can only be used in an ECMAScript-style module." },
             .{ .code = 1109, .start = 29, .end = 31, .message = "Expression expected." },
-            .{ .code = 0, .start = 49, .end = 50, .message = "Cannot redeclare block-scoped variable 'q'" },
+            .{ .code = 0, .start = 49, .end = 50, .message = "Cannot redeclare block-scoped variable 'q'." },
         },
     },
     .{
@@ -4694,9 +4693,9 @@ const parser_code_cases = [_]CodedCase{
         .name = "heritage/super-without-suffix-keeps-the-class",
         .source = "class C implements super {}\nlet C;\n",
         .expect = &.{
-            .{ .code = 0, .start = 25, .end = 26, .message = "'super' must be followed by an argument list or member access" },
+            .{ .code = 0, .start = 25, .end = 26, .message = "'super' must be followed by an argument list or member access." },
             .{ .code = 2500, .start = 19, .end = 24, .message = "A class can only implement an identifier/qualified-name with optional type arguments." },
-            .{ .code = 0, .start = 32, .end = 33, .message = "Duplicate identifier 'C'" },
+            .{ .code = 0, .start = 32, .end = 33, .message = "Duplicate identifier 'C'." },
         },
     },
     .{
@@ -4714,7 +4713,7 @@ const parser_code_cases = [_]CodedCase{
         .source = "async function f() {\n  await x += 1;\n}\n" ++
             "class C extends Object, Object {}\n",
         .expect = &.{
-            .{ .code = 0, .start = 23, .end = 30, .message = "The left-hand side of an assignment expression must be a variable or a property access" },
+            .{ .code = 0, .start = 23, .end = 30, .message = "The left-hand side of an assignment expression must be a variable or a property access." },
         },
     },
     .{
@@ -4723,7 +4722,7 @@ const parser_code_cases = [_]CodedCase{
         .source = "function f() {\n  f() += 1;\n}\n" ++
             "class C extends Object, Object {}\n",
         .expect = &.{
-            .{ .code = 0, .start = 17, .end = 20, .message = "The left-hand side of an assignment expression must be a variable or a property access" },
+            .{ .code = 0, .start = 17, .end = 20, .message = "The left-hand side of an assignment expression must be a variable or a property access." },
             .{ .code = 1174, .start = 53, .end = 59, .message = "Classes can only extend a single class." },
         },
     },
@@ -4733,7 +4732,7 @@ const parser_code_cases = [_]CodedCase{
         .source = "function f() {\n  (x + y) += 1;\n}\n" ++
             "class C extends Object, Object {}\n",
         .expect = &.{
-            .{ .code = 0, .start = 17, .end = 24, .message = "The left-hand side of an assignment expression must be a variable or a property access" },
+            .{ .code = 0, .start = 17, .end = 24, .message = "The left-hand side of an assignment expression must be a variable or a property access." },
             .{ .code = 1174, .start = 57, .end = 63, .message = "Classes can only extend a single class." },
         },
     },
@@ -5013,7 +5012,7 @@ test "a with body keeps the assignment write silent and the binding write loud" 
     try testing.expect(std.mem.endsWith(
         u8,
         tree.diagnostics.items[1].message,
-        "not allowed in strict mode",
+        "not allowed in strict mode.",
     ));
 }
 
@@ -5044,7 +5043,7 @@ test "a with body still parses the declare function it stays silent on" {
     try testing.expect(std.mem.endsWith(
         u8,
         tree.diagnostics.items[1].message,
-        "not allowed in strict mode",
+        "not allowed in strict mode.",
     ));
 }
 
@@ -5114,7 +5113,7 @@ test "a with body still builds the index signature it stays silent on" {
     try testing.expect(std.mem.endsWith(
         u8,
         tree.diagnostics.items[1].message,
-        "not allowed in strict mode",
+        "not allowed in strict mode.",
     ));
 }
 
@@ -5151,7 +5150,7 @@ test "a for head keeps the assertion out of its declarator" {
     try testing.expect(std.mem.endsWith(
         u8,
         tree.diagnostics.items[1].message,
-        "not allowed in strict mode",
+        "not allowed in strict mode.",
     ));
 }
 

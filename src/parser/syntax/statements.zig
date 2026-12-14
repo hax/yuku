@@ -211,7 +211,7 @@ fn parseSingleStatementWithClassCheck(parser: *Parser, check_class: bool) Error!
             else => |kind| .{
                 1156,
                 span.end,
-                try parser.fmt("'{s}' declarations can only be declared inside a block", .{
+                try parser.fmt("'{s}' declarations can only be declared inside a block.", .{
                     kind.toString(),
                 }),
             },
@@ -275,15 +275,15 @@ fn checkImportExportPosition(
     const ts_file = ts_decl.fileIsTs(parser);
     const nested = switch (data) {
         .import_declaration => if (ts_file)
-            "An import declaration can only be used at the top level of a module"
+            "An import declaration can only be used at the top level of a module."
         else
             "An import declaration can only be used at the top level of a module.",
         .export_named_declaration, .export_all_declaration => if (ts_file)
-            "An export declaration can only be used at the top level of a namespace or module"
+            "An export declaration can only be used at the top level of a namespace or module."
         else
             "An export declaration can only be used at the top level of a module.",
         .export_default_declaration => if (ts_file)
-            "A default export must be at the top level of a file or module declaration"
+            "A default export must be at the top level of a file or module declaration."
         else
             "A default export must be at the top level of a file or module declaration.",
         else => return node,
@@ -704,7 +704,7 @@ fn parseSwitchCase(parser: *Parser) Error!?ast.NodeIndex {
                 parser.tree.span(statement),
                 try parser.fmt(
                     "'{s}' declarations are not allowed in 'case' or 'default' clauses" ++
-                        " unless contained within a block",
+                        " unless contained within a block.",
                     .{kind.toString()},
                 ),
                 .{
@@ -816,7 +816,7 @@ fn parseReturnStatement(parser: *Parser) Error!?ast.NodeIndex {
     const keyword = parser.current_token.span;
     if (!parser.context.@"return") try parser.report(
         keyword,
-        "A 'return' statement can only be used within a function body",
+        "A 'return' statement can only be used within a function body.",
         .{ .help = "Remove the 'return', or move it into a function" },
     );
     try parser.advance() orelse return null;

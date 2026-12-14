@@ -345,7 +345,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Duplicate identifier 'B1'",
+      "message": "Duplicate identifier 'B1'.",
       "path": null,
       "start": 73,
       "end": 75,
@@ -365,7 +365,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'B2'",
+      "message": "Duplicate identifier 'B2'.",
       "path": null,
       "start": 111,
       "end": 113,
@@ -385,7 +385,7 @@
     },
     {
       "severity": "error",
-      "message": "Cannot redeclare block-scoped variable 'B3'",
+      "message": "Cannot redeclare block-scoped variable 'B3'.",
       "path": null,
       "start": 153,
       "end": 155,
@@ -405,7 +405,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'B4'",
+      "message": "Duplicate identifier 'B4'.",
       "path": null,
       "start": 303,
       "end": 305,
@@ -425,7 +425,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'B5'",
+      "message": "Duplicate identifier 'B5'.",
       "path": null,
       "start": 370,
       "end": 372,

@@ -511,7 +511,7 @@
     },
     {
       "severity": "error",
-      "message": "An implementation cannot be declared in ambient contexts",
+      "message": "An implementation cannot be declared in ambient contexts.",
       "path": null,
       "start": 762,
       "end": 763,
