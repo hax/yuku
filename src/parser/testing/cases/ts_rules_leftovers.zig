@@ -24,6 +24,10 @@ fn expectDiagnostics(case: Case) !void {
     var tree = try parser.parse(testing.allocator, case.source, .{ .lang = .ts });
     defer tree.deinit();
     _ = try parser.semantic.analyze(&tree, .{ .check = true });
+    try expectTreeDiagnostics(&tree, case);
+}
+
+fn expectTreeDiagnostics(tree: *const ast.Tree, case: Case) !void {
     if (tree.diagnostics.items.len != case.expect.len) {
         std.debug.print("{s}: {d} diagnostics, expected {d}\n", .{
             case.name, tree.diagnostics.items.len, case.expect.len,
@@ -376,6 +380,88 @@ test "the leftover ts_rules diagnostics carry the code, span and message of tsc"
     try expectDiagnostics(escaped_identifier);
     try expectDiagnostics(static_block_var);
     for (overload_modifiers) |case| try expectDiagnostics(case);
+}
+
+test "numeric declaration recovery keeps the surrounding statements" {
+    const suffix = "An identifier or keyword cannot immediately follow a numeric literal.";
+    const cases = [_]struct { input: Case, shapes: []const ast.NodeTag }{
+        .{
+            .input = .{
+                .name = "bad declaration names beside numeric suffixes",
+                .source = "declare 42tail {}\nconst enum 3long {}\ntype 1_000q = 2\n" ++
+                    "abstract class 5zz {}\nclass D { readonly 6more: number }\n",
+                .expect = &.{
+                    .{ .code = 1351, .start = 10, .end = 14, .message = suffix },
+                    .{ .code = 1003, .start = 29, .end = 30, .message = "Identifier expected." },
+                    .{ .code = 1005, .start = 30, .end = 34, .message = "';' expected." },
+                    .{ .code = 1351, .start = 30, .end = 34, .message = suffix },
+                    .{ .code = 2457, .start = 43, .end = 48, .message = "Type alias name cannot be '1000'." },
+                    .{ .code = 1005, .start = 48, .end = 49, .message = "';' expected." },
+                    .{ .code = 1351, .start = 48, .end = 49, .message = suffix },
+                    .{ .code = 1005, .start = 69, .end = 70, .message = "'{' expected." },
+                    .{ .code = 1005, .start = 70, .end = 72, .message = "';' expected." },
+                    .{ .code = 1351, .start = 70, .end = 72, .message = suffix },
+                    .{ .code = 1351, .start = 96, .end = 100, .message = suffix },
+                },
+            },
+            .shapes = &.{
+                .expression_statement, .expression_statement, .expression_statement, .block_statement,
+                .ts_enum_declaration,  .expression_statement, .expression_statement, .block_statement,
+                .expression_statement, .expression_statement, .expression_statement, .class,
+                .expression_statement, .expression_statement, .block_statement,      .class,
+            },
+        },
+        .{
+            .input = .{
+                .name = "valid declaration names and an uncharged number",
+                .source = "declare const x: number;\nconst enum E { A }\ntype T = 2;\nabstract class A {}\n1z {}\n",
+                .expect = &.{.{ .code = 1351, .start = 77, .end = 78, .message = suffix }},
+            },
+            .shapes = &.{
+                .variable_declaration, .ts_enum_declaration,  .ts_type_alias_declaration, .class,
+                .expression_statement, .expression_statement, .block_statement,
+            },
+        },
+    };
+    for (cases, 0..) |case, i| {
+        var tree = try parser.parse(testing.allocator, case.input.source, .{ .lang = .ts });
+        defer tree.deinit();
+        _ = try parser.semantic.analyze(&tree, .{ .check = true });
+        try expectTreeDiagnostics(&tree, case.input);
+        const body = tree.extra(tree.data(tree.root).program.body);
+        try testing.expectEqual(case.shapes.len, body.len);
+        for (body, case.shapes) |node, shape| try testing.expectEqual(shape, std.meta.activeTag(tree.data(node)));
+        if (i == 0) {
+            const enumeration = tree.data(body[4]).ts_enum_declaration;
+            try testing.expectEqualStrings("", tree.string(tree.data(enumeration.id).binding_identifier.name));
+            try testing.expectEqual(ast.Span{ .start = 28, .end = 28 }, tree.span(enumeration.id));
+            try testing.expectEqual(ast.Span{ .start = 28, .end = 28 }, tree.span(enumeration.body));
+            try testing.expectEqual(@as(usize, 0), tree.extra(tree.data(enumeration.body).ts_enum_body.members).len);
+            const class = tree.data(body[15]).class;
+            const members = tree.extra(tree.data(class.body).class_body.body);
+            try testing.expectEqual(@as(usize, 2), members.len);
+            try testing.expect(tree.data(members[0]).property_definition.readonly);
+            try testing.expect(tree.data(members[1]).property_definition.type_annotation != .null);
+        } else {
+            const enumeration = tree.data(body[1]).ts_enum_declaration;
+            try testing.expectEqual(@as(usize, 1), tree.extra(tree.data(enumeration.body).ts_enum_body.members).len);
+            const number = tree.data(body[4]).expression_statement.expression;
+            const name = tree.data(body[5]).expression_statement.expression;
+            // 两段都进树且保留后缀后的块，证明没有靠丢语句吞掉分隔符诊断。
+            try testing.expectEqual(ast.NodeTag.numeric_literal, std.meta.activeTag(tree.data(number)));
+            try testing.expectEqualStrings("z", tree.string(tree.data(name).identifier_reference.name));
+        }
+    }
+    // namespace 合并规则会读取 enum 的绑定标识符，即使名字缺失也不能传空节点索引。
+    try expectDiagnostics(.{
+        .name = "missing enum name in a namespace",
+        .source = "namespace N { const enum 1xs {} }",
+        .expect = &.{
+            .{ .code = 1003, .start = 25, .end = 26, .message = "Identifier expected." },
+            .{ .code = 1005, .start = 26, .end = 28, .message = "';' expected." },
+            .{ .code = 1351, .start = 26, .end = 28, .message = suffix },
+        },
+    });
 }
 
 test "ambient overloads use the binder export context" {

@@ -2186,6 +2186,43 @@ fn parseModuleReference(parser: *Parser) Error!?ast.NodeIndex {
     });
 }
 
+/// 数字不是类型别名声明头；`type` 作为表达式读完，由语句收尾报告坏名字。
+pub fn reportInvalidNumericTypeAliasName(parser: *Parser) Error!void {
+    const token = parser.current_token;
+    if (class.reportedHere(parser, token.span)) return;
+    const name = try numericNameForDiagnostic(parser, token);
+    try parser.report(token.span, try parser.fmt("Type alias name cannot be '{s}'.", .{name}), .{
+        .code = 2457,
+        .parse_error = true,
+    });
+}
+
+fn numericNameForDiagnostic(parser: *Parser, token: Token) Error![]const u8 {
+    if (token.tag == .bigint_literal) {
+        const raw = token.text(parser.source);
+        if (std.mem.indexOfScalar(u8, raw, '_') == null) return raw;
+        const cleaned = try parser.allocator().alloc(u8, raw.len);
+        var len: usize = 0;
+        for (raw) |byte| {
+            if (byte == '_') continue;
+            cleaned[len] = byte;
+            len += 1;
+        }
+        return cleaned[0..len];
+    }
+    const literal: ast.NumericLiteral = .{
+        .kind = .fromToken(token.tag),
+        .raw = parser.tree.sourceSlice(token.span.start, token.span.end),
+    };
+    const value = literal.value(&parser.tree);
+    if (std.math.isInf(value)) return "Infinity";
+    if (value == 0 or (value >= 1e-6 and value < 1e21)) return parser.fmt("{d}", .{value});
+    const scientific = try parser.fmt("{e}", .{value});
+    const exponent = std.mem.indexOfScalar(u8, scientific, 'e').? + 1;
+    if (scientific[exponent] == '-' or scientific[exponent] == '+') return scientific;
+    return parser.fmt("{s}+{s}", .{ scientific[0..exponent], scientific[exponent..] });
+}
+
 fn parseTypeAliasDeclaration(
     parser: *Parser,
     modifiers: Modifiers,
@@ -2621,26 +2658,38 @@ fn parseHeritageExpression(parser: *Parser, misplaced: *bool) Error!?ast.NodeInd
 
 fn parseEnumDeclaration(parser: *Parser, modifiers: Modifiers, start: u32) Error!?ast.NodeIndex {
     _ = try parser.take(.@"enum") orelse return null;
-    const id = try literals.parseBindingIdentifier(parser) orelse return null;
+    const missing_name = fileIsTs(parser) and !parser.current_token.tag.isIdentifierLike();
+    const id = if (missing_name) blk: {
+        try parser.report(parser.current_token.span, "Identifier expected.", .{ .code = 1003, .parse_error = true });
+        // enum 的名字是必需子节点；tsc 也保留零宽的空标识符。
+        const end = parser.prev_token_end;
+        break :blk try parser.tree.addNode(.{ .binding_identifier = .{} }, .{ .start = end, .end = end });
+    } else try literals.parseBindingIdentifier(parser) orelse return null;
     try reportNonTsDeclaration(parser, id, non_ts_enum, codes.non_ts_interface);
 
-    const body_start = parser.current_token.span.start;
-    if (!try parser.expect(
-        .left_brace,
-        "Expected '{' to start the enum body",
-        "Write an enum body as '{ A, B = 1 }'",
-    )) return null;
-    const members = parser.list();
-    defer members.deinit();
-    try members.parseSeparated(.right_brace, parseEnumMember, .{}) orelse return null;
-    if (!try parser.expect(
-        .right_brace,
-        "Expected '}' to close the enum body",
-        "Check that every '{' in the enum has a matching '}'",
-    )) return null;
-    const body = try parser.finish(body_start, .{
-        .ts_enum_body = .{ .members = try members.finish() },
-    });
+    var body_start = parser.prev_token_end;
+    var member_nodes: ast.IndexRange = .empty;
+    if (parser.at(.left_brace)) {
+        body_start = try parser.take(.left_brace) orelse return null;
+        const members = parser.list();
+        defer members.deinit();
+        try members.parseSeparated(.right_brace, parseEnumMember, .{}) orelse return null;
+        if (!try parser.expect(
+            .right_brace,
+            "Expected '}' to close the enum body",
+            "Check that every '{' in the enum has a matching '}'",
+        )) return null;
+        member_nodes = try members.finish();
+    } else if (!missing_name) {
+        if (!fileIsTs(parser) or !parser.current_token.tag.isNumericLiteral()) {
+            return parser.failExpected("Expected '{' to start the enum body", .{
+                .help = "Write an enum body as '{ A, B = 1 }'",
+            });
+        }
+        try parser.report(parser.current_token.span, "'{' expected.", .{ .code = 1005, .parse_error = true });
+    }
+    // 缺名时已在挡路的标记上报过错；无左括号就保留空枚举，把标记留给下一条语句。
+    const body = try parser.finish(body_start, .{ .ts_enum_body = .{ .members = member_nodes } });
 
     return try parser.finish(start, .{ .ts_enum_declaration = .{
         .id = id,
