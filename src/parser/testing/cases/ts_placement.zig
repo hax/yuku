@@ -4043,6 +4043,29 @@ test "a batch of default exports in a namespace keeps its modifier errors" {
     }
 }
 
+test "type references use the strict reserved keyword diagnostics" {
+    const class_source = "class Foo { banana(x: public) {} }";
+    const script_source = "async function f(): await {}\nfunction* g(): yield {}";
+    const module_source = script_source ++ "\nexport {};";
+    const strict_message = "Identifier expected. 'yield' is a reserved word in strict mode.";
+    try expectCheckedDiagnostics("class parameter type", class_source, .{ .lang = .ts }, &.{.{
+        .start = 22,
+        .end = 28,
+        .code = 1213,
+        .message = "Identifier expected. 'public' is a reserved word in strict mode. Class definitions are automatically in strict mode.",
+    }});
+    try expectCheckedDiagnostics("script return types in a module parse goal", script_source, .{
+        .lang = .ts,
+        .source_type = .module,
+    }, &.{.{ .start = 44, .end = 49, .code = 1212, .message = strict_message }});
+    try expectCheckedDiagnostics("module return types", module_source, .{ .lang = .ts, .source_type = .module }, &.{.{
+        .start = 44,
+        .end = 49,
+        .code = 1214,
+        .message = strict_message ++ " Modules are automatically in strict mode.",
+    }});
+}
+
 // 带返回类型的箭头试解析：头部已经读成参数表加类型时，头部里的 grammar 规则（rest 的尾
 // 逗号、rest 带属性名）不是「读不下去」，试解析必须留下箭头，否则声明被退回的表达式读法
 // 丢掉，重名规则连第二个 `x` 都看不见。对照 tsc：`({...a: b}): number => 0` 是箭头加

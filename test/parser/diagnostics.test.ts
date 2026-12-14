@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { Core, parse, type ParseOptions } from "yuku";
+import { Core, parse, Project, type ParseOptions } from "yuku";
 
 const script: ParseOptions = { sourceType: "script" };
 
@@ -74,6 +74,39 @@ describe("tsRules", () => {
       "Duplicate identifier 'm'",
       "Duplicate identifier 'm'",
     ]);
+  });
+});
+
+describe("strict identifiers in TypeScript types", () => {
+  test("checks type references in both single files and projects", () => {
+    const source = `async function f(): await {}\nfunction* g(): yield {}`;
+    const options = { lang: "ts", semanticErrors: true } as const;
+    const path = "a.ts";
+    const file = parse(source, { ...options, path, analyze: true });
+    const projectFile = new Project().set(path, source, options);
+    expect(projectFile.diagnostics).toEqual(file.diagnostics);
+    expect(file.diagnostics.map(({ start, end, message }) => [start, end, message])).toEqual([
+      [44, 49, "Identifier expected. 'yield' is a reserved word in strict mode."],
+    ]);
+    expect(file.references.map((ref) => [ref.name, ref.space, ref.inTypePosition])).toEqual([
+      ["await", "type", true],
+      ["yield", "type", true],
+    ]);
+  });
+
+  test("does not treat qualified property names as identifier references", () => {
+    const source = `class C { f(): NS.public {} }`;
+    const file = parse(source, { lang: "ts", semanticErrors: true, analyze: true });
+    expect(file.diagnostics).toEqual([]);
+    const cls = file.program.body[0];
+    if (cls?.type !== "ClassDeclaration") throw new Error("expected a class");
+    const method = cls.body.body[0];
+    if (method?.type !== "MethodDefinition") throw new Error("expected a method");
+    expect(method.value.returnType?.typeAnnotation).toMatchObject({
+      type: "TSTypeReference",
+      typeName: { type: "TSQualifiedName", right: { type: "Identifier", name: "public" } },
+    });
+    expect(file.references.map((ref) => ref.name)).toEqual(["NS"]);
   });
 });
 

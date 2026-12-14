@@ -2,6 +2,7 @@ const std = @import("std");
 const ast = @import("../ast.zig");
 const Token = @import("../token.zig").Token;
 const TokenTag = @import("../token.zig").TokenTag;
+const lexical = @import("../lexical.zig");
 const Parser = @import("../parser.zig").Parser;
 const Error = @import("../parser.zig").Error;
 const expressions = @import("expressions.zig");
@@ -320,6 +321,32 @@ pub inline fn validateIdentifier(
     if (is_reserved) try reportReservedIdentifier(parser, as_what, tag, token.span.start, token.span.end);
 }
 
+pub inline fn strictReservedTag(name: []const u8) ?TokenTag {
+    if (!lexical.mayBeStrictReserved(name)) return null;
+    const tag = lexical.keyword(name) orelse return null;
+    return if (tag.isStrictModeReserved()) tag else null;
+}
+
+pub const StrictIdentifierContext = enum { strict, class, module };
+
+pub fn strictIdentifierDiagnostic(
+    allocator: std.mem.Allocator,
+    tag: TokenTag,
+    context: StrictIdentifierContext,
+) std.mem.Allocator.Error!struct { code: u16, message: []const u8 } {
+    @branchHint(.cold);
+    std.debug.assert(tag.isStrictModeReserved());
+    const code: u16, const suffix: []const u8 = switch (context) {
+        .class => .{ 1213, " Class definitions are automatically in strict mode." },
+        .module => .{ 1214, " Modules are automatically in strict mode." },
+        .strict => .{ 1212, "" },
+    };
+    return .{
+        .code = code,
+        .message = try allocator.print("Identifier expected. '{s}' is a reserved word in strict mode.{s}", .{ tag.toString().?, suffix }),
+    };
+}
+
 fn reportReservedIdentifier(
     parser: *Parser,
     comptime as_what: []const u8,
@@ -351,14 +378,14 @@ fn reportReservedIdentifier(
     }
 
     if (tag == .yield and parser.context.yield) {
-        const base = "Identifier expected. 'yield' is a reserved word in strict mode.";
-        const code: u16, const message: []const u8 = if (parser.context.class_strict)
-            .{ 1213, base ++ " Class definitions are automatically in strict mode." }
+        const context: StrictIdentifierContext = if (parser.context.class_strict)
+            .class
         else if (parser.tree.isModule())
-            .{ 1214, base ++ " Modules are automatically in strict mode." }
+            .module
         else
-            .{ 1212, base };
-        try parser.report(token.span, message, .{ .code = code, .checker_grammar = true });
+            .strict;
+        const diagnostic = try strictIdentifierDiagnostic(parser.allocator(), tag, context);
+        try parser.report(token.span, diagnostic.message, .{ .code = diagnostic.code, .checker_grammar = true });
     }
 
     if (tag == .await and parser.readAwait(.reserved)) {

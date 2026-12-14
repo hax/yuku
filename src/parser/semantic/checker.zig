@@ -8,6 +8,7 @@ const scope = @import("scope.zig");
 const ts_rules = @import("ts_rules.zig");
 const dialect = @import("../dialect.zig");
 const ts_syntax = @import("../syntax/ts/statements.zig");
+const literals = @import("../syntax/literals.zig");
 
 const Allocator = std.mem.Allocator;
 const static_semantics = spec.static_semantics;
@@ -37,6 +38,7 @@ pub const Checker = struct {
     ts_merged: ts_rules.Merged = .{},
     /// 整份文件有没有解析错误，让位判据只读这一份结果；`null` 表示还没算
     parse_error: ?bool = null,
+    module_syntax: ?bool = null,
     ts_module_exports: std.AutoArrayHashMapUnmanaged(NodeIndex, ts_rules.Exports) = .empty,
 
     const ExportForm = union(ts_rules.ExportKind) {
@@ -169,12 +171,32 @@ pub const Checker = struct {
         node: NodeIndex,
         ctx: *Ctx,
     ) Error!void {
-        if (ctx.inTypePosition()) return;
-
         const name = ctx.tree.string(id.name);
-        if (lexical.mayBeStrictReserved(name) or lexical.isArguments(name)) {
+        if (ctx.inTypePosition()) {
+            if (self.tsRulesOn(ctx)) try self.checkTypeIdentifier(name, node, ctx);
+        } else if (lexical.mayBeStrictReserved(name) or lexical.isArguments(name)) {
             try self.checkIdentifierReference(name, node, ctx);
         }
+    }
+
+    fn checkTypeIdentifier(self: *Self, name: []const u8, node: NodeIndex, ctx: *const Ctx) Error!void {
+        // TS7 的类型名走严格模式保留字规则，不走表达式位的 [Await] / [Yield]。
+        const tag = literals.strictReservedTag(name) orelse return;
+        if (self.hasParseError() or insideWithBody(ctx, node)) return;
+        const context: literals.StrictIdentifierContext = if (enclosing(ctx, &.{.class}) != null)
+            .class
+        else if (self.hasModuleSyntax())
+            .module
+        else
+            .strict;
+        const diagnostic = try literals.strictIdentifierDiagnostic(self.allocator, tag, context);
+        try self.tree.addDiagnostic(.{
+            .span = self.tree.span(node),
+            .message = diagnostic.message,
+            .code = diagnostic.code,
+            .layer = .semantic,
+            .checker_grammar = true,
+        });
     }
 
     fn checkIdentifierReference(
@@ -979,9 +1001,7 @@ pub const Checker = struct {
         comptime as_what: []const u8,
     ) Error!void {
         if (!isStrict(ctx)) return;
-        if (!lexical.mayBeStrictReserved(name)) return;
-        const tag = lexical.keyword(name) orelse return;
-        if (!tag.isStrictModeReserved()) return;
+        _ = literals.strictReservedTag(name) orelse return;
         const message = "'{s}' is a reserved word in strict mode and cannot be used as " ++ as_what;
         try self.report(node, try self.fmt(message, .{name}), .{});
     }
@@ -1240,6 +1260,14 @@ pub const Checker = struct {
         return if (tree.data(owner) == .ts_global_declaration) owner else null;
     }
 
+    fn hasModuleSyntax(self: *Self) bool {
+        if (self.module_syntax == null) {
+            const body = self.tree.extra(self.tree.data(self.tree.root).program.body);
+            self.module_syntax = binder.hasModuleSyntax(self.tree, body);
+        }
+        return self.module_syntax.?;
+    }
+
     pub fn checkExports(self: *Self, ctx: *const Ctx) Error!void {
         const symbols = &ctx.symbols;
         var late: std.ArrayList(ast.Diagnostic) = .empty;
@@ -1249,12 +1277,7 @@ pub const Checker = struct {
         // 解析目标（sourceType）不是它——maat 对所有 `.ts` 都传 `.module`。判定本身
         // 留在 syntax/ts，这里只把事实交过去。
         if (self.tree.isTs()) {
-            const body = self.tree.extra(self.tree.data(self.tree.root).program.body);
-            try ts_syntax.checkFilePlacement(
-                self.tree,
-                binder.hasModuleSyntax(self.tree, body),
-                &late,
-            );
+            try ts_syntax.checkFilePlacement(self.tree, self.hasModuleSyntax(), &late);
             for (self.ts_module_exports.values()) |*exports| try exports.checkCollisions(self.tree, &late);
             try self.insertLateExportDiagnostics(late.items);
         }
