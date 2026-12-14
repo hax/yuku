@@ -1,5 +1,6 @@
 const std = @import("std");
 const ast = @import("../ast.zig");
+const Token = @import("../token.zig").Token;
 const TokenTag = @import("../token.zig").TokenTag;
 const Parser = @import("../parser.zig").Parser;
 const Error = @import("../parser.zig").Error;
@@ -490,7 +491,17 @@ fn decoratedHeadStartsDeclaration(parser: *Parser) bool {
     };
 }
 
+const ExpressionStatementHead = struct {
+    token: Token,
+    numeric_suffix: bool,
+
+    inline fn read(parser: *const Parser) ExpressionStatementHead {
+        return .{ .token = parser.current_token, .numeric_suffix = parser.atNumericSuffix() };
+    }
+};
+
 fn parseExpressionOrLabeledStatementOrDirective(parser: *Parser) Error!?ast.NodeIndex {
+    const head = ExpressionStatementHead.read(parser);
     const expression = try expressions.parseFull(parser) orelse return null;
     const data = parser.tree.data(expression);
 
@@ -508,26 +519,71 @@ fn parseExpressionOrLabeledStatementOrDirective(parser: *Parser) Error!?ast.Node
     if (data == .identifier_reference and parser.at(.colon)) {
         return parseLabeledStatement(parser, expression);
     }
-    return @call(.always_inline, finishExpressionStatement, .{ parser, expression });
+    return @call(.always_inline, finishExpressionStatement, .{ parser, expression, head });
 }
 
 fn parseExpressionStatement(parser: *Parser) Error!?ast.NodeIndex {
+    const head = ExpressionStatementHead.read(parser);
     const expression = try expressions.parseFull(parser) orelse return null;
-    return finishExpressionStatement(parser, expression);
+    return finishExpressionStatement(parser, expression, head);
 }
 
-fn finishExpressionStatement(parser: *Parser, expression: ast.NodeIndex) Error!?ast.NodeIndex {
+fn finishExpressionStatement(
+    parser: *Parser,
+    expression: ast.NodeIndex,
+    head: ExpressionStatementHead,
+) Error!?ast.NodeIndex {
     const span = parser.tree.span(expression);
-    const end = if (parser.takeSplitInitializerTail(span.start) and parser.at(.left_brace) and
-        !parser.canInsertSemicolon() and parser.tree.data(expression) == .identifier_reference)
-    blk: {
-        try parser.report(span, "Unexpected keyword or identifier.", .{ .code = 1434, .parse_error = true });
-        break :blk span.end;
-    } else try parser.eatSemicolon(span.end) orelse return null;
+    const split_initializer = parser.takeSplitInitializerTail(span.start);
+    const end = blk: {
+        if (!parser.at(.semicolon) and !parser.canInsertSemicolon()) {
+            if (split_initializer and parser.at(.left_brace) and parser.tree.data(expression) == .identifier_reference) {
+                try parser.report(span, "Unexpected keyword or identifier.", .{ .code = 1434, .parse_error = true });
+                break :blk span.end;
+            }
+            if (parser.tree.isTs() and try recoverNumericStatementBoundary(parser, head, expression, span)) {
+                break :blk span.end;
+            }
+        }
+        break :blk try parser.eatSemicolon(span.end) orelse return null;
+    };
     return try parser.tree.addNode(
         .{ .expression_statement = .{ .expression = expression } },
         .{ .start = span.start, .end = end },
     );
+}
+
+noinline fn recoverNumericStatementBoundary(
+    parser: *Parser,
+    head: ExpressionStatementHead,
+    expression: ast.NodeIndex,
+    span: ast.Span,
+) Error!bool {
+    if (span.start != head.token.span.start or span.end != head.token.span.end) return false;
+    switch (parser.tree.data(expression)) {
+        .identifier_reference => {
+            if (parser.current_token.tag.isNumericLiteral()) switch (head.token.tag) {
+                .declare => return true,
+                .type => {
+                    try ts_decl.reportInvalidNumericTypeAliasName(parser);
+                    return true;
+                },
+                else => {},
+            };
+            // 普通标识符的缺分号诊断会锚在自身；扫描后缀时已解释过这个位置。
+            return head.numeric_suffix and head.token.tag == .identifier and
+                !parser.lexer.state.after_numeric_suffix;
+        },
+        .numeric_literal, .bigint_literal => {
+            // tsc 扫到数字时就报告词法后缀；若前一条语句随后在数字处报错，
+            // 后缀不再是最后一个解释过的位置，分号期望不能被它吞掉。
+            if (!parser.atNumericSuffix() or class.reportedHere(parser, span)) {
+                try parser.report(parser.current_token.span, "';' expected.", .{ .code = 1005, .parse_error = true });
+            }
+            return true;
+        },
+        else => return false,
+    }
 }
 
 noinline fn parseAwaitUsingOrExpression(parser: *Parser) Error!?ast.NodeIndex {
