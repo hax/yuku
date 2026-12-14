@@ -100,7 +100,9 @@ describe("resolution", () => {
       "function s() { 'use strict'; { function k() {} } }",
     ].join("\n");
     expect(summary(source, { path: "input.js", sourceType: "script" })).toMatchInlineSnapshot(`
-      "global
+      "diagnostics
+        error: A label is not allowed here.
+      global
         a#0  let
         g#2  function
         d#7  function
