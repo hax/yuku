@@ -247,34 +247,80 @@ test "rejected async heads do not allocate again for wide jsx defaults" {
     // 每个子节点都会申请一条随后丢弃的诊断；仅复用节点容量不能藏住重读。
     const child = "<F a=1/>";
     const widths = [2]usize{ 4096, 65536 };
-    var allocated: [widths.len]usize = undefined;
-    for (widths, &allocated) |width, *bytes| {
+    for (widths) |width| {
         const source = try testing.allocator.alloc(u8, opening.len + width * child.len + closing.len);
         defer testing.allocator.free(source);
         @memcpy(source[0..opening.len], opening);
         for (0..width) |i| @memcpy(source[opening.len + i * child.len ..][0..child.len], child);
         @memcpy(source[opening.len + width * child.len ..], closing);
 
-        var allocator = testing.FailingAllocator.init(testing.allocator, .{ .resize_fail_index = 0 });
-        var tree = try parser.parse(allocator.allocator(), source, .{ .lang = .tsx });
+        for ([_]bool{ false, true }) |with_tokens| {
+            var allocator = testing.FailingAllocator.init(testing.allocator, .{ .resize_fail_index = 0 });
+            var tree = try parser.parse(allocator.allocator(), source, .{ .lang = .tsx, .tokens = with_tokens });
+            defer tree.deinit();
+            try testing.expectEqual(@as(usize, 2), body(&tree).len);
+            const tail = tree.span(body(&tree)[1]);
+            try testing.expectEqualStrings("let sentinel;", source[tail.start..tail.end]);
+            try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+            const diagnostic = tree.diagnostics.items[0];
+            try testing.expect(diagnostic.parse_error);
+            try testing.expectEqual(.@"error", diagnostic.severity);
+            try testing.expectEqual(.syntax, diagnostic.layer);
+            try testing.expectEqual(@as(u16, 0), diagnostic.code);
+            try testing.expectEqual(ast.Span{ .start = 13, .end = 14 }, diagnostic.span);
+            try testing.expectEqualStrings("Expected an attribute value, but found '1'", diagnostic.message);
+            if (with_tokens) {
+                const leaf = tree.tokensIn(.{ .start = opening.len, .end = @intCast(opening.len + width * child.len) });
+                try testing.expectEqual(width * 7, leaf.len);
+                try testing.expectEqual(.jsx_identifier, leaf[1].tag);
+                try testing.expectEqual(.greater_than, leaf[leaf.len - 1].tag);
+            }
+            // 小档沿用 2 KiB/叶；宽档摊掉固定恢复成本后单独限制公开 token 路径，
+            // 不给本应丢弃的整批子节点扩容留余量。
+            const limit = width * @as(usize, if (with_tokens and width > widths[0]) 1408 else 2048);
+            const bytes = allocator.allocated_bytes;
+            if (bytes > limit) std.debug.print("width={d} tokens={any}: allocated {d} bytes, limit {d}\n", .{ width, with_tokens, bytes, limit });
+            try testing.expect(bytes <= limit);
+        }
+    }
+}
+
+test "discarded jsx attribute groups recover deep async defaults" {
+    const depth = 128;
+    const opening = "const x=" ++ helpers.repeat("<D a=1 {async(a = ", depth);
+    const leaf = "<E>" ++ helpers.repeat("<F/>", 1024) ++ "</E>";
+    const source = opening ++ leaf ++ helpers.repeat(" + )} keep />", depth) ++ "; let sentinel;";
+    for ([_]bool{ false, true }) |with_tokens| {
+        var tree = try parser.parse(testing.allocator, source, .{ .lang = .tsx, .tokens = with_tokens });
         defer tree.deinit();
         try testing.expectEqual(@as(usize, 2), body(&tree).len);
         const tail = tree.span(body(&tree)[1]);
         try testing.expectEqualStrings("let sentinel;", source[tail.start..tail.end]);
         try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
-        const diagnostic = tree.diagnostics.items[0];
-        try testing.expect(diagnostic.parse_error);
-        try testing.expectEqual(.@"error", diagnostic.severity);
-        try testing.expectEqual(.syntax, diagnostic.layer);
-        try testing.expectEqual(@as(u16, 0), diagnostic.code);
-        try testing.expectEqual(ast.Span{ .start = 13, .end = 14 }, diagnostic.span);
-        try testing.expectEqualStrings("Expected an attribute value, but found '1'", diagnostic.message);
-        bytes.* = allocator.allocated_bytes;
+        try testing.expectEqual(ast.Span{ .start = 13, .end = 14 }, tree.diagnostics.items[0].span);
+        try testing.expectEqualStrings("Expected an attribute value, but found '1'", tree.diagnostics.items[0].message);
+        if (with_tokens) {
+            const tokens = tree.tokensIn(.{ .start = opening.len + 3, .end = opening.len + 7 });
+            try testing.expectEqual(@as(usize, 4), tokens.len);
+            try testing.expectEqual(.jsx_identifier, tokens[1].tag);
+        }
     }
-    for (widths, allocated) |width, bytes| {
-        const limit = width * 2048;
-        if (bytes > limit) std.debug.print("width={d}: allocated {d} bytes, limit {d}\n", .{ width, bytes, limit });
-        try testing.expect(bytes <= limit);
+}
+
+test "discarded jsx attribute groups still charge depth" {
+    const depth = 300;
+    const cases = .{
+        .{ "<D a=1 {", "} keep />" },
+        .{ "<D a=1 {async(a = ", " + )} keep />" },
+    };
+    inline for (cases) |parts| {
+        const source = "const x=" ++ helpers.repeat(parts[0], depth) ++ "<F/>" ++
+            helpers.repeat(parts[1], depth) ++ "; let sentinel;";
+        var tree = try parser.parse(testing.allocator, source, .{ .lang = .tsx });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 0), body(&tree).len);
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        try testing.expectEqualStrings("Code is nested too deeply to parse", tree.diagnostics.items[0].message);
     }
 }
 
