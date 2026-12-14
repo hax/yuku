@@ -5,7 +5,7 @@ Failed:       0
 AST mismatch: 0/13
 
 ✓ test/parser/misc/js/semantic/duplicate-parameters-methods-arrows.js
-error: Duplicate identifier 'a'
+error: Duplicate identifier 'a'.
    |
  1 | ({ method(a, a) {} });
    |              ^
@@ -17,7 +17,7 @@ error: Duplicate identifier 'a'
 
 
 ✓ test/parser/misc/js/semantic/duplicate-parameters-non-simple.js
-error: Duplicate identifier 'a'
+error: Duplicate identifier 'a'.
    |
  1 | function initializer(a, a, b = 0) {}
    |                         ^
@@ -30,7 +30,7 @@ error: Duplicate identifier 'a'
 
 ✓ test/parser/misc/js/semantic/duplicate-parameters-sloppy.js
 ✓ test/parser/misc/js/semantic/duplicate-parameters-strict-script.js
-error: Duplicate identifier 'a'
+error: Duplicate identifier 'a'.
    |
  2 | 
  3 | function declaration(a, a) {}
@@ -43,7 +43,7 @@ error: Duplicate identifier 'a'
 
 
 ✓ test/parser/misc/js/semantic/duplicate-parameters-strict.module.js
-error: Duplicate identifier 'a'
+error: Duplicate identifier 'a'.
    |
  1 | function declaration(a, a) {}
    |                         ^
@@ -55,7 +55,7 @@ error: Duplicate identifier 'a'
 
 
 ✓ test/parser/misc/js/semantic/duplicate-parameters-use-strict.js
-error: Duplicate identifier 'a'
+error: Duplicate identifier 'a'.
    |
  1 | function declaration(a, a) { "use strict"; }
    |                         ^
@@ -78,7 +78,7 @@ error: A label is not allowed here.
    |
 
 ✓ test/parser/misc/js/semantic/redeclare-class-function.js
-error: Duplicate identifier 'A'
+error: Duplicate identifier 'A'.
    |
  1 | class A {}
    |       ~ 'A' was first declared as a class here
@@ -91,7 +91,7 @@ error: Duplicate identifier 'A'
 
 
 ✓ test/parser/misc/js/semantic/redeclare-import.module.js
-error: Duplicate identifier 'a'
+error: Duplicate identifier 'a'.
    |
  1 | import a from "m";
    |        ~ 'a' was first declared as an import here
@@ -115,7 +115,7 @@ error: Async functions can only be declared at the top level or inside a block
 
 
 ✓ test/parser/misc/js/semantic/super-in-class-field-key.js
-error: 'super' can only be referenced in members of derived classes or object literal expressions
+error: 'super' can only be referenced in members of derived classes or object literal expressions.
    |
 15 |   class C {
 16 |     [super.x];

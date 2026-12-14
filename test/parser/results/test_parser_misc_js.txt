@@ -42,7 +42,7 @@ error: Identifier expected. 'await' is a reserved word that cannot be used here.
 ✓ test/parser/misc/js/async-function-call-with-spread-arguments.js
 ✓ test/parser/misc/js/async-function-call.js
 ✓ test/parser/misc/js/async-function-escaped-keyword.js
-error: Keywords cannot contain escape characters
+error: Keywords cannot contain escape characters.
    |
  1 | new as\u0079nc function(){};
    |     ^^^^^^^^^^
@@ -84,7 +84,7 @@ error: 'await' expressions are only allowed within async functions and at the to
 ✓ test/parser/misc/js/await-id-in-non-async-arrow-function.js
 ✓ test/parser/misc/js/await-using-contexts.js
 ✓ test/parser/misc/js/await-using-lexical-error.module.js
-error: An identifier or keyword cannot immediately follow a numeric literal
+error: An identifier or keyword cannot immediately follow a numeric literal.
    |
  2 | 
  3 | await using 1x;
@@ -202,7 +202,7 @@ error: The 'declare' modifier can only be used in TypeScript files.
 
 ✓ test/parser/misc/js/decorated-class-expression.js
 ✓ test/parser/misc/js/decorated-export-both-sides.module.js
-error: Decorators may not appear after 'export' or 'export default' if they also appear before 'export'
+error: Decorators may not appear after 'export' or 'export default' if they also appear before 'export'.
    |
  1 | @a export @b class C {}
    |           ^^
@@ -252,7 +252,7 @@ error: Expected 'of' in the 'for await' loop, but found ';'
 
 
 ✓ test/parser/misc/js/for-head-in-operator.js
-error: The left-hand side of a 'for...in' statement must be a variable or a property access
+error: The left-hand side of a 'for...in' statement must be a variable or a property access.
    |
 12 | 
 13 | for (x = a in b;;);
@@ -261,7 +261,7 @@ error: The left-hand side of a 'for...in' statement must be a variable or a prop
    |
 
 ✓ test/parser/misc/js/for-in-initializer.js
-error: The variable declaration of a 'for...in' statement cannot have an initializer
+error: The variable declaration of a 'for...in' statement cannot have an initializer.
    |
  2 | 
  3 | for (let c = 1 in b);
@@ -306,7 +306,7 @@ error: Expected ';' after the statement, but found '{'
 ✓ test/parser/misc/js/import-attributes-declaration-end.module.js
 ✓ test/parser/misc/js/import-attributes-line-terminator.module.js
 ✓ test/parser/misc/js/import-defer-default-binding.module.js
-error: Default imports are not allowed in a deferred import
+error: Default imports are not allowed in a deferred import.
    |
  1 | import defer from from "x";
    |        ^^^^^^^^^^
@@ -348,7 +348,7 @@ error: An import declaration can only be used at the top level of a module.
 ✓ test/parser/misc/js/import-phase-call-options.module.js
 ✓ test/parser/misc/js/import-source-from-binding.module.js
 ✓ test/parser/misc/js/legacy-octal-literal-with-separator.js
-error: An identifier or keyword cannot immediately follow a numeric literal
+error: An identifier or keyword cannot immediately follow a numeric literal.
    |
  1 | 012_7
    |    ^
@@ -359,7 +359,7 @@ error: An identifier or keyword cannot immediately follow a numeric literal
 
 ✓ test/parser/misc/js/let-identifier-contexts.js
 ✓ test/parser/misc/js/lookahead-keyword-lexical-error.js
-error: An identifier or keyword cannot immediately follow a numeric literal
+error: An identifier or keyword cannot immediately follow a numeric literal.
    |
  8 | 
  9 | function f() { let 1x; return 42; }
@@ -370,7 +370,7 @@ error: An identifier or keyword cannot immediately follow a numeric literal
 
 
 ✓ test/parser/misc/js/module-for-in-initializer.module.js
-error: The variable declaration of a 'for...in' statement cannot have an initializer
+error: The variable declaration of a 'for...in' statement cannot have an initializer.
    |
  1 | for (var a = 1 in b);
    |          ^^^^^
@@ -413,7 +413,7 @@ error: Expected ';' after the statement, but found '+'
 
 
 ✓ test/parser/misc/js/optional-chain-write-target.js
-error: The left-hand side of an assignment expression may not be an optional property access
+error: The left-hand side of an assignment expression may not be an optional property access.
    |
  5 | 
  6 | a?.b = 1;
@@ -425,7 +425,7 @@ error: The left-hand side of an assignment expression may not be an optional pro
 
 ✓ test/parser/misc/js/regex-after-arrow-function.js
 ✓ test/parser/misc/js/regexp-literal-flag-errors.js
-error: The Unicode (u) flag and the Unicode Sets (v) flag cannot be set simultaneously
+error: The Unicode (u) flag and the Unicode Sets (v) flag cannot be set simultaneously.
    |
  1 | const both = /x/uv;
    |                  ^
@@ -446,7 +446,7 @@ error: A rest element cannot have a trailing comma
 
 
 ✓ test/parser/misc/js/shorthand-default-outside-pattern.js
-error: An '=' can only follow a property name when the containing object literal is part of a destructuring pattern
+error: An '=' can only follow a property name when the containing object literal is part of a destructuring pattern.
    |
  7 | 
  8 | [{a = 1}, f({})];
@@ -457,7 +457,7 @@ error: An '=' can only follow a property name when the containing object literal
 
 
 ✓ test/parser/misc/js/tagged-template-with-optional-chaining.js
-error: Tagged template expressions are not permitted in an optional chain
+error: Tagged template expressions are not permitted in an optional chain.
    |
  1 | tagFunction?.pass``;
    |                  ^^
@@ -468,7 +468,7 @@ error: Tagged template expressions are not permitted in an optional chain
 
 ✓ test/parser/misc/js/tagged-template.js
 ✓ test/parser/misc/js/update-expression-invalid-target.js
-error: The operand of an increment or decrement operator must be a variable or a property access
+error: The operand of an increment or decrement operator must be a variable or a property access.
    |
  6 | 
  7 | ++"";

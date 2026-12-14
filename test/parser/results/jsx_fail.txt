@@ -23,7 +23,7 @@ error: Expected ';' after the class field, but found '<'
    |
 
 ✓ test/parser/suite/jsx/fail/2843ea4509626b59.jsx
-error: A 'set' accessor must have exactly one parameter
+error: A 'set' accessor must have exactly one parameter.
    |
  1 | ({ set x(){} })
    |         ^^
@@ -82,7 +82,7 @@ error: Expected a JSX element name, but found '>'
 
 
 ✓ test/parser/suite/jsx/fail/61cfbf64eeb67395.jsx
-error: Unterminated string literal
+error: Unterminated string literal.
    |
  1 | <foo bar="
  2 | 
@@ -122,7 +122,7 @@ error: Expected corresponding closing tag for JSX fragment, but found end of fil
 
 
 ✓ test/parser/suite/jsx/fail/94783750f32a8832.jsx
-error: JSX element 'foo' has no corresponding closing tag
+error: JSX element 'foo' has no corresponding closing tag.
    |
  1 | <foo>yes
    |  ~~~ opening tag

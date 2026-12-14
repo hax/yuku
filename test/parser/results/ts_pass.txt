@@ -2709,7 +2709,7 @@ error: Statements are not allowed in ambient contexts.
 ✓ test/parser/suite/ts/pass/48df19ef35f6226b.ts
 ✓ test/parser/suite/ts/pass/48f7bd2c6f156f2a.ts
 ✗ test/parser/suite/ts/pass/48f9773ddb8b6f7c.ts (parse errors)
-error: Duplicate identifier 'prototype'
+error: Duplicate identifier 'prototype'.
    |
  4 |     var f;
  5 |     var prototype; // This should be error since prototype would be static property on class m
@@ -4094,7 +4094,7 @@ error: Export declarations are not permitted in a namespace.
 ✓ test/parser/suite/ts/pass/6c6ea36ab1115050.module.ts
 ✓ test/parser/suite/ts/pass/6c727c63e4d747bc.ts
 ✗ test/parser/suite/ts/pass/6c7390324de0828c.ts (parse errors)
-error: Duplicate identifier 'Origin'
+error: Duplicate identifier 'Origin'.
    |
  4 | 
  5 |     static Origin: Point = { x: 0, y: 0 };
@@ -4924,7 +4924,7 @@ error: Function implementation is missing or not immediately following the decla
 ✓ test/parser/suite/ts/pass/819140ffd8105c12.ts
 ✓ test/parser/suite/ts/pass/819ed1783fddcafc.ts
 ✗ test/parser/suite/ts/pass/81a7fe7f5d05d3ef.ts (parse errors)
-error: Duplicate identifier 'fn'
+error: Duplicate identifier 'fn'.
    |
  5 | 
  6 |     static fn<U>(id: U) { }
@@ -6327,7 +6327,7 @@ error: Function implementation name must be 'foo'.
 ✓ test/parser/suite/ts/pass/a593fc55f529e027.ts
 ✓ test/parser/suite/ts/pass/a598aed093923361.ts
 ✗ test/parser/suite/ts/pass/a5aad71b1723bc45.ts (parse errors)
-error: A parameter property is only allowed in a constructor implementation
+error: A parameter property is only allowed in a constructor implementation.
    |
  2 | class C1 {
  3 |  constructor(public p1:string); // ERROR
@@ -6459,7 +6459,7 @@ error: Ambient modules cannot be nested in other modules or namespaces.
 ✓ test/parser/suite/ts/pass/a9589fa7f68d9fa5.ts
 ✓ test/parser/suite/ts/pass/a961f5b22c12fed6.ts
 ✗ test/parser/suite/ts/pass/a96dbca1185b63ff.ts (parse errors)
-error: Duplicate identifier 'x'
+error: Duplicate identifier 'x'.
    |
 20 | var x = {
 21 |     get x() {
@@ -6963,7 +6963,7 @@ error: Export declarations are not permitted in a namespace.
 ✓ test/parser/suite/ts/pass/b6a8508ba4748379.ts
 ✓ test/parser/suite/ts/pass/b6a89a29ec44511f.ts
 ✗ test/parser/suite/ts/pass/b6b0aac52f5cc8d3.ts (parse errors)
-error: A parameter property is only allowed in a constructor implementation
+error: A parameter property is only allowed in a constructor implementation.
    |
  2 | class C1 {
  3 |     constructor(public p1:string); // ERROR
@@ -7734,7 +7734,7 @@ error: Function implementation name must be 'foo'.
 ✓ test/parser/suite/ts/pass/c9dc47a7bd43fb74.ts
 ✓ test/parser/suite/ts/pass/c9dcb373330c8104.ts
 ✗ test/parser/suite/ts/pass/c9dd601e384400c4.ts (parse errors)
-error: Duplicate identifier 'fn'
+error: Duplicate identifier 'fn'.
    |
  5 | 
  6 |     static fn(id: string) { }
@@ -7863,7 +7863,7 @@ error: An object literal cannot have multiple properties with the same name.
 ✓ test/parser/suite/ts/pass/ccaf47daf7ea7a25.module.tsx
 ✓ test/parser/suite/ts/pass/ccb2edf59c7b59d8.ts
 ✗ test/parser/suite/ts/pass/ccd3453814fa76bb.ts (parse errors)
-error: A parameter property is only allowed in a constructor implementation
+error: A parameter property is only allowed in a constructor implementation.
    |
  3 |   class Customers {
  4 |     constructor(public names: string);
@@ -8614,7 +8614,7 @@ error: Statements are not allowed in ambient contexts.
 ✓ test/parser/suite/ts/pass/e0bd6e1984b19969.ts
 ✓ test/parser/suite/ts/pass/e0cb9661990913a2.ts
 ✗ test/parser/suite/ts/pass/e0d1f2d669bb6191.ts (parse errors)
-error: A parameter property is only allowed in a constructor implementation
+error: A parameter property is only allowed in a constructor implementation.
    |
  3 |   class Customers {
  4 |     constructor(public names: string);
@@ -9017,7 +9017,7 @@ error: Statements are not allowed in ambient contexts.
 ✓ test/parser/suite/ts/pass/eae3482f830ced2e.ts
 ✓ test/parser/suite/ts/pass/eaf0cb17a9f6b3ef.module.ts
 ✗ test/parser/suite/ts/pass/eaf144dc3064b9b7.ts (parse errors)
-error: Duplicate identifier 'foo'
+error: Duplicate identifier 'foo'.
    |
 27 | var b = {
 28 |     foo(x: 'hi') { },
@@ -9080,7 +9080,7 @@ error: Augmentations for the global scope can only be directly nested in externa
 ✓ test/parser/suite/ts/pass/ec58a8642412b418.ts
 ✓ test/parser/suite/ts/pass/ec59a7ed595e8f11.ts
 ✗ test/parser/suite/ts/pass/ec617d1406cf2414.ts (parse errors)
-error: Duplicate identifier 'Origin'
+error: Duplicate identifier 'Origin'.
    |
  4 | 
  5 |     static Origin(): Point { return { x: 0, y: 0 }; } // unexpected error here bug 840246
@@ -9797,7 +9797,7 @@ error: Function implementation name must be '0'.
 ✓ test/parser/suite/ts/pass/ff9eb77e84cb7e4d.ts
 ✓ test/parser/suite/ts/pass/ffa0fba5c1befedb.ts
 ✗ test/parser/suite/ts/pass/ffa25fda69afb031.ts (parse errors)
-error: A parameter property is only allowed in a constructor implementation
+error: A parameter property is only allowed in a constructor implementation.
    |
  2 | declare class C2 {
  3 |  constructor(public p1:string); // ERROR

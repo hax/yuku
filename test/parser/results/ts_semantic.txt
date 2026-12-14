@@ -22,7 +22,7 @@ error: 'static' is a reserved word in strict mode and cannot be used as a bindin
    |
 
 ✓ test/parser/suite/ts/semantic/04211725b8919f6f.ts
-error: Duplicate identifier 'StringHashTable'
+error: Duplicate identifier 'StringHashTable'.
    |
 16 |     }
 17 |     class StringHashTable<T> implements IHashTable<T> {
@@ -39,7 +39,7 @@ error: Duplicate identifier 'StringHashTable'
 
 
 ✓ test/parser/suite/ts/semantic/046d49d51ed9c53a.ts
-error: 'super' can only be referenced in members of derived classes or object literal expressions
+error: 'super' can only be referenced in members of derived classes or object literal expressions.
    |
 17 |     p1: function () {
 18 |         super.method();
@@ -50,7 +50,7 @@ error: 'super' can only be referenced in members of derived classes or object li
 
 
 ✓ test/parser/suite/ts/semantic/050aa4b03934a129.ts
-error: A 'continue' statement can only be used within an enclosing iteration statement
+error: A 'continue' statement can only be used within an enclosing iteration statement.
    |
  5 |     case 5:
  6 |         continue;
@@ -59,7 +59,7 @@ error: A 'continue' statement can only be used within an enclosing iteration sta
    |
 
 ✓ test/parser/suite/ts/semantic/067d0d3abeba21ea.ts
-error: The variable declaration of a 'for...of' statement cannot have an initializer
+error: The variable declaration of a 'for...of' statement cannot have an initializer.
    |
  1 | //@target: ES5, ES2015
  2 | for (var a = 1, b = 2 of X) {
@@ -70,7 +70,7 @@ error: The variable declaration of a 'for...of' statement cannot have an initial
 
 
 ✓ test/parser/suite/ts/semantic/068e6bdd091ef9dd.ts
-error: Duplicate identifier 'Point'
+error: Duplicate identifier 'Point'.
    |
  2 | namespace M {
  3 |     export class Point { x: number; y: number }
@@ -93,7 +93,7 @@ error: 'public' is a reserved word in strict mode and cannot be used as a bindin
    |
 
 ✓ test/parser/suite/ts/semantic/09f2e4fa1fbe1ef6.ts
-error: Only a single variable declaration is allowed in a 'for...in' statement
+error: Only a single variable declaration is allowed in a 'for...in' statement.
    |
  1 | // @target: es2015
  2 | for (var a, b in X) {
@@ -102,7 +102,7 @@ error: Only a single variable declaration is allowed in a 'for...in' statement
    |
 
 ✓ test/parser/suite/ts/semantic/0a3c64cfd80d8704.ts
-error: Duplicate identifier 'x'
+error: Duplicate identifier 'x'.
    |
  1 | a ? <T>(x, x): U => d : e;
    |            ^
@@ -123,7 +123,7 @@ error: 'interface' is a reserved word in strict mode and cannot be used as a bin
    |
 
 ✓ test/parser/suite/ts/semantic/0acc2f040672822c.ts
-error: The variable declaration of a 'for...in' statement cannot have an initializer
+error: The variable declaration of a 'for...in' statement cannot have an initializer.
    |
  2 | //@target: ES5, ES2015
  3 | for (var of = 0 in of) { }
@@ -133,7 +133,7 @@ error: The variable declaration of a 'for...in' statement cannot have an initial
 
 
 ✓ test/parser/suite/ts/semantic/0b1b56feb8e2a1b8.ts
-error: Duplicate identifier 'A'
+error: Duplicate identifier 'A'.
    |
  1 | class A {}
    |       ~ 'A' was first declared as a class here
@@ -154,7 +154,7 @@ error: Cannot redeclare exported variable 'default'.
    |
 
 ✓ test/parser/suite/ts/semantic/0c225cc26d1da7c8.ts
-error: Duplicate identifier 'X'
+error: Duplicate identifier 'X'.
    |
  1 | enum X {}
    |      ~ 'X' was first declared as an enum here
@@ -175,7 +175,7 @@ error: 'package' is a reserved word in strict mode and cannot be used as a bindi
    |
 
 ✓ test/parser/suite/ts/semantic/10007414592ff84e.ts
-error: Super calls are not permitted outside constructors or in nested functions inside constructors
+error: Super calls are not permitted outside constructors or in nested functions inside constructors.
    |
  6 | class D extends C {
  7 |     static c = super();
@@ -195,7 +195,7 @@ error: A module cannot have multiple default exports.
    |
 
 ✓ test/parser/suite/ts/semantic/1204902951c671a4.ts
-error: Duplicate label 'target'
+error: Duplicate label 'target'.
    |
  4 | target:
  5 | target:
@@ -204,7 +204,7 @@ error: Duplicate label 'target'
    |
 
 ✓ test/parser/suite/ts/semantic/13036923f75a7b24.ts
-error: Cannot redeclare block-scoped variable 'var1'
+error: Cannot redeclare block-scoped variable 'var1'.
    |
  3 | // Errors: redeclaration
  4 | let var1 = 0;
@@ -283,7 +283,7 @@ error: Function implementation name must be 'over'.
    |
 
 ✓ test/parser/suite/ts/semantic/17dbf9152d963d84.ts
-error: Cannot redeclare block-scoped variable 'v'
+error: Cannot redeclare block-scoped variable 'v'.
    |
  1 | //@target: ES6
  2 | for (let [v, v] of [[]]) {}
@@ -295,7 +295,7 @@ error: Cannot redeclare block-scoped variable 'v'
 
 
 ✓ test/parser/suite/ts/semantic/1a3f063e5f7ebe5c.ts
-error: Duplicate identifier 'e1111'
+error: Duplicate identifier 'e1111'.
    |
  2 | // enum then var
  3 | enum e1111 { One } // error
@@ -309,7 +309,7 @@ error: Duplicate identifier 'e1111'
 
 
 ✓ test/parser/suite/ts/semantic/1a5d610a345f2858.ts
-error: Duplicate identifier 'Foo'
+error: Duplicate identifier 'Foo'.
    |
  1 | enum Foo {}
    |      ~~~ 'Foo' was first declared as an enum here
@@ -329,7 +329,7 @@ error: Cannot assign to 'eval' in strict mode
    |
 
 ✓ test/parser/suite/ts/semantic/1bfc022a505ae136.ts
-error: Duplicate identifier 'a'
+error: Duplicate identifier 'a'.
    |
  4 | var let = 10;
  5 | var a = 10;
@@ -353,7 +353,7 @@ error: 'public' is a reserved word in strict mode and cannot be used as a bindin
    |
 
 ✓ test/parser/suite/ts/semantic/1de24c4741da94df.ts
-error: The variable declaration of a 'for...of' statement cannot have an initializer
+error: The variable declaration of a 'for...of' statement cannot have an initializer.
    |
  1 | //@target: ES6
  2 | for (var a: number = 1, b: string = "" of X) {
@@ -373,7 +373,7 @@ error: 'yield' expressions cannot be used in a parameter list
    |
 
 ✓ test/parser/suite/ts/semantic/1f3ad3cb5eb2929b.ts
-error: Duplicate label 'target'
+error: Duplicate label 'target'.
    |
  3 | while (true) {
  4 |   target:
@@ -382,7 +382,7 @@ error: Duplicate label 'target'
    |
 
 ✓ test/parser/suite/ts/semantic/1f4e4273f402fae2.ts
-error: The operand of a 'delete' operator cannot be a private identifier
+error: The operand of a 'delete' operator cannot be a private identifier.
    |
  6 |     constructor() {
  7 |         delete this.#v; // Error: The operand of a delete operator cannot be a private name.
@@ -391,7 +391,7 @@ error: The operand of a 'delete' operator cannot be a private identifier
    |
 
 ✓ test/parser/suite/ts/semantic/1f9fd1b1594f4358.ts
-error: Duplicate identifier 'M'
+error: Duplicate identifier 'M'.
    |
 10 | namespace A.M {
 11 |     import M = Z.I;
@@ -414,7 +414,7 @@ error: Function implementation name must be 'Foo'.
    |
 
 ✓ test/parser/suite/ts/semantic/21d3b2d1293f735e.ts
-error: Duplicate identifier 'foo'
+error: Duplicate identifier 'foo'.
    |
  1 | // @target: es2015
  2 | class foo { };
@@ -454,7 +454,7 @@ error: 'private' is a reserved word in strict mode and cannot be used as a bindi
    |
 
 ✓ test/parser/suite/ts/semantic/25dc7d88a3ce620c.ts
-error: 'let' is not allowed to be used as a name in 'let' or 'const' declarations
+error: 'let' is not allowed to be used as a name in 'let' or 'const' declarations.
    |
  3 | // Should be an error
  4 | for (let let of [1,2,3]) {}
@@ -463,7 +463,7 @@ error: 'let' is not allowed to be used as a name in 'let' or 'const' declaration
    |
 
 ✓ test/parser/suite/ts/semantic/28dbabc34a022ebb.ts
-error: 'let' is not allowed to be used as a name in 'let' or 'const' declarations
+error: 'let' is not allowed to be used as a name in 'let' or 'const' declarations.
    |
  3 | // All use of let in const declaration should be an error
  4 | let x = 50, let = 5;
@@ -472,7 +472,7 @@ error: 'let' is not allowed to be used as a name in 'let' or 'const' declaration
    |
 
 ✓ test/parser/suite/ts/semantic/29752a5fa8f507db.ts
-error: Duplicate identifier 'x'
+error: Duplicate identifier 'x'.
    |
  2 | namespace T {
  3 |     var x = 2;
@@ -487,7 +487,7 @@ error: Duplicate identifier 'x'
 
 
 ✓ test/parser/suite/ts/semantic/2981db8a474b75cc.ts
-error: Duplicate identifier 'a'
+error: Duplicate identifier 'a'.
    |
  2 | 
  3 | function f0(a, [a, [b]], {b}) { }
@@ -500,7 +500,7 @@ error: Duplicate identifier 'a'
 
 
 ✓ test/parser/suite/ts/semantic/2984522096f854b2.ts
-error: Duplicate identifier 'e1'
+error: Duplicate identifier 'e1'.
    |
  2 | // enum then interface
  3 | enum e1 { One } // error
@@ -524,7 +524,7 @@ error: A module cannot have multiple default exports.
    |
 
 ✓ test/parser/suite/ts/semantic/2bf24085016d8c85.ts
-error: A 'break' statement can only be used within an enclosing iteration or switch statement
+error: A 'break' statement can only be used within an enclosing iteration or switch statement.
    |
  3 |   function f() {
  4 |     break;
@@ -533,7 +533,7 @@ error: A 'break' statement can only be used within an enclosing iteration or swi
    |
 
 ✓ test/parser/suite/ts/semantic/2bf279ea47f2f7b0.ts
-error: Duplicate identifier 'c2'
+error: Duplicate identifier 'c2'.
    |
  2 | //// class then function
  3 | class c2 { public foo() { } } // error
@@ -556,7 +556,7 @@ error: Identifier expected. 'public' is a reserved word in strict mode. Class de
    |
 
 ✓ test/parser/suite/ts/semantic/2c52f66e61cc6893.module.ts
-error: 'with' statements are not allowed in strict mode
+error: 'with' statements are not allowed in strict mode.
    |
  2 | "use strict";
  3 | with (a) {
@@ -574,7 +574,7 @@ error: Statements are not allowed in ambient contexts.
    |
 
 ✓ test/parser/suite/ts/semantic/2e23f25c9283f547.module.ts
-error: 'use strict' directive cannot be used with non-simple parameter list
+error: 'use strict' directive cannot be used with non-simple parameter list.
    |
  3 | 
  4 | function a(a = 10) {
@@ -605,7 +605,7 @@ error: Modifiers cannot appear here.
 
 
 ✓ test/parser/suite/ts/semantic/315755752f514477.ts
-error: The variable declaration of a 'for...in' statement cannot have an initializer
+error: The variable declaration of a 'for...in' statement cannot have an initializer.
    |
  2 | //@target: ES6
  3 | for (var of = 0 in of) { }
@@ -615,7 +615,7 @@ error: The variable declaration of a 'for...in' statement cannot have an initial
 
 
 ✓ test/parser/suite/ts/semantic/318425110bf339ee.ts
-error: Duplicate identifier 'e'
+error: Duplicate identifier 'e'.
    |
  5 | 
  6 | } catch(e) {
@@ -638,7 +638,7 @@ error: 'public' is a reserved word in strict mode and cannot be used as an ident
    |
 
 ✓ test/parser/suite/ts/semantic/3346f48512b5c2df.ts
-error: A 'continue' statement can only be used within an enclosing iteration statement
+error: A 'continue' statement can only be used within an enclosing iteration statement.
    |
  3 |   function f() {
  4 |     continue;
@@ -656,7 +656,7 @@ error: A 'continue' statement cannot jump to label 'target' across a function bo
    |
 
 ✓ test/parser/suite/ts/semantic/3536e9bb0a5f0fbe.ts
-error: The variable declaration of a 'for...of' statement cannot have an initializer
+error: The variable declaration of a 'for...of' statement cannot have an initializer.
    |
  1 | //@target: ES5, ES2015
  2 | for (var a = 1 of X) {
@@ -667,7 +667,7 @@ error: The variable declaration of a 'for...of' statement cannot have an initial
 
 
 ✓ test/parser/suite/ts/semantic/35ad71636cfb16f0.ts
-error: 'use strict' directive cannot be used with non-simple parameter list
+error: 'use strict' directive cannot be used with non-simple parameter list.
    |
  8 | 
  9 | function foobar({ bar = {}, ...opts }: Foo = {}) {
@@ -678,7 +678,7 @@ error: 'use strict' directive cannot be used with non-simple parameter list
    |
 
 ✓ test/parser/suite/ts/semantic/36ecd50a966edb89.ts
-error: Duplicate identifier 'Foo'
+error: Duplicate identifier 'Foo'.
    |
  1 | function Foo() {}
    |          ~~~ 'Foo' was first declared as a function here
@@ -690,7 +690,7 @@ error: Duplicate identifier 'Foo'
 
 
 ✓ test/parser/suite/ts/semantic/377bbceb3554e15c.ts
-error: Cannot redeclare block-scoped variable 'x'
+error: Cannot redeclare block-scoped variable 'x'.
    |
  2 | if (true) {
  3 |     let x;
@@ -705,7 +705,7 @@ error: Cannot redeclare block-scoped variable 'x'
 
 
 ✓ test/parser/suite/ts/semantic/37a3a77f8c8a8ac3.ts
-error: Duplicate identifier 'console'
+error: Duplicate identifier 'console'.
    |
  2 | // @lib: es5
  3 | var console: any;
@@ -720,7 +720,7 @@ error: Duplicate identifier 'console'
 
 
 ✓ test/parser/suite/ts/semantic/387bceff0f516a86.ts
-error: The variable declaration of a 'for...in' statement cannot have an initializer
+error: The variable declaration of a 'for...in' statement cannot have an initializer.
    |
  1 | // @target: es2015
  2 | for (var a = 1, b = 2 in X) {
@@ -767,7 +767,7 @@ error: 'eval' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/ts/semantic/3fc43370eef02c9f.ts
-error: Duplicate identifier 'x'
+error: Duplicate identifier 'x'.
    |
 10 | namespace C {
 11 |     export var x = 1;
@@ -784,7 +784,7 @@ error: Duplicate identifier 'x'
 
 
 ✓ test/parser/suite/ts/semantic/4075521611cb31f8.ts
-error: 'arguments' cannot be referenced in property initializers or class static initialization blocks
+error: 'arguments' cannot be referenced in property initializers or class static initialization blocks.
    |
  3 |   return class T {
  4 |      a = arguments
@@ -802,7 +802,7 @@ error: Cannot assign to 'eval' in strict mode
    |
 
 ✓ test/parser/suite/ts/semantic/410e4ce9d1828270.ts
-error: Only a single variable declaration is allowed in a 'for...of' statement
+error: Only a single variable declaration is allowed in a 'for...of' statement.
    |
  1 | //@target: ES5, ES2015
  2 | for (var a, b of X) {
@@ -811,7 +811,7 @@ error: Only a single variable declaration is allowed in a 'for...of' statement
    |
 
 ✓ test/parser/suite/ts/semantic/4205dcb731c9f774.ts
-error: Super calls are not permitted outside constructors or in nested functions inside constructors
+error: Super calls are not permitted outside constructors or in nested functions inside constructors.
    |
  4 | class C extends Base {
  5 |     [(super(), "prop")]() { }
@@ -830,7 +830,7 @@ error: 'eval' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/ts/semantic/4517d6194737d3fa.ts
-error: Cannot redeclare block-scoped variable 'foo1'
+error: Cannot redeclare block-scoped variable 'foo1'.
    |
 21 | 
 22 | let { foo1, foo1 } = { foo1: 10 };
@@ -852,7 +852,7 @@ error: A label is not allowed here.
    |
 
 ✓ test/parser/suite/ts/semantic/45d836f827ccaa4f.ts
-error: 'super' can only be referenced in a derived class
+error: 'super' can only be referenced in a derived class.
    |
  5 |     constructor() {
  6 |         super(); // error
@@ -872,7 +872,7 @@ error: 'eval' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/ts/semantic/485a46c2b757f81f.ts
-error: Duplicate identifier 'baz'
+error: Duplicate identifier 'baz'.
    |
  1 | // @target: es2015
  2 | var baz: foo;
@@ -886,7 +886,7 @@ error: Duplicate identifier 'baz'
 
 
 ✓ test/parser/suite/ts/semantic/49a7f24b331f09dc.ts
-error: Cannot redeclare block-scoped variable 'Foo'
+error: Cannot redeclare block-scoped variable 'Foo'.
    |
  1 | let Foo;
    |     ~~~ 'Foo' was first declared as a variable here
@@ -907,7 +907,7 @@ error: A module cannot have multiple default exports.
    |
 
 ✓ test/parser/suite/ts/semantic/4af896b3a1ccef36.ts
-error: Duplicate identifier 'Point'
+error: Duplicate identifier 'Point'.
    |
 17 | namespace M2.X {
 18 |     export class Point {
@@ -950,7 +950,7 @@ error: Cannot use an export declaration outside a module
    |
 
 ✓ test/parser/suite/ts/semantic/4c16e6d1f4c0fef8.module.ts
-error: Cannot redeclare block-scoped variable 'foo'
+error: Cannot redeclare block-scoped variable 'foo'.
    |
  2 | // @target: es2015
  3 | export const foo = 1
@@ -973,7 +973,7 @@ error: Private field '#prop' must be declared in an enclosing class
    |
 
 ✓ test/parser/suite/ts/semantic/4c7dd49b55c52bff.ts
-error: Duplicate identifier 'a'
+error: Duplicate identifier 'a'.
    |
  5 | function g([a, b, c, d] = [1, 2, 3, 4]) { }
  6 | function h([a, [b], [[c]], {x = 10, y: [a, b, c], z: {a1, b1}}]){ }
@@ -986,7 +986,7 @@ error: Duplicate identifier 'a'
 
 
 ✓ test/parser/suite/ts/semantic/501a0c36160484f8.ts
-error: 'delete' cannot be called on an identifier in strict mode
+error: 'delete' cannot be called on an identifier in strict mode.
    |
  6 |     static [() => { }]() { }
  7 |     get [delete id]() { }
@@ -1013,7 +1013,7 @@ error: 'static' is a reserved word in strict mode and cannot be used as a bindin
    |
 
 ✓ test/parser/suite/ts/semantic/573057c550ec7be0.ts
-error: Duplicate identifier 'A'
+error: Duplicate identifier 'A'.
    |
  1 | type A = number;
    |      ~ 'A' was first declared as a type alias here
@@ -1062,7 +1062,7 @@ error: Statements are not allowed in ambient contexts.
    |
 
 ✓ test/parser/suite/ts/semantic/5bb3c786b2b17854.ts
-error: 'super' can only be referenced in members of derived classes or object literal expressions
+error: 'super' can only be referenced in members of derived classes or object literal expressions.
    |
 11 |         test: function () {
 12 |             return super._foo;
@@ -1098,7 +1098,7 @@ error: Cannot find label 'target'
    |   ^^^^^^^^^^^^^^^^
  4 | }
    |
-   = help: A 'continue' statement can only jump to a label of an enclosing iteration statement
+   = help: A 'continue' statement can only jump to a label of an enclosing iteration statement.
 
 
 ✓ test/parser/suite/ts/semantic/5f9a16c0ce71033d.ts
@@ -1129,7 +1129,7 @@ error: Duplicate function implementation.
    |
 
 ✓ test/parser/suite/ts/semantic/617467513568e9f8.tsx
-error: Duplicate identifier 'x'
+error: Duplicate identifier 'x'.
    |
  1 | a ? <T,>(x, x): U => d : e;
    |             ^
@@ -1167,7 +1167,7 @@ error: Cannot redeclare exported variable 'default'.
    |
 
 ✓ test/parser/suite/ts/semantic/64a147c8eca87881.ts
-error: A 'continue' statement can only jump to a label of an enclosing iteration statement
+error: A 'continue' statement can only jump to a label of an enclosing iteration statement.
    |
  2 | target:
  3 |   continue target;
@@ -1177,7 +1177,7 @@ error: A 'continue' statement can only jump to a label of an enclosing iteration
 
 
 ✓ test/parser/suite/ts/semantic/64cfa2fba515a2b5.ts
-error: Duplicate identifier 'f'
+error: Duplicate identifier 'f'.
    |
 10 | namespace M {
 11 |     export function f() { }
@@ -1233,7 +1233,7 @@ error: Cannot export 'value' because it is not declared in this module
    |
 
 ✓ test/parser/suite/ts/semantic/67476688495b7d49.ts
-error: Duplicate label 'target'
+error: Duplicate label 'target'.
    |
  2 | target:
  3 | target:
@@ -1242,7 +1242,7 @@ error: Duplicate label 'target'
    |
 
 ✓ test/parser/suite/ts/semantic/675de415ed09a1a1.ts
-error: The variable declaration of a 'for...of' statement cannot have an initializer
+error: The variable declaration of a 'for...of' statement cannot have an initializer.
    |
  1 | //@target: ES5, ES2015
  2 | for (var a: number = 1, b: string = "" of X) {
@@ -1270,7 +1270,7 @@ error: Identifier expected. 'yield' is a reserved word in strict mode.
    |
 
 ✓ test/parser/suite/ts/semantic/6aedbab4380f7b03.ts
-error: Duplicate identifier 'x2'
+error: Duplicate identifier 'x2'.
    |
  6 | // var then function
  7 | var x2 = 1; // error
@@ -1284,7 +1284,7 @@ error: Duplicate identifier 'x2'
 
 
 ✓ test/parser/suite/ts/semantic/6b1e94fe0cbfe05d.ts
-error: Duplicate identifier 'X'
+error: Duplicate identifier 'X'.
    |
  1 | enum X {}
    |      ~ 'X' was first declared as an enum here
@@ -1304,7 +1304,7 @@ error: 'using' declarations are not allowed at the top level of a script
    |
 
 ✓ test/parser/suite/ts/semantic/6bd7e0bc469afc77.ts
-error: Duplicate identifier 'Point'
+error: Duplicate identifier 'Point'.
    |
  2 | namespace A {
  3 |     export class Point {
@@ -1321,7 +1321,7 @@ error: Duplicate identifier 'Point'
 
 
 ✓ test/parser/suite/ts/semantic/6d665615206122c2.ts
-error: Duplicate identifier 'X'
+error: Duplicate identifier 'X'.
    |
  1 | enum X {}
    |      ~ 'X' was first declared as an enum here
@@ -1333,7 +1333,7 @@ error: Duplicate identifier 'X'
 
 
 ✓ test/parser/suite/ts/semantic/6e866dbfd12b26b7.module.ts
-error: 'delete' cannot be called on an identifier in strict mode
+error: 'delete' cannot be called on an identifier in strict mode.
    |
  3 | var a;
  4 | delete a;
@@ -1369,7 +1369,7 @@ error: 'static' is a reserved word in strict mode and cannot be used as a bindin
    |
 
 ✓ test/parser/suite/ts/semantic/7352767b8666249b.ts
-error: Duplicate identifier 'A'
+error: Duplicate identifier 'A'.
    |
  1 | type A = number;
    |      ~ 'A' was first declared as a type alias here
@@ -1381,7 +1381,7 @@ error: Duplicate identifier 'A'
 
 
 ✓ test/parser/suite/ts/semantic/742b23f1566ecc06.ts
-error: The variable declaration of a 'for...of' statement cannot have an initializer
+error: The variable declaration of a 'for...of' statement cannot have an initializer.
    |
  1 | //@target: ES6
  2 | for (var a = 1, b = 2 of X) {
@@ -1392,7 +1392,7 @@ error: The variable declaration of a 'for...of' statement cannot have an initial
 
 
 ✓ test/parser/suite/ts/semantic/75377c602f83f9d4.ts
-error: Duplicate identifier 'X'
+error: Duplicate identifier 'X'.
    |
  1 | interface X {}
    |           ~ 'X' was first declared as an interface here
@@ -1404,7 +1404,7 @@ error: Duplicate identifier 'X'
 
 
 ✓ test/parser/suite/ts/semantic/753f78bf3ef9b503.ts
-error: Duplicate identifier 'x'
+error: Duplicate identifier 'x'.
    |
  5 | 
  6 | import x = m.m;
@@ -1463,7 +1463,7 @@ error: Private field '#prop' must be declared in an enclosing class
    |
 
 ✓ test/parser/suite/ts/semantic/79f977d357ff881b.ts
-error: Duplicate identifier 'x'
+error: Duplicate identifier 'x'.
     |
 132 |     }
 133 |     catch ({ x }) {
@@ -1486,7 +1486,7 @@ error: A label is not allowed here.
    |
 
 ✓ test/parser/suite/ts/semantic/7a30fd30be992ffd.ts
-error: Duplicate identifier 'A'
+error: Duplicate identifier 'A'.
    |
  1 | type A = number;
    |      ~ 'A' was first declared as a type alias here
@@ -1498,7 +1498,7 @@ error: Duplicate identifier 'A'
 
 
 ✓ test/parser/suite/ts/semantic/7bfc29afe90f07b6.ts
-error: Duplicate identifier 'b'
+error: Duplicate identifier 'b'.
    |
  1 | // Followed by `:`: keep the arrow function and its error
  2 | a ? (b, b): c => d : e;
@@ -1511,7 +1511,7 @@ error: Duplicate identifier 'b'
 
 
 ✓ test/parser/suite/ts/semantic/80623c0607bb90f8.ts
-error: Duplicate identifier 'i3'
+error: Duplicate identifier 'i3'.
    |
 23 | // interface then enum
 24 | interface i3 { // error
@@ -1527,7 +1527,7 @@ error: Duplicate identifier 'i3'
 
 
 ✓ test/parser/suite/ts/semantic/807c28de5befd983.ts
-error: Multiple constructor implementations are not allowed
+error: Multiple constructor implementations are not allowed.
    |
  3 | class C {
  4 |     constructor() { } // error
@@ -1551,7 +1551,7 @@ error: A module cannot have multiple default exports.
    |
 
 ✓ test/parser/suite/ts/semantic/82137e7127435c3b.ts
-error: 'let' is not allowed to be used as a name in 'let' or 'const' declarations
+error: 'let' is not allowed to be used as a name in 'let' or 'const' declarations.
    |
  3 | // Should be an error
  4 | for (let let of [1,2,3]) {}
@@ -1571,7 +1571,7 @@ error: Modifiers cannot appear here.
 
 
 ✓ test/parser/suite/ts/semantic/8446ac2b67c4a712.ts
-error: Duplicate identifier 'Foo'
+error: Duplicate identifier 'Foo'.
    |
  1 | enum Foo {}
    |      ~~~ 'Foo' was first declared as an enum here
@@ -1583,7 +1583,7 @@ error: Duplicate identifier 'Foo'
 
 
 ✓ test/parser/suite/ts/semantic/84c5c2d2ce52823f.ts
-error: Duplicate identifier 'foo3'
+error: Duplicate identifier 'foo3'.
    |
 16 | 
 17 | function foo3() { }
@@ -1599,7 +1599,7 @@ error: Duplicate identifier 'foo3'
 
 
 ✓ test/parser/suite/ts/semantic/86c550bf657cd3b9.ts
-error: Duplicate identifier 'x'
+error: Duplicate identifier 'x'.
    |
  8 | namespace C {
  9 |     export var x = 1;
@@ -1624,7 +1624,7 @@ error: 'public' is a reserved word in strict mode and cannot be used as an ident
    |
 
 ✓ test/parser/suite/ts/semantic/8714decbdd0f2004.ts
-error: Duplicate identifier 'X'
+error: Duplicate identifier 'X'.
    |
  1 | // @target: es2015
  2 | class X<A,B,C> { }
@@ -1638,7 +1638,7 @@ error: Duplicate identifier 'X'
 
 
 ✓ test/parser/suite/ts/semantic/88eecf58689b0076.module.ts
-error: 'use strict' directive cannot be used with non-simple parameter list
+error: 'use strict' directive cannot be used with non-simple parameter list.
    |
  2 | // @strict: false
  3 | function a(a = 10) {
@@ -1649,7 +1649,7 @@ error: 'use strict' directive cannot be used with non-simple parameter list
    |
 
 ✓ test/parser/suite/ts/semantic/88fb41e1acf2f212.ts
-error: Duplicate identifier 'myFn'
+error: Duplicate identifier 'myFn'.
    |
  1 | // @target: es2015
  2 | var myFn;
@@ -1662,7 +1662,7 @@ error: Duplicate identifier 'myFn'
 
 
 ✓ test/parser/suite/ts/semantic/8b1b056e5080ea58.module.ts
-error: Duplicate identifier 'f'
+error: Duplicate identifier 'f'.
    |
  3 | // @strict: false
  4 | var f = 10;
@@ -1684,11 +1684,11 @@ error: Cannot find label 'target'
    |   ^^^^^^^^^^^^^
  4 | }
    |
-   = help: A 'break' statement can only jump to a label of an enclosing statement
+   = help: A 'break' statement can only jump to a label of an enclosing statement.
 
 
 ✓ test/parser/suite/ts/semantic/8c18a98da0904bb9.ts
-error: Cannot redeclare block-scoped variable 'e0'
+error: Cannot redeclare block-scoped variable 'e0'.
    |
  4 | 
  5 | let e0
@@ -1710,7 +1710,7 @@ error: Cannot export 'a' because it is not declared in this module
    |
 
 ✓ test/parser/suite/ts/semantic/8c9413701f93fb14.ts
-error: 'let' is not allowed to be used as a name in 'let' or 'const' declarations
+error: 'let' is not allowed to be used as a name in 'let' or 'const' declarations.
    |
  3 | // All use of let in const declaration should be an error
  4 | let x = 50, let = 5;
@@ -1728,7 +1728,7 @@ error: Private field '#y' must be declared in an enclosing class
    |
 
 ✓ test/parser/suite/ts/semantic/8f7840dc2eda4705.module.ts
-error: 'with' statements are not allowed in strict mode
+error: 'with' statements are not allowed in strict mode.
    |
 68 | // @ts-ignore
 69 | with (_) {
@@ -1776,7 +1776,7 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/ts/semantic/94e83e6553fa9dd9.ts
-error: The variable declaration of a 'for...of' statement cannot have an initializer
+error: The variable declaration of a 'for...of' statement cannot have an initializer.
    |
  1 | //@target: ES6
  2 | for (var a = 1 of X) {
@@ -1787,7 +1787,7 @@ error: The variable declaration of a 'for...of' statement cannot have an initial
 
 
 ✓ test/parser/suite/ts/semantic/95965e05a493e09f.ts
-error: The variable declaration of a 'for...in' statement cannot have an initializer
+error: The variable declaration of a 'for...in' statement cannot have an initializer.
    |
  1 | // @target: es2015
  2 | for (var a: number = 1, b: string = "" in X) {
@@ -1807,7 +1807,7 @@ error: Duplicate function implementation.
    |
 
 ✓ test/parser/suite/ts/semantic/95f56b8f996a942f.ts
-error: Duplicate identifier 'c3'
+error: Duplicate identifier 'c3'.
    |
  2 | //// class then class
  3 | class c3 { public foo() { } } // error
@@ -1821,7 +1821,7 @@ error: Duplicate identifier 'c3'
 
 
 ✓ test/parser/suite/ts/semantic/964803c48df26d61.ts
-error: Only a single variable declaration is allowed in a 'for...of' statement
+error: Only a single variable declaration is allowed in a 'for...of' statement.
    |
  1 | //@target: ES6
  2 | for (var a, b of X) {
@@ -1830,7 +1830,7 @@ error: Only a single variable declaration is allowed in a 'for...of' statement
    |
 
 ✓ test/parser/suite/ts/semantic/96cfa249ee8e5329.ts
-error: Duplicate identifier 'c1'
+error: Duplicate identifier 'c1'.
    |
  2 | //// class then var
  3 | class c1 { public foo() { } }
@@ -1884,7 +1884,7 @@ error: A module cannot have multiple default exports.
    |
 
 ✓ test/parser/suite/ts/semantic/9f1b583e9f3a0b6e.ts
-error: Cannot redeclare block-scoped variable 'e'
+error: Cannot redeclare block-scoped variable 'e'.
     |
 194 | }
 195 | declare const e: string | boolean | undefined
@@ -1910,7 +1910,7 @@ error: Private field '#prop' must be declared in an enclosing class
    |
 
 ✓ test/parser/suite/ts/semantic/a32da34b38858b8a.ts
-error: 'super' can only be referenced in a derived class
+error: 'super' can only be referenced in a derived class.
    |
  3 |     constructor() {
  4 |         super(); // error
@@ -1929,7 +1929,7 @@ error: 'eval' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/ts/semantic/a3afa1befed26fab.ts
-error: Duplicate identifier 'number'
+error: Duplicate identifier 'number'.
    |
 96 | 
 97 | function e6({x: [number, number, number]}) { }  // error, duplicate identifier;
@@ -1942,7 +1942,7 @@ error: Duplicate identifier 'number'
 
 
 ✓ test/parser/suite/ts/semantic/a3daf72bd4f05e35.ts
-error: 'let' is not allowed to be used as a name in 'let' or 'const' declarations
+error: 'let' is not allowed to be used as a name in 'let' or 'const' declarations.
    |
  3 | // All use of let in const declaration should be an error
  4 | const x = 50, let = 5;
@@ -1959,7 +1959,7 @@ error: 'yield' is a reserved word in strict mode and cannot be used as an identi
    |
 
 ✓ test/parser/suite/ts/semantic/a51393b32204ad51.ts
-error: Duplicate identifier 'A'
+error: Duplicate identifier 'A'.
    |
  1 | class A {}
    |       ~ 'A' was first declared as a class here
@@ -1989,7 +1989,7 @@ error: Private field '#prop' must be declared in an enclosing class
    |
 
 ✓ test/parser/suite/ts/semantic/a6414c816df510dc.ts
-error: Duplicate identifier 'myFn'
+error: Duplicate identifier 'myFn'.
    |
  3 | namespace myMod {
  4 |     var myFn;
@@ -2003,7 +2003,7 @@ error: Duplicate identifier 'myFn'
 
 
 ✓ test/parser/suite/ts/semantic/a67842cd912bd806.ts
-error: Super calls are not permitted outside constructors or in nested functions inside constructors
+error: Super calls are not permitted outside constructors or in nested functions inside constructors.
    |
  4 | class C extends Base {
  5 |     [(super(), "prop")]() { }
@@ -2014,7 +2014,7 @@ error: Super calls are not permitted outside constructors or in nested functions
 
 
 ✓ test/parser/suite/ts/semantic/a81cfbc1c9405b6b.ts
-error: Duplicate identifier 'w'
+error: Duplicate identifier 'w'.
    |
  6 | 
  7 | function w() { }
@@ -2029,7 +2029,7 @@ error: Duplicate identifier 'w'
 
 
 ✓ test/parser/suite/ts/semantic/a8e8ea3e4191d935.ts
-error: 'with' statements are not allowed in strict mode
+error: 'with' statements are not allowed in strict mode.
    |
 12 |     constructor() {
 13 |         with(new C()) {
@@ -2046,7 +2046,7 @@ error: 'with' statements are not allowed in strict mode
    |
 
 ✓ test/parser/suite/ts/semantic/a90cb42689340c5a.ts
-error: Cannot redeclare block-scoped variable 'v'
+error: Cannot redeclare block-scoped variable 'v'.
    |
  1 | //@target: ES6
  2 | for (let v of []) {
@@ -2060,7 +2060,7 @@ error: Cannot redeclare block-scoped variable 'v'
 
 
 ✓ test/parser/suite/ts/semantic/a96776561426b407.ts
-error: Multiple constructor implementations are not allowed
+error: Multiple constructor implementations are not allowed.
    |
  1 | class Foo {
  2 |   constructor(set, readonly) {}
@@ -2071,7 +2071,7 @@ error: Multiple constructor implementations are not allowed
    |
 
 ✓ test/parser/suite/ts/semantic/a9f61a643051bb0c.ts
-error: Duplicate label 'target'
+error: Duplicate label 'target'.
    |
  5 | while (true) {
  6 |   target:
@@ -2080,7 +2080,7 @@ error: Duplicate label 'target'
    |
 
 ✓ test/parser/suite/ts/semantic/aafcf8c4d14e6fa9.ts
-error: The variable declaration of a 'for...in' statement cannot have an initializer
+error: The variable declaration of a 'for...in' statement cannot have an initializer.
    |
  1 | // @target: es2015
  2 | for (var a = 1 in X) {
@@ -2091,7 +2091,7 @@ error: The variable declaration of a 'for...in' statement cannot have an initial
 
 
 ✓ test/parser/suite/ts/semantic/ac2a25589313fc01.ts
-error: Duplicate identifier 'X'
+error: Duplicate identifier 'X'.
    |
  1 | enum X {}
    |      ~ 'X' was first declared as an enum here
@@ -2104,7 +2104,7 @@ error: Duplicate identifier 'X'
 
 
 ✓ test/parser/suite/ts/semantic/aef08413788775fe.ts
-error: A 'continue' statement can only be used within an enclosing iteration statement
+error: A 'continue' statement can only be used within an enclosing iteration statement.
    |
  3 |     if (true) {
  4 |         continue;
@@ -2113,7 +2113,7 @@ error: A 'continue' statement can only be used within an enclosing iteration sta
    |
 
 ✓ test/parser/suite/ts/semantic/aefc40ed408b2a54.ts
-error: 'super' can only be referenced in members of derived classes or object literal expressions
+error: 'super' can only be referenced in members of derived classes or object literal expressions.
    |
  8 |     static arrowFunctionBoundary = () => super.f + 1;
  9 |     static functionExprBoundary = function () { return super.f + 2 };
@@ -2133,7 +2133,7 @@ error: A label is not allowed here.
    |
 
 ✓ test/parser/suite/ts/semantic/afce06f17920d08b.ts
-error: Multiple constructor implementations are not allowed
+error: Multiple constructor implementations are not allowed.
    |
  4 |     constructor(n: number);
  5 |     constructor(x: any) {
@@ -2146,7 +2146,7 @@ error: Multiple constructor implementations are not allowed
    |
 
 ✓ test/parser/suite/ts/semantic/b0a40fde7fb0c9d1.module.ts
-error: Duplicate identifier 'a'
+error: Duplicate identifier 'a'.
    |
  2 | //@module: commonjs
  3 | export var a = 10;
@@ -2203,7 +2203,7 @@ error: Private field '#prop' must be declared in an enclosing class
    |
 
 ✓ test/parser/suite/ts/semantic/b524f0b89f169365.ts
-error: A 'break' statement can only be used within an enclosing iteration or switch statement
+error: A 'break' statement can only be used within an enclosing iteration or switch statement.
    |
  5 | }
  6 | break;
@@ -2212,7 +2212,7 @@ error: A 'break' statement can only be used within an enclosing iteration or swi
    |
 
 ✓ test/parser/suite/ts/semantic/b53f55ca4370f1ca.ts
-error: Only a single variable declaration is allowed in a 'for...of' statement
+error: Only a single variable declaration is allowed in a 'for...of' statement.
    |
  1 | // @target: esnext
  2 | for (const a, { [b]: c} of [1]) {
@@ -2221,7 +2221,7 @@ error: Only a single variable declaration is allowed in a 'for...of' statement
    |
 
 ✓ test/parser/suite/ts/semantic/b59a60c052a76487.module.ts
-error: Duplicate identifier 'A'
+error: Duplicate identifier 'A'.
    |
  2 | // @target: es2015
  3 | export type A = {}
@@ -2246,7 +2246,7 @@ error: Duplicate private name '#foo'
    |
 
 ✓ test/parser/suite/ts/semantic/b64a91296915b031.ts
-error: 'delete' cannot be called on an identifier in strict mode
+error: 'delete' cannot be called on an identifier in strict mode.
    |
  6 |     static [() => { }]() { }
  7 |     get [delete id]() { }
@@ -2264,7 +2264,7 @@ error: A module cannot have multiple default exports.
    |
 
 ✓ test/parser/suite/ts/semantic/b90597ad53ffe1aa.ts
-error: 'super' can only be referenced in members of derived classes or object literal expressions
+error: 'super' can only be referenced in members of derived classes or object literal expressions.
    |
  8 |     [
  9 |         { [super.bar()]: 1 }[0]
@@ -2284,7 +2284,7 @@ error: Private field '#foo' must be declared in an enclosing class
    |
 
 ✓ test/parser/suite/ts/semantic/ba5d3912fe22854e.module.ts
-error: Duplicate identifier 'Kettle'
+error: Duplicate identifier 'Kettle'.
    |
 21 | 
 22 | export class Kettle {
@@ -2310,7 +2310,7 @@ error: Cannot redeclare exported variable 'default'.
    |
 
 ✓ test/parser/suite/ts/semantic/bbc556f0759aea30.ts
-error: Duplicate identifier 'c33'
+error: Duplicate identifier 'c33'.
    |
 16 | // class then enum 
 17 | class c33 {
@@ -2336,7 +2336,7 @@ error: Private field '#nope' must be declared in an enclosing class
    |
 
 ✓ test/parser/suite/ts/semantic/bc37507d57d50c52.ts
-error: Duplicate identifier 'm1a'
+error: Duplicate identifier 'm1a'.
    |
  5 | 
  6 | namespace m1a { var y = 2; } // error
@@ -2350,7 +2350,7 @@ error: Duplicate identifier 'm1a'
 
 
 ✓ test/parser/suite/ts/semantic/bc4fda67bad748a7.ts
-error: Cannot redeclare block-scoped variable 'x'
+error: Cannot redeclare block-scoped variable 'x'.
    |
  5 | {
  6 |     const x = 0;
@@ -2365,7 +2365,7 @@ error: Cannot redeclare block-scoped variable 'x'
 
 
 ✓ test/parser/suite/ts/semantic/be561658267135f4.ts
-error: Duplicate identifier 'foo'
+error: Duplicate identifier 'foo'.
    |
 11 | }
 12 | declare function foo(x: () => Container<Ref<number>>): void;
@@ -2391,7 +2391,7 @@ error: Duplicate identifier 'Foo'.
    |
 
 ✓ test/parser/suite/ts/semantic/bf38be79bc982c5f.ts
-error: 'super' can only be referenced in members of derived classes or object literal expressions
+error: 'super' can only be referenced in members of derived classes or object literal expressions.
    |
  9 |     // use of super in static properties initializers.
 10 |     [super.bar()]() { }
@@ -2402,7 +2402,7 @@ error: 'super' can only be referenced in members of derived classes or object li
 
 
 ✓ test/parser/suite/ts/semantic/bfb1886956237a6f.ts
-error: Cannot redeclare block-scoped variable 'v'
+error: Cannot redeclare block-scoped variable 'v'.
    |
  7 | function test1() {
  8 |     for (let v; ; ) { var v; }
@@ -2415,7 +2415,7 @@ error: Cannot redeclare block-scoped variable 'v'
 
 
 ✓ test/parser/suite/ts/semantic/bff668801d3b7f10.ts
-error: Super calls are not permitted outside constructors or in nested functions inside constructors
+error: Super calls are not permitted outside constructors or in nested functions inside constructors.
    |
  4 | function foo() {
  5 |     super(value => String(value));
@@ -2470,7 +2470,7 @@ error: A label is not allowed here.
    |
 
 ✓ test/parser/suite/ts/semantic/c6ae3778d1483ba9.ts
-error: Duplicate identifier 'M'
+error: Duplicate identifier 'M'.
    |
 10 | namespace A.M {
 11 |     import M = Z.M;
@@ -2484,7 +2484,7 @@ error: Duplicate identifier 'M'
 
 
 ✓ test/parser/suite/ts/semantic/c7192104ff76c15d.ts
-error: Duplicate identifier 'A'
+error: Duplicate identifier 'A'.
    |
  1 | class A {}
    |       ~ 'A' was first declared as a class here
@@ -2523,7 +2523,7 @@ error: Cannot redeclare exported variable 'r5'.
    |
 
 ✓ test/parser/suite/ts/semantic/c861416e3f6080e7.ts
-error: Duplicate identifier 'A'
+error: Duplicate identifier 'A'.
    |
  1 | type A = number;
    |      ~ 'A' was first declared as a type alias here
@@ -2535,7 +2535,7 @@ error: Duplicate identifier 'A'
 
 
 ✓ test/parser/suite/ts/semantic/c97e7a8ec2c84282.ts
-error: 'super' can only be referenced in members of derived classes or object literal expressions
+error: 'super' can only be referenced in members of derived classes or object literal expressions.
    |
  7 | class C extends Base {
  8 |     [super.bar()]() { }
@@ -2565,7 +2565,7 @@ error: 'eval' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/ts/semantic/cd4963e42aa60240.ts
-error: 'super' can only be referenced in members of derived classes or object literal expressions
+error: 'super' can only be referenced in members of derived classes or object literal expressions.
    |
 10 |             function inner() {
 11 |                 super.sayHello();
@@ -2576,7 +2576,7 @@ error: 'super' can only be referenced in members of derived classes or object li
 
 
 ✓ test/parser/suite/ts/semantic/cf2fa7d14be81303.ts
-error: Duplicate identifier 'CC1'
+error: Duplicate identifier 'CC1'.
    |
 13 | 
 14 | abstract class CC1 {}
@@ -2607,7 +2607,7 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/ts/semantic/d09cb78a2c5058c7.ts
-error: 'super' can only be referenced in members of derived classes or object literal expressions
+error: 'super' can only be referenced in members of derived classes or object literal expressions.
    |
 74 |         function inner() {
 75 |             super.publicFunc();
@@ -2618,7 +2618,7 @@ error: 'super' can only be referenced in members of derived classes or object li
 
 
 ✓ test/parser/suite/ts/semantic/d0fa2dda5e884d51.ts
-error: Multiple constructor implementations are not allowed
+error: Multiple constructor implementations are not allowed.
    |
  3 | class C {
  4 |     constructor(x) { }
@@ -2629,7 +2629,7 @@ error: Multiple constructor implementations are not allowed
    |
 
 ✓ test/parser/suite/ts/semantic/d2f0d7a0b8330719.ts
-error: Duplicate identifier 'T'
+error: Duplicate identifier 'T'.
    |
 21 |     // Type parameters and top-level local types are in same declaration space
 22 |     function f<T>() {
@@ -2652,7 +2652,7 @@ error: A namespace declaration is only allowed at the top level of a namespace o
    |
 
 ✓ test/parser/suite/ts/semantic/d4bc863958075498.ts
-error: Duplicate identifier 'T2'
+error: Duplicate identifier 'T2'.
    |
 10 | // An interface can have multiple merged declarations, but a type alias for an object type literal cannot.
 11 | type T2 = { x: string }
@@ -2675,7 +2675,7 @@ error: Duplicate function implementation.
    |
 
 ✓ test/parser/suite/ts/semantic/d8e2d57f12774180.ts
-error: Duplicate identifier 'console'
+error: Duplicate identifier 'console'.
    |
  2 | // @lib: es5
  3 | declare var console: any;
@@ -2690,7 +2690,7 @@ error: Duplicate identifier 'console'
 
 
 ✓ test/parser/suite/ts/semantic/d9bbe4c0ba821657.ts
-error: Duplicate identifier 'Markup'
+error: Duplicate identifier 'Markup'.
    |
  1 | // @target: es2015
  2 | var Markup;
@@ -2705,7 +2705,7 @@ error: Duplicate identifier 'Markup'
 
 
 ✓ test/parser/suite/ts/semantic/db70932251eed2cf.ts
-error: Duplicate identifier 'x'
+error: Duplicate identifier 'x'.
    |
  1 | // Followed by `:`: keep the arrow function and its error
  2 | a ? <T>(x, x): U => d : e;
@@ -2718,7 +2718,7 @@ error: Duplicate identifier 'x'
 
 
 ✓ test/parser/suite/ts/semantic/dceaa6f7ed6bb3bf.ts
-error: Duplicate identifier 'Point'
+error: Duplicate identifier 'Point'.
    |
  2 | // @strict: false
  3 | declare var Point: { new(x:number, y:number): {x: number; y: number; }; }
@@ -2742,7 +2742,7 @@ error: Private field '#method' must be declared in an enclosing class
    |
 
 ✓ test/parser/suite/ts/semantic/dea2072b716ebe6a.ts
-error: 'let' is not allowed to be used as a name in 'let' or 'const' declarations
+error: 'let' is not allowed to be used as a name in 'let' or 'const' declarations.
    |
  1 | // @target: es2015
  2 | let let = 10;
@@ -2751,7 +2751,7 @@ error: 'let' is not allowed to be used as a name in 'let' or 'const' declaration
    |
 
 ✓ test/parser/suite/ts/semantic/e0724b3dedb0d6e2.ts
-error: 'let' is not allowed to be used as a name in 'let' or 'const' declarations
+error: 'let' is not allowed to be used as a name in 'let' or 'const' declarations.
    |
  1 | //@target: ES6
  2 | for (let let of []) {}
@@ -2768,7 +2768,7 @@ error: Private field '#method' must be declared in an enclosing class
    |
 
 ✓ test/parser/suite/ts/semantic/e20991bfedef4d12.ts
-error: 'super' can only be referenced in members of derived classes or object literal expressions
+error: 'super' can only be referenced in members of derived classes or object literal expressions.
    |
 10 |     [
 11 |         { [super.bar()]: 1 }[0]
@@ -2788,7 +2788,7 @@ error: A label is not allowed here.
    |
 
 ✓ test/parser/suite/ts/semantic/e3a6eca5e818e1f2.ts
-error: A 'continue' statement can only be used within an enclosing iteration statement
+error: A 'continue' statement can only be used within an enclosing iteration statement.
    |
  3 |   default:
  4 |     continue;
@@ -2797,7 +2797,7 @@ error: A 'continue' statement can only be used within an enclosing iteration sta
    |
 
 ✓ test/parser/suite/ts/semantic/e40f648c62faee99.ts
-error: A 'default' clause cannot appear more than once in a 'switch' statement
+error: A 'default' clause cannot appear more than once in a 'switch' statement.
    |
  6 |         case 2:
  7 |         default:    // No issues.
@@ -2829,7 +2829,7 @@ error: 'public' is a reserved word in strict mode and cannot be used as a bindin
    |
 
 ✓ test/parser/suite/ts/semantic/e5ddf464af207e27.ts
-error: Super calls are not permitted outside constructors or in nested functions inside constructors
+error: Super calls are not permitted outside constructors or in nested functions inside constructors.
    |
 24 |     constructor() { // error
 25 |         var r = function () { super() } // error
@@ -2840,7 +2840,7 @@ error: Super calls are not permitted outside constructors or in nested functions
 
 
 ✓ test/parser/suite/ts/semantic/e5ecc19fab5a42d2.ts
-error: Cannot redeclare block-scoped variable 'v'
+error: Cannot redeclare block-scoped variable 'v'.
    |
  1 | //@target: ES6
  2 | for (let v of []) {
@@ -2854,7 +2854,7 @@ error: Cannot redeclare block-scoped variable 'v'
 
 
 ✓ test/parser/suite/ts/semantic/e60f631b36f9c601.ts
-error: Duplicate identifier 'C'
+error: Duplicate identifier 'C'.
    |
  1 | // @target: es2015
  2 | class C { foo: string; } // error
@@ -2868,7 +2868,7 @@ error: Duplicate identifier 'C'
 
 
 ✓ test/parser/suite/ts/semantic/e6ccb6bef11e6d85.ts
-error: 'super' can only be referenced in members of derived classes or object literal expressions
+error: 'super' can only be referenced in members of derived classes or object literal expressions.
    |
 17 |     p1: function () {
 18 |         super.method();
@@ -2879,7 +2879,7 @@ error: 'super' can only be referenced in members of derived classes or object li
 
 
 ✓ test/parser/suite/ts/semantic/e6d8af6d96746106.ts
-error: 'super' can only be referenced in members of derived classes or object literal expressions
+error: 'super' can only be referenced in members of derived classes or object literal expressions.
    |
  7 |     class C extends S {
  8 |         @(super.decorator)
@@ -2890,7 +2890,7 @@ error: 'super' can only be referenced in members of derived classes or object li
 
 
 ✓ test/parser/suite/ts/semantic/e8eb7ce49a806d03.ts
-error: 'let' is not allowed to be used as a name in 'let' or 'const' declarations
+error: 'let' is not allowed to be used as a name in 'let' or 'const' declarations.
    |
  3 | // All use of let in const declaration should be an error
  4 | const x = 50, let = 5;
@@ -2899,7 +2899,7 @@ error: 'let' is not allowed to be used as a name in 'let' or 'const' declaration
    |
 
 ✓ test/parser/suite/ts/semantic/e9b03756f82adbf8.ts
-error: Duplicate identifier 'x'
+error: Duplicate identifier 'x'.
    |
  1 | // Followed by `:`: keep the arrow function and its error
  2 | a ? (x) : c => { let x; } : e;
@@ -2912,7 +2912,7 @@ error: Duplicate identifier 'x'
 
 
 ✓ test/parser/suite/ts/semantic/e9b97ad5b9898d84.ts
-error: 'super' can only be referenced in a derived class
+error: 'super' can only be referenced in a derived class.
    |
 10 | class B {
 11 |     constructor() { super(value => String(value)); }
@@ -2923,7 +2923,7 @@ error: 'super' can only be referenced in a derived class
 
 
 ✓ test/parser/suite/ts/semantic/ea6f77953d2b0d4b.module.ts
-error: Duplicate identifier 'a'
+error: Duplicate identifier 'a'.
    |
  3 | "use strict"
  4 | function f0(a, [a, [b]], {b}) { }
@@ -2970,7 +2970,7 @@ error: 'interface' is a reserved word in strict mode and cannot be used as an id
    |
 
 ✓ test/parser/suite/ts/semantic/ee6e7380be3a9360.ts
-error: Duplicate identifier 'x'
+error: Duplicate identifier 'x'.
    |
 30 |     // minor bug: shows that the `catch` argument is skipped when checking scope
 31 |     try { } catch (x) { let x: string; }
@@ -3018,7 +3018,7 @@ error: A label is not allowed here.
    |
 
 ✓ test/parser/suite/ts/semantic/f364bae3fe629115.ts
-error: Super calls are not permitted outside constructors or in nested functions inside constructors
+error: Super calls are not permitted outside constructors or in nested functions inside constructors.
    |
  6 | class D extends C {
  7 |     x = super(); 
@@ -3056,7 +3056,7 @@ error: Cannot export 'string' because it is not declared in this module
    |
 
 ✓ test/parser/suite/ts/semantic/f6a1d5aec0309ef2.ts
-error: Duplicate identifier 'b'
+error: Duplicate identifier 'b'.
    |
  1 | // @target: es2015
  2 | function foo(a?:string, b?:number, ...b:number[]){}
@@ -3095,7 +3095,7 @@ error: Private field '#foo' must be declared in an enclosing class
    |
 
 ✓ test/parser/suite/ts/semantic/f79671a6437bb518.ts
-error: Duplicate identifier 'x'
+error: Duplicate identifier 'x'.
    |
  7 | var f2 = function (x, x) { }
  8 | var f3 = (x, x) => { }
@@ -3117,7 +3117,7 @@ error: 'public' is a reserved word in strict mode and cannot be used as an ident
    |
 
 ✓ test/parser/suite/ts/semantic/f95b7192f10d9708.ts
-error: Super calls are not permitted outside constructors or in nested functions inside constructors
+error: Super calls are not permitted outside constructors or in nested functions inside constructors.
    |
  9 |         var r3 = () => { super(); }
 10 |         var r4 = function () { super(); }
@@ -3128,7 +3128,7 @@ error: Super calls are not permitted outside constructors or in nested functions
 
 
 ✓ test/parser/suite/ts/semantic/f9a3e5b61ee95bc8.ts
-error: Duplicate identifier 'X'
+error: Duplicate identifier 'X'.
    |
  1 | const enum X {}
    |            ~ 'X' was first declared as an enum here
@@ -3167,7 +3167,7 @@ error: Private field '#derivedProp' must be declared in an enclosing class
    |
 
 ✓ test/parser/suite/ts/semantic/fdd44dd2698b4372.module.ts
-error: 'delete' cannot be called on an identifier in strict mode
+error: 'delete' cannot be called on an identifier in strict mode.
    |
  2 | "use strict";
  3 | delete a;
@@ -3175,7 +3175,7 @@ error: 'delete' cannot be called on an identifier in strict mode
    |
 
 ✓ test/parser/suite/ts/semantic/fe0df9565e88edf4.ts
-error: Cannot redeclare block-scoped variable 'x'
+error: Cannot redeclare block-scoped variable 'x'.
    |
  2 | {
  3 |     let x;

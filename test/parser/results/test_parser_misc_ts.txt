@@ -204,7 +204,7 @@ error: Statements are not allowed in ambient contexts.
 ✓ test/parser/misc/ts/arrow-return-type-ternary-colon-steal.ts
 ✓ test/parser/misc/ts/as-satisfies-asi-before-postfix.ts
 ✓ test/parser/misc/ts/assignment-target-ts-assertions.ts
-error: The left-hand side of an assignment expression must be a variable or a property access
+error: The left-hand side of an assignment expression must be a variable or a property access.
    |
 25 | // whole expression is still not assignable (oxc rejects this too).
 26 | f()! = b;
@@ -216,7 +216,7 @@ error: The left-hand side of an assignment expression must be a variable or a pr
 
 ✓ test/parser/misc/ts/async-function-primary.ts
 ✓ test/parser/misc/ts/binding-rest-not-last-recovery.ts
-error: A rest element must be last in a destructuring pattern
+error: A rest element must be last in a destructuring pattern.
    |
  7 | 
  8 | let [a, ...c, b] = [1, 2];
@@ -228,7 +228,7 @@ error: A rest element must be last in a destructuring pattern
 
 ✓ test/parser/misc/ts/catch-type-annotation.ts
 ✓ test/parser/misc/ts/class-abstract-implementation.ts
-error: Method 'method' cannot have an implementation because it is marked abstract
+error: Method 'method' cannot have an implementation because it is marked abstract.
    |
  9 | abstract class WithImplementation {
 10 |   abstract method() {}
@@ -239,7 +239,7 @@ error: Method 'method' cannot have an implementation because it is marked abstra
 
 
 ✓ test/parser/misc/ts/class-declare-modifier.ts
-error: 'declare' modifier cannot appear on class elements of this kind
+error: 'declare' modifier cannot appear on class elements of this kind.
    |
  7 | class OnMethods {
  8 |   declare method() {}
@@ -250,7 +250,7 @@ error: 'declare' modifier cannot appear on class elements of this kind
 
 
 ✓ test/parser/misc/ts/class-method-declare.ts
-error: 'declare' modifier cannot appear on class elements of this kind
+error: 'declare' modifier cannot appear on class elements of this kind.
    |
  1 | class DeclaredMethod {
  2 |   declare m(): void;
@@ -261,7 +261,7 @@ error: 'declare' modifier cannot appear on class elements of this kind
 
 
 ✓ test/parser/misc/ts/class-readonly-modifier.ts
-error: 'readonly' modifier can only appear on a property declaration or index signature
+error: 'readonly' modifier can only appear on a property declaration or index signature.
    |
  7 | class OnMethods {
  8 |   readonly method() {}
@@ -272,7 +272,7 @@ error: 'readonly' modifier can only appear on a property declaration or index si
 
 
 ✓ test/parser/misc/ts/codegen-method-declare.ts
-error: 'declare' modifier cannot appear on class elements of this kind
+error: 'declare' modifier cannot appear on class elements of this kind.
    |
  4 | class DeclareMethod {
  5 |   declare m(): void; // tsc: TS1031
@@ -284,7 +284,7 @@ error: 'declare' modifier cannot appear on class elements of this kind
 
 ✓ test/parser/misc/ts/constructor-overloads.ts
 ✓ test/parser/misc/ts/constructor-type-parameters.ts
-error: Type parameters cannot appear on a constructor declaration
+error: Type parameters cannot appear on a constructor declaration.
    |
  8 | class OnConstructor {
  9 |   constructor<T>() {}
@@ -393,7 +393,7 @@ error: Expected 'class', but found 'abstract'
 ✓ test/parser/misc/ts/decorated-export-default-abstract-class.module.ts
 ✓ test/parser/misc/ts/decorated-export-default-declare-class.module.ts
 ✓ test/parser/misc/ts/definite-assignment-assertion.ts
-error: Declarations with definite assignment assertions must also have type annotations
+error: Declarations with definite assignment assertions must also have type annotations.
    |
  3 | 
  4 | let bare!;
@@ -404,7 +404,7 @@ error: Declarations with definite assignment assertions must also have type anno
 
 
 ✓ test/parser/misc/ts/definite-assignment-bare-field.ts
-error: Declarations with definite assignment assertions must also have type annotations
+error: Declarations with definite assignment assertions must also have type annotations.
    |
  4 | class C {
  5 |     p!;
@@ -428,7 +428,7 @@ error: Top-level declarations in .d.ts files must start with either a 'declare' 
 ✓ test/parser/misc/ts/dts-top-level-legal.module.d.ts
 ✓ test/parser/misc/ts/duplicate-parameters-sloppy.ts
 ✓ test/parser/misc/ts/duplicate-parameters-strict.module.ts
-error: Duplicate identifier 'a'
+error: Duplicate identifier 'a'.
    |
  1 | function declaration(a, a) {}
    |                         ^
@@ -451,7 +451,7 @@ error: Type argument list cannot be empty
 
 
 ✓ test/parser/misc/ts/enum-computed-member-name.ts
-error: An enum member cannot have a numeric name
+error: An enum member cannot have a numeric name.
    |
  1 | enum Numeric {
  2 |   [1] = 1,
@@ -463,7 +463,7 @@ error: An enum member cannot have a numeric name
 
 ✓ test/parser/misc/ts/enum-declaration-line-terminator.ts
 ✓ test/parser/misc/ts/enum-numeric-member-name.ts
-error: An enum member cannot have a numeric name
+error: An enum member cannot have a numeric name.
    |
  1 | enum StringName {
  2 |   "1" = 1,
@@ -548,7 +548,7 @@ error: 'export' modifier cannot be applied to ambient modules and module augment
    |
 
 ✓ test/parser/misc/ts/export-import-declaration.module.ts
-error: An import declaration cannot have modifiers
+error: An import declaration cannot have modifiers.
    |
  1 | export import { a } from "b";
    |        ^^^^^^^^^^^^^^^^^^^^^^
@@ -653,7 +653,7 @@ error: 'export' modifier cannot be applied to ambient modules and module augment
 ✓ test/parser/misc/ts/extends-fused-angle-type-args.ts
 ✓ test/parser/misc/ts/extends-non-null-assertion.ts
 ✓ test/parser/misc/ts/for-in-initializer.ts
-error: The variable declaration of a 'for...in' statement cannot have an initializer
+error: The variable declaration of a 'for...in' statement cannot have an initializer.
    |
  1 | for (var a = 1 in b);
    |          ^^^^^
@@ -696,7 +696,7 @@ error: Cannot use an export declaration outside a module
    |
 
 ✓ test/parser/misc/ts/import-type-clause-invalid.module.ts
-error: A type-only import can specify a default import or named bindings, but not both
+error: A type-only import can specify a default import or named bindings, but not both.
    |
  4 | 
  5 | import type defaultAndEmpty, {} from "d";
@@ -731,7 +731,7 @@ error: Expected '?' in the conditional type, but found 'extends'
 
 ✓ test/parser/misc/ts/instantiation-expression-edges.ts
 ✓ test/parser/misc/ts/instantiation-property-access-invalid.ts
-error: An instantiation expression cannot be followed by a property access
+error: An instantiation expression cannot be followed by a property access.
    |
  1 | // tsc 1477, a bare instantiation cannot be followed by a property access
  2 | a<b>.c;
@@ -834,7 +834,7 @@ error: A 'namespace' declaration should not be declared using the 'module' keywo
 
 ✓ test/parser/misc/ts/new-expression-non-null-callee.ts
 ✓ test/parser/misc/ts/object-literal-duplicate-names-legal.ts
-error: Duplicate identifier 'm'
+error: Duplicate identifier 'm'.
    |
 10 | declare const k: string;
 11 | const computed = { m() { return 1; }, m() { return 2; }, [k]: 1, [k]: 2 };
@@ -843,7 +843,7 @@ error: Duplicate identifier 'm'
    |
 
 ✓ test/parser/misc/ts/object-literal-duplicate-names.ts
-error: Duplicate identifier 'm'
+error: Duplicate identifier 'm'.
    |
  5 | // method x method
  6 | const methods = { m() { return 1; }, m() { return 2; } };
@@ -865,7 +865,7 @@ error: ';' expected.
 
 
 ✓ test/parser/misc/ts/optional-chain-write-for-in-of.ts
-error: The left-hand side of a 'for...of' statement may not be an optional property access
+error: The left-hand side of a 'for...of' statement may not be an optional property access.
    |
  8 | 
  9 | for (a?.b of xs) {}
@@ -876,7 +876,7 @@ error: The left-hand side of a 'for...of' statement may not be an optional prope
 
 
 ✓ test/parser/misc/ts/optional-chain-write-parens.ts
-error: The left-hand side of an assignment expression may not be an optional property access
+error: The left-hand side of an assignment expression may not be an optional property access.
    |
  8 | 
  9 | (a?.b) = v;
@@ -887,7 +887,7 @@ error: The left-hand side of an assignment expression may not be an optional pro
 
 
 ✓ test/parser/misc/ts/optional-chain-write-spans.ts
-error: The left-hand side of a 'for...of' statement may not be an optional property access
+error: The left-hand side of a 'for...of' statement may not be an optional property access.
    |
  7 | 
  8 | for (a?.b as any of xs) {}
@@ -898,7 +898,7 @@ error: The left-hand side of a 'for...of' statement may not be an optional prope
 
 
 ✓ test/parser/misc/ts/optional-chain-write-target.ts
-error: The left-hand side of an assignment expression may not be an optional property access
+error: The left-hand side of an assignment expression may not be an optional property access.
    |
  6 | declare let v: any;
  7 | a?.b! = v;
@@ -909,7 +909,7 @@ error: The left-hand side of an assignment expression may not be an optional pro
 
 
 ✓ test/parser/misc/ts/parameter-modifier-outside-constructor.ts
-error: A parameter property is only allowed in a constructor implementation
+error: A parameter property is only allowed in a constructor implementation.
    |
  6 | // parameter start stays a plain parameter name.
  7 | function f1(private x: number) {}
@@ -919,7 +919,7 @@ error: A parameter property is only allowed in a constructor implementation
 
 ✓ test/parser/misc/ts/parameter-pattern-decorators.ts
 ✓ test/parser/misc/ts/parameter-property-binding-pattern.ts
-error: A parameter property may not be declared using a binding pattern
+error: A parameter property may not be declared using a binding pattern.
    |
 10 | class ArrayPatterns {
 11 |   constructor(public []) {}
@@ -980,7 +980,7 @@ error: Classes may not have a static property named 'prototype'
 
 
 ✓ test/parser/misc/ts/redeclare-endule.ts
-error: Duplicate identifier 'x'
+error: Duplicate identifier 'x'.
    |
  2 | // enum 成员同时占值面与类型面，命名空间导出类型也相撞。
  3 | enum E { x = 1 }
@@ -999,7 +999,7 @@ error: A namespace declaration is only allowed at the top level of a namespace o
    |
 
 ✓ test/parser/misc/ts/redeclare-error-ambient.ts
-error: Cannot redeclare block-scoped variable 'A1'
+error: Cannot redeclare block-scoped variable 'A1'.
    |
  3 | // declare let + let
  4 | declare let A1: number;
@@ -1013,7 +1013,7 @@ error: Cannot redeclare block-scoped variable 'A1'
 
 
 ✓ test/parser/misc/ts/redeclare-error-class.ts
-error: Duplicate identifier 'B1'
+error: Duplicate identifier 'B1'.
    |
  3 | // class + class
  4 | class B1 {}
@@ -1027,7 +1027,7 @@ error: Duplicate identifier 'B1'
 
 
 ✓ test/parser/misc/ts/redeclare-error-enum.ts
-error: Duplicate identifier 'C1'
+error: Duplicate identifier 'C1'.
    |
  3 | // regular enum + const enum (different constness)
  4 | enum C1 {
@@ -1043,7 +1043,7 @@ error: Duplicate identifier 'C1'
 
 
 ✓ test/parser/misc/ts/redeclare-error-function.ts
-error: Duplicate identifier 'F1'
+error: Duplicate identifier 'F1'.
    |
  3 | // var + function
  4 | var F1 = 0;
@@ -1057,7 +1057,7 @@ error: Duplicate identifier 'F1'
 
 
 ✓ test/parser/misc/ts/redeclare-error-namespace.ts
-error: Duplicate identifier 'D1'
+error: Duplicate identifier 'D1'.
    |
  3 | // instantiated namespace + var (instantiated namespace occupies value space)
  4 | namespace D1 {
@@ -1073,7 +1073,7 @@ error: Duplicate identifier 'D1'
 
 
 ✓ test/parser/misc/ts/redeclare-error-type-alias.ts
-error: Duplicate identifier 'A1'
+error: Duplicate identifier 'A1'.
    |
  3 | // type alias + type alias
  4 | type A1 = number;
@@ -1096,7 +1096,7 @@ error: Cannot use an export declaration outside a module
    |
 
 ✓ test/parser/misc/ts/redeclare-escaped-identifier.ts
-error: Cannot redeclare block-scoped variable 'a'
+error: Cannot redeclare block-scoped variable 'a'.
    |
 14 |   static {
 15 |     let \u0061 = 1;
@@ -1114,7 +1114,7 @@ error: Cannot redeclare block-scoped variable 'a'
 ✓ test/parser/misc/ts/redeclare-merge-cross-space.ts
 ✓ test/parser/misc/ts/redeclare-merge-enum.ts
 ✓ test/parser/misc/ts/redeclare-merge-import.module.ts
-error: Duplicate identifier 'T7'
+error: Duplicate identifier 'T7'.
    |
 37 | // Two imports of the same name DO conflict (unambiguous duplicate).
 38 | import T7 from "./a";
@@ -1150,7 +1150,7 @@ error: Cannot use an export declaration outside a module
    |
 
 ✓ test/parser/misc/ts/redeclare-static-block-var.ts
-error: Cannot redeclare block-scoped variable 'x'
+error: Cannot redeclare block-scoped variable 'x'.
    |
  2 | // yuku 只在 var 位报一条，首位由 label 复原。
  3 | class A { static { let x; var x; } }
@@ -1176,7 +1176,7 @@ error: A rest parameter or binding pattern may not have a trailing comma.
 
 
 ✓ test/parser/misc/ts/signature-readonly-modifier.ts
-error: 'readonly' modifier can only appear on a property declaration or index signature
+error: 'readonly' modifier can only appear on a property declaration or index signature.
    |
  6 | interface OnSignatures {
  7 |   readonly method();
@@ -1209,7 +1209,7 @@ error: Invalid escape sequence in an untagged template literal
 
 
 ✓ test/parser/misc/ts/tuple-element-order.ts
-error: A required element cannot follow an optional element
+error: A required element cannot follow an optional element.
    |
  8 | 
  9 | type RequiredAfterOptional = [x?: A, y: B];
@@ -1221,7 +1221,7 @@ error: A required element cannot follow an optional element
 
 ✓ test/parser/misc/ts/type-assertion-vs-generic-arrow.ts
 ✓ test/parser/misc/ts/type-escaped-invalid.module.ts
-error: Keywords cannot contain escape characters
+error: Keywords cannot contain escape characters.
    |
  1 | import { a } from "a";
  2 | export \u0074ype { a };
