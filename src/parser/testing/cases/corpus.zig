@@ -118,7 +118,8 @@ fn verifySymbols(tree: *const ast.Tree, sem: *const Semantic) !void {
         }
 
         const name = tree.string(symbol.name);
-        const bound = sem.binding(symbol.scope, name) orelse return error.SymbolNotInScopeMap;
+        const key: semantic.NameKey = if (symbol.flags.private_name) .{ .private_name = name } else .{ .ordinary = name };
+        const bound = sem.bindingKey(symbol.scope, key) orelse return error.SymbolNotInScopeMap;
         if (bound != id) return error.ScopeMapPointsElsewhere;
 
         for (sem.uses(id)) |use| {
@@ -136,10 +137,11 @@ fn verifyReferences(tree: *const ast.Tree, sem: *const Semantic) !void {
         if (sem.referenceOf(ref.node) != id) return error.ReferenceNodeMismatch;
 
         const name = tree.string(ref.name);
-        const expected = sem.lookup(ref.scope, name, ref.flags.space);
-        // resolution knows the arguments barrier and type parameter visibility, lookup does not
-        const rules_may_differ = std.mem.eql(u8, name, "arguments") or
-            (expected != null and positionDependent(sem.symbol(expected.?).flags));
+        const key: semantic.NameKey = if (ref.flags.private_name) .{ .private_name = name } else .{ .ordinary = name };
+        const expected = sem.lookupKey(ref.scope, key, ref.flags.space);
+        // 只有普通引用应用隐式 arguments 和类型参数的可见性限制。
+        const rules_may_differ = !ref.flags.private_name and (std.mem.eql(u8, name, "arguments") or
+            (expected != null and positionDependent(sem.symbol(expected.?).flags)));
         if (ref.symbol == .none) {
             if (expected != null and !rules_may_differ) return error.UnresolvedButBound;
             continue;

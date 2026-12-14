@@ -104,7 +104,8 @@ The scope tree follows the specification.
 - A catch clause shares its scope with its body, unless its parameter has a default value or a computed key.
 - A named function or class expression has a scope of its own for its name.
 - A function body scopes its `let` and `const` apart from the parameters, as TypeScript does.
-- A class decorator sees the scope around its class, and a member decorator sees the class scope.
+- A class scope contains its type parameters and heritage. Its child `.class_body` scope contains its private declarations, inherits strict mode, and is not a hoist target.
+- A class decorator sees the scope around its class. Member and parameter decorators see the class body scope, not a method signature.
 - Strict mode comes from modules, classes, and `"use strict"` directives.
 - In sloppy JavaScript, a plain function declared in a block or an `if` clause binds where a `var` of its name would, unless that `var` would be an error, as engines run it ([Annex B](https://tc39.es/ecma262/#sec-block-level-function-declarations-web-legacy-compatibility-semantics)).
 
@@ -150,22 +151,20 @@ function f() {
 
 ## [Private names]($section.id('private-names'))
 
-Private class names have a separate index in the Zig model. They are not symbols or references. Both modes of `analyze` and the semantic traverser populate the index; `parse` and standalone `check` do not.
+Private names are symbols and references with `flags.private_name` set. Both modes of `analyze` and the semantic traverser record them; `parse` and standalone `check` do not.
+
+- Use `symbolOf` on a class member's `private_identifier` key. One symbol per class body and decoded name collects all declaration leaves in `decls`, including accessor pairs, overloads, and conflicting declarations, regardless of static or instance side.
+- Use `referenceOf` on the name leaf of `obj.#x`, `#x in obj`, or a qualified type query like `typeof obj.#x.y`. An unresolved use still has a reference with `symbol = .none`. For a private reference, `write` means writing the member, not rebinding the name.
+- The parent of a private symbol's scope node is its class node, even for an anonymous class. A class's own decorators and heritage are outside its body; a base class is not an enclosing scope. A binding says nothing about whether an access is legal for the receiver.
 
 ```zig
-pub fn privateNameOf(self: *const Semantic, name_node: ast.NodeIndex) ?PrivateName
-pub fn privateGroup(self: *const Semantic, id: PrivateGroupId) PrivateGroup
-pub fn privateGroupDecls(self: *const Semantic, id: PrivateGroupId) []const ast.NodeIndex
+pub fn bindingKey(self: Semantic, scope_id: ScopeId, key: NameKey) ?SymbolId
+pub fn lookupKey(self: Semantic, scope_id: ScopeId, key: NameKey, space: Reference.Space) ?SymbolId
 ```
 
-Pass the `private_identifier` leaf: a class member's key, the property of `obj.#x`, or the left operand of `#x in obj`. `null` means the node is not a private name in a supported position. A recognized use with no lexical declaration has a row with both candidates set to `.none`.
+Pass `.{ .private_name = "x" }` to query `#x` by its decoded name without `#`. `bindingKey` checks the specified scope only. `lookupKey` follows lexical parents, not inheritance, in `.value`, `.typeof`, or `.any`. To query a shadowed declaration, start from the symbol's scope parent. Use `.{ .ordinary = "x" }`, `binding`, or `lookup` for ordinary names; a quoted ordinary name `"#x"` does not query a private name. `bindings` enumerates both categories.
 
-- `PrivateName.role` is `.declaration`, `.member` (including writes and calls), `.brand_check`, or `.super_member`.
-- `PrivateName.lexical` has `.instance` and `.static_` candidates (`PrivateGroupId` or `.none`). A declaration gives only its own side. A use gives all candidates for the decoded name in the nearest declaring class body, regardless of the receiver. If recovery leaves a conflicting static and instance declaration in that body, both candidates are retained.
-- `PrivateGroup.class_node` is the `.class` node, even for anonymous classes; `side` is `.instance` or `.static_`. `shadowed` records the same name's candidates in the nearest enclosing class body that declares it. A class's own decorators and heritage are outside its body, and base classes are not enclosing class bodies.
-- `privateGroupDecls` gives the name leaves in source order. A single group per class, name, and side collects accessor pairs, overloads, and even conflicting declarations. A group or a candidate, including for `super.#x`, does not prove that a declaration or access is legal.
-
-Group IDs are local to the model. Class node indices identify classes for the lifetime of the unmodified tree; do not compare either kind of ID across trees. Reanalyze after reparsing or transforming the AST.
+These are Zig APIs. The JavaScript analyzer does not yet expose a compatible representation of the new scope kind and names. Symbol and scope IDs are local to a model; reanalyze after reparsing or transforming the tree.
 
 ## [Module records]($section.id('module-records'))
 

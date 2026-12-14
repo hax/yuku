@@ -390,7 +390,7 @@ const Collector = struct {
         }
 
         for (self.sem.references) |ref| {
-            if (ref.symbol != .none or ref.flags.type_position) continue;
+            if (ref.symbol != .none or ref.flags.type_position or ref.flags.private_name) continue;
             const name = tree.string(ref.name);
             inline for (.{ "require", "module", "exports" }) |free| {
                 if (std.mem.eql(u8, name, free)) @field(self.flags, "uses_" ++ free) = true;
