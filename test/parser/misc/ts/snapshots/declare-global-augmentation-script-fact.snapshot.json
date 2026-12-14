@@ -1,0 +1,120 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 319,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSModuleDeclaration",
+        "start": 242,
+        "end": 277,
+        "id": {
+          "type": "Literal",
+          "start": 257,
+          "end": 260,
+          "value": "m",
+          "raw": "\"m\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 261,
+          "end": 277,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 265,
+              "end": 275,
+              "id": {
+                "type": "Identifier",
+                "start": 265,
+                "end": 271,
+                "name": "global",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 272,
+                "end": 275,
+                "body": []
+              },
+              "kind": "global",
+              "declare": false,
+              "global": true
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 279,
+        "end": 318,
+        "id": {
+          "type": "Literal",
+          "start": 294,
+          "end": 297,
+          "value": "a",
+          "raw": "\"a\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 298,
+          "end": 318,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 302,
+              "end": 316,
+              "id": {
+                "type": "Literal",
+                "start": 309,
+                "end": 312,
+                "value": "b",
+                "raw": "\"b\""
+              },
+              "kind": "module",
+              "declare": false,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 313,
+                "end": 316,
+                "body": []
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " Without an import or export the file is a script: the top level ambient module",
+      "start": 0,
+      "end": 81
+    },
+    {
+      "type": "Line",
+      "value": " declaration is exactly the container a global augmentation is allowed in, and a",
+      "start": 82,
+      "end": 164
+    },
+    {
+      "type": "Line",
+      "value": " module declaration directly inside it may nest. tsc reports nothing here.",
+      "start": 165,
+      "end": 241
+    }
+  ],
+  "diagnostics": []
+}

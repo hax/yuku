@@ -276,7 +276,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Only ambient modules can use quoted names",
+      "message": "Only ambient modules can use quoted names.",
       "path": null,
       "start": 210,
       "end": 217,
@@ -285,7 +285,7 @@
     },
     {
       "severity": "error",
-      "message": "Only ambient modules can use quoted names",
+      "message": "Only ambient modules can use quoted names.",
       "path": null,
       "start": 288,
       "end": 301,
@@ -294,7 +294,7 @@
     },
     {
       "severity": "error",
-      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "message": "Ambient modules cannot be nested in other modules or namespaces.",
       "path": null,
       "start": 288,
       "end": 301,
@@ -303,7 +303,7 @@
     },
     {
       "severity": "error",
-      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "message": "Ambient modules cannot be nested in other modules or namespaces.",
       "path": null,
       "start": 387,
       "end": 398,
@@ -312,7 +312,7 @@
     },
     {
       "severity": "error",
-      "message": "An ambient module declaration is only allowed at the top level in a file",
+      "message": "An ambient module declaration is only allowed at the top level in a file.",
       "path": null,
       "start": 440,
       "end": 446,
@@ -321,7 +321,7 @@
     },
     {
       "severity": "error",
-      "message": "An ambient module declaration is only allowed at the top level in a file",
+      "message": "An ambient module declaration is only allowed at the top level in a file.",
       "path": null,
       "start": 525,
       "end": 531,

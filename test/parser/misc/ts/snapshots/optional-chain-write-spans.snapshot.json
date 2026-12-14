@@ -1,0 +1,614 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 558,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 193,
+        "end": 212,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 205,
+            "end": 211,
+            "id": {
+              "type": "Identifier",
+              "start": 205,
+              "end": 211,
+              "name": "a",
+              "decorators": [],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 206,
+                "end": 211,
+                "typeAnnotation": {
+                  "type": "TSAnyKeyword",
+                  "start": 208,
+                  "end": 211
+                }
+              },
+              "optional": false
+            },
+            "init": null,
+            "definite": false
+          }
+        ],
+        "declare": true
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 213,
+        "end": 233,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 225,
+            "end": 232,
+            "id": {
+              "type": "Identifier",
+              "start": 225,
+              "end": 232,
+              "name": "xs",
+              "decorators": [],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 227,
+                "end": 232,
+                "typeAnnotation": {
+                  "type": "TSAnyKeyword",
+                  "start": 229,
+                  "end": 232
+                }
+              },
+              "optional": false
+            },
+            "init": null,
+            "definite": false
+          }
+        ],
+        "declare": true
+      },
+      {
+        "type": "ForOfStatement",
+        "start": 235,
+        "end": 261,
+        "left": {
+          "type": "TSAsExpression",
+          "start": 240,
+          "end": 251,
+          "expression": {
+            "type": "ChainExpression",
+            "start": 240,
+            "end": 244,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 240,
+              "end": 244,
+              "object": {
+                "type": "Identifier",
+                "start": 240,
+                "end": 241,
+                "name": "a",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 243,
+                "end": 244,
+                "name": "b",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "computed": false,
+              "optional": true
+            }
+          },
+          "typeAnnotation": {
+            "type": "TSAnyKeyword",
+            "start": 248,
+            "end": 251
+          }
+        },
+        "right": {
+          "type": "Identifier",
+          "start": 255,
+          "end": 257,
+          "name": "xs",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "BlockStatement",
+          "start": 259,
+          "end": 261,
+          "body": []
+        },
+        "await": false
+      },
+      {
+        "type": "ForInStatement",
+        "start": 262,
+        "end": 288,
+        "left": {
+          "type": "TSAsExpression",
+          "start": 267,
+          "end": 278,
+          "expression": {
+            "type": "ChainExpression",
+            "start": 267,
+            "end": 271,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 267,
+              "end": 271,
+              "object": {
+                "type": "Identifier",
+                "start": 267,
+                "end": 268,
+                "name": "a",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 270,
+                "end": 271,
+                "name": "b",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "computed": false,
+              "optional": true
+            }
+          },
+          "typeAnnotation": {
+            "type": "TSAnyKeyword",
+            "start": 275,
+            "end": 278
+          }
+        },
+        "right": {
+          "type": "Identifier",
+          "start": 282,
+          "end": 284,
+          "name": "xs",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "BlockStatement",
+          "start": 286,
+          "end": 288,
+          "body": []
+        }
+      },
+      {
+        "type": "ForOfStatement",
+        "start": 289,
+        "end": 309,
+        "left": {
+          "type": "ChainExpression",
+          "start": 294,
+          "end": 299,
+          "expression": {
+            "type": "TSNonNullExpression",
+            "start": 294,
+            "end": 299,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 294,
+              "end": 298,
+              "object": {
+                "type": "Identifier",
+                "start": 294,
+                "end": 295,
+                "name": "a",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 297,
+                "end": 298,
+                "name": "b",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "computed": false,
+              "optional": true
+            }
+          }
+        },
+        "right": {
+          "type": "Identifier",
+          "start": 303,
+          "end": 305,
+          "name": "xs",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "BlockStatement",
+          "start": 307,
+          "end": 309,
+          "body": []
+        },
+        "await": false
+      },
+      {
+        "type": "ForOfStatement",
+        "start": 310,
+        "end": 331,
+        "left": {
+          "type": "ParenthesizedExpression",
+          "start": 315,
+          "end": 321,
+          "expression": {
+            "type": "ChainExpression",
+            "start": 316,
+            "end": 320,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 316,
+              "end": 320,
+              "object": {
+                "type": "Identifier",
+                "start": 316,
+                "end": 317,
+                "name": "a",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 319,
+                "end": 320,
+                "name": "b",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "computed": false,
+              "optional": true
+            }
+          }
+        },
+        "right": {
+          "type": "Identifier",
+          "start": 325,
+          "end": 327,
+          "name": "xs",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "BlockStatement",
+          "start": 329,
+          "end": 331,
+          "body": []
+        },
+        "await": false
+      },
+      {
+        "type": "ForOfStatement",
+        "start": 332,
+        "end": 360,
+        "left": {
+          "type": "ParenthesizedExpression",
+          "start": 337,
+          "end": 350,
+          "expression": {
+            "type": "TSAsExpression",
+            "start": 338,
+            "end": 349,
+            "expression": {
+              "type": "ChainExpression",
+              "start": 338,
+              "end": 342,
+              "expression": {
+                "type": "MemberExpression",
+                "start": 338,
+                "end": 342,
+                "object": {
+                  "type": "Identifier",
+                  "start": 338,
+                  "end": 339,
+                  "name": "a",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "property": {
+                  "type": "Identifier",
+                  "start": 341,
+                  "end": 342,
+                  "name": "b",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "computed": false,
+                "optional": true
+              }
+            },
+            "typeAnnotation": {
+              "type": "TSAnyKeyword",
+              "start": 346,
+              "end": 349
+            }
+          }
+        },
+        "right": {
+          "type": "Identifier",
+          "start": 354,
+          "end": 356,
+          "name": "xs",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "BlockStatement",
+          "start": 358,
+          "end": 360,
+          "body": []
+        },
+        "await": false
+      },
+      {
+        "type": "ForOfStatement",
+        "start": 437,
+        "end": 456,
+        "left": {
+          "type": "ParenthesizedExpression",
+          "start": 442,
+          "end": 445,
+          "expression": {
+            "type": "Literal",
+            "start": 443,
+            "end": 444,
+            "value": 1,
+            "raw": "1"
+          }
+        },
+        "right": {
+          "type": "ArrayExpression",
+          "start": 449,
+          "end": 452,
+          "elements": [
+            {
+              "type": "Literal",
+              "start": 450,
+              "end": 451,
+              "value": 2,
+              "raw": "2"
+            }
+          ]
+        },
+        "body": {
+          "type": "BlockStatement",
+          "start": 454,
+          "end": 456,
+          "body": []
+        },
+        "await": false
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 526,
+        "end": 545,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 526,
+          "end": 544,
+          "left": {
+            "type": "ParenthesizedExpression",
+            "start": 526,
+            "end": 539,
+            "expression": {
+              "type": "TSAsExpression",
+              "start": 527,
+              "end": 538,
+              "expression": {
+                "type": "ChainExpression",
+                "start": 527,
+                "end": 531,
+                "expression": {
+                  "type": "MemberExpression",
+                  "start": 527,
+                  "end": 531,
+                  "object": {
+                    "type": "Identifier",
+                    "start": 527,
+                    "end": 528,
+                    "name": "a",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "property": {
+                    "type": "Identifier",
+                    "start": 530,
+                    "end": 531,
+                    "name": "b",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "computed": false,
+                  "optional": true
+                }
+              },
+              "typeAnnotation": {
+                "type": "TSAnyKeyword",
+                "start": 535,
+                "end": 538
+              }
+            }
+          },
+          "right": {
+            "type": "Literal",
+            "start": 543,
+            "end": 544,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "+="
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 547,
+        "end": 557,
+        "expression": {
+          "type": "CallExpression",
+          "start": 547,
+          "end": 556,
+          "callee": {
+            "type": "MemberExpression",
+            "start": 547,
+            "end": 554,
+            "object": {
+              "type": "Literal",
+              "start": 547,
+              "end": 549,
+              "value": "",
+              "raw": "\"\""
+            },
+            "property": {
+              "type": "Identifier",
+              "start": 550,
+              "end": 554,
+              "name": "trim",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "computed": false,
+            "optional": false
+          },
+          "arguments": [],
+          "optional": false,
+          "typeArguments": null
+        },
+        "directive": null
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " The diagnostic covers the whole write position. `as`, `!` and parentheses do",
+      "start": 0,
+      "end": 79
+    },
+    {
+      "type": "Line",
+      "value": " not change whether the target is an optional chain, and they stay inside the",
+      "start": 80,
+      "end": 159
+    },
+    {
+      "type": "Line",
+      "value": " span the way tsc reports it.",
+      "start": 160,
+      "end": 191
+    },
+    {
+      "type": "Line",
+      "value": " a parenthesized target that is no target at all reports the whole `(1)`",
+      "start": 362,
+      "end": 436
+    },
+    {
+      "type": "Line",
+      "value": " the same judgement selects the message for a compound assignment",
+      "start": 458,
+      "end": 525
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "The left-hand side of a 'for...of' statement may not be an optional property access",
+      "path": null,
+      "start": 240,
+      "end": 251,
+      "labels": [],
+      "help": "Use '.' instead of '?.'"
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of a 'for...in' statement may not be an optional property access",
+      "path": null,
+      "start": 267,
+      "end": 278,
+      "labels": [],
+      "help": "Use '.' instead of '?.'"
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of a 'for...of' statement may not be an optional property access",
+      "path": null,
+      "start": 294,
+      "end": 299,
+      "labels": [],
+      "help": "Use '.' instead of '?.'"
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of a 'for...of' statement may not be an optional property access",
+      "path": null,
+      "start": 315,
+      "end": 321,
+      "labels": [],
+      "help": "Use '.' instead of '?.'"
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of a 'for...of' statement may not be an optional property access",
+      "path": null,
+      "start": 337,
+      "end": 350,
+      "labels": [],
+      "help": "Use '.' instead of '?.'"
+    },
+    {
+      "severity": "error",
+      "message": "A parenthesized assignment target must be a variable or a property access",
+      "path": null,
+      "start": 442,
+      "end": 445,
+      "labels": [],
+      "help": "Remove the parentheses"
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "path": null,
+      "start": 526,
+      "end": 539,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

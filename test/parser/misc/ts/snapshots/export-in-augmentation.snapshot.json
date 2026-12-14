@@ -1,0 +1,412 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 759,
+    "sourceType": "module",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 106,
+        "end": 116,
+        "declaration": null,
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 118,
+        "end": 758,
+        "id": {
+          "type": "Identifier",
+          "start": 126,
+          "end": 132,
+          "name": "global",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 133,
+          "end": 758,
+          "body": [
+            {
+              "type": "ExportNamedDeclaration",
+              "start": 137,
+              "end": 146,
+              "declaration": null,
+              "specifiers": [],
+              "source": null,
+              "attributes": [],
+              "exportKind": "value"
+            },
+            {
+              "type": "ExportNamedDeclaration",
+              "start": 197,
+              "end": 215,
+              "declaration": null,
+              "specifiers": [
+                {
+                  "type": "ExportSpecifier",
+                  "start": 206,
+                  "end": 213,
+                  "local": {
+                    "type": "Identifier",
+                    "start": 206,
+                    "end": 213,
+                    "name": "missing",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "exported": {
+                    "type": "Identifier",
+                    "start": 206,
+                    "end": 213,
+                    "name": "missing",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "exportKind": "value"
+                }
+              ],
+              "source": null,
+              "attributes": [],
+              "exportKind": "value"
+            },
+            {
+              "type": "ExportAllDeclaration",
+              "start": 257,
+              "end": 274,
+              "exported": null,
+              "source": {
+                "type": "Literal",
+                "start": 271,
+                "end": 274,
+                "value": "m",
+                "raw": "\"m\""
+              },
+              "attributes": [],
+              "exportKind": "value"
+            },
+            {
+              "type": "ExportNamedDeclaration",
+              "start": 317,
+              "end": 338,
+              "declaration": {
+                "type": "VariableDeclaration",
+                "start": 324,
+                "end": 338,
+                "kind": "const",
+                "declarations": [
+                  {
+                    "type": "VariableDeclarator",
+                    "start": 330,
+                    "end": 338,
+                    "id": {
+                      "type": "Identifier",
+                      "start": 330,
+                      "end": 334,
+                      "name": "kept",
+                      "decorators": [],
+                      "typeAnnotation": null,
+                      "optional": false
+                    },
+                    "init": {
+                      "type": "Literal",
+                      "start": 337,
+                      "end": 338,
+                      "value": 1,
+                      "raw": "1"
+                    },
+                    "definite": false
+                  }
+                ],
+                "declare": false
+              },
+              "specifiers": [],
+              "source": null,
+              "attributes": [],
+              "exportKind": "value"
+            },
+            {
+              "type": "TSExportAssignment",
+              "start": 377,
+              "end": 387,
+              "expression": {
+                "type": "Literal",
+                "start": 386,
+                "end": 387,
+                "value": 1,
+                "raw": "1"
+              }
+            },
+            {
+              "type": "TSExportAssignment",
+              "start": 448,
+              "end": 463,
+              "expression": {
+                "type": "Identifier",
+                "start": 457,
+                "end": 463,
+                "name": "Target",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              }
+            },
+            {
+              "type": "ExportDefaultDeclaration",
+              "start": 508,
+              "end": 524,
+              "declaration": {
+                "type": "Literal",
+                "start": 523,
+                "end": 524,
+                "value": 1,
+                "raw": "1"
+              },
+              "exportKind": "value"
+            },
+            {
+              "type": "ExportDefaultDeclaration",
+              "start": 579,
+              "end": 600,
+              "declaration": {
+                "type": "Identifier",
+                "start": 594,
+                "end": 600,
+                "name": "Target",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "exportKind": "value"
+            },
+            {
+              "type": "ExportDefaultDeclaration",
+              "start": 639,
+              "end": 671,
+              "declaration": {
+                "type": "ClassDeclaration",
+                "start": 654,
+                "end": 671,
+                "decorators": [],
+                "id": {
+                  "type": "Identifier",
+                  "start": 660,
+                  "end": 668,
+                  "name": "Declared",
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false
+                },
+                "superClass": null,
+                "body": {
+                  "type": "ClassBody",
+                  "start": 669,
+                  "end": 671,
+                  "body": []
+                },
+                "typeParameters": null,
+                "superTypeArguments": null,
+                "implements": [],
+                "abstract": false,
+                "declare": false
+              },
+              "exportKind": "value"
+            },
+            {
+              "type": "TSNamespaceExportDeclaration",
+              "start": 699,
+              "end": 720,
+              "id": {
+                "type": "Identifier",
+                "start": 719,
+                "end": 720,
+                "name": "F",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              }
+            }
+          ]
+        },
+        "kind": "global",
+        "declare": true,
+        "global": true
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " #34：模块增强（declare global）不收任何没有声明的 export（TS2666），ambient 语境里的",
+      "start": 0,
+      "end": 64
+    },
+    {
+      "type": "Line",
+      "value": " export assignment 还只收标识符或点分名（TS2714）。",
+      "start": 65,
+      "end": 105
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS2666",
+      "start": 180,
+      "end": 194
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS2666",
+      "start": 240,
+      "end": 254
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS2666",
+      "start": 300,
+      "end": 314
+    },
+    {
+      "type": "Line",
+      "value": " tsc: silent",
+      "start": 360,
+      "end": 374
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS2666 and TS2714",
+      "start": 420,
+      "end": 445
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS2666",
+      "start": 491,
+      "end": 505
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS2666 and TS2714",
+      "start": 551,
+      "end": 576
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS2666",
+      "start": 622,
+      "end": 636
+    },
+    {
+      "type": "Line",
+      "value": " tsc: silent",
+      "start": 682,
+      "end": 696
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1316",
+      "start": 742,
+      "end": 756
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Exports and export assignments are not permitted in module augmentations.",
+      "path": null,
+      "start": 137,
+      "end": 143,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Exports and export assignments are not permitted in module augmentations.",
+      "path": null,
+      "start": 197,
+      "end": 203,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Exports and export assignments are not permitted in module augmentations.",
+      "path": null,
+      "start": 257,
+      "end": 263,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Exports and export assignments are not permitted in module augmentations.",
+      "path": null,
+      "start": 377,
+      "end": 383,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The expression of an export assignment must be an identifier or qualified name in an ambient context.",
+      "path": null,
+      "start": 386,
+      "end": 387,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Exports and export assignments are not permitted in module augmentations.",
+      "path": null,
+      "start": 448,
+      "end": 454,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Exports and export assignments are not permitted in module augmentations.",
+      "path": null,
+      "start": 508,
+      "end": 514,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The expression of an export assignment must be an identifier or qualified name in an ambient context.",
+      "path": null,
+      "start": 523,
+      "end": 524,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Exports and export assignments are not permitted in module augmentations.",
+      "path": null,
+      "start": 579,
+      "end": 585,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Global module exports may only appear at top level.",
+      "path": null,
+      "start": 699,
+      "end": 720,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

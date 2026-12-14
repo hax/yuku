@@ -484,7 +484,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Statements are not allowed in ambient contexts",
+      "message": "Statements are not allowed in ambient contexts.",
       "path": null,
       "start": 355,
       "end": 356,
@@ -493,7 +493,7 @@
     },
     {
       "severity": "error",
-      "message": "Statements are not allowed in ambient contexts",
+      "message": "Statements are not allowed in ambient contexts.",
       "path": null,
       "start": 501,
       "end": 502,
@@ -502,7 +502,7 @@
     },
     {
       "severity": "error",
-      "message": "Statements are not allowed in ambient contexts",
+      "message": "Statements are not allowed in ambient contexts.",
       "path": null,
       "start": 663,
       "end": 664,
@@ -520,7 +520,7 @@
     },
     {
       "severity": "error",
-      "message": "Statements are not allowed in ambient contexts",
+      "message": "Statements are not allowed in ambient contexts.",
       "path": null,
       "start": 850,
       "end": 851,
@@ -529,7 +529,7 @@
     },
     {
       "severity": "error",
-      "message": "Statements are not allowed in ambient contexts",
+      "message": "Statements are not allowed in ambient contexts.",
       "path": null,
       "start": 992,
       "end": 993,
@@ -538,19 +538,19 @@
     },
     {
       "severity": "error",
-      "message": "Augmentations for the global scope can only be directly nested in external modules or ambient module declarations",
+      "message": "Statements are not allowed in ambient contexts.",
       "path": null,
-      "start": 912,
-      "end": 918,
+      "start": 1132,
+      "end": 1133,
       "labels": [],
       "help": null
     },
     {
       "severity": "error",
-      "message": "Statements are not allowed in ambient contexts",
+      "message": "Augmentations for the global scope can only be directly nested in external modules or ambient module declarations.",
       "path": null,
-      "start": 1132,
-      "end": 1133,
+      "start": 912,
+      "end": 918,
       "labels": [],
       "help": null
     }

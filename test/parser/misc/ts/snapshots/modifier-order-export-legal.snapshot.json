@@ -1,0 +1,461 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 308,
+    "sourceType": "module",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 20,
+        "end": 45,
+        "declaration": {
+          "type": "ClassDeclaration",
+          "start": 27,
+          "end": 45,
+          "decorators": [],
+          "id": {
+            "type": "Identifier",
+            "start": 41,
+            "end": 42,
+            "name": "A",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "superClass": null,
+          "body": {
+            "type": "ClassBody",
+            "start": 43,
+            "end": 45,
+            "body": []
+          },
+          "typeParameters": null,
+          "superTypeArguments": null,
+          "implements": [],
+          "abstract": false,
+          "declare": true
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "type"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 46,
+        "end": 93,
+        "declaration": {
+          "type": "ClassDeclaration",
+          "start": 53,
+          "end": 93,
+          "decorators": [],
+          "id": {
+            "type": "Identifier",
+            "start": 68,
+            "end": 69,
+            "name": "B",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "superClass": null,
+          "body": {
+            "type": "ClassBody",
+            "start": 70,
+            "end": 93,
+            "body": [
+              {
+                "type": "TSAbstractMethodDefinition",
+                "start": 72,
+                "end": 91,
+                "decorators": [],
+                "key": {
+                  "type": "Identifier",
+                  "start": 81,
+                  "end": 82,
+                  "name": "m",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "value": {
+                  "type": "TSEmptyBodyFunctionExpression",
+                  "start": 82,
+                  "end": 91,
+                  "id": null,
+                  "generator": false,
+                  "async": false,
+                  "params": [],
+                  "body": null,
+                  "expression": false,
+                  "typeParameters": null,
+                  "returnType": {
+                    "type": "TSTypeAnnotation",
+                    "start": 84,
+                    "end": 90,
+                    "typeAnnotation": {
+                      "type": "TSVoidKeyword",
+                      "start": 86,
+                      "end": 90
+                    }
+                  },
+                  "declare": false
+                },
+                "kind": "method",
+                "computed": false,
+                "static": false,
+                "override": false,
+                "optional": false,
+                "accessibility": null
+              }
+            ]
+          },
+          "typeParameters": null,
+          "superTypeArguments": null,
+          "implements": [],
+          "abstract": true,
+          "declare": false
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 94,
+        "end": 149,
+        "declaration": {
+          "type": "ClassDeclaration",
+          "start": 101,
+          "end": 149,
+          "decorators": [],
+          "id": {
+            "type": "Identifier",
+            "start": 124,
+            "end": 125,
+            "name": "C",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "superClass": null,
+          "body": {
+            "type": "ClassBody",
+            "start": 126,
+            "end": 149,
+            "body": [
+              {
+                "type": "TSAbstractMethodDefinition",
+                "start": 128,
+                "end": 147,
+                "decorators": [],
+                "key": {
+                  "type": "Identifier",
+                  "start": 137,
+                  "end": 138,
+                  "name": "m",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "value": {
+                  "type": "TSEmptyBodyFunctionExpression",
+                  "start": 138,
+                  "end": 147,
+                  "id": null,
+                  "generator": false,
+                  "async": false,
+                  "params": [],
+                  "body": null,
+                  "expression": false,
+                  "typeParameters": null,
+                  "returnType": {
+                    "type": "TSTypeAnnotation",
+                    "start": 140,
+                    "end": 146,
+                    "typeAnnotation": {
+                      "type": "TSVoidKeyword",
+                      "start": 142,
+                      "end": 146
+                    }
+                  },
+                  "declare": false
+                },
+                "kind": "method",
+                "computed": false,
+                "static": false,
+                "override": false,
+                "optional": false,
+                "accessibility": null
+              }
+            ]
+          },
+          "typeParameters": null,
+          "superTypeArguments": null,
+          "implements": [],
+          "abstract": true,
+          "declare": true
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "type"
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 150,
+        "end": 198,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 173,
+          "end": 174,
+          "name": "D",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 175,
+          "end": 198,
+          "body": [
+            {
+              "type": "TSAbstractMethodDefinition",
+              "start": 177,
+              "end": 196,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 186,
+                "end": 187,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "TSEmptyBodyFunctionExpression",
+                "start": 187,
+                "end": 196,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": null,
+                "expression": false,
+                "typeParameters": null,
+                "returnType": {
+                  "type": "TSTypeAnnotation",
+                  "start": 189,
+                  "end": 195,
+                  "typeAnnotation": {
+                    "type": "TSVoidKeyword",
+                    "start": 191,
+                    "end": 195
+                  }
+                },
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": true,
+        "declare": true
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 199,
+        "end": 247,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 222,
+          "end": 223,
+          "name": "E",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 224,
+          "end": 247,
+          "body": [
+            {
+              "type": "TSAbstractMethodDefinition",
+              "start": 226,
+              "end": 245,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 235,
+                "end": 236,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "TSEmptyBodyFunctionExpression",
+                "start": 236,
+                "end": 245,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": null,
+                "expression": false,
+                "typeParameters": null,
+                "returnType": {
+                  "type": "TSTypeAnnotation",
+                  "start": 238,
+                  "end": 244,
+                  "typeAnnotation": {
+                    "type": "TSVoidKeyword",
+                    "start": 240,
+                    "end": 244
+                  }
+                },
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": true,
+        "declare": true
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 248,
+        "end": 266,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 262,
+          "end": 263,
+          "name": "F",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 264,
+          "end": 266,
+          "body": []
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": true
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 267,
+        "end": 307,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 282,
+          "end": 283,
+          "name": "G",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 284,
+          "end": 307,
+          "body": [
+            {
+              "type": "TSAbstractMethodDefinition",
+              "start": 286,
+              "end": 305,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 295,
+                "end": 296,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "TSEmptyBodyFunctionExpression",
+                "start": 296,
+                "end": 305,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": null,
+                "expression": false,
+                "typeParameters": null,
+                "returnType": {
+                  "type": "TSTypeAnnotation",
+                  "start": 298,
+                  "end": 304,
+                  "typeAnnotation": {
+                    "type": "TSVoidKeyword",
+                    "start": 300,
+                    "end": 304
+                  }
+                },
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": true,
+        "declare": false
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " 合法的修饰符顺序：没有任何诊断。",
+      "start": 0,
+      "end": 19
+    }
+  ],
+  "diagnostics": []
+}

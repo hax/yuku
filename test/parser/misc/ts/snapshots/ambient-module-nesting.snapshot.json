@@ -593,7 +593,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 361,
       "end": 368,
@@ -602,16 +602,7 @@
     },
     {
       "severity": "error",
-      "message": "Ambient modules cannot be nested in other modules or namespaces",
-      "path": null,
-      "start": 376,
-      "end": 382,
-      "labels": [],
-      "help": null
-    },
-    {
-      "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 442,
       "end": 449,
@@ -620,7 +611,7 @@
     },
     {
       "severity": "error",
-      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "message": "Ambient modules cannot be nested in other modules or namespaces.",
       "path": null,
       "start": 457,
       "end": 463,
@@ -629,7 +620,7 @@
     },
     {
       "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 516,
       "end": 523,
@@ -638,16 +629,7 @@
     },
     {
       "severity": "error",
-      "message": "Ambient modules cannot be nested in other modules or namespaces",
-      "path": null,
-      "start": 531,
-      "end": 537,
-      "labels": [],
-      "help": null
-    },
-    {
-      "severity": "error",
-      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "message": "Ambient modules cannot be nested in other modules or namespaces.",
       "path": null,
       "start": 634,
       "end": 637,
@@ -656,7 +638,7 @@
     },
     {
       "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 810,
       "end": 817,
@@ -665,16 +647,7 @@
     },
     {
       "severity": "error",
-      "message": "Ambient modules cannot be nested in other modules or namespaces",
-      "path": null,
-      "start": 825,
-      "end": 832,
-      "labels": [],
-      "help": null
-    },
-    {
-      "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 839,
       "end": 846,
@@ -683,7 +656,7 @@
     },
     {
       "severity": "error",
-      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "message": "Ambient modules cannot be nested in other modules or namespaces.",
       "path": null,
       "start": 854,
       "end": 865,
@@ -692,7 +665,7 @@
     },
     {
       "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 974,
       "end": 981,
@@ -701,7 +674,7 @@
     },
     {
       "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 1000,
       "end": 1007,
@@ -710,7 +683,7 @@
     },
     {
       "severity": "error",
-      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "message": "Ambient modules cannot be nested in other modules or namespaces.",
       "path": null,
       "start": 1015,
       "end": 1018,
@@ -719,7 +692,7 @@
     },
     {
       "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 1148,
       "end": 1155,
@@ -728,16 +701,7 @@
     },
     {
       "severity": "error",
-      "message": "Ambient modules cannot be nested in other modules or namespaces",
-      "path": null,
-      "start": 1163,
-      "end": 1173,
-      "labels": [],
-      "help": null
-    },
-    {
-      "severity": "error",
-      "message": "'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible",
+      "message": "'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible.",
       "path": null,
       "start": 1141,
       "end": 1147,
@@ -746,7 +710,7 @@
     },
     {
       "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 1311,
       "end": 1318,
@@ -755,7 +719,7 @@
     },
     {
       "severity": "error",
-      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "message": "Ambient modules cannot be nested in other modules or namespaces.",
       "path": null,
       "start": 1326,
       "end": 1332,
@@ -764,10 +728,46 @@
     },
     {
       "severity": "error",
-      "message": "An ambient module declaration is only allowed at the top level in a file",
+      "message": "An ambient module declaration is only allowed at the top level in a file.",
       "path": null,
       "start": 1443,
       "end": 1450,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Ambient modules cannot be nested in other modules or namespaces.",
+      "path": null,
+      "start": 376,
+      "end": 382,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Ambient modules cannot be nested in other modules or namespaces.",
+      "path": null,
+      "start": 531,
+      "end": 537,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Ambient modules cannot be nested in other modules or namespaces.",
+      "path": null,
+      "start": 825,
+      "end": 832,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Ambient modules cannot be nested in other modules or namespaces.",
+      "path": null,
+      "start": 1163,
+      "end": 1173,
       "labels": [],
       "help": null
     }

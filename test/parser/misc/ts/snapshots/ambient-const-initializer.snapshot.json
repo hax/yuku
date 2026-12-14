@@ -1,0 +1,612 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 787,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 141,
+        "end": 167,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 155,
+            "end": 166,
+            "id": {
+              "type": "Identifier",
+              "start": 155,
+              "end": 162,
+              "name": "literal",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 165,
+              "end": 166,
+              "value": 1,
+              "raw": "1"
+            },
+            "definite": false
+          }
+        ],
+        "declare": true
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 168,
+        "end": 193,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 182,
+            "end": 192,
+            "id": {
+              "type": "Identifier",
+              "start": 182,
+              "end": 186,
+              "name": "text",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 189,
+              "end": 192,
+              "value": "s",
+              "raw": "\"s\""
+            },
+            "definite": false
+          }
+        ],
+        "declare": true
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 194,
+        "end": 229,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 208,
+            "end": 228,
+            "id": {
+              "type": "Identifier",
+              "start": 208,
+              "end": 222,
+              "name": "noSubstitution",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "TemplateLiteral",
+              "start": 225,
+              "end": 228,
+              "quasis": [
+                {
+                  "type": "TemplateElement",
+                  "start": 225,
+                  "end": 228,
+                  "value": {
+                    "raw": "t",
+                    "cooked": "t"
+                  },
+                  "tail": true
+                }
+              ],
+              "expressions": []
+            },
+            "definite": false
+          }
+        ],
+        "declare": true
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 230,
+        "end": 258,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 244,
+            "end": 257,
+            "id": {
+              "type": "Identifier",
+              "start": 244,
+              "end": 252,
+              "name": "negative",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "UnaryExpression",
+              "start": 255,
+              "end": 257,
+              "operator": "-",
+              "prefix": true,
+              "argument": {
+                "type": "Literal",
+                "start": 256,
+                "end": 257,
+                "value": 1,
+                "raw": "1"
+              }
+            },
+            "definite": false
+          }
+        ],
+        "declare": true
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 301,
+        "end": 328,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 315,
+            "end": 327,
+            "id": {
+              "type": "Identifier",
+              "start": 315,
+              "end": 319,
+              "name": "call",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "CallExpression",
+              "start": 322,
+              "end": 327,
+              "callee": {
+                "type": "Identifier",
+                "start": 322,
+                "end": 325,
+                "name": "foo",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "arguments": [],
+              "optional": false,
+              "typeArguments": null
+            },
+            "definite": false
+          }
+        ],
+        "declare": true
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 330,
+        "end": 391,
+        "id": {
+          "type": "Identifier",
+          "start": 348,
+          "end": 349,
+          "name": "D",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 350,
+          "end": 391,
+          "body": [
+            {
+              "type": "VariableDeclaration",
+              "start": 371,
+              "end": 389,
+              "kind": "const",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 377,
+                  "end": 388,
+                  "id": {
+                    "type": "Identifier",
+                    "start": 377,
+                    "end": 380,
+                    "name": "sum",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "init": {
+                    "type": "BinaryExpression",
+                    "start": 383,
+                    "end": 388,
+                    "left": {
+                      "type": "Literal",
+                      "start": 383,
+                      "end": 384,
+                      "value": 1,
+                      "raw": "1"
+                    },
+                    "right": {
+                      "type": "Literal",
+                      "start": 387,
+                      "end": 388,
+                      "value": 2,
+                      "raw": "2"
+                    },
+                    "operator": "+"
+                  },
+                  "definite": false
+                }
+              ],
+              "declare": false
+            }
+          ]
+        }
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 393,
+        "end": 592,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 407,
+          "end": 408,
+          "name": "C",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 409,
+          "end": 592,
+          "body": [
+            {
+              "type": "PropertyDefinition",
+              "start": 413,
+              "end": 441,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 429,
+                "end": 436,
+                "name": "literal",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "Literal",
+                "start": 439,
+                "end": 440,
+                "value": 1,
+                "raw": "1"
+              },
+              "computed": false,
+              "static": true,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": true,
+              "accessibility": null
+            },
+            {
+              "type": "PropertyDefinition",
+              "start": 444,
+              "end": 474,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 460,
+                "end": 468,
+                "name": "negative",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "UnaryExpression",
+                "start": 471,
+                "end": 473,
+                "operator": "-",
+                "prefix": true,
+                "argument": {
+                  "type": "Literal",
+                  "start": 472,
+                  "end": 473,
+                  "value": 2,
+                  "raw": "2"
+                }
+              },
+              "computed": false,
+              "static": true,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": true,
+              "accessibility": null
+            },
+            {
+              "type": "PropertyDefinition",
+              "start": 477,
+              "end": 497,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 486,
+                "end": 490,
+                "name": "text",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "Literal",
+                "start": 493,
+                "end": 496,
+                "value": "s",
+                "raw": "\"s\""
+              },
+              "computed": false,
+              "static": false,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": true,
+              "accessibility": null
+            },
+            {
+              "type": "PropertyDefinition",
+              "start": 517,
+              "end": 546,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 533,
+                "end": 537,
+                "name": "call",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "CallExpression",
+                "start": 540,
+                "end": 545,
+                "callee": {
+                  "type": "Identifier",
+                  "start": 540,
+                  "end": 543,
+                  "name": "foo",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "arguments": [],
+                "optional": false,
+                "typeArguments": null
+              },
+              "computed": false,
+              "static": true,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": true,
+              "accessibility": null
+            },
+            {
+              "type": "PropertyDefinition",
+              "start": 566,
+              "end": 590,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 575,
+                "end": 581,
+                "name": "nested",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "BinaryExpression",
+                "start": 584,
+                "end": 589,
+                "left": {
+                  "type": "Literal",
+                  "start": 584,
+                  "end": 585,
+                  "value": 1,
+                  "raw": "1"
+                },
+                "right": {
+                  "type": "Literal",
+                  "start": 588,
+                  "end": 589,
+                  "value": 2,
+                  "raw": "2"
+                },
+                "operator": "+"
+              },
+              "computed": false,
+              "static": false,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": true,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": true
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 749,
+        "end": 786,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 763,
+            "end": 785,
+            "id": {
+              "type": "Identifier",
+              "start": 763,
+              "end": 772,
+              "name": "reference",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "MemberExpression",
+              "start": 775,
+              "end": 785,
+              "object": {
+                "type": "Identifier",
+                "start": 775,
+                "end": 783,
+                "name": "SomeEnum",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 784,
+                "end": 785,
+                "name": "A",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "computed": false,
+              "optional": false
+            },
+            "definite": false
+          }
+        ],
+        "declare": true
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " In an ambient context a `const` may keep its initializer only when it is a",
+      "start": 0,
+      "end": 77
+    },
+    {
+      "type": "Line",
+      "value": " literal (TS1254); a readonly class property is a const too.",
+      "start": 78,
+      "end": 140
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1254 -- a call is not a literal",
+      "start": 259,
+      "end": 300
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1254",
+      "start": 354,
+      "end": 368
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1254",
+      "start": 500,
+      "end": 514
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1254",
+      "start": 549,
+      "end": 563
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1254 on `SomeEnum.A` -- it is not an enum here, and telling that apart",
+      "start": 594,
+      "end": 674
+    },
+    {
+      "type": "Line",
+      "value": " needs types, so yuku stays silent (a literal enum reference is legal).",
+      "start": 675,
+      "end": 748
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "A 'const' initializer in an ambient context must be a string or numeric literal or literal enum reference.",
+      "path": null,
+      "start": 322,
+      "end": 327,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A 'const' initializer in an ambient context must be a string or numeric literal or literal enum reference.",
+      "path": null,
+      "start": 383,
+      "end": 388,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A 'const' initializer in an ambient context must be a string or numeric literal or literal enum reference.",
+      "path": null,
+      "start": 540,
+      "end": 545,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A 'const' initializer in an ambient context must be a string or numeric literal or literal enum reference.",
+      "path": null,
+      "start": 584,
+      "end": 589,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 118,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 81,
+        "end": 98,
+        "id": {
+          "type": "Identifier",
+          "start": 91,
+          "end": 95,
+          "name": "void",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 96,
+          "end": 98,
+          "body": []
+        },
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 99,
+        "end": 117,
+        "id": {
+          "type": "Identifier",
+          "start": 109,
+          "end": 114,
+          "name": "After",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 115,
+          "end": 117,
+          "body": []
+        },
+        "declare": false
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " #26: 保留字当接口名。tsc 解析成 interface 声明、名字的错误留给类型检查",
+      "start": 0,
+      "end": 48
+    },
+    {
+      "type": "Line",
+      "value": " （TS2427），所以声明要进树，后面的接口也照常解析。",
+      "start": 49,
+      "end": 80
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "'void' is a reserved word and cannot be used as a binding identifier",
+      "path": null,
+      "start": 91,
+      "end": 95,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

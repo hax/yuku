@@ -710,6 +710,15 @@
   "diagnostics": [
     {
       "severity": "error",
+      "message": "A label is not allowed here.",
+      "path": null,
+      "start": 102,
+      "end": 103,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
       "message": "Duplicate identifier 'g'",
       "path": null,
       "start": 277,

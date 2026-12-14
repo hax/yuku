@@ -1,0 +1,646 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 394,
+    "sourceType": "module",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 68,
+        "end": 85,
+        "declaration": {
+          "type": "VariableDeclaration",
+          "start": 75,
+          "end": 85,
+          "kind": "var",
+          "declarations": [
+            {
+              "type": "VariableDeclarator",
+              "start": 79,
+              "end": 84,
+              "id": {
+                "type": "Identifier",
+                "start": 79,
+                "end": 80,
+                "name": "a",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "init": {
+                "type": "Literal",
+                "start": 83,
+                "end": 84,
+                "value": 1,
+                "raw": "1"
+              },
+              "definite": false
+            }
+          ],
+          "declare": false
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 86,
+        "end": 99,
+        "declaration": null,
+        "specifiers": [
+          {
+            "type": "ExportSpecifier",
+            "start": 95,
+            "end": 96,
+            "local": {
+              "type": "Identifier",
+              "start": 95,
+              "end": 96,
+              "name": "a",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 95,
+              "end": 96,
+              "name": "a",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          }
+        ],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 120,
+        "end": 144,
+        "declaration": {
+          "type": "VariableDeclaration",
+          "start": 127,
+          "end": 144,
+          "kind": "var",
+          "declarations": [
+            {
+              "type": "VariableDeclarator",
+              "start": 131,
+              "end": 136,
+              "id": {
+                "type": "Identifier",
+                "start": 131,
+                "end": 132,
+                "name": "b",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "init": {
+                "type": "Literal",
+                "start": 135,
+                "end": 136,
+                "value": 1,
+                "raw": "1"
+              },
+              "definite": false
+            },
+            {
+              "type": "VariableDeclarator",
+              "start": 138,
+              "end": 143,
+              "id": {
+                "type": "Identifier",
+                "start": 138,
+                "end": 139,
+                "name": "b",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "init": {
+                "type": "Literal",
+                "start": 142,
+                "end": 143,
+                "value": 2,
+                "raw": "2"
+              },
+              "definite": false
+            }
+          ],
+          "declare": false
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 173,
+        "end": 194,
+        "declaration": {
+          "type": "TSInterfaceDeclaration",
+          "start": 180,
+          "end": 194,
+          "id": {
+            "type": "Identifier",
+            "start": 190,
+            "end": 191,
+            "name": "C",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "typeParameters": null,
+          "extends": [],
+          "body": {
+            "type": "TSInterfaceBody",
+            "start": 192,
+            "end": 194,
+            "body": []
+          },
+          "declare": false
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "type"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 195,
+        "end": 212,
+        "declaration": {
+          "type": "VariableDeclaration",
+          "start": 202,
+          "end": 212,
+          "kind": "var",
+          "declarations": [
+            {
+              "type": "VariableDeclarator",
+              "start": 206,
+              "end": 211,
+              "id": {
+                "type": "Identifier",
+                "start": 206,
+                "end": 207,
+                "name": "C",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "init": {
+                "type": "Literal",
+                "start": 210,
+                "end": 211,
+                "value": 1,
+                "raw": "1"
+              },
+              "definite": false
+            }
+          ],
+          "declare": false
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 213,
+        "end": 226,
+        "declaration": null,
+        "specifiers": [
+          {
+            "type": "ExportSpecifier",
+            "start": 222,
+            "end": 223,
+            "local": {
+              "type": "Identifier",
+              "start": 222,
+              "end": 223,
+              "name": "C",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 222,
+              "end": 223,
+              "name": "C",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          }
+        ],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 237,
+        "end": 254,
+        "declaration": {
+          "type": "ClassDeclaration",
+          "start": 244,
+          "end": 254,
+          "decorators": [],
+          "id": {
+            "type": "Identifier",
+            "start": 250,
+            "end": 251,
+            "name": "D",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "superClass": null,
+          "body": {
+            "type": "ClassBody",
+            "start": 252,
+            "end": 254,
+            "body": []
+          },
+          "typeParameters": null,
+          "superTypeArguments": null,
+          "implements": [],
+          "abstract": false,
+          "declare": false
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 255,
+        "end": 268,
+        "declaration": null,
+        "specifiers": [
+          {
+            "type": "ExportSpecifier",
+            "start": 264,
+            "end": 265,
+            "local": {
+              "type": "Identifier",
+              "start": 264,
+              "end": 265,
+              "name": "D",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 264,
+              "end": 265,
+              "name": "D",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          }
+        ],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 310,
+        "end": 333,
+        "declaration": {
+          "type": "TSTypeAliasDeclaration",
+          "start": 317,
+          "end": 333,
+          "id": {
+            "type": "Identifier",
+            "start": 322,
+            "end": 323,
+            "name": "E",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "typeParameters": null,
+          "typeAnnotation": {
+            "type": "TSNumberKeyword",
+            "start": 326,
+            "end": 332
+          },
+          "declare": false
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "type"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 334,
+        "end": 353,
+        "declaration": {
+          "type": "VariableDeclaration",
+          "start": 341,
+          "end": 353,
+          "kind": "const",
+          "declarations": [
+            {
+              "type": "VariableDeclarator",
+              "start": 347,
+              "end": 352,
+              "id": {
+                "type": "Identifier",
+                "start": 347,
+                "end": 348,
+                "name": "E",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "init": {
+                "type": "Literal",
+                "start": 351,
+                "end": 352,
+                "value": 1,
+                "raw": "1"
+              },
+              "definite": false
+            }
+          ],
+          "declare": false
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 354,
+        "end": 370,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 360,
+            "end": 369,
+            "id": {
+              "type": "Identifier",
+              "start": 360,
+              "end": 365,
+              "name": "local",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 368,
+              "end": 369,
+              "value": 1,
+              "raw": "1"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 371,
+        "end": 393,
+        "declaration": null,
+        "specifiers": [
+          {
+            "type": "ExportSpecifier",
+            "start": 380,
+            "end": 390,
+            "local": {
+              "type": "Identifier",
+              "start": 380,
+              "end": 385,
+              "name": "local",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 389,
+              "end": 390,
+              "name": "E",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          }
+        ],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " TS2323：导出名在导出表里并进了不止一条值声明，tsc 在每个声明位与说明符位各报一条，",
+      "start": 0,
+      "end": 49
+    },
+    {
+      "type": "Line",
+      "value": " 说明符位另有 TS2484。",
+      "start": 50,
+      "end": 67
+    },
+    {
+      "type": "Line",
+      "value": " 同一条导出声明里的两个同名声明",
+      "start": 101,
+      "end": 119
+    },
+    {
+      "type": "Line",
+      "value": " 接口不计入声明数，但与变量合并后每个声明位都报",
+      "start": 146,
+      "end": 172
+    },
+    {
+      "type": "Line",
+      "value": " 类与说明符",
+      "start": 228,
+      "end": 236
+    },
+    {
+      "type": "Line",
+      "value": " 类型 alias 容许与另一个值合并，两条以内不报；再并一条说明符就超了",
+      "start": 270,
+      "end": 309
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'a'.",
+      "path": null,
+      "start": 79,
+      "end": 80,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'a'.",
+      "path": null,
+      "start": 95,
+      "end": 96,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'b'.",
+      "path": null,
+      "start": 131,
+      "end": 132,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'b'.",
+      "path": null,
+      "start": 138,
+      "end": 139,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'C'.",
+      "path": null,
+      "start": 190,
+      "end": 191,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'C'.",
+      "path": null,
+      "start": 206,
+      "end": 207,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'C'.",
+      "path": null,
+      "start": 222,
+      "end": 223,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'D'.",
+      "path": null,
+      "start": 250,
+      "end": 251,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'D'.",
+      "path": null,
+      "start": 264,
+      "end": 265,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'E'.",
+      "path": null,
+      "start": 322,
+      "end": 323,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'E'.",
+      "path": null,
+      "start": 347,
+      "end": 348,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'E'.",
+      "path": null,
+      "start": 380,
+      "end": 390,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Export declaration conflicts with exported declaration of 'a'.",
+      "path": null,
+      "start": 95,
+      "end": 96,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Export declaration conflicts with exported declaration of 'C'.",
+      "path": null,
+      "start": 222,
+      "end": 223,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Export declaration conflicts with exported declaration of 'D'.",
+      "path": null,
+      "start": 264,
+      "end": 265,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Export declaration conflicts with exported declaration of 'E'.",
+      "path": null,
+      "start": 380,
+      "end": 390,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

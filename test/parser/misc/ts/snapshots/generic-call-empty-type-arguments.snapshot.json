@@ -11,15 +11,6 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Type argument list cannot be empty",
-      "path": null,
-      "start": 3,
-      "end": 4,
-      "labels": [],
-      "help": "Remove the empty '<>'"
-    },
-    {
-      "severity": "error",
       "message": "Expected ')' to close the call arguments, but found end of file",
       "path": null,
       "start": 6,

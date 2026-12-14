@@ -1,0 +1,325 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 627,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 216,
+        "end": 240,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 230,
+            "end": 239,
+            "id": {
+              "type": "Identifier",
+              "start": 230,
+              "end": 239,
+              "name": "x"
+            },
+            "init": null
+          }
+        ]
+      },
+      {
+        "type": "TSDeclareFunction",
+        "start": 285,
+        "end": 322,
+        "id": {
+          "type": "Identifier",
+          "start": 302,
+          "end": 303,
+          "name": "f"
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "Identifier",
+            "start": 304,
+            "end": 314,
+            "name": "a"
+          }
+        ],
+        "body": null,
+        "expression": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 367,
+        "end": 542,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 381,
+          "end": 382,
+          "name": "C"
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 383,
+          "end": 542,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 387,
+              "end": 406,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 387,
+                "end": 388,
+                "name": "m"
+              },
+              "value": {
+                "type": "TSEmptyBodyFunctionExpression",
+                "start": 388,
+                "end": 406,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [
+                  {
+                    "type": "Identifier",
+                    "start": 389,
+                    "end": 398,
+                    "name": "x"
+                  }
+                ],
+                "body": null,
+                "expression": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false
+            },
+            {
+              "type": "MethodDefinition",
+              "start": 467,
+              "end": 497,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 467,
+                "end": 478,
+                "name": "constructor"
+              },
+              "value": {
+                "type": "TSEmptyBodyFunctionExpression",
+                "start": 478,
+                "end": 497,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [
+                  {
+                    "type": "Identifier",
+                    "start": 486,
+                    "end": 495,
+                    "name": "y"
+                  }
+                ],
+                "body": null,
+                "expression": false
+              },
+              "kind": "constructor",
+              "computed": false,
+              "static": false
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSDeclareFunction",
+        "start": 597,
+        "end": 626,
+        "id": {
+          "type": "Identifier",
+          "start": 614,
+          "end": 615,
+          "name": "g"
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": null,
+        "expression": false
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " A declaration that only a `declare` modifier reaches is parsed as TypeScript in",
+      "start": 0,
+      "end": 82
+    },
+    {
+      "type": "Line",
+      "value": " a JavaScript file, and tsc reports the TypeScript-only parts: TS8010 on each",
+      "start": 83,
+      "end": 162
+    },
+    {
+      "type": "Line",
+      "value": " type annotation, TS8017 on a body-less signature.",
+      "start": 163,
+      "end": 215
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS8010 on `number`",
+      "start": 258,
+      "end": 284
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS8017 and TS8010 on `boolean`",
+      "start": 327,
+      "end": 365
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS8017 and TS8010 on `string`",
+      "start": 427,
+      "end": 464
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS8017, TS8012 and TS8010",
+      "start": 507,
+      "end": 540
+    },
+    {
+      "type": "Line",
+      "value": " tsc reports no TS8010 on a return type annotation",
+      "start": 544,
+      "end": 596
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "The 'declare' modifier can only be used in TypeScript files.",
+      "path": null,
+      "start": 216,
+      "end": 223,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Type annotations can only be used in TypeScript files.",
+      "path": null,
+      "start": 233,
+      "end": 239,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The 'declare' modifier can only be used in TypeScript files.",
+      "path": null,
+      "start": 285,
+      "end": 292,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Type annotations can only be used in TypeScript files.",
+      "path": null,
+      "start": 307,
+      "end": 314,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Signature declarations can only be used in TypeScript files.",
+      "path": null,
+      "start": 285,
+      "end": 322,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The 'declare' modifier can only be used in TypeScript files.",
+      "path": null,
+      "start": 367,
+      "end": 374,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Type annotations can only be used in TypeScript files.",
+      "path": null,
+      "start": 392,
+      "end": 398,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Signature declarations can only be used in TypeScript files.",
+      "path": null,
+      "start": 387,
+      "end": 406,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Parameter modifiers can only be used in TypeScript files.",
+      "path": null,
+      "start": 479,
+      "end": 485,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Type annotations can only be used in TypeScript files.",
+      "path": null,
+      "start": 489,
+      "end": 495,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Signature declarations can only be used in TypeScript files.",
+      "path": null,
+      "start": 467,
+      "end": 497,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The 'declare' modifier can only be used in TypeScript files.",
+      "path": null,
+      "start": 597,
+      "end": 604,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Signature declarations can only be used in TypeScript files.",
+      "path": null,
+      "start": 597,
+      "end": 626,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

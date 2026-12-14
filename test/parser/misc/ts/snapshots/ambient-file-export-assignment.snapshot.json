@@ -1,0 +1,95 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 156,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 83,
+        "end": 107,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 97,
+            "end": 106,
+            "id": {
+              "type": "Identifier",
+              "start": 97,
+              "end": 106,
+              "name": "A",
+              "decorators": [],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 98,
+                "end": 106,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 100,
+                  "end": 106
+                }
+              },
+              "optional": false
+            },
+            "init": null,
+            "definite": false
+          }
+        ],
+        "declare": true
+      },
+      {
+        "type": "TSExportAssignment",
+        "start": 108,
+        "end": 121,
+        "expression": {
+          "type": "ParenthesizedExpression",
+          "start": 117,
+          "end": 120,
+          "expression": {
+            "type": "Identifier",
+            "start": 118,
+            "end": 119,
+            "name": "A",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          }
+        }
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " ambient 文件顶层与 ambient 模块里的规则相同：`export =` 的表达式只能是标识符或",
+      "start": 0,
+      "end": 56
+    },
+    {
+      "type": "Line",
+      "value": " 点分名，括号与任意表达式都报 TS2714。",
+      "start": 57,
+      "end": 82
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS2714",
+      "start": 141,
+      "end": 155
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "The expression of an export assignment must be an identifier or qualified name in an ambient context.",
+      "path": null,
+      "start": 117,
+      "end": 120,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

@@ -2678,7 +2678,7 @@
     },
     {
       "severity": "error",
-      "message": "An object literal cannot have multiple properties with the same name",
+      "message": "An object literal cannot have multiple properties with the same name.",
       "path": null,
       "start": 362,
       "end": 363,
@@ -2687,7 +2687,7 @@
     },
     {
       "severity": "error",
-      "message": "An object literal cannot have multiple properties with the same name",
+      "message": "An object literal cannot have multiple properties with the same name.",
       "path": null,
       "start": 402,
       "end": 403,
@@ -2696,7 +2696,7 @@
     },
     {
       "severity": "error",
-      "message": "An object literal cannot have multiple properties with the same name",
+      "message": "An object literal cannot have multiple properties with the same name.",
       "path": null,
       "start": 408,
       "end": 409,
@@ -2714,7 +2714,7 @@
     },
     {
       "severity": "error",
-      "message": "An object literal cannot have property and accessor with the same name",
+      "message": "An object literal cannot have property and accessor with the same name.",
       "path": null,
       "start": 502,
       "end": 503,
@@ -2741,7 +2741,7 @@
     },
     {
       "severity": "error",
-      "message": "An object literal cannot have property and accessor with the same name",
+      "message": "An object literal cannot have property and accessor with the same name.",
       "path": null,
       "start": 545,
       "end": 546,
@@ -2768,7 +2768,7 @@
     },
     {
       "severity": "error",
-      "message": "An object literal cannot have multiple get/set accessors with the same name",
+      "message": "An object literal cannot have multiple get/set accessors with the same name.",
       "path": null,
       "start": 639,
       "end": 640,
@@ -2795,7 +2795,7 @@
     },
     {
       "severity": "error",
-      "message": "An object literal cannot have multiple get/set accessors with the same name",
+      "message": "An object literal cannot have multiple get/set accessors with the same name.",
       "path": null,
       "start": 703,
       "end": 704,
@@ -2813,7 +2813,7 @@
     },
     {
       "severity": "error",
-      "message": "An object literal cannot have property and accessor with the same name",
+      "message": "An object literal cannot have property and accessor with the same name.",
       "path": null,
       "start": 805,
       "end": 806,
@@ -2822,7 +2822,7 @@
     },
     {
       "severity": "error",
-      "message": "An object literal cannot have property and accessor with the same name",
+      "message": "An object literal cannot have property and accessor with the same name.",
       "path": null,
       "start": 852,
       "end": 853,
@@ -2849,7 +2849,7 @@
     },
     {
       "severity": "error",
-      "message": "An object literal cannot have multiple get/set accessors with the same name",
+      "message": "An object literal cannot have multiple get/set accessors with the same name.",
       "path": null,
       "start": 1018,
       "end": 1019,
@@ -2876,7 +2876,7 @@
     },
     {
       "severity": "error",
-      "message": "An object literal cannot have property and accessor with the same name",
+      "message": "An object literal cannot have property and accessor with the same name.",
       "path": null,
       "start": 1212,
       "end": 1213,
@@ -2912,7 +2912,7 @@
     },
     {
       "severity": "error",
-      "message": "An object literal cannot have property and accessor with the same name",
+      "message": "An object literal cannot have property and accessor with the same name.",
       "path": null,
       "start": 1305,
       "end": 1306,
@@ -2948,7 +2948,7 @@
     },
     {
       "severity": "error",
-      "message": "An object literal cannot have property and accessor with the same name",
+      "message": "An object literal cannot have property and accessor with the same name.",
       "path": null,
       "start": 1566,
       "end": 1567,
@@ -2975,7 +2975,7 @@
     },
     {
       "severity": "error",
-      "message": "An object literal cannot have multiple properties with the same name",
+      "message": "An object literal cannot have multiple properties with the same name.",
       "path": null,
       "start": 1728,
       "end": 1729,
@@ -2984,7 +2984,7 @@
     },
     {
       "severity": "error",
-      "message": "An object literal cannot have multiple properties with the same name",
+      "message": "An object literal cannot have multiple properties with the same name.",
       "path": null,
       "start": 1768,
       "end": 1771,
@@ -2993,7 +2993,7 @@
     },
     {
       "severity": "error",
-      "message": "An object literal cannot have multiple properties with the same name",
+      "message": "An object literal cannot have multiple properties with the same name.",
       "path": null,
       "start": 1809,
       "end": 1813,
@@ -3020,7 +3020,7 @@
     },
     {
       "severity": "error",
-      "message": "An object literal cannot have multiple properties with the same name",
+      "message": "An object literal cannot have multiple properties with the same name.",
       "path": null,
       "start": 1951,
       "end": 1952,
@@ -3029,7 +3029,7 @@
     },
     {
       "severity": "error",
-      "message": "An object literal cannot have multiple properties with the same name",
+      "message": "An object literal cannot have multiple properties with the same name.",
       "path": null,
       "start": 1963,
       "end": 1964,
@@ -3053,7 +3053,7 @@
     },
     {
       "severity": "error",
-      "message": "An object literal cannot have multiple properties with the same name",
+      "message": "An object literal cannot have multiple properties with the same name.",
       "path": null,
       "start": 2077,
       "end": 2086,

@@ -1,0 +1,1147 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 861,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 378,
+        "end": 404,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 382,
+            "end": 403,
+            "id": {
+              "type": "ArrayPattern",
+              "start": 382,
+              "end": 394,
+              "elements": [
+                {
+                  "type": "Identifier",
+                  "start": 383,
+                  "end": 384,
+                  "name": "a",
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false
+                },
+                {
+                  "type": "Identifier",
+                  "start": 392,
+                  "end": 393,
+                  "name": "b",
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false
+                },
+                {
+                  "type": "RestElement",
+                  "start": 386,
+                  "end": 390,
+                  "argument": {
+                    "type": "Identifier",
+                    "start": 389,
+                    "end": 390,
+                    "name": "c",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false,
+                  "value": null
+                }
+              ],
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "init": {
+              "type": "ArrayExpression",
+              "start": 397,
+              "end": 403,
+              "elements": [
+                {
+                  "type": "Literal",
+                  "start": 398,
+                  "end": 399,
+                  "value": 1,
+                  "raw": "1"
+                },
+                {
+                  "type": "Literal",
+                  "start": 401,
+                  "end": 402,
+                  "value": 2,
+                  "raw": "2"
+                }
+              ]
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 405,
+        "end": 438,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 409,
+            "end": 437,
+            "id": {
+              "type": "ObjectPattern",
+              "start": 409,
+              "end": 426,
+              "properties": [
+                {
+                  "type": "Property",
+                  "start": 411,
+                  "end": 412,
+                  "kind": "init",
+                  "key": {
+                    "type": "Identifier",
+                    "start": 411,
+                    "end": 412,
+                    "name": "p",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "value": {
+                    "type": "Identifier",
+                    "start": 411,
+                    "end": 412,
+                    "name": "p",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "method": false,
+                  "shorthand": true,
+                  "computed": false,
+                  "optional": false
+                },
+                {
+                  "type": "Property",
+                  "start": 423,
+                  "end": 424,
+                  "kind": "init",
+                  "key": {
+                    "type": "Identifier",
+                    "start": 423,
+                    "end": 424,
+                    "name": "q",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "value": {
+                    "type": "Identifier",
+                    "start": 423,
+                    "end": 424,
+                    "name": "q",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "method": false,
+                  "shorthand": true,
+                  "computed": false,
+                  "optional": false
+                },
+                {
+                  "type": "RestElement",
+                  "start": 414,
+                  "end": 421,
+                  "argument": {
+                    "type": "Identifier",
+                    "start": 417,
+                    "end": 421,
+                    "name": "rest",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false,
+                  "value": null
+                }
+              ],
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "init": {
+              "type": "ObjectExpression",
+              "start": 429,
+              "end": 437,
+              "properties": [
+                {
+                  "type": "Property",
+                  "start": 431,
+                  "end": 435,
+                  "key": {
+                    "type": "Identifier",
+                    "start": 431,
+                    "end": 432,
+                    "name": "p",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "value": {
+                    "type": "Literal",
+                    "start": 434,
+                    "end": 435,
+                    "value": 1,
+                    "raw": "1"
+                  },
+                  "kind": "init",
+                  "method": false,
+                  "shorthand": false,
+                  "computed": false,
+                  "optional": false
+                }
+              ]
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 507,
+        "end": 544,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 511,
+            "end": 543,
+            "id": {
+              "type": "ArrayPattern",
+              "start": 511,
+              "end": 531,
+              "elements": [
+                {
+                  "type": "AssignmentPattern",
+                  "start": 512,
+                  "end": 517,
+                  "left": {
+                    "type": "Identifier",
+                    "start": 512,
+                    "end": 513,
+                    "name": "d",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "right": {
+                    "type": "Literal",
+                    "start": 516,
+                    "end": 517,
+                    "value": 0,
+                    "raw": "0"
+                  },
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false
+                },
+                {
+                  "type": "AssignmentPattern",
+                  "start": 525,
+                  "end": 530,
+                  "left": {
+                    "type": "Identifier",
+                    "start": 525,
+                    "end": 526,
+                    "name": "f",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "right": {
+                    "type": "Literal",
+                    "start": 529,
+                    "end": 530,
+                    "value": 1,
+                    "raw": "1"
+                  },
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false
+                },
+                {
+                  "type": "RestElement",
+                  "start": 519,
+                  "end": 523,
+                  "argument": {
+                    "type": "Identifier",
+                    "start": 522,
+                    "end": 523,
+                    "name": "e",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false,
+                  "value": null
+                }
+              ],
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "init": {
+              "type": "ArrayExpression",
+              "start": 534,
+              "end": 543,
+              "elements": [
+                {
+                  "type": "Literal",
+                  "start": 535,
+                  "end": 536,
+                  "value": 1,
+                  "raw": "1"
+                },
+                {
+                  "type": "Literal",
+                  "start": 538,
+                  "end": 539,
+                  "value": 2,
+                  "raw": "2"
+                },
+                {
+                  "type": "Literal",
+                  "start": 541,
+                  "end": 542,
+                  "value": 3,
+                  "raw": "3"
+                }
+              ]
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 580,
+        "end": 624,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 584,
+            "end": 623,
+            "id": {
+              "type": "ArrayPattern",
+              "start": 584,
+              "end": 602,
+              "elements": [
+                {
+                  "type": "ArrayPattern",
+                  "start": 585,
+                  "end": 588,
+                  "elements": [
+                    {
+                      "type": "Identifier",
+                      "start": 586,
+                      "end": 587,
+                      "name": "g",
+                      "decorators": [],
+                      "typeAnnotation": null,
+                      "optional": false
+                    }
+                  ],
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                {
+                  "type": "ObjectPattern",
+                  "start": 596,
+                  "end": 601,
+                  "properties": [
+                    {
+                      "type": "Property",
+                      "start": 598,
+                      "end": 599,
+                      "kind": "init",
+                      "key": {
+                        "type": "Identifier",
+                        "start": 598,
+                        "end": 599,
+                        "name": "i",
+                        "decorators": [],
+                        "optional": false,
+                        "typeAnnotation": null
+                      },
+                      "value": {
+                        "type": "Identifier",
+                        "start": 598,
+                        "end": 599,
+                        "name": "i",
+                        "decorators": [],
+                        "typeAnnotation": null,
+                        "optional": false
+                      },
+                      "method": false,
+                      "shorthand": true,
+                      "computed": false,
+                      "optional": false
+                    }
+                  ],
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                {
+                  "type": "RestElement",
+                  "start": 590,
+                  "end": 594,
+                  "argument": {
+                    "type": "Identifier",
+                    "start": 593,
+                    "end": 594,
+                    "name": "h",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false,
+                  "value": null
+                }
+              ],
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "init": {
+              "type": "ArrayExpression",
+              "start": 605,
+              "end": 623,
+              "elements": [
+                {
+                  "type": "ArrayExpression",
+                  "start": 606,
+                  "end": 609,
+                  "elements": [
+                    {
+                      "type": "Literal",
+                      "start": 607,
+                      "end": 608,
+                      "value": 1,
+                      "raw": "1"
+                    }
+                  ]
+                },
+                {
+                  "type": "Literal",
+                  "start": 611,
+                  "end": 612,
+                  "value": 2,
+                  "raw": "2"
+                },
+                {
+                  "type": "ObjectExpression",
+                  "start": 614,
+                  "end": 622,
+                  "properties": [
+                    {
+                      "type": "Property",
+                      "start": 616,
+                      "end": 620,
+                      "key": {
+                        "type": "Identifier",
+                        "start": 616,
+                        "end": 617,
+                        "name": "i",
+                        "decorators": [],
+                        "optional": false,
+                        "typeAnnotation": null
+                      },
+                      "value": {
+                        "type": "Literal",
+                        "start": 619,
+                        "end": 620,
+                        "value": 3,
+                        "raw": "3"
+                      },
+                      "kind": "init",
+                      "method": false,
+                      "shorthand": false,
+                      "computed": false,
+                      "optional": false
+                    }
+                  ]
+                }
+              ]
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "TSDeclareFunction",
+        "start": 659,
+        "end": 725,
+        "id": {
+          "type": "Identifier",
+          "start": 676,
+          "end": 678,
+          "name": "fn",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "ArrayPattern",
+            "start": 679,
+            "end": 717,
+            "elements": [
+              {
+                "type": "Identifier",
+                "start": 680,
+                "end": 681,
+                "name": "j",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              {
+                "type": "Identifier",
+                "start": 689,
+                "end": 690,
+                "name": "l",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              {
+                "type": "RestElement",
+                "start": 683,
+                "end": 687,
+                "argument": {
+                  "type": "Identifier",
+                  "start": 686,
+                  "end": 687,
+                  "name": "k",
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false
+                },
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false,
+                "value": null
+              }
+            ],
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": {
+              "type": "TSTypeAnnotation",
+              "start": 691,
+              "end": 717,
+              "typeAnnotation": {
+                "type": "TSTupleType",
+                "start": 693,
+                "end": 717,
+                "elementTypes": [
+                  {
+                    "type": "TSNumberKeyword",
+                    "start": 694,
+                    "end": 700
+                  },
+                  {
+                    "type": "TSNumberKeyword",
+                    "start": 702,
+                    "end": 708
+                  },
+                  {
+                    "type": "TSNumberKeyword",
+                    "start": 710,
+                    "end": 716
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "body": null,
+        "expression": false,
+        "typeParameters": null,
+        "returnType": {
+          "type": "TSTypeAnnotation",
+          "start": 718,
+          "end": 724,
+          "typeAnnotation": {
+            "type": "TSVoidKeyword",
+            "start": 720,
+            "end": 724
+          }
+        },
+        "declare": true
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 780,
+        "end": 803,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 784,
+            "end": 802,
+            "id": {
+              "type": "ArrayPattern",
+              "start": 784,
+              "end": 793,
+              "elements": [
+                {
+                  "type": "Identifier",
+                  "start": 785,
+                  "end": 786,
+                  "name": "m",
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false
+                },
+                {
+                  "type": "RestElement",
+                  "start": 788,
+                  "end": 792,
+                  "argument": {
+                    "type": "Identifier",
+                    "start": 791,
+                    "end": 792,
+                    "name": "n",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false,
+                  "value": null
+                }
+              ],
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "init": {
+              "type": "ArrayExpression",
+              "start": 796,
+              "end": 802,
+              "elements": [
+                {
+                  "type": "Literal",
+                  "start": 797,
+                  "end": 798,
+                  "value": 1,
+                  "raw": "1"
+                },
+                {
+                  "type": "Literal",
+                  "start": 800,
+                  "end": 801,
+                  "value": 2,
+                  "raw": "2"
+                }
+              ]
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 805,
+        "end": 860,
+        "declaration": null,
+        "specifiers": [
+          {
+            "type": "ExportSpecifier",
+            "start": 814,
+            "end": 815,
+            "local": {
+              "type": "Identifier",
+              "start": 814,
+              "end": 815,
+              "name": "a",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 814,
+              "end": 815,
+              "name": "a",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          },
+          {
+            "type": "ExportSpecifier",
+            "start": 817,
+            "end": 818,
+            "local": {
+              "type": "Identifier",
+              "start": 817,
+              "end": 818,
+              "name": "b",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 817,
+              "end": 818,
+              "name": "b",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          },
+          {
+            "type": "ExportSpecifier",
+            "start": 820,
+            "end": 821,
+            "local": {
+              "type": "Identifier",
+              "start": 820,
+              "end": 821,
+              "name": "c",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 820,
+              "end": 821,
+              "name": "c",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          },
+          {
+            "type": "ExportSpecifier",
+            "start": 823,
+            "end": 824,
+            "local": {
+              "type": "Identifier",
+              "start": 823,
+              "end": 824,
+              "name": "d",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 823,
+              "end": 824,
+              "name": "d",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          },
+          {
+            "type": "ExportSpecifier",
+            "start": 826,
+            "end": 827,
+            "local": {
+              "type": "Identifier",
+              "start": 826,
+              "end": 827,
+              "name": "e",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 826,
+              "end": 827,
+              "name": "e",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          },
+          {
+            "type": "ExportSpecifier",
+            "start": 829,
+            "end": 830,
+            "local": {
+              "type": "Identifier",
+              "start": 829,
+              "end": 830,
+              "name": "f",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 829,
+              "end": 830,
+              "name": "f",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          },
+          {
+            "type": "ExportSpecifier",
+            "start": 832,
+            "end": 833,
+            "local": {
+              "type": "Identifier",
+              "start": 832,
+              "end": 833,
+              "name": "g",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 832,
+              "end": 833,
+              "name": "g",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          },
+          {
+            "type": "ExportSpecifier",
+            "start": 835,
+            "end": 836,
+            "local": {
+              "type": "Identifier",
+              "start": 835,
+              "end": 836,
+              "name": "h",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 835,
+              "end": 836,
+              "name": "h",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          },
+          {
+            "type": "ExportSpecifier",
+            "start": 838,
+            "end": 839,
+            "local": {
+              "type": "Identifier",
+              "start": 838,
+              "end": 839,
+              "name": "i",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 838,
+              "end": 839,
+              "name": "i",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          },
+          {
+            "type": "ExportSpecifier",
+            "start": 841,
+            "end": 842,
+            "local": {
+              "type": "Identifier",
+              "start": 841,
+              "end": 842,
+              "name": "m",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 841,
+              "end": 842,
+              "name": "m",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          },
+          {
+            "type": "ExportSpecifier",
+            "start": 844,
+            "end": 845,
+            "local": {
+              "type": "Identifier",
+              "start": 844,
+              "end": 845,
+              "name": "n",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 844,
+              "end": 845,
+              "name": "n",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          },
+          {
+            "type": "ExportSpecifier",
+            "start": 847,
+            "end": 848,
+            "local": {
+              "type": "Identifier",
+              "start": 847,
+              "end": 848,
+              "name": "p",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 847,
+              "end": 848,
+              "name": "p",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          },
+          {
+            "type": "ExportSpecifier",
+            "start": 850,
+            "end": 851,
+            "local": {
+              "type": "Identifier",
+              "start": 850,
+              "end": 851,
+              "name": "q",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 850,
+              "end": 851,
+              "name": "q",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          },
+          {
+            "type": "ExportSpecifier",
+            "start": 853,
+            "end": 857,
+            "local": {
+              "type": "Identifier",
+              "start": 853,
+              "end": 857,
+              "name": "rest",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 853,
+              "end": 857,
+              "name": "rest",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          }
+        ],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " A rest element that is not last in a destructuring pattern.",
+      "start": 0,
+      "end": 62
+    },
+    {
+      "type": "Line",
+      "value": "",
+      "start": 63,
+      "end": 65
+    },
+    {
+      "type": "Line",
+      "value": " The rest position itself is reported (TS2462), and what follows it is still",
+      "start": 66,
+      "end": 144
+    },
+    {
+      "type": "Line",
+      "value": " parsed as a binding element, the way tsc keeps it: type errors at those",
+      "start": 145,
+      "end": 219
+    },
+    {
+      "type": "Line",
+      "value": " positions need a node to land on (`TS2493` for the array, `TS2339` for the",
+      "start": 220,
+      "end": 297
+    },
+    {
+      "type": "Line",
+      "value": " object). yuku's own surface is the diagnostic; the snapshot pins the shape.",
+      "start": 298,
+      "end": 376
+    },
+    {
+      "type": "Line",
+      "value": " the elements after the rest are binding elements like any other",
+      "start": 440,
+      "end": 506
+    },
+    {
+      "type": "Line",
+      "value": " nested patterns after the rest",
+      "start": 546,
+      "end": 579
+    },
+    {
+      "type": "Line",
+      "value": " parameters take the same path",
+      "start": 626,
+      "end": 658
+    },
+    {
+      "type": "Line",
+      "value": " a rest that is last keeps the shape it always had",
+      "start": 727,
+      "end": 779
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "A rest element must be last in a destructuring pattern",
+      "path": null,
+      "start": 386,
+      "end": 390,
+      "labels": [],
+      "help": "Move the rest element to the end"
+    },
+    {
+      "severity": "error",
+      "message": "A rest element must be last in a destructuring pattern",
+      "path": null,
+      "start": 414,
+      "end": 421,
+      "labels": [],
+      "help": "Move the rest element to the end"
+    },
+    {
+      "severity": "error",
+      "message": "A rest element must be last in a destructuring pattern",
+      "path": null,
+      "start": 519,
+      "end": 523,
+      "labels": [],
+      "help": "Move the rest element to the end"
+    },
+    {
+      "severity": "error",
+      "message": "A rest element must be last in a destructuring pattern",
+      "path": null,
+      "start": 590,
+      "end": 594,
+      "labels": [],
+      "help": "Move the rest element to the end"
+    },
+    {
+      "severity": "error",
+      "message": "A rest element must be last in a destructuring pattern",
+      "path": null,
+      "start": 683,
+      "end": 687,
+      "labels": [],
+      "help": "Move the rest element to the end"
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an export declaration outside a module",
+      "path": null,
+      "start": 805,
+      "end": 860,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

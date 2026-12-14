@@ -2206,15 +2206,6 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property may not be declared using a binding pattern",
-      "path": null,
-      "start": 1252,
-      "end": 1255,
-      "labels": [],
-      "help": "Use an identifier, then destructure it in the constructor body"
-    },
-    {
-      "severity": "error",
       "message": "A parameter property is only allowed in a constructor implementation",
       "path": null,
       "start": 1244,

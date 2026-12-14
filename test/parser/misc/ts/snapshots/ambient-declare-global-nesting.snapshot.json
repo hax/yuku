@@ -299,7 +299,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 183,
       "end": 190,
@@ -308,7 +308,7 @@
     },
     {
       "severity": "error",
-      "message": "Modifiers cannot appear here",
+      "message": "Modifiers cannot appear here.",
       "path": null,
       "start": 242,
       "end": 249,
@@ -317,7 +317,7 @@
     },
     {
       "severity": "error",
-      "message": "Statements are not allowed in ambient contexts",
+      "message": "Statements are not allowed in ambient contexts.",
       "path": null,
       "start": 240,
       "end": 241,
@@ -335,7 +335,7 @@
     },
     {
       "severity": "error",
-      "message": "Modifiers cannot appear here",
+      "message": "Modifiers cannot appear here.",
       "path": null,
       "start": 342,
       "end": 349,
@@ -344,7 +344,7 @@
     },
     {
       "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 443,
       "end": 450,
@@ -353,7 +353,7 @@
     },
     {
       "severity": "error",
-      "message": "Ambient modules cannot be nested in other modules or namespaces",
+      "message": "Ambient modules cannot be nested in other modules or namespaces.",
       "path": null,
       "start": 458,
       "end": 466,
@@ -362,7 +362,7 @@
     },
     {
       "severity": "error",
-      "message": "An ambient module declaration is only allowed at the top level in a file",
+      "message": "An ambient module declaration is only allowed at the top level in a file.",
       "path": null,
       "start": 513,
       "end": 520,
@@ -371,7 +371,7 @@
     },
     {
       "severity": "error",
-      "message": "Statements are not allowed in ambient contexts",
+      "message": "Statements are not allowed in ambient contexts.",
       "path": null,
       "start": 511,
       "end": 512,

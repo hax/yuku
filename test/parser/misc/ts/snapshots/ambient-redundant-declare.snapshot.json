@@ -334,7 +334,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 187,
       "end": 194,
@@ -343,7 +343,7 @@
     },
     {
       "severity": "error",
-      "message": "Initializers are not allowed in ambient contexts",
+      "message": "Initializers are not allowed in ambient contexts.",
       "path": null,
       "start": 220,
       "end": 221,
@@ -352,7 +352,7 @@
     },
     {
       "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 250,
       "end": 257,
@@ -361,7 +361,7 @@
     },
     {
       "severity": "error",
-      "message": "Initializers are not allowed in ambient contexts",
+      "message": "Initializers are not allowed in ambient contexts.",
       "path": null,
       "start": 309,
       "end": 310,
@@ -370,7 +370,7 @@
     },
     {
       "severity": "error",
-      "message": "A 'declare' modifier cannot be used in an already ambient context",
+      "message": "A 'declare' modifier cannot be used in an already ambient context.",
       "path": null,
       "start": 420,
       "end": 427,

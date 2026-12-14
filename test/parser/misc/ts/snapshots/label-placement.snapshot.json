@@ -1,0 +1,795 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 886,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "LabeledStatement",
+        "start": 74,
+        "end": 113,
+        "label": {
+          "type": "Identifier",
+          "start": 74,
+          "end": 80,
+          "name": "label1",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "ClassDeclaration",
+          "start": 82,
+          "end": 113,
+          "decorators": [],
+          "id": {
+            "type": "Identifier",
+            "start": 97,
+            "end": 110,
+            "name": "AbstractClass",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "superClass": null,
+          "body": {
+            "type": "ClassBody",
+            "start": 111,
+            "end": 113,
+            "body": []
+          },
+          "typeParameters": null,
+          "superTypeArguments": null,
+          "implements": [],
+          "abstract": true,
+          "declare": false
+        }
+      },
+      {
+        "type": "LabeledStatement",
+        "start": 134,
+        "end": 167,
+        "label": {
+          "type": "Identifier",
+          "start": 134,
+          "end": 140,
+          "name": "label2",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "ClassDeclaration",
+          "start": 142,
+          "end": 167,
+          "decorators": [],
+          "id": {
+            "type": "Identifier",
+            "start": 148,
+            "end": 164,
+            "name": "ClassDeclaration",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "superClass": null,
+          "body": {
+            "type": "ClassBody",
+            "start": 165,
+            "end": 167,
+            "body": []
+          },
+          "typeParameters": null,
+          "superTypeArguments": null,
+          "implements": [],
+          "abstract": false,
+          "declare": false
+        }
+      },
+      {
+        "type": "LabeledStatement",
+        "start": 194,
+        "end": 235,
+        "label": {
+          "type": "Identifier",
+          "start": 194,
+          "end": 200,
+          "name": "label3",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "FunctionDeclaration",
+          "start": 202,
+          "end": 235,
+          "id": {
+            "type": "Identifier",
+            "start": 211,
+            "end": 230,
+            "name": "FunctionDeclaration",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "generator": false,
+          "async": false,
+          "params": [],
+          "body": {
+            "type": "BlockStatement",
+            "start": 233,
+            "end": 235,
+            "body": []
+          },
+          "expression": false,
+          "typeParameters": null,
+          "returnType": null,
+          "declare": false
+        }
+      },
+      {
+        "type": "LabeledStatement",
+        "start": 254,
+        "end": 295,
+        "label": {
+          "type": "Identifier",
+          "start": 254,
+          "end": 260,
+          "name": "label4",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "FunctionDeclaration",
+          "start": 262,
+          "end": 295,
+          "id": {
+            "type": "Identifier",
+            "start": 277,
+            "end": 290,
+            "name": "AsyncFunction",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "generator": false,
+          "async": true,
+          "params": [],
+          "body": {
+            "type": "BlockStatement",
+            "start": 293,
+            "end": 295,
+            "body": []
+          },
+          "expression": false,
+          "typeParameters": null,
+          "returnType": null,
+          "declare": false
+        }
+      },
+      {
+        "type": "LabeledStatement",
+        "start": 314,
+        "end": 355,
+        "label": {
+          "type": "Identifier",
+          "start": 314,
+          "end": 320,
+          "name": "label5",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "TSModuleDeclaration",
+          "start": 322,
+          "end": 355,
+          "id": {
+            "type": "Identifier",
+            "start": 332,
+            "end": 352,
+            "name": "NamespaceDeclaration",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "kind": "namespace",
+          "declare": false,
+          "global": false,
+          "body": {
+            "type": "TSModuleBlock",
+            "start": 353,
+            "end": 355,
+            "body": []
+          }
+        }
+      },
+      {
+        "type": "LabeledStatement",
+        "start": 385,
+        "end": 423,
+        "label": {
+          "type": "Identifier",
+          "start": 385,
+          "end": 391,
+          "name": "label6",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "ClassDeclaration",
+          "start": 393,
+          "end": 423,
+          "decorators": [],
+          "id": {
+            "type": "Identifier",
+            "start": 407,
+            "end": 420,
+            "name": "DeclaredClass",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "superClass": null,
+          "body": {
+            "type": "ClassBody",
+            "start": 421,
+            "end": 423,
+            "body": []
+          },
+          "typeParameters": null,
+          "superTypeArguments": null,
+          "implements": [],
+          "abstract": false,
+          "declare": true
+        }
+      },
+      {
+        "type": "LabeledStatement",
+        "start": 456,
+        "end": 487,
+        "label": {
+          "type": "Identifier",
+          "start": 456,
+          "end": 462,
+          "name": "label7",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "TSEnumDeclaration",
+          "start": 464,
+          "end": 487,
+          "id": {
+            "type": "Identifier",
+            "start": 469,
+            "end": 484,
+            "name": "EnumDeclaration",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "body": {
+            "type": "TSEnumBody",
+            "start": 485,
+            "end": 487,
+            "members": []
+          },
+          "const": false,
+          "declare": false
+        }
+      },
+      {
+        "type": "LabeledStatement",
+        "start": 516,
+        "end": 557,
+        "label": {
+          "type": "Identifier",
+          "start": 516,
+          "end": 522,
+          "name": "label8",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "TSInterfaceDeclaration",
+          "start": 524,
+          "end": 557,
+          "id": {
+            "type": "Identifier",
+            "start": 534,
+            "end": 554,
+            "name": "InterfaceDeclaration",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "typeParameters": null,
+          "extends": [],
+          "body": {
+            "type": "TSInterfaceBody",
+            "start": 555,
+            "end": 557,
+            "body": []
+          },
+          "declare": false
+        }
+      },
+      {
+        "type": "LabeledStatement",
+        "start": 576,
+        "end": 602,
+        "label": {
+          "type": "Identifier",
+          "start": 576,
+          "end": 582,
+          "name": "label9",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "TSTypeAliasDeclaration",
+          "start": 584,
+          "end": 602,
+          "id": {
+            "type": "Identifier",
+            "start": 589,
+            "end": 598,
+            "name": "TypeAlias",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "typeParameters": null,
+          "typeAnnotation": {
+            "type": "TSLiteralType",
+            "start": 601,
+            "end": 602,
+            "literal": {
+              "type": "Literal",
+              "start": 601,
+              "end": 602,
+              "value": 1,
+              "raw": "1"
+            }
+          },
+          "declare": false
+        }
+      },
+      {
+        "type": "LabeledStatement",
+        "start": 636,
+        "end": 663,
+        "label": {
+          "type": "Identifier",
+          "start": 636,
+          "end": 643,
+          "name": "label10",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "VariableDeclaration",
+          "start": 645,
+          "end": 663,
+          "kind": "const",
+          "declarations": [
+            {
+              "type": "VariableDeclarator",
+              "start": 651,
+              "end": 663,
+              "id": {
+                "type": "Identifier",
+                "start": 651,
+                "end": 659,
+                "name": "constant",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "init": {
+                "type": "Literal",
+                "start": 662,
+                "end": 663,
+                "value": 1,
+                "raw": "1"
+              },
+              "definite": false
+            }
+          ],
+          "declare": false
+        }
+      },
+      {
+        "type": "LabeledStatement",
+        "start": 696,
+        "end": 721,
+        "label": {
+          "type": "Identifier",
+          "start": 696,
+          "end": 703,
+          "name": "label11",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "VariableDeclaration",
+          "start": 705,
+          "end": 721,
+          "kind": "var",
+          "declarations": [
+            {
+              "type": "VariableDeclarator",
+              "start": 709,
+              "end": 721,
+              "id": {
+                "type": "Identifier",
+                "start": 709,
+                "end": 717,
+                "name": "variable",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "init": {
+                "type": "Literal",
+                "start": 720,
+                "end": 721,
+                "value": 1,
+                "raw": "1"
+              },
+              "definite": false
+            }
+          ],
+          "declare": false
+        }
+      },
+      {
+        "type": "LabeledStatement",
+        "start": 757,
+        "end": 790,
+        "label": {
+          "type": "Identifier",
+          "start": 757,
+          "end": 764,
+          "name": "label12",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "BlockStatement",
+          "start": 766,
+          "end": 790,
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start": 768,
+              "end": 788,
+              "id": {
+                "type": "Identifier",
+                "start": 778,
+                "end": 785,
+                "name": "InBlock",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "kind": "namespace",
+              "declare": false,
+              "global": false,
+              "body": {
+                "type": "TSModuleBlock",
+                "start": 786,
+                "end": 788,
+                "body": []
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "LabeledStatement",
+        "start": 826,
+        "end": 849,
+        "label": {
+          "type": "Identifier",
+          "start": 826,
+          "end": 833,
+          "name": "label13",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "ForStatement",
+          "start": 835,
+          "end": 849,
+          "init": null,
+          "test": null,
+          "update": null,
+          "body": {
+            "type": "BreakStatement",
+            "start": 844,
+            "end": 849,
+            "label": null
+          }
+        }
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " #30：label 后面不能跟一条声明语句（TS1344，锚在 label 上）；",
+      "start": 0,
+      "end": 44
+    },
+    {
+      "type": "Line",
+      "value": " 块本身是语句，块内的命名空间照常报 TS1235。",
+      "start": 45,
+      "end": 73
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1344",
+      "start": 119,
+      "end": 133
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1344",
+      "start": 179,
+      "end": 193
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1344",
+      "start": 239,
+      "end": 253
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1344",
+      "start": 299,
+      "end": 313
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1344 and TS1235",
+      "start": 359,
+      "end": 384
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1344 and TS1184",
+      "start": 430,
+      "end": 455
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1344",
+      "start": 501,
+      "end": 515
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1344",
+      "start": 561,
+      "end": 575
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1344",
+      "start": 621,
+      "end": 635
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1344",
+      "start": 681,
+      "end": 695
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1344",
+      "start": 741,
+      "end": 755
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1235 -- 块不是声明",
+      "start": 802,
+      "end": 825
+    },
+    {
+      "type": "Line",
+      "value": " tsc: silent",
+      "start": 871,
+      "end": 885
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "A label is not allowed here.",
+      "path": null,
+      "start": 74,
+      "end": 80,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Classes can only be declared at the top level or inside a block",
+      "path": null,
+      "start": 82,
+      "end": 110,
+      "labels": [],
+      "help": "Wrap the declaration in a block"
+    },
+    {
+      "severity": "error",
+      "message": "A label is not allowed here.",
+      "path": null,
+      "start": 134,
+      "end": 140,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Classes can only be declared at the top level or inside a block",
+      "path": null,
+      "start": 142,
+      "end": 164,
+      "labels": [],
+      "help": "Wrap the declaration in a block"
+    },
+    {
+      "severity": "error",
+      "message": "A label is not allowed here.",
+      "path": null,
+      "start": 194,
+      "end": 200,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A label is not allowed here.",
+      "path": null,
+      "start": 254,
+      "end": 260,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Async functions can only be declared at the top level or inside a block",
+      "path": null,
+      "start": 262,
+      "end": 292,
+      "labels": [],
+      "help": "Wrap the declaration in a block"
+    },
+    {
+      "severity": "error",
+      "message": "A label is not allowed here.",
+      "path": null,
+      "start": 314,
+      "end": 320,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A namespace declaration is only allowed at the top level of a namespace or module.",
+      "path": null,
+      "start": 322,
+      "end": 331,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A label is not allowed here.",
+      "path": null,
+      "start": 385,
+      "end": 391,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Modifiers cannot appear here.",
+      "path": null,
+      "start": 393,
+      "end": 400,
+      "labels": [],
+      "help": "Remove the modifier"
+    },
+    {
+      "severity": "error",
+      "message": "Classes can only be declared at the top level or inside a block",
+      "path": null,
+      "start": 393,
+      "end": 420,
+      "labels": [],
+      "help": "Wrap the declaration in a block"
+    },
+    {
+      "severity": "error",
+      "message": "A label is not allowed here.",
+      "path": null,
+      "start": 456,
+      "end": 462,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A label is not allowed here.",
+      "path": null,
+      "start": 516,
+      "end": 522,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A label is not allowed here.",
+      "path": null,
+      "start": 576,
+      "end": 582,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A label is not allowed here.",
+      "path": null,
+      "start": 636,
+      "end": 643,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'const' declarations can only be declared inside a block",
+      "path": null,
+      "start": 645,
+      "end": 663,
+      "labels": [],
+      "help": "Wrap the declaration in a block"
+    },
+    {
+      "severity": "error",
+      "message": "A label is not allowed here.",
+      "path": null,
+      "start": 696,
+      "end": 703,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A namespace declaration is only allowed at the top level of a namespace or module.",
+      "path": null,
+      "start": 768,
+      "end": 777,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

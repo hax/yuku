@@ -1,0 +1,717 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 917,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 155,
+        "end": 181,
+        "declaration": {
+          "type": "ClassDeclaration",
+          "start": 155,
+          "end": 181,
+          "decorators": [],
+          "id": {
+            "type": "Identifier",
+            "start": 177,
+            "end": 178,
+            "name": "A",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "superClass": null,
+          "body": {
+            "type": "ClassBody",
+            "start": 179,
+            "end": 181,
+            "body": []
+          },
+          "typeParameters": null,
+          "superTypeArguments": null,
+          "implements": [],
+          "abstract": true,
+          "declare": false
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 215,
+        "end": 240,
+        "declaration": {
+          "type": "ClassDeclaration",
+          "start": 215,
+          "end": 240,
+          "decorators": [],
+          "id": {
+            "type": "Identifier",
+            "start": 236,
+            "end": 237,
+            "name": "B",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "superClass": null,
+          "body": {
+            "type": "ClassBody",
+            "start": 238,
+            "end": 240,
+            "body": []
+          },
+          "typeParameters": null,
+          "superTypeArguments": null,
+          "implements": [],
+          "abstract": false,
+          "declare": true
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "type"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 275,
+        "end": 319,
+        "declaration": {
+          "type": "ClassDeclaration",
+          "start": 275,
+          "end": 319,
+          "decorators": [],
+          "id": {
+            "type": "Identifier",
+            "start": 296,
+            "end": 297,
+            "name": "C",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "superClass": null,
+          "body": {
+            "type": "ClassBody",
+            "start": 298,
+            "end": 319,
+            "body": [
+              {
+                "type": "MethodDefinition",
+                "start": 300,
+                "end": 317,
+                "decorators": [],
+                "key": {
+                  "type": "Identifier",
+                  "start": 300,
+                  "end": 301,
+                  "name": "m",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "value": {
+                  "type": "FunctionExpression",
+                  "start": 301,
+                  "end": 317,
+                  "id": null,
+                  "generator": false,
+                  "async": false,
+                  "params": [],
+                  "body": {
+                    "type": "BlockStatement",
+                    "start": 304,
+                    "end": 317,
+                    "body": [
+                      {
+                        "type": "ReturnStatement",
+                        "start": 306,
+                        "end": 315,
+                        "argument": {
+                          "type": "Literal",
+                          "start": 313,
+                          "end": 314,
+                          "value": 1,
+                          "raw": "1"
+                        }
+                      }
+                    ]
+                  },
+                  "expression": false,
+                  "typeParameters": null,
+                  "returnType": null,
+                  "declare": false
+                },
+                "kind": "method",
+                "computed": false,
+                "static": false,
+                "override": false,
+                "optional": false,
+                "accessibility": null
+              }
+            ]
+          },
+          "typeParameters": null,
+          "superTypeArguments": null,
+          "implements": [],
+          "abstract": false,
+          "declare": true
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "type"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 346,
+        "end": 380,
+        "declaration": {
+          "type": "ClassDeclaration",
+          "start": 346,
+          "end": 380,
+          "decorators": [],
+          "id": {
+            "type": "Identifier",
+            "start": 376,
+            "end": 377,
+            "name": "D",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "superClass": null,
+          "body": {
+            "type": "ClassBody",
+            "start": 378,
+            "end": 380,
+            "body": []
+          },
+          "typeParameters": null,
+          "superTypeArguments": null,
+          "implements": [],
+          "abstract": true,
+          "declare": true
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "type"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 406,
+        "end": 440,
+        "declaration": {
+          "type": "ClassDeclaration",
+          "start": 406,
+          "end": 440,
+          "decorators": [],
+          "id": {
+            "type": "Identifier",
+            "start": 436,
+            "end": 437,
+            "name": "E",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "superClass": null,
+          "body": {
+            "type": "ClassBody",
+            "start": 438,
+            "end": 440,
+            "body": []
+          },
+          "typeParameters": null,
+          "superTypeArguments": null,
+          "implements": [],
+          "abstract": true,
+          "declare": true
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "type"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 466,
+        "end": 495,
+        "declaration": {
+          "type": "TSInterfaceDeclaration",
+          "start": 466,
+          "end": 495,
+          "id": {
+            "type": "Identifier",
+            "start": 491,
+            "end": 492,
+            "name": "I",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "typeParameters": null,
+          "extends": [],
+          "body": {
+            "type": "TSInterfaceBody",
+            "start": 493,
+            "end": 495,
+            "body": []
+          },
+          "declare": true
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "type"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 526,
+        "end": 557,
+        "declaration": {
+          "type": "TSTypeAliasDeclaration",
+          "start": 526,
+          "end": 557,
+          "id": {
+            "type": "Identifier",
+            "start": 546,
+            "end": 547,
+            "name": "T",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "typeParameters": null,
+          "typeAnnotation": {
+            "type": "TSNumberKeyword",
+            "start": 550,
+            "end": 556
+          },
+          "declare": true
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "type"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 586,
+        "end": 620,
+        "declaration": {
+          "type": "TSDeclareFunction",
+          "start": 586,
+          "end": 620,
+          "id": {
+            "type": "Identifier",
+            "start": 610,
+            "end": 611,
+            "name": "f",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "generator": false,
+          "async": false,
+          "params": [],
+          "body": null,
+          "expression": false,
+          "typeParameters": null,
+          "returnType": {
+            "type": "TSTypeAnnotation",
+            "start": 613,
+            "end": 619,
+            "typeAnnotation": {
+              "type": "TSVoidKeyword",
+              "start": 615,
+              "end": 619
+            }
+          },
+          "declare": true
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "type"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 646,
+        "end": 679,
+        "declaration": {
+          "type": "TSEnumDeclaration",
+          "start": 646,
+          "end": 679,
+          "id": {
+            "type": "Identifier",
+            "start": 672,
+            "end": 673,
+            "name": "K",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "body": {
+            "type": "TSEnumBody",
+            "start": 674,
+            "end": 679,
+            "members": [
+              {
+                "type": "TSEnumMember",
+                "start": 676,
+                "end": 677,
+                "id": {
+                  "type": "Identifier",
+                  "start": 676,
+                  "end": 677,
+                  "name": "A",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "initializer": null,
+                "computed": false
+              }
+            ]
+          },
+          "const": true,
+          "declare": true
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "type"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 706,
+        "end": 735,
+        "declaration": {
+          "type": "VariableDeclaration",
+          "start": 706,
+          "end": 735,
+          "kind": "var",
+          "declarations": [
+            {
+              "type": "VariableDeclarator",
+              "start": 725,
+              "end": 734,
+              "id": {
+                "type": "Identifier",
+                "start": 725,
+                "end": 734,
+                "name": "v",
+                "decorators": [],
+                "typeAnnotation": {
+                  "type": "TSTypeAnnotation",
+                  "start": 726,
+                  "end": 734,
+                  "typeAnnotation": {
+                    "type": "TSNumberKeyword",
+                    "start": 728,
+                    "end": 734
+                  }
+                },
+                "optional": false
+              },
+              "init": null,
+              "definite": false
+            }
+          ],
+          "declare": true
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "type"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 766,
+        "end": 795,
+        "declaration": {
+          "type": "TSModuleDeclaration",
+          "start": 766,
+          "end": 795,
+          "id": {
+            "type": "Identifier",
+            "start": 791,
+            "end": 792,
+            "name": "N",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "kind": "namespace",
+          "declare": true,
+          "global": false,
+          "body": {
+            "type": "TSModuleBlock",
+            "start": 793,
+            "end": 795,
+            "body": []
+          }
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "type"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 826,
+        "end": 851,
+        "declaration": {
+          "type": "ClassDeclaration",
+          "start": 826,
+          "end": 851,
+          "decorators": [],
+          "id": {
+            "type": "Identifier",
+            "start": 847,
+            "end": 848,
+            "name": "F",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "superClass": null,
+          "body": {
+            "type": "ClassBody",
+            "start": 849,
+            "end": 851,
+            "body": []
+          },
+          "typeParameters": null,
+          "superTypeArguments": null,
+          "implements": [],
+          "abstract": false,
+          "declare": true
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "type"
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " `export` 写在 declare / abstract 后面：tsc 照样把它解析成带这两个修饰符的声明，",
+      "start": 0,
+      "end": 59
+    },
+    {
+      "type": "Line",
+      "value": " 只在 `export` 上报 TS1029，并保留 `declare` 的 ambient 语义（不降级成普通",
+      "start": 60,
+      "end": 118
+    },
+    {
+      "type": "Line",
+      "value": " `export class`，所以实现体还会报 TS1183）。",
+      "start": 119,
+      "end": 154
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1029",
+      "start": 200,
+      "end": 214
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1029",
+      "start": 260,
+      "end": 274
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1029 and TS1183",
+      "start": 320,
+      "end": 345
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1029",
+      "start": 391,
+      "end": 405
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1029",
+      "start": 451,
+      "end": 465
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1029",
+      "start": 511,
+      "end": 525
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1029",
+      "start": 571,
+      "end": 585
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1029",
+      "start": 631,
+      "end": 645
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1029",
+      "start": 691,
+      "end": 705
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1029",
+      "start": 751,
+      "end": 765
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1029",
+      "start": 811,
+      "end": 825
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1029（`export` 后换行合法）",
+      "start": 886,
+      "end": 916
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "'export' modifier must precede 'abstract' modifier.",
+      "path": null,
+      "start": 164,
+      "end": 170,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'export' modifier must precede 'declare' modifier.",
+      "path": null,
+      "start": 223,
+      "end": 229,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'export' modifier must precede 'declare' modifier.",
+      "path": null,
+      "start": 283,
+      "end": 289,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "An implementation cannot be declared in ambient contexts.",
+      "path": null,
+      "start": 304,
+      "end": 305,
+      "labels": [],
+      "help": "Remove the body, or the surrounding 'declare' modifier"
+    },
+    {
+      "severity": "error",
+      "message": "'export' modifier must precede 'declare' modifier.",
+      "path": null,
+      "start": 363,
+      "end": 369,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'export' modifier must precede 'abstract' modifier.",
+      "path": null,
+      "start": 415,
+      "end": 421,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'export' modifier must precede 'declare' modifier.",
+      "path": null,
+      "start": 474,
+      "end": 480,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'export' modifier must precede 'declare' modifier.",
+      "path": null,
+      "start": 534,
+      "end": 540,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'export' modifier must precede 'declare' modifier.",
+      "path": null,
+      "start": 594,
+      "end": 600,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'export' modifier must precede 'declare' modifier.",
+      "path": null,
+      "start": 654,
+      "end": 660,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'export' modifier must precede 'declare' modifier.",
+      "path": null,
+      "start": 714,
+      "end": 720,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'export' modifier must precede 'declare' modifier.",
+      "path": null,
+      "start": 774,
+      "end": 780,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'export' modifier must precede 'declare' modifier.",
+      "path": null,
+      "start": 834,
+      "end": 840,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

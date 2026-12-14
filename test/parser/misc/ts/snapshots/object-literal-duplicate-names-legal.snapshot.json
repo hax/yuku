@@ -1336,7 +1336,7 @@
     },
     {
       "severity": "error",
-      "message": "An object literal cannot have multiple properties with the same name",
+      "message": "An object literal cannot have multiple properties with the same name.",
       "path": null,
       "start": 805,
       "end": 806,

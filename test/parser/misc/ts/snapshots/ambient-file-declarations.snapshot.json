@@ -302,7 +302,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier",
+      "message": "Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier.",
       "path": null,
       "start": 400,
       "end": 408,
