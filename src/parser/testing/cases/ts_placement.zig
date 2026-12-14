@@ -2441,20 +2441,20 @@ test "the class member rules outside the with body" {
             .label = "class without a name",
             .source = "class {}\n",
             .expect = &.{.{
-                .start = 6,
-                .end = 7,
-                .code = 0,
-                .message = "A class declaration without the 'default' modifier must have a name",
+                .start = 0,
+                .end = 5,
+                .code = 1211,
+                .message = "A class declaration without the 'default' modifier must have a name.",
             }},
         },
         .{
             .label = "class without a name before a heritage clause",
             .source = "class extends B {}\n",
             .expect = &.{.{
-                .start = 6,
-                .end = 13,
-                .code = 0,
-                .message = "A class declaration without the 'default' modifier must have a name",
+                .start = 0,
+                .end = 5,
+                .code = 1211,
+                .message = "A class declaration without the 'default' modifier must have a name.",
             }},
         },
         .{
