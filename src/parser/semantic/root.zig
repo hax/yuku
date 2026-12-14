@@ -66,5 +66,5 @@ pub fn analyze(tree: *ast.Tree, options: AnalyzeOptions) Error!Semantic {
 fn walk(tree: *ast.Tree, ctx: *Ctx, ts_rules: TsRules) Error!void {
     var visitor = checker.Checker{ .tree = tree, .allocator = tree.allocator(), .ts_rules = ts_rules };
     try traverser.walk(Ctx, checker.Checker, &visitor, ctx, .{ .whole_tree = false });
-    try visitor.checkExports(&ctx.symbols);
+    try visitor.checkExports(ctx);
 }

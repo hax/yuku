@@ -448,6 +448,80 @@ test "an export list disables implicit exports only in its ambient namespace bod
     });
 }
 
+test "merged exports use declaration spaces and resolve internal aliases" {
+    const mixed = "Individual declarations in merged declaration 'I' must be all exported or all local.";
+    const redeclared = "Cannot redeclare exported variable 'x'.";
+    const conflict = "Import declaration conflicts with local declaration of 'x'.";
+    const cases = [_]Case{
+        .{
+            .name = "split interface visibility",
+            .source = "export {}; interface I {} export interface I {}",
+            .expect = &.{
+                .{ .code = 2395, .start = 21, .end = 22, .message = mixed },
+                .{ .code = 2395, .start = 43, .end = 44, .message = mixed },
+            },
+        },
+        .{
+            .name = "shared interface visibility",
+            .source = "export interface I {} export interface I {}",
+            .expect = &.{},
+        },
+        .{
+            .name = "separate type and value spaces",
+            .source = "export {}; interface I {} export const I = 1;",
+            .expect = &.{},
+        },
+        .{
+            .name = "local alias resolves to a value",
+            .source = "namespace N { export const a = 1; }\nexport const x = 2; export import x = N.a;",
+            .expect = &.{
+                .{ .code = 2323, .start = 49, .end = 50, .message = redeclared },
+                .{ .code = 2323, .start = 56, .end = 78, .message = redeclared },
+                .{ .code = 2440, .start = 56, .end = 78, .message = conflict },
+            },
+        },
+        .{
+            .name = "local alias resolves to a type, not a value",
+            .source = "namespace N { export type a = number; }\nexport const x = 2; export import x = N.a;",
+            .expect = &.{
+                .{ .code = 2323, .start = 53, .end = 54, .message = redeclared },
+                .{ .code = 2323, .start = 60, .end = 82, .message = redeclared },
+            },
+        },
+    };
+    for (cases) |case| try expectDiagnostics(case);
+}
+
+test "export table reports every conflicting declaration" {
+    const default = "A module cannot have multiple default exports.";
+    const aliases = "Duplicate identifier 'x'.";
+    const cases = [_]Case{
+        .{
+            .name = "a third alias conflicts with the same retained symbol",
+            .source = "export { A as x } from \"./a\"; export type { B as x } from \"./b\"; export * as x from \"./c\";",
+            .expect = &.{
+                .{ .code = 2300, .start = 14, .end = 15, .message = aliases },
+                .{ .code = 2300, .start = 49, .end = 50, .message = aliases },
+                .{ .code = 2300, .start = 77, .end = 78, .message = aliases },
+            },
+        },
+        .{
+            .name = "default assignment cannot merge with an interface already in the export table",
+            .source = "export default interface I {}\nexport default 1;",
+            .expect = &.{
+                .{ .code = 2528, .start = 25, .end = 26, .message = default },
+                .{ .code = 2528, .start = 30, .end = 47, .message = default },
+            },
+        },
+        .{
+            .name = "an interface can merge into a preceding default assignment's symbol",
+            .source = "export default 1;\nexport default interface I {}",
+            .expect = &.{},
+        },
+    };
+    for (cases) |case| try expectDiagnostics(case);
+}
+
 test "the shapes a leftover rule answers stay silent" {
     for (silent) |case| try expectDiagnostics(case);
 }

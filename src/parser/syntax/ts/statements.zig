@@ -1837,7 +1837,11 @@ fn checkModuleBlockGlobals(
 /// checker 提供（sourceType 只是解析目标，maat 对它一律传 module）。
 ///
 /// 判定仍在这里：checker 只把事实交过来。
-pub fn checkFilePlacement(tree: *ast.Tree, module_syntax: bool) std.mem.Allocator.Error!void {
+pub fn checkFilePlacement(
+    tree: *ast.Tree,
+    module_syntax: bool,
+    late: *std.ArrayList(ast.Diagnostic),
+) std.mem.Allocator.Error!void {
     const has_parse_error = for (tree.diagnostics.items) |diagnostic| {
         if (diagnostic.parse_error) break true;
     } else false;
@@ -1858,7 +1862,7 @@ pub fn checkFilePlacement(tree: *ast.Tree, module_syntax: bool) std.mem.Allocato
                     continue;
                 }
                 if (global.body == .null) continue;
-                if (!has_parse_error) try checkGlobalAugmentationExports(tree, global.body);
+                if (!has_parse_error) try checkGlobalAugmentationExports(tree, global.body, late);
                 for (tree.extra(tree.data(global.body).ts_module_block.body)) |child| {
                     const nested = switch (tree.data(child)) {
                         .export_named_declaration => |named| named.declaration,
@@ -1895,7 +1899,7 @@ pub fn checkFilePlacement(tree: *ast.Tree, module_syntax: bool) std.mem.Allocato
             if (!module_syntax) {
                 const nested = tree.data(nested_declaration);
                 if (nested == .ts_global_declaration and nested.ts_global_declaration.body != .null) {
-                    try checkGlobalAugmentationExports(tree, nested.ts_global_declaration.body);
+                    try checkGlobalAugmentationExports(tree, nested.ts_global_declaration.body, late);
                 }
                 continue;
             }
@@ -1923,7 +1927,11 @@ pub fn checkFilePlacement(tree: *ast.Tree, module_syntax: bool) std.mem.Allocato
 }
 
 /// 只有位置合法的 global 增强才检查块体；带引号的模块增强还需要程序层的合并事实。
-fn checkGlobalAugmentationExports(tree: *ast.Tree, block: ast.NodeIndex) std.mem.Allocator.Error!void {
+fn checkGlobalAugmentationExports(
+    tree: *ast.Tree,
+    block: ast.NodeIndex,
+    late: *std.ArrayList(ast.Diagnostic),
+) std.mem.Allocator.Error!void {
     for (tree.extra(tree.data(block).ts_module_block.body)) |statement| {
         const forbidden = switch (tree.data(statement)) {
             .ts_export_assignment, .export_all_declaration => true,
@@ -1932,7 +1940,7 @@ fn checkGlobalAugmentationExports(tree: *ast.Tree, block: ast.NodeIndex) std.mem
             else => false,
         };
         if (!forbidden) continue;
-        try tree.addDiagnostic(.{
+        try late.append(tree.allocator(), .{
             .span = exportKeywordSpan(tree.span(statement)),
             .message = exports_in_augmentation,
             .code = codes.exports_in_augmentation,

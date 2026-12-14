@@ -241,9 +241,8 @@ describe("overloads", () => {
     expect(reported(ambient)).toEqual([`7:12 (1) ${missing}`]);
   });
 
-  test("a rule of its own code stays silent here", () => {
-    // a pair that already has its implementation, a body-less constructor (TS2390), and
-    // two implementations (TS2393) leave the plain neighbour as the only report
+  test("missing and duplicate implementations are distinct rules", () => {
+    // 合法重载与无体构造器不触发 TS2391；重复实现由 TS2393 单独报告。
     expect(reported("class C {\n  m(x: string): void;\n  m(x: any): void {}\n  n(x: string): void;\n}")).toEqual([
       `4:3 (1) ${missing}`,
     ]);
@@ -251,6 +250,8 @@ describe("overloads", () => {
       `3:3 (1) ${missing}`,
     ]);
     expect(reported("function f(a: any): void {}\nfunction f(a: any): void {}\nfunction g(a: string): void;")).toEqual([
+      "1:10 (1) Duplicate function implementation.",
+      "2:10 (1) Duplicate function implementation.",
       `3:10 (1) ${missing}`,
     ]);
     // a computed key names nothing this pass resolves, so the pair says nothing

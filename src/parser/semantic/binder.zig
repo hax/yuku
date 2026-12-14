@@ -480,14 +480,7 @@ pub const Semantic = struct {
         space: Reference.Space,
     ) ?SymbolId {
         const first = self.owner_bodies.get(owner) orelse return null;
-        const members = self.bodies();
-        const hash: NameHash = .of(name);
-        var body = first;
-        while (true) {
-            if (members.shared(body, body, name, hash, space)) |id| return id;
-            body = self.next_bodies[@backingInt(body)];
-            if (body == first) return null;
-        }
+        return self.bodies().member(first, name, space);
     }
 
     fn bodies(self: *const Semantic) Bodies {
@@ -914,6 +907,16 @@ const Bodies = struct {
         const in_enum = self.scopes[@backingInt(from)].kind != .ts_module;
         const is_shared = if (in_enum) flags.enum_member else flags.exported;
         return if (is_shared and flags.visibleIn(space)) id else null;
+    }
+
+    fn member(self: Bodies, first: ScopeId, name: []const u8, space: Reference.Space) ?SymbolId {
+        const hash: NameHash = .of(name);
+        var body = first;
+        while (true) {
+            if (self.shared(body, body, name, hash, space)) |id| return id;
+            body = self.next[@backingInt(body)];
+            if (body == first) return null;
+        }
     }
 
     fn sharedMember(
@@ -1709,6 +1712,18 @@ pub const SymbolTracker = struct {
             .next = self.next_bodies.items,
         };
         return bodies.sharedMember(target, name, hash, .any);
+    }
+
+    pub fn lookupMember(self: *const SymbolTracker, scopes: []const sc.Scope, owner: SymbolId, name: []const u8) ?SymbolId {
+        const first = self.last_bodies.get(owner) orelse return null;
+        const bodies: Bodies = .{
+            .scopes = scopes,
+            .scope_maps = self.scope_maps.items,
+            .scope_names = self.scope_names.items,
+            .symbols = self.symbols.items,
+            .next = self.next_bodies.items,
+        };
+        return bodies.member(first, name, .any);
     }
 
     /// The symbol with the given id.

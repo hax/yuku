@@ -830,162 +830,200 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Duplicate export 'E1'",
+      "message": "Duplicate identifier 'E1'.",
+      "path": null,
+      "start": 108,
+      "end": 110,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'E1'.",
       "path": null,
       "start": 139,
       "end": 141,
-      "labels": [
-        {
-          "start": 108,
-          "end": 110,
-          "message": "first exported here"
-        },
-        {
-          "start": 139,
-          "end": 141,
-          "message": "exported again here"
-        }
-      ],
+      "labels": [],
       "help": null
     },
     {
       "severity": "error",
-      "message": "Duplicate export 'E2'",
+      "message": "Duplicate function implementation.",
       "path": null,
-      "start": 200,
-      "end": 202,
-      "labels": [
-        {
-          "start": 181,
-          "end": 183,
-          "message": "first exported here"
-        },
-        {
-          "start": 200,
-          "end": 202,
-          "message": "exported again here"
-        }
-      ],
+      "start": 278,
+      "end": 280,
+      "labels": [],
       "help": null
     },
     {
       "severity": "error",
-      "message": "Duplicate export 'E3'",
+      "message": "Duplicate function implementation.",
       "path": null,
       "start": 302,
       "end": 304,
-      "labels": [
-        {
-          "start": 278,
-          "end": 280,
-          "message": "first exported here"
-        },
-        {
-          "start": 302,
-          "end": 304,
-          "message": "exported again here"
-        }
-      ],
+      "labels": [],
       "help": null
     },
     {
       "severity": "error",
-      "message": "Duplicate export 'E4'",
+      "message": "Cannot redeclare exported variable 'E2'.",
+      "path": null,
+      "start": 181,
+      "end": 183,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'E2'.",
+      "path": null,
+      "start": 200,
+      "end": 202,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'E3'.",
+      "path": null,
+      "start": 278,
+      "end": 280,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'E3'.",
+      "path": null,
+      "start": 302,
+      "end": 304,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'E4'.",
+      "path": null,
+      "start": 373,
+      "end": 375,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'E4'.",
       "path": null,
       "start": 392,
       "end": 394,
-      "labels": [
-        {
-          "start": 373,
-          "end": 375,
-          "message": "first exported here"
-        },
-        {
-          "start": 392,
-          "end": 394,
-          "message": "exported again here"
-        }
-      ],
+      "labels": [],
       "help": null
     },
     {
       "severity": "error",
-      "message": "Duplicate export 'E5'",
+      "message": "Cannot redeclare exported variable 'E5'.",
+      "path": null,
+      "start": 440,
+      "end": 442,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'E5'.",
+      "path": null,
+      "start": 461,
+      "end": 463,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'E5'.",
       "path": null,
       "start": 478,
       "end": 485,
-      "labels": [
-        {
-          "start": 440,
-          "end": 442,
-          "message": "first exported here"
-        },
-        {
-          "start": 478,
-          "end": 485,
-          "message": "exported again here"
-        }
-      ],
+      "labels": [],
       "help": null
     },
     {
       "severity": "error",
-      "message": "Duplicate export 'E6'",
+      "message": "Cannot redeclare exported variable 'E7'.",
+      "path": null,
+      "start": 679,
+      "end": 681,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare exported variable 'E7'.",
+      "path": null,
+      "start": 687,
+      "end": 710,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Export declaration conflicts with exported declaration of 'E5'.",
+      "path": null,
+      "start": 478,
+      "end": 485,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Individual declarations in merged declaration 'E6' must be all exported or all local.",
+      "path": null,
+      "start": 549,
+      "end": 551,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Export declaration conflicts with exported declaration of 'E6'.",
+      "path": null,
+      "start": 564,
+      "end": 566,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Individual declarations in merged declaration 'E6' must be all exported or all local.",
       "path": null,
       "start": 587,
       "end": 589,
-      "labels": [
-        {
-          "start": 564,
-          "end": 566,
-          "message": "first exported here"
-        },
-        {
-          "start": 587,
-          "end": 589,
-          "message": "exported again here"
-        }
-      ],
+      "labels": [],
       "help": null
     },
     {
       "severity": "error",
-      "message": "Duplicate export 'E7'",
+      "message": "Import declaration conflicts with local declaration of 'E7'.",
       "path": null,
-      "start": 701,
-      "end": 703,
-      "labels": [
-        {
-          "start": 679,
-          "end": 681,
-          "message": "first exported here"
-        },
-        {
-          "start": 701,
-          "end": 703,
-          "message": "exported again here"
-        }
-      ],
+      "start": 687,
+      "end": 710,
+      "labels": [],
       "help": null
     },
     {
       "severity": "error",
-      "message": "Duplicate export 'default'",
+      "message": "A module cannot have multiple default exports.",
+      "path": null,
+      "start": 779,
+      "end": 780,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A module cannot have multiple default exports.",
       "path": null,
       "start": 784,
       "end": 801,
-      "labels": [
-        {
-          "start": 754,
-          "end": 783,
-          "message": "first exported here"
-        },
-        {
-          "start": 784,
-          "end": 801,
-          "message": "exported again here"
-        }
-      ],
+      "labels": [],
       "help": null
     }
   ]

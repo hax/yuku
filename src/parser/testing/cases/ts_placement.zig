@@ -1217,6 +1217,33 @@ test "global augmentation exports are checked only at valid placement" {
     }});
 }
 
+test "global augmentation export rules retain source order" {
+    const forbidden = "Exports and export assignments are not permitted in module augmentations.";
+    const expression = "The expression of an export assignment must be an identifier or qualified name in an ambient context.";
+    const default = "A module cannot have multiple default exports.";
+    try expectCheckedDiagnostics(
+        "an assignment collides with a declaration in the same augmentation",
+        "declare global { export default 1; export default class C {} } export {};",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 17, .end = 23, .code = 2666, .message = forbidden },
+            .{ .start = 17, .end = 34, .code = 2528, .message = default },
+            .{ .start = 32, .end = 33, .code = 2714, .message = expression },
+            .{ .start = 56, .end = 57, .code = 2528, .message = default },
+        },
+    );
+    // 同一个名字的外层导出不进入增强自身的导出表；增强位置规则照跑。
+    try expectCheckedDiagnostics(
+        "a default export outside the augmentation is a separate declaration",
+        "declare global { export default 1; } export default class C {}",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 17, .end = 23, .code = 2666, .message = forbidden },
+            .{ .start = 32, .end = 33, .code = 2714, .message = expression },
+        },
+    );
+}
+
 // ambient 语境里的初值：`var` / `let` 与带注解的 `const` 报 TS1039，没有注解的
 // `const` 只收字面量（TS1254）。`export` 包在外面不改声明本身。
 test "ambient initializers report through the export wrapper" {
