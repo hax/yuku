@@ -707,7 +707,7 @@ function _decodeMethodDefinition(decoder, i, b, flags, start, end) { const { _is
   ? { type: !!(flags & 64) ? "TSAbstractMethodDefinition" : "MethodDefinition", start, end,
       decorators: nodeArr(f1, f2), key: node(f3), value: node(f4), kind: METHOD_KINDS[flags & 3],
       computed: !!(flags & 4), static: !!(flags & 8), override: !!(flags & 16), optional: !!(flags & 32),
-      accessibility: ACCESSIBILITY[(flags >> 7) & 3], declare: !!(flags & 512) }
+      accessibility: ACCESSIBILITY[(flags >> 7) & 3] }
   : { type: "MethodDefinition", start, end, decorators: nodeArr(f1, f2), key: node(f3),
       value: node(f4), kind: METHOD_KINDS[flags & 3], computed: !!(flags & 4), static: !!(flags & 8) }; }
 function _decodePropertyDefinition(decoder, i, b, flags, start, end) { const { _isTs, _u32, node, nodeArr } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2], f3 = _u32[b + 3], f4 = _u32[b + 4], f5 = _u32[b + 5]; const acc = !!(flags & 4);

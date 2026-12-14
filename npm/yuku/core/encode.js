@@ -894,7 +894,7 @@ function _MethodDefinition(n, ctx, d) {
   const i = _count++, b = i * WORDS;
   if (b === _u32.length) _u32 = _grow(_u32, b + WORDS);
   const u = _u32;
-  u[b] = 29 | ((_enum(METHOD_KINDS, n.kind, -1, n, "kind")) << 16) | ((n.computed === true) << 18) | ((n.static === true) << 19) | ((n.override === true) << 20) | ((n.optional === true) << 21) | ((n.type === "TSAbstractMethodDefinition" === true) << 22) | ((_enum(ACCESSIBILITY, n.accessibility, 0, n, "accessibility")) << 23) | ((n.declare === true) << 25);
+  u[b] = 29 | ((_enum(METHOD_KINDS, n.kind, -1, n, "kind")) << 16) | ((n.computed === true) << 18) | ((n.static === true) << 19) | ((n.override === true) << 20) | ((n.optional === true) << 21) | ((n.type === "TSAbstractMethodDefinition" === true) << 22) | ((_enum(ACCESSIBILITY, n.accessibility, 0, n, "accessibility")) << 23);
   u[b + 1] = f0; u[b + 2] = l0;
   u[b + 3] = f1;
   u[b + 4] = f2;
