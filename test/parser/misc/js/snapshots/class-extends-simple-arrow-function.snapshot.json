@@ -5,13 +5,52 @@
     "end": 39,
     "sourceType": "script",
     "hashbang": null,
-    "body": []
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 0,
+        "end": 38,
+        "kind": "var",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 4,
+            "end": 37,
+            "id": {
+              "type": "Identifier",
+              "start": 4,
+              "end": 5,
+              "name": "C"
+            },
+            "init": {
+              "type": "ClassExpression",
+              "start": 8,
+              "end": 37,
+              "decorators": [],
+              "id": null,
+              "superClass": {
+                "type": "Identifier",
+                "start": 22,
+                "end": 27,
+                "name": "async"
+              },
+              "body": {
+                "type": "ClassBody",
+                "start": 34,
+                "end": 37,
+                "body": []
+              }
+            }
+          }
+        ]
+      }
+    ]
   },
   "comments": [],
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Expected '{' to start the class body, but found '=>'",
+      "message": "',' expected.",
       "path": null,
       "start": 28,
       "end": 30,

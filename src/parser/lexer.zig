@@ -45,9 +45,10 @@ pub const StringEscapeIssue = struct {
     offset: u32,
 };
 
-pub const StringScanIssues = struct {
+pub const ScanIssues = struct {
     escape: ?StringEscapeIssue = null,
     unterminated: ?struct { span: Span, report_end: bool } = null,
+    numeric_suffix: ?Span = null,
 };
 
 pub const LexerMode = enum {
@@ -105,6 +106,8 @@ fn findAnyPos(comptime chars: []const u8, src: []const u8, from: u32) u32 {
 
 pub const LexerState = struct {
     token_flags: u8 = 0,
+    /// 数值 token 结束后尚未读取的相邻标识符。
+    after_numeric_suffix: bool = false,
 };
 
 const IdentifierBlocks = struct {
@@ -127,6 +130,7 @@ pub const Lexer = struct {
     fast_limit: u32,
     fast_end: u32,
     fast_open: bool = true,
+    recover_numeric_suffix: bool = false,
     blocks: IdentifierBlocks = .{},
 
     source_type: ast.SourceType,
@@ -188,20 +192,30 @@ pub const Lexer = struct {
     pub fn nextTokenInto(
         self: *Lexer,
         out: *Token,
-        issues: *StringScanIssues,
+        issues: *ScanIssues,
     ) LexicalError!void {
         // avoids a stack round trip
         out.* = try @call(.always_inline, nextTokenWithIssue, .{ self, issues });
     }
 
     pub fn nextToken(self: *Lexer) LexicalError!Token {
-        var issues: StringScanIssues = .{};
+        var issues: ScanIssues = .{};
         return self.nextTokenWithIssue(&issues);
     }
 
-    fn nextTokenWithIssue(self: *Lexer, issues: *StringScanIssues) LexicalError!Token {
+    fn nextTokenWithIssue(self: *Lexer, issues: *ScanIssues) LexicalError!Token {
         issues.* = .{};
         self.state.token_flags = 0;
+        if (self.state.after_numeric_suffix) {
+            self.state.after_numeric_suffix = false;
+            const start = self.cursor;
+            const token = self.scanIdentifierOrKeyword() catch |err| {
+                issues.numeric_suffix = .{ .start = start, .end = self.cursor };
+                return err;
+            };
+            issues.numeric_suffix = token.span;
+            return token;
+        }
         try self.skipTrivia();
         const start = self.cursor;
         if (start >= self.source.len) return self.createToken(.eof, start, start);
@@ -227,12 +241,12 @@ pub const Lexer = struct {
     }
 
     pub inline fn tryNextToken(self: *Lexer, out: *Token) bool {
-        if (self.cursor >= self.fast_end) return false;
+        if (self.cursor >= self.fast_end or self.state.after_numeric_suffix) return false;
         return self.scanFast(out);
     }
 
     pub inline fn tryNextTokenAlways(self: *Lexer, out: *Token) bool {
-        if (self.cursor >= self.fast_limit) return false;
+        if (self.cursor >= self.fast_limit or self.state.after_numeric_suffix) return false;
         return self.scanFast(out);
     }
 
@@ -623,6 +637,7 @@ pub const Lexer = struct {
 
     pub inline fn rewindTo(self: *Lexer, position: u32) void {
         std.debug.assert(position <= self.source.len);
+        if (self.cursor != position) self.state.after_numeric_suffix = false;
         self.cursor = position;
         self.state.token_flags = 0;
     }
@@ -698,7 +713,7 @@ pub const Lexer = struct {
         return error.UnterminatedRegexLiteral;
     }
 
-    fn scanString(self: *Lexer, issues: ?*StringScanIssues) LexicalError!Token {
+    fn scanString(self: *Lexer, issues: ?*ScanIssues) LexicalError!Token {
         const src = self.source;
         const start = self.cursor;
         const quote = src[start];
@@ -987,10 +1002,19 @@ pub const Lexer = struct {
         }
 
         const after = self.peek(0);
-        if (identifier_start_ascii[after] or after == '\\') {
+        if (self.recover_numeric_suffix and (tag == .numeric_literal or tag == .bigint_literal) and !is_legacy) {
+            // 先交出完整数值。下一次扫描只读一次相邻标识符，并拿到它的真实跨度。
+            self.state.after_numeric_suffix = identifier_start_ascii[after] or
+                (after >= 0x80 and self.nextStartsUnicodeIdentifier());
+        } else if (identifier_start_ascii[after] or after == '\\') {
             return error.IdentifierAfterNumericLiteral;
         }
         return self.createToken(tag, start, self.cursor);
+    }
+
+    fn nextStartsUnicodeIdentifier(self: *const Lexer) bool {
+        const cp = util.Utf.codePointAt(self.source, self.cursor) catch return false;
+        return lexical.isIdentifierStart(cp.value);
     }
 
     fn scanRadixDigits(self: *Lexer, comptime radix: u8) LexicalError!TokenTag {

@@ -90,7 +90,8 @@ pub fn parseClass(
     else
         .null;
 
-    if (id == .null and !options.is_expression and !options.is_default_export and
+    const numeric_name = id == .null and is_ts and parser.current_token.tag.isNumericLiteral();
+    if (id == .null and !numeric_name and !options.is_expression and !options.is_default_export and
         !ts_decl.skipsEarlyErrors(parser))
     {
         return parser.fail(
@@ -140,7 +141,7 @@ pub fn parseClass(
                 }
             }
             seen_extends = true;
-            try parseExtendsClause(parser, class_type, &super_class, &super_type_arguments, &rules) orelse
+            try parseExtendsClause(parser, class_type, &super_class, &super_type_arguments, &heritage_end, &rules) orelse
                 return null;
         } else {
             // tsc 的 `checkGrammarClassDeclarationHeritageClauses` 按源码顺序逐条看子句，
@@ -230,6 +231,7 @@ fn parseExtendsClause(
     class_type: ast.ClassType,
     super_class: *ast.NodeIndex,
     super_type_arguments: *ast.NodeIndex,
+    heritage_end: *ts_decl.HeritageIndexEnd,
     rules: *PendingRules,
 ) Error!?void {
     std.debug.assert(parser.at(.extends));
@@ -257,15 +259,24 @@ fn parseExtendsClause(
                 return;
             }
         } else {
-            if (class_type != .class_declaration or reportedHere(parser, separator.span)) return;
-            // 有下一项时补逗号；箭头不是 heritage 项，报告分隔符后把它让过。
-            // 没有先报分隔符时 `{` 仍是类体，不试读成另一个 heritage 项。
+            if (reportedHere(parser, separator.span)) return;
+            // 类表达式也不能接箭头。把坏分隔符留给外层表达式会丢掉已经读到的类。
             if (separator.tag == .arrow) {
                 try reportMissingHeritageComma(parser, separator.span);
                 try parser.advance() orelse return null;
-                if (!canStartSuperClass(parser)) return;
+                if (!canStartSuperClass(parser)) {
+                    // 箭头后若已到外层分隔符，不再报一条缺类体。
+                    switch (parser.current_token.tag) {
+                        .comma, .semicolon, .right_paren, .right_bracket, .right_brace => {
+                            heritage_end.charged = parser.current_token.span;
+                        },
+                        else => {},
+                    }
+                    return;
+                }
             } else {
-                if (separator.tag == .left_brace or !canStartSuperClass(parser)) return;
+                // 不能为了补逗号把类体或类表达式的外层标记读成 heritage 项。
+                if (class_type != .class_declaration or separator.tag == .left_brace or !canStartSuperClass(parser)) return;
                 try reportMissingHeritageComma(parser, separator.span);
             }
         }
@@ -514,11 +525,10 @@ fn parseClassBody(
             "Expected '}' to close the class body",
             "Check that every '{' in the class has a matching '}'",
         )) return null;
-    } else {
-        if (!ts_decl.chargedHere(heritage_end, parser.current_token.span)) try parser.reportExpected(
-            "Expected '{' to start the class body",
-            .{},
-        );
+    } else if (!ts_decl.chargedHere(heritage_end, parser.current_token.span)) {
+        if (parser.tree.isTs() and parser.current_token.tag.isNumericLiteral()) {
+            try parser.report(parser.current_token.span, "'{' expected.", .{ .code = 1005, .parse_error = true });
+        } else try parser.reportExpected("Expected '{' to start the class body", .{});
     }
     return try parser.finish(start, .{ .class_body = .{ .body = try elements.finish() } });
 }
@@ -996,7 +1006,7 @@ fn parsePropertyDefinition(
 
     if (try parser.eat(.semicolon) orelse return null) {
         end = parser.prev_token_end;
-    } else if (!parser.canInsertSemicolon()) {
+    } else if (!parser.canInsertSemicolon() and !parser.atNumericSuffix()) {
         return parser.failExpected("Expected ';' after the class field", .{});
     }
 
