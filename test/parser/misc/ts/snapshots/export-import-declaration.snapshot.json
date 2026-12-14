@@ -123,7 +123,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "An import declaration cannot have modifiers",
+      "message": "An import declaration cannot have modifiers.",
       "path": null,
       "start": 7,
       "end": 29,
@@ -132,7 +132,7 @@
     },
     {
       "severity": "error",
-      "message": "An import declaration cannot have modifiers",
+      "message": "An import declaration cannot have modifiers.",
       "path": null,
       "start": 37,
       "end": 48,

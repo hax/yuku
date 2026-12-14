@@ -72,7 +72,7 @@ pub const Checker = struct {
             }
         } else if (flags.block_scoped_var and name.len == "let".len and eql(u8, name, "let")) {
             const message =
-                "'let' is not allowed to be used as a name in 'let' or 'const' declarations";
+                "'let' is not allowed to be used as a name in 'let' or 'const' declarations.";
             try self.report(node, message, .{});
         }
 
@@ -298,7 +298,7 @@ pub const Checker = struct {
 
         const params = ctx.tree.data(params_index).formal_parameters;
         if (static_semantics.findNonSimpleParameter(ctx.tree, params)) |param| {
-            const message = "'use strict' directive cannot be used with non-simple parameter list";
+            const message = "'use strict' directive cannot be used with non-simple parameter list.";
             try self.report(node, message, .{
                 .labels = try self.labels(&.{self.label(param, "non-simple parameter")}),
             });
@@ -383,7 +383,7 @@ pub const Checker = struct {
         const message = switch (holder orelse return) {
             .formal_parameters => "'await' expressions cannot be used in a parameter list",
             // ClassStaticBlockBody uses [~Await]
-            .static_block => "'await' expression cannot be used inside a class static block",
+            .static_block => "'await' expression cannot be used inside a class static block.",
             else => return,
         };
         try self.report(node, message, .{});
@@ -437,13 +437,13 @@ pub const Checker = struct {
         switch (ctx.tree.data(target)) {
             // https://tc39.es/ecma262/#sec-delete-operator-static-semantics-early-errors
             .identifier_reference => if (isStrict(ctx)) {
-                const message = "'delete' cannot be called on an identifier in strict mode";
+                const message = "'delete' cannot be called on an identifier in strict mode.";
                 try self.report(node, message, .{});
             },
             .member_expression => |m| {
                 if (!m.computed and ctx.tree.data(m.property) == .private_identifier) {
                     const message =
-                        "The operand of a 'delete' operator cannot be a private identifier";
+                        "The operand of a 'delete' operator cannot be a private identifier.";
                     try self.report(node, message, .{});
                 }
             },
@@ -539,12 +539,12 @@ pub const Checker = struct {
 
         if (class == null) {
             const message = "Super calls are not permitted outside constructors or in nested" ++
-                " functions inside constructors";
+                " functions inside constructors.";
             try self.report(node, message, .{
                 .help = "Use an arrow function to keep the constructor's 'super' binding",
             });
         } else if (class.?.super_class == .null) {
-            try self.report(node, "'super' can only be referenced in a derived class", .{
+            try self.report(node, "'super' can only be referenced in a derived class.", .{
                 .help = "Add an 'extends' clause, or remove the 'super()' call",
             });
         }
@@ -699,7 +699,7 @@ pub const Checker = struct {
         ctx: *Ctx,
     ) Error!void {
         if (isStrict(ctx)) {
-            try self.report(node, "'with' statements are not allowed in strict mode", .{});
+            try self.report(node, "'with' statements are not allowed in strict mode.", .{});
         }
     }
 
@@ -714,7 +714,7 @@ pub const Checker = struct {
             const tags = [_]ast.NodeTag{ .static_block, .function, .arrow_function_expression };
             const holder = enclosing(ctx, &tags);
             if (holder != null and holder.? == .static_block) {
-                const message = "'for await' loops cannot be used inside a class static block";
+                const message = "'for await' loops cannot be used inside a class static block.";
                 try self.report(node, message, .{});
             }
         }
@@ -757,7 +757,7 @@ pub const Checker = struct {
             _ = try self.jumpTarget(stmt.label, node, ctx, "break");
         } else if (!isInsideJumpTarget(ctx, true)) {
             const message = "A 'break' statement can only be used within an enclosing iteration" ++
-                " or switch statement";
+                " or switch statement.";
             try self.report(node, message, .{});
         }
     }
@@ -780,13 +780,13 @@ pub const Checker = struct {
             }
         } else if (!isInsideJumpTarget(ctx, false)) {
             const message = "A 'continue' statement can only be used within an enclosing" ++
-                " iteration statement";
+                " iteration statement.";
             try self.report(node, message, .{});
         }
     }
 
     const continue_label_message = "A 'continue' statement can only jump to a label of an" ++
-        " enclosing iteration statement";
+        " enclosing iteration statement.";
 
     /// https://tc39.es/ecma262/#sec-labelled-statements-static-semantics-early-errors
     pub fn enter_labeled_statement(
@@ -802,7 +802,7 @@ pub const Checker = struct {
             const data = ctx.tree.data(i);
             if (data == .labeled_statement) {
                 if (eql(u8, labelName(ctx.tree, data.labeled_statement.label), name)) {
-                    const message = try self.fmt("Duplicate label '{s}'", .{name});
+                    const message = try self.fmt("Duplicate label '{s}'.", .{name});
                     try self.report(stmt.label, message, .{});
                 }
             }
@@ -827,7 +827,7 @@ pub const Checker = struct {
                 continue;
             };
             const message =
-                "A 'default' clause cannot appear more than once in a 'switch' statement";
+                "A 'default' clause cannot appear more than once in a 'switch' statement.";
             try self.report(child, message, .{
                 .labels = try self.labels(&.{self.label(first, "first 'default' clause here")}),
             });
@@ -879,7 +879,7 @@ pub const Checker = struct {
                 if (method.kind == .constructor and has_body) {
                     if (first_constructor) |first| {
                         const first_label = self.label(first, "first constructor here");
-                        const message = "Multiple constructor implementations are not allowed";
+                        const message = "Multiple constructor implementations are not allowed.";
                         try self.report(method.key, message, .{
                             .labels = try self.labels(&.{first_label}),
                         });
@@ -1029,7 +1029,7 @@ pub const Checker = struct {
             if (declarator.init == .null) continue;
             if (static_semantics.isAnnexBForInHead(ctx.tree, decl.kind, declarator.id, is_for_in)) {
                 const message =
-                    "The variable declaration of a 'for...in' statement cannot have an initializer";
+                    "The variable declaration of a 'for...in' statement cannot have an initializer.";
                 return self.report(child, message, .{ .help = "Remove the initializer" });
             }
         }

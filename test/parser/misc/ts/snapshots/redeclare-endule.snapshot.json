@@ -511,7 +511,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Duplicate identifier 'x'",
+      "message": "Duplicate identifier 'x'.",
       "path": null,
       "start": 95,
       "end": 96,
@@ -520,7 +520,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'x'",
+      "message": "Duplicate identifier 'x'.",
       "path": null,
       "start": 128,
       "end": 129,
@@ -529,7 +529,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'y'",
+      "message": "Duplicate identifier 'y'.",
       "path": null,
       "start": 147,
       "end": 148,
@@ -538,7 +538,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'y'",
+      "message": "Duplicate identifier 'y'.",
       "path": null,
       "start": 181,
       "end": 182,
@@ -547,7 +547,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'f'",
+      "message": "Duplicate identifier 'f'.",
       "path": null,
       "start": 205,
       "end": 206,
@@ -556,7 +556,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'K'",
+      "message": "Duplicate identifier 'K'.",
       "path": null,
       "start": 212,
       "end": 213,
@@ -565,7 +565,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'f'",
+      "message": "Duplicate identifier 'f'.",
       "path": null,
       "start": 250,
       "end": 251,
@@ -574,7 +574,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'K'",
+      "message": "Duplicate identifier 'K'.",
       "path": null,
       "start": 270,
       "end": 271,
@@ -583,7 +583,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'z'",
+      "message": "Duplicate identifier 'z'.",
       "path": null,
       "start": 336,
       "end": 337,
@@ -592,7 +592,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'z'",
+      "message": "Duplicate identifier 'z'.",
       "path": null,
       "start": 354,
       "end": 355,

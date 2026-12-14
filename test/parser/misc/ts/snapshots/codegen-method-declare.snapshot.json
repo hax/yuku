@@ -493,7 +493,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "'declare' modifier cannot appear on class elements of this kind",
+      "message": "'declare' modifier cannot appear on class elements of this kind.",
       "path": null,
       "start": 184,
       "end": 191,
@@ -502,7 +502,7 @@
     },
     {
       "severity": "error",
-      "message": "'declare' modifier cannot appear on class elements of this kind",
+      "message": "'declare' modifier cannot appear on class elements of this kind.",
       "path": null,
       "start": 227,
       "end": 234,
@@ -511,7 +511,7 @@
     },
     {
       "severity": "error",
-      "message": "'declare' modifier cannot appear on class elements of this kind",
+      "message": "'declare' modifier cannot appear on class elements of this kind.",
       "path": null,
       "start": 263,
       "end": 270,

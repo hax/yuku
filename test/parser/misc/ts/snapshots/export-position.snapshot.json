@@ -771,7 +771,7 @@
     },
     {
       "severity": "error",
-      "message": "An export declaration can only be used at the top level of a namespace or module",
+      "message": "An export declaration can only be used at the top level of a namespace or module.",
       "path": null,
       "start": 579,
       "end": 585,
@@ -780,7 +780,7 @@
     },
     {
       "severity": "error",
-      "message": "An export declaration can only be used at the top level of a namespace or module",
+      "message": "An export declaration can only be used at the top level of a namespace or module.",
       "path": null,
       "start": 637,
       "end": 643,
@@ -789,7 +789,7 @@
     },
     {
       "severity": "error",
-      "message": "A default export must be at the top level of a file or module declaration",
+      "message": "A default export must be at the top level of a file or module declaration.",
       "path": null,
       "start": 706,
       "end": 712,
@@ -843,7 +843,7 @@
     },
     {
       "severity": "error",
-      "message": "An export declaration can only be used at the top level of a namespace or module",
+      "message": "An export declaration can only be used at the top level of a namespace or module.",
       "path": null,
       "start": 1045,
       "end": 1051,
@@ -852,7 +852,7 @@
     },
     {
       "severity": "error",
-      "message": "An export declaration can only be used at the top level of a namespace or module",
+      "message": "An export declaration can only be used at the top level of a namespace or module.",
       "path": null,
       "start": 1088,
       "end": 1094,

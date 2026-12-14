@@ -78,8 +78,8 @@ const clodule_in_function = Case{
             .end = 54,
             .message = "A namespace declaration is only allowed at the top level of a namespace or module.",
         },
-        .{ .code = 2300, .start = 34, .end = 35, .message = "Duplicate identifier 'z'" },
-        .{ .code = 2300, .start = 70, .end = 71, .message = "Duplicate identifier 'z'" },
+        .{ .code = 2300, .start = 34, .end = 35, .message = "Duplicate identifier 'z'." },
+        .{ .code = 2300, .start = 70, .end = 71, .message = "Duplicate identifier 'z'." },
     },
 };
 
@@ -201,8 +201,8 @@ const escaped_identifier = Case{
     \\
     ,
     .expect = &.{
-        .{ .code = 2300, .start = 23, .end = 29, .message = "Duplicate identifier '\\u0078'" },
-        .{ .code = 2300, .start = 68, .end = 69, .message = "Duplicate identifier 'x'" },
+        .{ .code = 2300, .start = 23, .end = 29, .message = "Duplicate identifier '\\u0078'." },
+        .{ .code = 2300, .start = 68, .end = 69, .message = "Duplicate identifier 'x'." },
     },
 };
 

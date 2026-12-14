@@ -482,7 +482,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "'declare' modifier cannot appear on class elements of this kind",
+      "message": "'declare' modifier cannot appear on class elements of this kind.",
       "path": null,
       "start": 142,
       "end": 149,
@@ -500,7 +500,7 @@
     },
     {
       "severity": "error",
-      "message": "'declare' modifier cannot appear on class elements of this kind",
+      "message": "'declare' modifier cannot appear on class elements of this kind.",
       "path": null,
       "start": 164,
       "end": 171,
@@ -509,7 +509,7 @@
     },
     {
       "severity": "error",
-      "message": "'declare' modifier cannot appear on class elements of this kind",
+      "message": "'declare' modifier cannot appear on class elements of this kind.",
       "path": null,
       "start": 192,
       "end": 199,
@@ -518,7 +518,7 @@
     },
     {
       "severity": "error",
-      "message": "'declare' modifier cannot appear on class elements of this kind",
+      "message": "'declare' modifier cannot appear on class elements of this kind.",
       "path": null,
       "start": 218,
       "end": 225,
@@ -527,7 +527,7 @@
     },
     {
       "severity": "error",
-      "message": "'declare' modifier cannot appear on class elements of this kind",
+      "message": "'declare' modifier cannot appear on class elements of this kind.",
       "path": null,
       "start": 249,
       "end": 256,
@@ -536,7 +536,7 @@
     },
     {
       "severity": "error",
-      "message": "'declare' modifier cannot appear on class elements of this kind",
+      "message": "'declare' modifier cannot appear on class elements of this kind.",
       "path": null,
       "start": 289,
       "end": 296,
@@ -545,7 +545,7 @@
     },
     {
       "severity": "error",
-      "message": "'declare' modifier cannot appear on class elements of this kind",
+      "message": "'declare' modifier cannot appear on class elements of this kind.",
       "path": null,
       "start": 334,
       "end": 341,

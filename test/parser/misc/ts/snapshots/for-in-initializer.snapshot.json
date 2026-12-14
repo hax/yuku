@@ -62,7 +62,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "The variable declaration of a 'for...in' statement cannot have an initializer",
+      "message": "The variable declaration of a 'for...in' statement cannot have an initializer.",
       "path": null,
       "start": 9,
       "end": 14,

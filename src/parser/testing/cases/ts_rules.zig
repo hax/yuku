@@ -36,12 +36,12 @@ const cases = [_]Case{
         .name = "object literal duplicate accessor",
         .source = "const o = { get a() { return 1; }, get a() { return 2; } };\n",
         .expect = &.{
-            .{ .message = "Duplicate identifier 'a'", .code = 2300 },
+            .{ .message = "Duplicate identifier 'a'.", .code = 2300 },
             .{
                 .message = "An object literal cannot have multiple get/set accessors with the same name.",
                 .code = 1118,
             },
-            .{ .message = "Duplicate identifier 'a'", .code = 2300 },
+            .{ .message = "Duplicate identifier 'a'.", .code = 2300 },
         },
     },
     .{
@@ -58,8 +58,8 @@ const cases = [_]Case{
         .name = "object literal duplicate method",
         .source = "const o = { m() {}, m() {} };\n",
         .expect = &.{
-            .{ .message = "Duplicate identifier 'm'", .code = 2300 },
-            .{ .message = "Duplicate identifier 'm'", .code = 2300 },
+            .{ .message = "Duplicate identifier 'm'.", .code = 2300 },
+            .{ .message = "Duplicate identifier 'm'.", .code = 2300 },
         },
     },
     // 文件有一条解析错误时，上面三条 grammar 规则（TS1117/1118/1119）让位，而同一个
@@ -69,24 +69,24 @@ const cases = [_]Case{
         .name = "object literal duplicate property beside a parse error",
         .source = "const o = { a: 1, a: 2, m() {}, m() {} };\nconst tail = ;\n",
         .expect = &.{
-            .{ .message = "Duplicate identifier 'm'", .code = 2300 },
-            .{ .message = "Duplicate identifier 'm'", .code = 2300 },
+            .{ .message = "Duplicate identifier 'm'.", .code = 2300 },
+            .{ .message = "Duplicate identifier 'm'.", .code = 2300 },
         },
     },
     .{
         .name = "object literal duplicate accessor beside a parse error",
         .source = "const o = { get a() { return 1; }, get a() { return 2; } };\nconst tail = ;\n",
         .expect = &.{
-            .{ .message = "Duplicate identifier 'a'", .code = 2300 },
-            .{ .message = "Duplicate identifier 'a'", .code = 2300 },
+            .{ .message = "Duplicate identifier 'a'.", .code = 2300 },
+            .{ .message = "Duplicate identifier 'a'.", .code = 2300 },
         },
     },
     .{
         .name = "object literal property and accessor beside a parse error",
         .source = "const o = { a: 1, get a() { return 2; }, m() {}, m() {} };\nconst tail = ;\n",
         .expect = &.{
-            .{ .message = "Duplicate identifier 'm'", .code = 2300 },
-            .{ .message = "Duplicate identifier 'm'", .code = 2300 },
+            .{ .message = "Duplicate identifier 'm'.", .code = 2300 },
+            .{ .message = "Duplicate identifier 'm'.", .code = 2300 },
         },
     },
     // 让位看的是整份文件，不看到字面量为止的前缀：解析错误在字面量前面时同样让位。
@@ -94,8 +94,8 @@ const cases = [_]Case{
         .name = "object literal duplicate property after an earlier parse error",
         .source = "const tail = ;\nconst o = { a: 1, a: 2, m() {}, m() {} };\n",
         .expect = &.{
-            .{ .message = "Duplicate identifier 'm'", .code = 2300 },
-            .{ .message = "Duplicate identifier 'm'", .code = 2300 },
+            .{ .message = "Duplicate identifier 'm'.", .code = 2300 },
+            .{ .message = "Duplicate identifier 'm'.", .code = 2300 },
         },
     },
     // 同一份事实由每个字面量共用：每个字面量都让位，各自的重名标识符照报。
@@ -104,10 +104,10 @@ const cases = [_]Case{
         .source = "const o = { a: 1, a: 2, m() {}, m() {} };\n" ++
             "const p = { b: 1, b: 2, n() {}, n() {} };\nconst tail = ;\n",
         .expect = &.{
-            .{ .message = "Duplicate identifier 'm'", .code = 2300 },
-            .{ .message = "Duplicate identifier 'm'", .code = 2300 },
-            .{ .message = "Duplicate identifier 'n'", .code = 2300 },
-            .{ .message = "Duplicate identifier 'n'", .code = 2300 },
+            .{ .message = "Duplicate identifier 'm'.", .code = 2300 },
+            .{ .message = "Duplicate identifier 'm'.", .code = 2300 },
+            .{ .message = "Duplicate identifier 'n'.", .code = 2300 },
+            .{ .message = "Duplicate identifier 'n'.", .code = 2300 },
         },
     },
     .{

@@ -587,7 +587,7 @@ fn parseClassElement(parser: *Parser, is_declare: bool) Error!?ast.NodeIndex {
     if (parser.at(.left_paren) or (is_ts and parser.at(.less_than))) {
         if (modifiers.accessor and !ts_decl.skipsEarlyErrors(parser)) return parser.fail(
             parser.current_token.span,
-            "'accessor' modifier can only appear on a property declaration",
+            "'accessor' modifier can only appear on a property declaration.",
             .{ .help = "Remove 'accessor', or remove the parameter list", .checker_grammar = true },
         );
         if (modifiers.definite) try parser.report(
@@ -860,11 +860,11 @@ fn parseMethodDefinition(
             parser.tree.span(body),
             if (kind == .method)
                 try parser.fmt(
-                    "Method '{s}' cannot have an implementation because it is marked abstract",
+                    "Method '{s}' cannot have an implementation because it is marked abstract.",
                     .{parser.spanText(parser.tree.span(key))},
                 )
             else
-                "An abstract accessor cannot have an implementation",
+                "An abstract accessor cannot have an implementation.",
             .{ .help = "Remove the body, or remove the 'abstract' modifier", .checker_grammar = true },
         );
     } else {
@@ -933,7 +933,7 @@ fn reportParameterProperties(parser: *Parser, params: ast.NodeIndex) Error!void 
         if (parser.tree.data(parameter) != .ts_parameter_property) continue;
         try parser.report(
             parser.tree.span(parameter),
-            "A parameter property is only allowed in a constructor implementation",
+            "A parameter property is only allowed in a constructor implementation.",
             .{},
         );
     }
@@ -999,7 +999,7 @@ fn parsePropertyDefinition(
         if (modifiers.abstract and !ts_decl.skipsEarlyErrors(parser)) try parser.report(
             parser.tree.span(value),
             try parser.fmt(
-                "Property '{s}' cannot have an initializer because it is marked abstract",
+                "Property '{s}' cannot have an initializer because it is marked abstract.",
                 .{parser.spanText(parser.tree.span(key))},
             ),
             .{ .help = "Remove the initializer, or remove the 'abstract' modifier", .checker_grammar = true },
@@ -1057,7 +1057,7 @@ fn detectConstructor(parser: *Parser, key: ast.NodeIndex, modifiers: *Modifiers)
         .method => modifiers.kind = .constructor,
         .get, .set => if (!ts_decl.skipsEarlyErrors(parser)) try parser.report(
             prop.span,
-            "Class constructor may not be an accessor",
+            "Class constructor may not be an accessor.",
             .{ .help = "Remove the 'get' or 'set' keyword", .checker_grammar = true },
         ),
         .constructor => {},
@@ -1072,13 +1072,13 @@ fn validateMethodModifiers(parser: *Parser, key: ast.NodeIndex, modifiers: Modif
         // tsc anchors this one on the modifier, not on the key
         if (modifiers.declare) try parser.report(
             modifiers.declare_span.?,
-            "'declare' modifier cannot appear on class elements of this kind",
+            "'declare' modifier cannot appear on class elements of this kind.",
             .{ .help = "Remove 'declare'", .checker_grammar = true },
         );
         const checks = [_]struct { bool, []const u8, []const u8 }{
             .{
                 modifiers.readonly,
-                "'readonly' modifier can only appear on a property declaration or index signature",
+                "'readonly' modifier can only appear on a property declaration or index signature.",
                 "Remove 'readonly'",
             },
             .{
@@ -1088,12 +1088,12 @@ fn validateMethodModifiers(parser: *Parser, key: ast.NodeIndex, modifiers: Modif
             },
             .{
                 is_constructor and modifiers.async,
-                "'async' modifier cannot appear on a constructor declaration",
+                "'async' modifier cannot appear on a constructor declaration.",
                 "Remove 'async'",
             },
             .{
                 is_constructor and is_generator,
-                "Class constructor may not be a generator",
+                "Class constructor may not be a generator.",
                 "Remove the '*'",
             },
         };
@@ -1140,7 +1140,7 @@ fn validateElementName(
             if (modifiers.static)
                 "Classes may not have a static field named 'constructor'"
             else
-                "Classes may not have a field named 'constructor'",
+                "Classes may not have a field named 'constructor'.",
             .{ .help = "Rename the field", .checker_grammar = named, .parse_error = !named },
         );
     }

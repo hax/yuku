@@ -72,9 +72,9 @@ pub fn parseImportDeclaration(
     if (misplaced_defer) |misplaced| try parser.report(
         .{ .start = misplaced.start, .end = parser.prev_token_end },
         if (misplaced.named)
-            "Named imports are not allowed in a deferred import"
+            "Named imports are not allowed in a deferred import."
         else
-            "Default imports are not allowed in a deferred import",
+            "Default imports are not allowed in a deferred import.",
         .{
             .code = if (misplaced.named) 18059 else 18058,
             .help = "Use a namespace import, such as 'import defer * as ns from \"m\"'",
@@ -165,7 +165,7 @@ fn parseImportClause(parser: *Parser, import_kind: ast.ImportOrExportKind) Error
 
     if (default_import != .null and import_kind == .type) try parser.report(
         .{ .start = parser.tree.span(default_import).start, .end = parser.prev_token_end },
-        "A type-only import can specify a default import or named bindings, but not both",
+        "A type-only import can specify a default import or named bindings, but not both.",
         .{ .help = "Split into two separate import declarations" },
     );
 
@@ -582,7 +582,7 @@ fn parseExportWithDeclaration(
         std.debug.assert(is_ts);
         try parser.report(
             parser.tree.span(declaration),
-            "An import declaration cannot have modifiers",
+            "An import declaration cannot have modifiers.",
             .{
                 .help = "Re-export with 'export { name } from \"m\"' instead",
                 .checker_grammar = true,
@@ -619,7 +619,7 @@ pub fn parseExportDecorated(parser: *Parser, decorators: ast.IndexRange) Error!?
         try parser.report(
             parser.tree.span(parser.tree.extra(class_decorators)[decorators.len]),
             "Decorators may not appear after 'export' or 'export default' if they " ++
-                "also appear before 'export'",
+                "also appear before 'export'.",
             .{
                 .help = "Keep the decorators on one side of 'export'",
                 .checker_grammar = true,
@@ -779,7 +779,7 @@ fn parseImportAttribute(parser: *Parser) Error!?ast.NodeIndex {
 
     if (!parser.at(.string_literal)) return parser.fail(
         parser.current_token.span,
-        "Import attribute values must be string literal expressions",
+        "Import attribute values must be string literal expressions.",
         .{},
     );
     const value = try literals.parseStringLiteral(parser) orelse return null;

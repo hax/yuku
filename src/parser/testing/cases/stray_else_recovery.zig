@@ -28,7 +28,7 @@ test "recover a stray clause after splitting an empty default export variable" {
             try expectDiagnostic(diagnostics[case.count - 1], 1109, .{ .start = v, .end = v + 3 }, "Expression expected.");
             const brace = @as(u32, @intCast(case.source.len)) - 3;
             const clause = ast.Span{ .start = v + 5, .end = brace - 1 };
-            try expectDiagnostic(diagnostics[case.count], 0, clause, "Declaration or statement expected");
+            try expectDiagnostic(diagnostics[case.count], 0, clause, "Declaration or statement expected.");
 
             const body = tree.extra(tree.data(tree.root).program.body);
             try testing.expectEqual(case.count + 3, body.len);

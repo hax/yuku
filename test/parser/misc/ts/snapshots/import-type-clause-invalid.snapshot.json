@@ -346,7 +346,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "A type-only import can specify a default import or named bindings, but not both",
+      "message": "A type-only import can specify a default import or named bindings, but not both.",
       "path": null,
       "start": 120,
       "end": 139,
@@ -355,7 +355,7 @@
     },
     {
       "severity": "error",
-      "message": "A type-only import can specify a default import or named bindings, but not both",
+      "message": "A type-only import can specify a default import or named bindings, but not both.",
       "path": null,
       "start": 162,
       "end": 192,
@@ -364,7 +364,7 @@
     },
     {
       "severity": "error",
-      "message": "A type-only import can specify a default import or named bindings, but not both",
+      "message": "A type-only import can specify a default import or named bindings, but not both.",
       "path": null,
       "start": 215,
       "end": 243,

@@ -468,7 +468,7 @@ test "a rest parameter before other parameters keeps the function declaration" {
     try testing.expectEqual(@as(usize, 1), a.tree.diagnostics.items.len);
     const order = a.tree.diagnostics.items[0];
     try testing.expectEqual(ast.Span{ .start = 11, .end = 15 }, order.span);
-    try testing.expectEqualStrings("A rest parameter must be last in a parameter list", order.message);
+    try testing.expectEqualStrings("A rest parameter must be last in a parameter list.", order.message);
     // TS1014 与 TS1013 同属 checker 的 grammar 路径：文件里有解析错时 tsc 一起让位
     try testing.expect(order.checker_grammar);
     try testing.expect(!order.parse_error);
@@ -510,7 +510,7 @@ test "a rest parameter before other parameters keeps the async arrow declaration
 
     try testing.expectEqual(@as(usize, 1), a.tree.diagnostics.items.len);
     try testing.expectEqualStrings(
-        "A rest parameter must be last in a parameter list",
+        "A rest parameter must be last in a parameter list.",
         a.tree.diagnostics.items[0].message,
     );
 }
@@ -583,7 +583,7 @@ test "a second rest parameter reports nothing of its own" {
 
         try testing.expectEqual(@as(usize, 1), a.tree.diagnostics.items.len);
         const order = a.tree.diagnostics.items[0];
-        try testing.expectEqualStrings("A rest parameter must be last in a parameter list", order.message);
+        try testing.expectEqualStrings("A rest parameter must be last in a parameter list.", order.message);
         try testing.expect(order.checker_grammar);
     }
 }

@@ -1300,7 +1300,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Duplicate identifier 'm'",
+      "message": "Duplicate identifier 'm'.",
       "path": null,
       "start": 495,
       "end": 496,
@@ -1309,7 +1309,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'm'",
+      "message": "Duplicate identifier 'm'.",
       "path": null,
       "start": 514,
       "end": 515,
@@ -1318,7 +1318,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'n'",
+      "message": "Duplicate identifier 'n'.",
       "path": null,
       "start": 577,
       "end": 578,
@@ -1327,7 +1327,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'n'",
+      "message": "Duplicate identifier 'n'.",
       "path": null,
       "start": 596,
       "end": 597,

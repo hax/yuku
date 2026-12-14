@@ -423,7 +423,7 @@ fn recoverStrayClausesAfterSplit(parser: *Parser, node: ast.NodeIndex, body: Par
     // 尾部没有所属子句；冒号也不能起语句。只越过这些标记，后继语句留给列表。
     while (true) {
         if (isClauseKeyword(parser.current_token.tag)) {
-            try parser.report(parser.current_token.span, "Declaration or statement expected", .{ .parse_error = true });
+            try parser.report(parser.current_token.span, "Declaration or statement expected.", .{ .parse_error = true });
         } else if (parser.at(.colon)) {
             try parser.reportExpected("Expected an expression", .{});
         } else return;

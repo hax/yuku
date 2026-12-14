@@ -725,7 +725,7 @@ pub const Parser = struct {
 
     pub noinline fn reportEscapedKeyword(self: *Parser, span: ast.Span) Error!void {
         @branchHint(.cold);
-        try self.report(span, "Keywords cannot contain escape characters", .{
+        try self.report(span, "Keywords cannot contain escape characters.", .{
             .help = "Write the keyword without escapes",
             .parse_error = true,
         });

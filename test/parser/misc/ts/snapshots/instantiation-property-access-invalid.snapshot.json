@@ -77,7 +77,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "An instantiation expression cannot be followed by a property access",
+      "message": "An instantiation expression cannot be followed by a property access.",
       "path": null,
       "start": 74,
       "end": 78,

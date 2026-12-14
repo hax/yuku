@@ -84,7 +84,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Declarations with definite assignment assertions must also have type annotations",
+      "message": "Declarations with definite assignment assertions must also have type annotations.",
       "path": null,
       "start": 85,
       "end": 86,

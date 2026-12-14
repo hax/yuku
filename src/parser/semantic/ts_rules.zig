@@ -344,7 +344,7 @@ fn duplicateIdentifier(
     key: NodeIndex,
 ) Error![]const u8 {
     const span = tree.span(key);
-    return allocator.print("Duplicate identifier '{s}'", .{tree.source[span.start..span.end]});
+    return allocator.print("Duplicate identifier '{s}'.", .{tree.source[span.start..span.end]});
 }
 
 /// A function declaration or method tsc counts as one declaration of an overload set.
@@ -2021,7 +2021,7 @@ pub const Merged = struct {
         const gop = try self.reported.getOrPut(allocator, key);
         if (gop.found_existing) return;
         const formatted = switch (message) {
-            .duplicate_identifier => try allocator.print("Duplicate identifier '{s}'", .{text}),
+            .duplicate_identifier => try allocator.print("Duplicate identifier '{s}'.", .{text}),
             .block_scoped => try allocator.print(
                 "Cannot redeclare block-scoped variable '{s}'",
                 .{text},

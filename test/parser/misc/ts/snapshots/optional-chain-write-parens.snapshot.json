@@ -688,7 +688,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "message": "The left-hand side of an assignment expression may not be an optional property access.",
       "path": null,
       "start": 281,
       "end": 287,
@@ -697,7 +697,7 @@
     },
     {
       "severity": "error",
-      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "message": "The left-hand side of an assignment expression may not be an optional property access.",
       "path": null,
       "start": 293,
       "end": 301,
@@ -706,7 +706,7 @@
     },
     {
       "severity": "error",
-      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "message": "The left-hand side of an assignment expression may not be an optional property access.",
       "path": null,
       "start": 307,
       "end": 314,
@@ -715,7 +715,7 @@
     },
     {
       "severity": "error",
-      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "message": "The left-hand side of an assignment expression may not be an optional property access.",
       "path": null,
       "start": 320,
       "end": 333,

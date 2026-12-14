@@ -299,7 +299,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "message": "The left-hand side of an assignment expression may not be an optional property access.",
       "path": null,
       "start": 245,
       "end": 250,
@@ -308,7 +308,7 @@
     },
     {
       "severity": "error",
-      "message": "The operand of an increment or decrement operator may not be an optional property access",
+      "message": "The operand of an increment or decrement operator may not be an optional property access.",
       "path": null,
       "start": 256,
       "end": 261,
@@ -317,7 +317,7 @@
     },
     {
       "severity": "error",
-      "message": "The operand of an increment or decrement operator may not be an optional property access",
+      "message": "The operand of an increment or decrement operator may not be an optional property access.",
       "path": null,
       "start": 265,
       "end": 272,

@@ -76,7 +76,7 @@ pub fn parseFunction(
     if (is_ambient_declaration and parser.at(.left_brace) and
         !ts_decl.skipsEarlyErrors(parser)) try parser.report(
         parser.current_token.span,
-        "An implementation cannot be declared in ambient contexts",
+        "An implementation cannot be declared in ambient contexts.",
         .{
             .code = ambient_implementation_code,
             .help = "Remove the function body, or the surrounding 'declare' modifier",
@@ -411,7 +411,7 @@ fn parseFormalParameter(
         const binding = try literals.parsePrivateBindingIdentifier(parser) orelse return null;
         try parser.report(
             parser.tree.span(binding),
-            "Private identifiers cannot be used as parameters",
+            "Private identifiers cannot be used as parameters.",
             .{
                 .help = "Name the parameter with a normal identifier",
                 .parse_error = true,
@@ -422,7 +422,7 @@ fn parseFormalParameter(
 
     if (is_property and patterns.isDestructuringPattern(parser, pattern)) try parser.report(
         parser.tree.span(pattern),
-        "A parameter property may not be declared using a binding pattern",
+        "A parameter property may not be declared using a binding pattern.",
         .{
             .help = "Use an identifier, then destructure it in the constructor body",
             .checker_grammar = true,
@@ -524,10 +524,10 @@ pub fn checkAccessorArity(parser: *Parser, kind: anytype, params: ast.NodeIndex)
     if (ts_decl.skipsEarlyErrors(parser)) return true;
 
     const arity_expected: u32, const message: []const u8, const help: []const u8 = switch (kind) {
-        .get => .{ 0, "A 'get' accessor cannot have parameters", "Remove the parameters" },
+        .get => .{ 0, "A 'get' accessor cannot have parameters.", "Remove the parameters" },
         .set => .{
             1,
-            "A 'set' accessor must have exactly one parameter",
+            "A 'set' accessor must have exactly one parameter.",
             "Declare one parameter for the assigned value",
         },
         else => return true,

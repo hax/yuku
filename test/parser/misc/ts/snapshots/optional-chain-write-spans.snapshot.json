@@ -603,7 +603,7 @@
     },
     {
       "severity": "error",
-      "message": "The left-hand side of an assignment expression may not be an optional property access",
+      "message": "The left-hand side of an assignment expression may not be an optional property access.",
       "path": null,
       "start": 526,
       "end": 539,

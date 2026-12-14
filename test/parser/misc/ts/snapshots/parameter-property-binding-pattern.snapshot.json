@@ -812,7 +812,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "A parameter property may not be declared using a binding pattern",
+      "message": "A parameter property may not be declared using a binding pattern.",
       "path": null,
       "start": 212,
       "end": 214,
@@ -821,7 +821,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property may not be declared using a binding pattern",
+      "message": "A parameter property may not be declared using a binding pattern.",
       "path": null,
       "start": 267,
       "end": 269,
@@ -830,7 +830,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property may not be declared using a binding pattern",
+      "message": "A parameter property may not be declared using a binding pattern.",
       "path": null,
       "start": 327,
       "end": 333,
@@ -839,7 +839,7 @@
     },
     {
       "severity": "error",
-      "message": "A parameter property may not be declared using a binding pattern",
+      "message": "A parameter property may not be declared using a binding pattern.",
       "path": null,
       "start": 392,
       "end": 404,

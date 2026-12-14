@@ -39,8 +39,8 @@ describe("tsRules", () => {
   test("a JavaScript source carries the duplicate name rule with tsRules on", () => {
     const options: ParseOptions = { lang: "js", semanticErrors: true, sourceType: "script" };
     expect(parse(methods, { ...options, tsRules: "on" }).diagnostics.map((d) => [d.message, d.start])).toEqual([
-      ["Duplicate identifier 'm'", 12],
-      ["Duplicate identifier 'm'", 31],
+      ["Duplicate identifier 'm'.", 12],
+      ["Duplicate identifier 'm'.", 31],
     ]);
   });
 
@@ -63,6 +63,14 @@ describe("tsRules", () => {
     ]);
   });
 
+  test("only the constructor signature reports its parameter property", () => {
+    const source = "class C { constructor(public x: number); constructor(public y: number) {} }";
+    const { diagnostics } = parse(source, { lang: "ts", semanticErrors: true });
+    expect(diagnostics.map(({ start, end, message }) => [start, end, message])).toEqual([
+      [22, 38, "A parameter property is only allowed in a constructor implementation."],
+    ]);
+  });
+
   test("the legal shapes stay silent beside a duplicate in the same literal", () => {
     const source = [
       `const k = "x";`,
@@ -71,8 +79,8 @@ describe("tsRules", () => {
     ].join("\n");
     const { diagnostics } = parse(source, { lang: "ts", semanticErrors: true });
     expect(diagnostics.map((d) => d.message)).toEqual([
-      "Duplicate identifier 'm'",
-      "Duplicate identifier 'm'",
+      "Duplicate identifier 'm'.",
+      "Duplicate identifier 'm'.",
     ]);
   });
 });
@@ -250,7 +258,7 @@ describe("overloads", () => {
     // same scan: the parser reports the misplaced modifier, the ambient signature is no
     // implementation expected, and the plain one is reported
     expect(reported("class C {\n  declare d(a: string): void;\n  m(a: string): void;\n}")).toEqual([
-      "2:3 (7) 'declare' modifier cannot appear on class elements of this kind",
+      "2:3 (7) 'declare' modifier cannot appear on class elements of this kind.",
       `3:3 (1) ${missing}`,
     ]);
     // an abstract method, and an optional one
@@ -324,7 +332,7 @@ describe("allowOptionalChainingAssignment", () => {
     const source = `[a?.b] = xs;\ndelete a?.b;\n(a?.b).c = 1;\na.b = 1;\na.b++;\n`;
     const off = parse(source, options).diagnostics;
     expect(off.map((d) => [d.message, d.start, d.end])).toEqual([
-      ["The left-hand side of an assignment expression may not be an optional property access", 1, 5],
+      ["The left-hand side of an assignment expression may not be an optional property access.", 1, 5],
     ]);
     expect(parse(source, { ...options, allowOptionalChainingAssignment: true }).diagnostics).toEqual(off);
   });

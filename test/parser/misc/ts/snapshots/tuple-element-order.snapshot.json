@@ -1082,7 +1082,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "A required element cannot follow an optional element",
+      "message": "A required element cannot follow an optional element.",
       "path": null,
       "start": 336,
       "end": 340,
@@ -1091,7 +1091,7 @@
     },
     {
       "severity": "error",
-      "message": "A required element cannot follow an optional element",
+      "message": "A required element cannot follow an optional element.",
       "path": null,
       "start": 384,
       "end": 385,
@@ -1100,7 +1100,7 @@
     },
     {
       "severity": "error",
-      "message": "A required element cannot follow an optional element",
+      "message": "A required element cannot follow an optional element.",
       "path": null,
       "start": 430,
       "end": 431,
@@ -1109,7 +1109,7 @@
     },
     {
       "severity": "error",
-      "message": "A required element cannot follow an optional element",
+      "message": "A required element cannot follow an optional element.",
       "path": null,
       "start": 477,
       "end": 478,
@@ -1118,7 +1118,7 @@
     },
     {
       "severity": "error",
-      "message": "A required element cannot follow an optional element",
+      "message": "A required element cannot follow an optional element.",
       "path": null,
       "start": 525,
       "end": 529,
@@ -1127,7 +1127,7 @@
     },
     {
       "severity": "error",
-      "message": "A required element cannot follow an optional element",
+      "message": "A required element cannot follow an optional element.",
       "path": null,
       "start": 574,
       "end": 575,
@@ -1136,7 +1136,7 @@
     },
     {
       "severity": "error",
-      "message": "A required element cannot follow an optional element",
+      "message": "A required element cannot follow an optional element.",
       "path": null,
       "start": 584,
       "end": 585,

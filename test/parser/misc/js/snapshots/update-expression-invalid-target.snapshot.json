@@ -358,7 +358,7 @@
     },
     {
       "severity": "error",
-      "message": "The operand of an increment or decrement operator may not be an optional property access",
+      "message": "The operand of an increment or decrement operator may not be an optional property access.",
       "path": null,
       "start": 569,
       "end": 573,
@@ -367,7 +367,7 @@
     },
     {
       "severity": "error",
-      "message": "The operand of an increment or decrement operator may not be an optional property access",
+      "message": "The operand of an increment or decrement operator may not be an optional property access.",
       "path": null,
       "start": 579,
       "end": 583,
@@ -376,7 +376,7 @@
     },
     {
       "severity": "error",
-      "message": "The operand of an increment or decrement operator may not be an optional property access",
+      "message": "The operand of an increment or decrement operator may not be an optional property access.",
       "path": null,
       "start": 585,
       "end": 591,

@@ -518,7 +518,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier '\\u0078'",
+      "message": "Duplicate identifier '\\u0078'.",
       "path": null,
       "start": 59,
       "end": 65,
@@ -527,7 +527,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'x'",
+      "message": "Duplicate identifier 'x'.",
       "path": null,
       "start": 104,
       "end": 105,
@@ -536,7 +536,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier '\\u0041'",
+      "message": "Duplicate identifier '\\u0041'.",
       "path": null,
       "start": 129,
       "end": 135,
@@ -545,7 +545,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'A'",
+      "message": "Duplicate identifier 'A'.",
       "path": null,
       "start": 173,
       "end": 174,
@@ -554,7 +554,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'y'",
+      "message": "Duplicate identifier 'y'.",
       "path": null,
       "start": 204,
       "end": 205,
@@ -563,7 +563,7 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier '\\u0079'",
+      "message": "Duplicate identifier '\\u0079'.",
       "path": null,
       "start": 246,
       "end": 252,

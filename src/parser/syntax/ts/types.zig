@@ -547,7 +547,7 @@ fn checkTupleElementOrder(parser: *Parser, element_types: ast.IndexRange) Error!
             seen_optional = true;
         } else if (seen_optional) return parser.report(
             parser.tree.span(element),
-            "A required element cannot follow an optional element",
+            "A required element cannot follow an optional element.",
             .{
                 .help = "Mark the element optional, or move it before the optional elements",
                 .checker_grammar = true,
@@ -570,7 +570,7 @@ fn parseTupleElement(parser: *Parser) Error!?ast.NodeIndex {
     });
     if (optional) try parser.report(
         parser.tree.span(element),
-        "A tuple member cannot be both optional and rest",
+        "A tuple member cannot be both optional and rest.",
         .{ .help = "Remove the '...' or the '?'", .checker_grammar = true },
     );
     return element;
@@ -639,7 +639,7 @@ fn parseNamedTupleMember(parser: *Parser) Error!?ast.NodeIndex {
         const nullable_span = parser.tree.span(element_type);
         if (!misplaced_rest) {
             try parser.report(nullable_span, "A labeled tuple element is declared as optional with a question mark after" ++
-                " the name and before the colon, rather than after the type", .{
+                " the name and before the colon, rather than after the type.", .{
                 .help = "Move the '?' before the ':' (b?: T)",
                 .checker_grammar = true,
             });
@@ -652,7 +652,7 @@ fn parseNamedTupleMember(parser: *Parser) Error!?ast.NodeIndex {
         try parser.report(
             .{ .start = parser.current_token.span.start, .end = parser.current_token.span.end },
             "A labeled tuple element is declared as optional with a question mark after the name" ++
-                " and before the colon, rather than after the type",
+                " and before the colon, rather than after the type.",
             .{ .help = "Move the '?' before the ':' (b?: T)", .checker_grammar = true },
         );
         try parser.advance() orelse return null;
@@ -661,7 +661,7 @@ fn parseNamedTupleMember(parser: *Parser) Error!?ast.NodeIndex {
         try parser.report(
             .{ .start = rest_span.start, .end = parser.tree.span(element_type).end },
             "A labeled tuple element is declared as rest with a '...' before the name, rather" ++
-                " than before the type",
+                " than before the type.",
             .{
                 .help = "Move the '...' before the name (...rest: T[])",
                 .checker_grammar = true,
@@ -1163,7 +1163,7 @@ pub fn parseIndexSignature(
     const param = try parsePatternTypeAnnotation(parser, name) orelse return null;
     if (parser.at(.comma)) return parser.fail(
         parser.current_token.span,
-        "An index signature must have exactly one parameter",
+        "An index signature must have exactly one parameter.",
         .{
             .help = "Write an index signature as '[key: KeyType]: ValueType'",
             .checker_grammar = true,
@@ -1228,7 +1228,7 @@ fn parsePropertyOrMethodSignature(
             .null;
         if (kind == .set and return_type != .null) try parser.report(
             parser.tree.span(return_type),
-            "A 'set' accessor cannot have a return type annotation",
+            "A 'set' accessor cannot have a return type annotation.",
             .{ .help = "Remove the return type annotation", .checker_grammar = true },
         );
 
@@ -1409,7 +1409,7 @@ pub fn checkDefiniteAssignment(
     if (has_initializer) {
         try parser.report(
             span,
-            "Declarations with initializers cannot also have definite assignment assertions",
+            "Declarations with initializers cannot also have definite assignment assertions.",
             .{
                 .help = "Remove the '!', since the initializer already assigns a value",
                 .checker_grammar = true,
@@ -1418,7 +1418,7 @@ pub fn checkDefiniteAssignment(
     } else if (!has_type_annotation) {
         try parser.report(
             span,
-            "Declarations with definite assignment assertions must also have type annotations",
+            "Declarations with definite assignment assertions must also have type annotations.",
             .{
                 .help = "Add a type annotation, such as 'x!: string'",
                 .checker_grammar = true,
