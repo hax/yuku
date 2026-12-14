@@ -183,7 +183,8 @@ pub const Checker = struct {
         // TS7 的类型名走严格模式保留字规则，不走表达式位的 [Await] / [Yield]。
         const tag = literals.strictReservedTag(name) orelse return;
         if (self.hasParseError() or insideWithBody(ctx, node)) return;
-        const context: literals.StrictIdentifierContext = if (enclosing(ctx, &.{.class}) != null)
+        const type_context = strictTypeContext(ctx) orelse return;
+        const context: literals.StrictIdentifierContext = if (type_context == .class)
             .class
         else if (self.hasModuleSyntax())
             .module
@@ -1406,6 +1407,20 @@ pub const Checker = struct {
 
 inline fn isStrict(ctx: *const Ctx) bool {
     return ctx.scope.get(ctx.scope.current).flags.strict;
+}
+
+fn strictTypeContext(ctx: *const Ctx) ?enum { class, other } {
+    if (ctx.symbols.ambient) return null;
+    // 绑定器也给无实现的 overload 打 ambient 标记；它并没有 `declare` 豁免。
+    var in_class = false;
+    var iter = ctx.path.ancestors();
+    while (iter.next()) |ancestor| {
+        const data = ctx.tree.data(ancestor);
+        if (ts_syntax.hasDeclareModifier(data)) return null;
+        if (data == .property_definition and data.property_definition.declare) return null;
+        if (data == .class) in_class = true;
+    }
+    return if (in_class) .class else .other;
 }
 
 /// 节点是否落在某个 `with` 语句的 body 里。tsc 的 checker 不进 body，那里的语义诊断

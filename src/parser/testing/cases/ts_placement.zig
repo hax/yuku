@@ -4066,6 +4066,45 @@ test "type references use the strict reserved keyword diagnostics" {
     }});
 }
 
+test "ambient type names keep their references but skip strict reserved diagnostics" {
+    const ambient = "declare var a: yield;\n" ++
+        "declare function f(): public;\n" ++
+        "declare module 'x' { export const y: static; }\n" ++
+        "declare class C { p: yield; m(): public; }\n";
+    const ordinary = "namespace N { export let n: yield; }\n" ++
+        "interface I { m(): public; }\n" ++
+        "class D { declare q: yield; p: static; }\n" ++
+        "type Q = typeof yield;\n" ++
+        "function h(): public;\n" ++
+        "function h(): unknown {}\n";
+    const cases = [_]struct { source: []const u8, lang: ast.Lang, refs: usize, reported: []const []const u8 }{
+        .{
+            .source = "declare var a: yield;\ndeclare function f(): public;\nexport declare const b: static;\n",
+            .lang = .dts,
+            .refs = 3,
+            .reported = &.{},
+        },
+        .{
+            .source = ambient ++ ordinary,
+            .lang = .ts,
+            .refs = 11,
+            .reported = &.{ "yield", "public", "static", "yield", "public" },
+        },
+    };
+    for (cases) |case| {
+        var tree = try parser.parse(testing.allocator, case.source, .{ .lang = case.lang });
+        defer tree.deinit();
+        _ = try parser.semantic.analyze(&tree, .{ .check = true });
+        try testing.expectEqual(case.refs, countTag(&tree, .identifier_reference));
+        try testing.expectEqual(case.reported.len, tree.diagnostics.items.len);
+        for (tree.diagnostics.items, case.reported, 0..) |d, name, i| {
+            try testing.expectEqual(@as(u16, if (i == 2) 1213 else 1212), d.code);
+            try testing.expect(d.span.start >= ambient.len);
+            try testing.expectEqualStrings(name, case.source[d.span.start..d.span.end]);
+        }
+    }
+}
+
 test "object property recovery resumes the list after an assertion write" {
     const source = "foo as any = 10;\n({ a: b as any = 2000 } = x);";
     var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
