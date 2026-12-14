@@ -49,10 +49,10 @@ function i() {
   abstract class B { }
 }
 
-// tsc: no diagnostic
+// tsc: TS1156 (name)
 if (true) abstract class G { }
 
-// tsc: no diagnostic
+// tsc: TS1156 (name)
 for (;;) abstract class D { }
 
 // tsc: TS1184 -- a 'declare' is still a misplaced modifier

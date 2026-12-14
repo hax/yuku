@@ -420,15 +420,6 @@
       "end": 532,
       "labels": [],
       "help": null
-    },
-    {
-      "severity": "error",
-      "message": "Classes can only be declared at the top level or inside a block",
-      "path": null,
-      "start": 534,
-      "end": 541,
-      "labels": [],
-      "help": "Wrap the declaration in a block"
     }
   ]
 }

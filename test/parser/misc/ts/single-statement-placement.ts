@@ -1,9 +1,9 @@
-// #30：单语句位置不报 class / async function / generator 的位置错误（tsc 沉默）；
-// 只有 let/const 报 TS1156，没有 body 的函数声明报 TS2391。
-if (true) class ClassInIf {}                 // tsc: silent
-while (true) class ClassInWhile {}           // tsc: silent
-do class ClassInDo {} while (false)          // tsc: silent
-for (;;) class ClassInFor {}                 // tsc: silent
+// #30：单语句位置会报告 `class`，async function / generator 的位置错误 tsc 不报；
+// 另有 let/const 报 TS1156，没有 body 的函数声明报 TS2391。
+if (true) class ClassInIf {}                 // tsc: TS1156
+while (true) class ClassInWhile {}           // tsc: TS1156
+do class ClassInDo {} while (false)          // tsc: TS1156
+for (;;) class ClassInFor {}                 // tsc: TS1156
 
 if (true) async function asyncInIf() {}      // tsc: silent
 if (true) function* generatorInIf() {}       // tsc: silent

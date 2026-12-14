@@ -20,6 +20,9 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
     // tsc's placement reports anchor on the statement's first token, and only the
     // entry point still has it: the span of the finished statement is not enough.
     const head_span = parser.current_token.span;
+    const saved_head = parser.statement_head;
+    parser.statement_head = head_span;
+    defer parser.statement_head = saved_head;
     // 本语句的诊断从这里开始：语句层规则要插到表达式已经报过的诊断之前
     const statement_diagnostics = parser.diagnostics.items.len;
     try parser.descend();
@@ -153,6 +156,15 @@ fn parseStatementHead(
 }
 
 pub fn parseSingleStatement(parser: *Parser) Error!?ast.NodeIndex {
+    return parseSingleStatementWithClassCheck(parser, true);
+}
+
+fn parseSingleStatementWithClassCheck(parser: *Parser, check_class: bool) Error!?ast.NodeIndex {
+    const head = parser.current_token.span;
+    const from = parser.diagnostics.items.len;
+    const saved_single = parser.single_statement_start;
+    parser.single_statement_start = if (check_class) head.start else null;
+    defer parser.single_statement_start = saved_single;
     const statement = try parseStatement(parser, .single) orelse return null;
     // 单语句位置不是列表，重载集合由 ts_rules 管的那些容器看不到它，TS2391 在这里补
     try ts_decl.reportMissingImplementation(parser, statement);
@@ -175,10 +187,23 @@ pub fn parseSingleStatement(parser: *Parser) Error!?ast.NodeIndex {
             else
                 return statement,
         },
-        .class => |declaration| .{
-            0,
-            if (declaration.id != .null) tree.span(declaration.id).end else span.end,
-            "Classes can only be declared at the top level or inside a block",
+        .class => |declaration| {
+            if (!check_class) return statement;
+            const at = if (declaration.id == .null) head else tree.span(declaration.id);
+            if (ts_decl.skipsEarlyErrors(parser)) {
+                // tsc 不进 with 的 body；纯 JS 仍要拒绝 ECMAScript 不允许的单语句类。
+                if (!ts_decl.fileIsTs(parser)) try parser.report(
+                    .{ .start = span.start, .end = if (declaration.id == .null) span.end else at.end },
+                    "Classes can only be declared at the top level or inside a block",
+                    .{ .help = "Wrap the declaration in a block" },
+                );
+            } else try parser.reportBefore(
+                parser.insertionBefore(from, at),
+                at,
+                "'class' declarations can only be declared inside a block.",
+                .{ .code = 1156, .help = "Wrap the declaration in a block", .checker_grammar = true },
+            );
+            return statement;
         },
         .variable_declaration => |declaration| switch (declaration.kind) {
             .@"var" => return statement,
@@ -493,7 +518,12 @@ fn parseExpressionStatement(parser: *Parser) Error!?ast.NodeIndex {
 
 fn finishExpressionStatement(parser: *Parser, expression: ast.NodeIndex) Error!?ast.NodeIndex {
     const span = parser.tree.span(expression);
-    const end = try parser.eatSemicolon(span.end) orelse return null;
+    const end = if (parser.takeSplitInitializerTail(span.start) and parser.at(.left_brace) and
+        !parser.canInsertSemicolon() and parser.tree.data(expression) == .identifier_reference)
+    blk: {
+        try parser.report(span, "Unexpected keyword or identifier.", .{ .code = 1434, .parse_error = true });
+        break :blk span.end;
+    } else try parser.eatSemicolon(span.end) orelse return null;
     return try parser.tree.addNode(
         .{ .expression_statement = .{ .expression = expression } },
         .{ .start = span.start, .end = end },
@@ -525,9 +555,9 @@ fn parseLabeledStatement(parser: *Parser, identifier: ast.NodeIndex) Error!?ast.
 
     _ = try parser.take(.colon) orelse return null;
     const body_diagnostics = parser.diagnostics.items.len;
-    const body = try parseSingleStatement(parser) orelse return null;
-    // tsc 报 TS1344（锚在 label 上），且排在 body 自己的诊断之前：label 在源码里
-    // 就在 body 前面。上游的单语句位置规则照旧在 parseSingleStatement 里报。
+    // 标签本身不引入类的位置限制；只有它所在的单语句位置把限制传给被标记的类。
+    const body = try parseSingleStatementWithClassCheck(parser, parser.single_statement_start == span.start) orelse return null;
+    // TS1344 锚在 label 上，排在 body 自己的诊断之前。
     if (ts_decl.declaresSomething(parser.tree.data(body))) {
         try parser.reportBefore(
             body_diagnostics,

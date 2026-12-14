@@ -631,30 +631,12 @@
     },
     {
       "severity": "error",
-      "message": "Classes can only be declared at the top level or inside a block",
-      "path": null,
-      "start": 82,
-      "end": 110,
-      "labels": [],
-      "help": "Wrap the declaration in a block"
-    },
-    {
-      "severity": "error",
       "message": "A label is not allowed here.",
       "path": null,
       "start": 134,
       "end": 140,
       "labels": [],
       "help": null
-    },
-    {
-      "severity": "error",
-      "message": "Classes can only be declared at the top level or inside a block",
-      "path": null,
-      "start": 142,
-      "end": 164,
-      "labels": [],
-      "help": "Wrap the declaration in a block"
     },
     {
       "severity": "error",
@@ -718,15 +700,6 @@
       "end": 400,
       "labels": [],
       "help": "Remove the modifier"
-    },
-    {
-      "severity": "error",
-      "message": "Classes can only be declared at the top level or inside a block",
-      "path": null,
-      "start": 393,
-      "end": 420,
-      "labels": [],
-      "help": "Wrap the declaration in a block"
     },
     {
       "severity": "error",

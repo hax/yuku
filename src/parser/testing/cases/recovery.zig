@@ -108,33 +108,238 @@ test "a class declaration reads recovered heritage items before its own body" {
     }
 }
 
-test "class heritage recovers a bad arrow without losing the variable list" {
-    const cases = [_]struct { source: []const u8, span: ?ast.Span, members: usize }{
-        .{ .source = "var C = class extends Base => {} { m(){} }, D = 0;", .span = .{ .start = 27, .end = 29 }, .members = 1 },
-        .{ .source = "var C = class extends (x => x) { m(){} }, D = 0;", .span = null, .members = 1 },
-        .{ .source = "var C = class extends Base => , D = 0;", .span = .{ .start = 27, .end = 29 }, .members = 0 },
+test "heritage arrows split the variable initializer but not a standalone class" {
+    const Shape = struct { tag: ast.NodeTag, start: u32, end: u32 };
+    const Diagnostic = struct { code: u16, start: u32, end: u32 };
+    const Cases = struct {
+        source: []const u8,
+        body: []const Shape,
+        class_body: ast.Span,
+        diagnostics: []const Diagnostic,
+        parens: usize = 0,
+        declarations: usize = 0,
+    };
+    const cases: []const Cases = &.{
+        .{ .source = "class C extends async => {} {}", .body = &.{.{ .tag = .class, .start = 0, .end = 30 }}, .class_body = .{ .start = 28, .end = 30 }, .diagnostics = &.{.{ .code = 1005, .start = 22, .end = 24 }} },
+        .{ .source = "export default class extends async => {} {}", .body = &.{.{ .tag = .export_default_declaration, .start = 0, .end = 43 }}, .class_body = .{ .start = 41, .end = 43 }, .diagnostics = &.{.{ .code = 1005, .start = 35, .end = 37 }} },
+        .{ .source = "(class extends async => {} {});", .body = &.{.{ .tag = .expression_statement, .start = 0, .end = 31 }}, .class_body = .{ .start = 27, .end = 29 }, .diagnostics = &.{.{ .code = 1005, .start = 21, .end = 23 }} },
+        .{ .source = "x = class extends async => {} {};", .body = &.{.{ .tag = .expression_statement, .start = 0, .end = 33 }}, .class_body = .{ .start = 30, .end = 32 }, .diagnostics = &.{.{ .code = 1005, .start = 24, .end = 26 }} },
+        .{ .source = "foo(class extends async => {} {});", .body = &.{.{ .tag = .expression_statement, .start = 0, .end = 34 }}, .class_body = .{ .start = 30, .end = 32 }, .diagnostics = &.{.{ .code = 1005, .start = 24, .end = 26 }} },
+        .{ .source = "(class extends async x => x {});", .body = &.{.{ .tag = .expression_statement, .start = 0, .end = 32 }}, .class_body = .{ .start = 28, .end = 30 }, .diagnostics = &.{ .{ .code = 1005, .start = 21, .end = 22 }, .{ .code = 1005, .start = 23, .end = 25 } } },
+        .{
+            .source = "var C = class extends async => {} {};",
+            .body = &.{
+                .{ .tag = .variable_declaration, .start = 0, .end = 27 },
+                .{ .tag = .block_statement, .start = 31, .end = 33 },
+                .{ .tag = .block_statement, .start = 34, .end = 36 },
+                .{ .tag = .empty_statement, .start = 36, .end = 37 },
+            },
+            .class_body = .{ .start = 27, .end = 27 },
+            .diagnostics = &.{.{ .code = 1005, .start = 28, .end = 30 }},
+            .declarations = 1,
+        },
+        .{
+            .source = "var C = (class extends async => {} {});",
+            .body = &.{
+                .{ .tag = .variable_declaration, .start = 0, .end = 28 },
+                .{ .tag = .block_statement, .start = 32, .end = 34 },
+                .{ .tag = .block_statement, .start = 35, .end = 37 },
+                .{ .tag = .empty_statement, .start = 38, .end = 39 },
+            },
+            .class_body = .{ .start = 28, .end = 28 },
+            .diagnostics = &.{ .{ .code = 1005, .start = 29, .end = 31 }, .{ .code = 1128, .start = 37, .end = 38 } },
+            .parens = 1,
+            .declarations = 1,
+        },
+        .{
+            .source = "var C = ((class extends async => {} {}));",
+            .body = &.{
+                .{ .tag = .variable_declaration, .start = 0, .end = 29 },
+                .{ .tag = .block_statement, .start = 33, .end = 35 },
+                .{ .tag = .block_statement, .start = 36, .end = 38 },
+                .{ .tag = .empty_statement, .start = 40, .end = 41 },
+            },
+            .class_body = .{ .start = 29, .end = 29 },
+            .diagnostics = &.{ .{ .code = 1005, .start = 30, .end = 32 }, .{ .code = 1128, .start = 38, .end = 39 }, .{ .code = 1128, .start = 39, .end = 40 } },
+            .parens = 2,
+            .declarations = 1,
+        },
+        .{
+            .source = "var C = class extends async () => {} {};",
+            .body = &.{
+                .{ .tag = .variable_declaration, .start = 0, .end = 30 },
+                .{ .tag = .block_statement, .start = 34, .end = 36 },
+                .{ .tag = .block_statement, .start = 37, .end = 39 },
+                .{ .tag = .empty_statement, .start = 39, .end = 40 },
+            },
+            .class_body = .{ .start = 30, .end = 30 },
+            .diagnostics = &.{.{ .code = 1005, .start = 31, .end = 33 }},
+            .declarations = 1,
+        },
+        .{
+            .source = "var C = class extends async x => x {};",
+            .body = &.{
+                .{ .tag = .variable_declaration, .start = 0, .end = 29 },
+                .{ .tag = .expression_statement, .start = 33, .end = 34 },
+                .{ .tag = .block_statement, .start = 35, .end = 37 },
+                .{ .tag = .empty_statement, .start = 37, .end = 38 },
+            },
+            .class_body = .{ .start = 29, .end = 29 },
+            .diagnostics = &.{ .{ .code = 1005, .start = 28, .end = 29 }, .{ .code = 1005, .start = 30, .end = 32 }, .{ .code = 1434, .start = 33, .end = 34 } },
+            .declarations = 1,
+        },
+        .{
+            .source = "let a = 1, C = class extends async => {} {};",
+            .body = &.{
+                .{ .tag = .variable_declaration, .start = 0, .end = 34 },
+                .{ .tag = .block_statement, .start = 38, .end = 40 },
+                .{ .tag = .block_statement, .start = 41, .end = 43 },
+                .{ .tag = .empty_statement, .start = 43, .end = 44 },
+            },
+            .class_body = .{ .start = 34, .end = 34 },
+            .diagnostics = &.{.{ .code = 1005, .start = 35, .end = 37 }},
+            .declarations = 2,
+        },
+        .{
+            .source = "var C = class extends async => {} {\n};",
+            .body = &.{
+                .{ .tag = .variable_declaration, .start = 0, .end = 27 },
+                .{ .tag = .block_statement, .start = 31, .end = 33 },
+                .{ .tag = .block_statement, .start = 34, .end = 37 },
+                .{ .tag = .empty_statement, .start = 37, .end = 38 },
+            },
+            .class_body = .{ .start = 27, .end = 27 },
+            .diagnostics = &.{.{ .code = 1005, .start = 28, .end = 30 }},
+            .declarations = 1,
+        },
     };
     for (cases) |case| {
         for ([_]bool{ false, true }) |tokens| {
-            var tree = try parser.parse(testing.allocator, case.source, .{ .source_type = .script, .tokens = tokens });
+            var tree = try parser.parse(testing.allocator, case.source, .{ .tokens = tokens });
             defer tree.deinit();
             const body = tree.extra(tree.data(tree.root).program.body);
-            try testing.expectEqual(@as(usize, 1), body.len);
-            const declarations = tree.extra(tree.data(body[0]).variable_declaration.declarators);
-            try testing.expectEqual(@as(usize, 2), declarations.len);
-            const class = tree.data(tree.data(declarations[0]).variable_declarator.init).class;
-            try testing.expectEqual(ast.ClassType.class_expression, class.type);
-            try testing.expectEqual(case.members, tree.extra(tree.data(class.body).class_body.body).len);
-            if (case.span) |span| {
-                try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
-                const d = tree.diagnostics.items[0];
-                try testing.expectEqual(@as(u16, 1005), d.code);
-                try testing.expectEqual(span, d.span);
-                try testing.expectEqualStrings("',' expected.", d.message);
-            } else {
-                try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
-                try testing.expectEqual(ast.NodeTag.parenthesized_expression, std.meta.activeTag(tree.data(class.super_class)));
+            try testing.expectEqual(case.body.len, body.len);
+            for (body, case.body) |statement, shape| {
+                try testing.expectEqual(shape.tag, std.meta.activeTag(tree.data(statement)));
+                try testing.expectEqual(ast.Span{ .start = shape.start, .end = shape.end }, tree.span(statement));
             }
+            try testing.expectEqual(@as(usize, 1), countTag(&tree, .class));
+            for (tree.nodes.items(.data)) |node| {
+                if (node == .class) try testing.expectEqual(case.class_body, tree.span(node.class.body));
+            }
+            if (case.declarations != 0) {
+                const declarations = tree.extra(tree.data(body[0]).variable_declaration.declarators);
+                try testing.expectEqual(case.declarations, declarations.len);
+                var init = tree.data(declarations[declarations.len - 1]).variable_declarator.init;
+                for (0..case.parens) |_| init = tree.data(init).parenthesized_expression.expression;
+                try testing.expectEqual(ast.ClassType.class_expression, tree.data(init).class.type);
+            }
+            try testing.expectEqual(case.diagnostics.len, tree.diagnostics.items.len);
+            for (tree.diagnostics.items, case.diagnostics) |d, want| {
+                try testing.expectEqual(want.code, d.code);
+                try testing.expectEqual(ast.Span{ .start = want.start, .end = want.end }, d.span);
+                try testing.expect(d.parse_error);
+            }
+            if (tokens) for (tree.tokens) |token| {
+                if (token.tag != .eof) try testing.expect(token.span.start < token.span.end);
+            };
+        }
+    }
+}
+
+test "a parenthesized arrow can still be the superclass in an initializer" {
+    const source = "var C = ((class extends (x => x) { m(){} })), D = 0;";
+    var tree = try parseRecovering(source);
+    defer tree.deinit();
+    const body = tree.extra(tree.data(tree.root).program.body);
+    try testing.expectEqual(@as(usize, 1), body.len);
+    const declarations = tree.extra(tree.data(body[0]).variable_declaration.declarators);
+    try testing.expectEqual(@as(usize, 2), declarations.len);
+    var init = tree.data(declarations[0]).variable_declarator.init;
+    for (0..2) |_| init = tree.data(init).parenthesized_expression.expression;
+    const class = tree.data(init).class;
+    const superclass = tree.data(class.super_class).parenthesized_expression.expression;
+    try testing.expectEqual(ast.NodeTag.arrow_function_expression, std.meta.activeTag(tree.data(superclass)));
+    try testing.expectEqual(@as(usize, 1), tree.extra(tree.data(class.body).class_body.body).len);
+    try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+}
+
+test "single statement class diagnostics keep the class through each gate" {
+    const class_placement = "'class' declarations can only be declared inside a block.";
+    const class_name = "A class declaration without the 'default' modifier must have a name.";
+    const label_placement = "A label is not allowed here.";
+    const Want = struct { code: u16, start: u32, end: u32, message: []const u8 };
+    const cases = [_]struct {
+        source: []const u8,
+        expect: []const Want,
+        lang: ast.Lang = .ts,
+        has_parse_error: bool = false,
+        anonymous: bool = false,
+    }{
+        .{ .source = "if (true) class C {}", .expect = &.{.{ .code = 1156, .start = 16, .end = 17, .message = class_placement }} },
+        .{ .source = "L: class C {}", .expect = &.{.{ .code = 1344, .start = 0, .end = 1, .message = label_placement }} },
+        .{
+            .source = "if (true) L: class C {}",
+            .expect = &.{
+                .{ .code = 1344, .start = 10, .end = 11, .message = label_placement },
+                .{ .code = 1156, .start = 19, .end = 20, .message = class_placement },
+            },
+        },
+        .{
+            .source = "if (true) a: b: class C {}",
+            .expect = &.{
+                .{ .code = 1344, .start = 13, .end = 14, .message = label_placement },
+                .{ .code = 1156, .start = 22, .end = 23, .message = class_placement },
+            },
+        },
+        .{ .source = "with ({}) class C {}", .expect = &.{} },
+        .{
+            .source = "with ({}) class C {}",
+            .lang = .js,
+            .expect = &.{.{
+                .code = 0,
+                .start = 10,
+                .end = 17,
+                .message = "Classes can only be declared at the top level or inside a block",
+            }},
+        },
+        .{ .source = "if (true) class C {}\nconst = ;", .expect = &.{}, .has_parse_error = true },
+        .{
+            .source = "if (true) class {}",
+            .expect = &.{
+                .{ .code = 1156, .start = 10, .end = 15, .message = class_placement },
+                .{ .code = 1211, .start = 10, .end = 15, .message = class_name },
+            },
+            .anonymous = true,
+        },
+        .{
+            .source = "L: class {}",
+            .expect = &.{
+                .{ .code = 1344, .start = 0, .end = 1, .message = label_placement },
+                .{ .code = 1211, .start = 3, .end = 8, .message = class_name },
+            },
+            .anonymous = true,
+        },
+        .{ .source = "with ({}) class {}", .expect = &.{}, .anonymous = true },
+    };
+    for (cases) |case| {
+        var tree = try parser.parse(testing.allocator, case.source, .{ .lang = case.lang, .source_type = .script });
+        defer tree.deinit();
+        var node = tree.extra(tree.data(tree.root).program.body)[0];
+        while (true) node = switch (tree.data(node)) {
+            .if_statement => |statement| statement.consequent,
+            .labeled_statement => |statement| statement.body,
+            .with_statement => |statement| statement.body,
+            else => break,
+        };
+        try testing.expectEqual(ast.ClassType.class_declaration, tree.data(node).class.type);
+        try testing.expectEqual(case.anonymous, tree.data(node).class.id == .null);
+        try testing.expectEqual(case.expect.len + @intFromBool(case.has_parse_error), tree.diagnostics.items.len);
+        if (case.has_parse_error) try testing.expect(tree.diagnostics.items[0].parse_error);
+        for (tree.diagnostics.items[0..case.expect.len], case.expect) |d, want| {
+            try testing.expectEqual(want.code, d.code);
+            try testing.expectEqual(ast.Span{ .start = want.start, .end = want.end }, d.span);
+            try testing.expectEqualStrings(want.message, d.message);
         }
     }
 }

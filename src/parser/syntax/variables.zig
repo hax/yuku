@@ -67,12 +67,13 @@ pub fn parseVariableDeclaration(
         try declarators.append(declarator);
         end = parser.tree.span(declarator).end;
 
+        if (parser.atSplitInitializerTail()) break;
         if (!(try parser.eat(.comma) orelse return null)) break;
     }
 
     const span: ast.Span = .{
         .start = start,
-        .end = try parser.eatSemicolon(end) orelse return null,
+        .end = if (parser.atSplitInitializerTail()) end else try parser.eatSemicolon(end) orelse return null,
     };
 
     return try parser.tree.addNode(.{ .variable_declaration = .{
@@ -167,11 +168,15 @@ pub fn parseVariableDeclarator(
     );
 
     if (try parser.eat(.assign) orelse return null) {
-        init = try expressions.parseExpression(
+        const saved_initializer = parser.enterVariableInitializer();
+        defer parser.leaveVariableInitializer(saved_initializer);
+        const expression = try expressions.parseExpression(
             parser,
             Precedence.Assignment,
             .{ .allow_in = context != .for_loop },
-        ) orelse return null;
+        );
+        if (parser.restoreInitializerClassArrow()) try parser.recoverInitializerTail() orelse return null;
+        init = expression orelse return null;
         end = parser.tree.span(init).end;
     } else if (context == .normal) {
         if (is_destructuring) {
