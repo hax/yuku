@@ -162,6 +162,14 @@ pub fn parseFormalParameters(
     return parseFormalParametersTail(parser, kind, allow_parameter_properties, start, false, true);
 }
 
+// 形参根还未被引用时暂存它，避免后读的子节点排在它后面。
+pub fn takeLastParameterNode(parser: *Parser, index: ast.NodeIndex) ast.Node {
+    std.debug.assert(@backingInt(index) + 1 == parser.tree.nodes.len);
+    const node: ast.Node = .{ .data = parser.tree.data(index), .span = parser.tree.span(index) };
+    parser.tree.nodes.shrinkRetainingCapacity(@backingInt(index));
+    return node;
+}
+
 pub const ParameterSuffix = struct {
     optional_end: ?u32 = null,
     annotation: ast.NodeIndex = .null,
@@ -201,6 +209,8 @@ pub fn completeFormalParameters(
     tail: ast.NodeIndex,
     edits: ?*grammar.PatternEdits,
 ) Error!ast.NodeIndex {
+    // 尾段尚未被引用，等补齐前缀的子节点后再建整张形参表。
+    const tail_data = if (tail != .null) takeLastParameterNode(parser, tail).data.formal_parameters else null;
     // 转换可能借用并扩容 read 的缓冲区，所以逐元素重取，输出另开列表。
     const items = parser.sideList();
     defer items.deinit();
@@ -213,16 +223,9 @@ pub fn completeFormalParameters(
     if (first) |param| {
         try appendReadParameter(parser, items, &rest, param.element, param.suffix, param.comma, param.trailing_comma, edits);
     }
-    if (tail != .null) {
-        const data = parser.tree.data(tail).formal_parameters;
+    if (tail_data) |data| {
         for (0..data.items.len) |i| try items.append(parser.tree.extra(data.items)[i]);
         if (data.rest != .null) rest = data.rest;
-        parser.tree.setData(tail, .{ .formal_parameters = .{
-            .items = try items.finish(),
-            .rest = rest,
-            .kind = .arrow_formal_parameters,
-        } });
-        return tail;
     }
     return addFormalParameters(parser, span, .arrow_formal_parameters, items, rest);
 }
@@ -433,7 +436,13 @@ fn parseFormalParameter(
         },
     );
 
-    const suffix = try readParameterSuffix(parser, is_ts, false) orelse return null;
+    const saved = if (is_ts and (parser.at(.question) or parser.at(.colon)))
+        takeLastParameterNode(parser, pattern)
+    else
+        null;
+    const read = try readParameterSuffix(parser, is_ts, false);
+    if (saved) |node| pattern = try parser.tree.addNode(node.data, node.span);
+    const suffix = read orelse return null;
     pattern = try applyParameterSuffix(parser, pattern, suffix);
 
     if (is_property) {
