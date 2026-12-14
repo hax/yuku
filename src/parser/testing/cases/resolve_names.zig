@@ -409,7 +409,7 @@ test "a single broken declaration keeps its binding without a duplicate name" {
     );
     try testing.expectEqual(@as(usize, 1), a.tree.diagnostics.items.len);
     try testing.expectEqualStrings(
-        "A rest parameter cannot have a trailing comma",
+        "A rest parameter or binding pattern may not have a trailing comma.",
         a.tree.diagnostics.items[0].message,
     );
 }
@@ -531,8 +531,8 @@ test "a trailing comma after a rest parameter keeps the typed arrow declaration"
 
     try testing.expectEqual(@as(usize, 1), a.tree.diagnostics.items.len);
     const trailing = a.tree.diagnostics.items[0];
-    try testing.expectEqualStrings("A rest parameter cannot have a trailing comma", trailing.message);
-    try testing.expectEqual(ast.Span{ .start = 11, .end = 15 }, trailing.span);
+    try testing.expectEqualStrings("A rest parameter or binding pattern may not have a trailing comma.", trailing.message);
+    try testing.expectEqual(ast.Span{ .start = 15, .end = 16 }, trailing.span);
     try testing.expect(trailing.checker_grammar);
 }
 
@@ -600,8 +600,8 @@ test "a single rest parameter still reports its trailing comma" {
 
     try testing.expectEqual(@as(usize, 1), a.tree.diagnostics.items.len);
     const trailing = a.tree.diagnostics.items[0];
-    try testing.expectEqualStrings("A rest parameter cannot have a trailing comma", trailing.message);
-    try testing.expectEqual(ast.Span{ .start = 11, .end = 15 }, trailing.span);
+    try testing.expectEqualStrings("A rest parameter or binding pattern may not have a trailing comma.", trailing.message);
+    try testing.expectEqual(ast.Span{ .start = 15, .end = 16 }, trailing.span);
     try testing.expect(trailing.checker_grammar);
 }
 

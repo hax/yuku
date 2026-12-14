@@ -4384,7 +4384,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "gate/p76-arrow-rest-comma-alone",
         .source = "const f = (...a,) => 1;\n",
         .expect = &.{
-            .{ .code = 0, .start = 11, .end = 15, .message = "A rest parameter cannot have a trailing comma" },
+            .{ .code = 1013, .start = 15, .end = 16, .message = "A rest parameter or binding pattern may not have a trailing comma." },
         },
     },
     .{
