@@ -367,9 +367,11 @@ fn writeChildTables(w: *Writer) !void {
     try w.writeAll("const CHILD_SLOTS = [\n");
     inline for (tags) |tag| {
         const T = @FieldType(ast.NodeData, tag);
+        const info = @typeInfo(T).@"struct";
         comptime var slots: []const u8 = "";
-        inline for (@typeInfo(T).@"struct".field_types, 0..) |Field, i| {
+        inline for (info.field_names, info.field_types, 0..) |name, Field, i| {
             if (Field != ast.NodeIndex and Field != ast.IndexRange) continue;
+            if (comptime !mirrorsField(tag, name)) continue;
             slots = slots ++ std.fmt.comptimePrint("{s}{d}, {d}", .{
                 if (slots.len == 0) "" else ", ",
                 @intFromBool(Field == ast.IndexRange),
@@ -1043,7 +1045,7 @@ const specials = [_]Special{
     \\  ? { type: @abstract ? "TSAbstractMethodDefinition" : "MethodDefinition", start, end,
     \\      decorators: @decorators, key: node($key), value: node($value), kind: @kind,
     \\      computed: @computed, static: @static, override: @override, optional: @optional,
-    \\      accessibility: @accessibility, declare: @declare }
+    \\      accessibility: @accessibility }
     \\  : { type: "MethodDefinition", start, end, decorators: @decorators, key: node($key),
     \\      value: node($value), kind: @kind, computed: @computed, static: @static };
     , .encode = .{ .fields = &.{
@@ -1163,6 +1165,28 @@ const optional_raw: Override = .{
     .value = "typeof n.raw === \"string\" ? n.raw : \"\"",
 };
 
+// 只从 JS 投影排除字段，wire 布局仍取完整的原生结构。
+const native_only_fields = .{
+    .method_definition = .{"declare"},
+};
+
+comptime {
+    for (std.meta.fieldNames(@TypeOf(native_only_fields))) |tag| {
+        const T = @FieldType(ast.NodeData, tag);
+        for (@field(native_only_fields, tag)) |name| {
+            if (!@hasField(T, name)) @compileError("no field '" ++ name ++ "' in " ++ tag);
+        }
+    }
+}
+
+pub fn mirrorsField(comptime tag: []const u8, comptime name: []const u8) bool {
+    if (!@hasField(@TypeOf(native_only_fields), tag)) return true;
+    inline for (@field(native_only_fields, tag)) |native_only| {
+        if (comptime eql(native_only, name)) return false;
+    }
+    return true;
+}
+
 const pattern_ts_fields = .{ "decorators", "optional", "type_annotation" };
 
 const ts_fields = .{
@@ -1220,10 +1244,20 @@ fn typeNames(comptime E: type) []const []const u8 {
 
 fn childKeys(comptime tag: []const u8) []const []const u8 {
     comptime {
-        if (specialOf(tag)) |special| if (special.keys) |keys| return keys;
+        if (specialOf(tag)) |special| if (special.keys) |keys| {
+            if (@hasField(@TypeOf(native_only_fields), tag)) {
+                for (@field(native_only_fields, tag)) |name| {
+                    if (has(keys, estreeField(tag, name))) {
+                        @compileError("native-only field '" ++ name ++ "' in child keys for " ++ tag);
+                    }
+                }
+            }
+            return keys;
+        };
         const info = @typeInfo(@FieldType(ast.NodeData, tag)).@"struct";
         var keys: []const []const u8 = &.{};
         for (info.field_names, info.field_types) |name, Field| {
+            if (!mirrorsField(tag, name)) continue;
             if (Field == ast.NodeIndex or Field == ast.IndexRange) {
                 keys = keys ++ &[_][]const u8{estreeField(tag, name)};
             }
@@ -1240,6 +1274,7 @@ fn nodeBody(comptime tag: []const u8) []const u8 {
         var base: []const u8 = "type: \"" ++ estreeType(tag) ++ "\", start, end";
         var ts: []const u8 = "";
         for (@typeInfo(T).@"struct".field_names, 0..) |name, i| {
+            if (!mirrorsField(tag, name)) continue;
             const entry = ", " ++ estreeField(tag, name) ++ ": " ++ fieldValue(tag, T, i);
             if (isTsField(tag, name)) ts = ts ++ entry else base = base ++ entry;
         }
@@ -1263,7 +1298,11 @@ fn expand(comptime tag: []const u8, comptime T: type, comptime template: []const
         while (std.mem.findAny(u8, rest, "@$")) |at| {
             const end = std.mem.findNonePos(u8, rest, at + 1, "abcdefghijklmnopqrstuvwxyz_") orelse
                 rest.len;
-            const index = field(T, rest[at + 1 .. end]);
+            const name = rest[at + 1 .. end];
+            if (!mirrorsField(tag, name)) {
+                @compileError("native-only field '" ++ name ++ "' in decoder template for " ++ tag);
+            }
+            const index = field(T, name);
             const value = if (rest[at] == '@') fieldValue(tag, T, index) else fieldRaw(T, index);
             out = out ++ rest[0..at] ++ value;
             rest = rest[end..];

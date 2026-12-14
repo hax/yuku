@@ -464,8 +464,10 @@ fn writeEncoder(w: *Writer, comptime tag: []const u8, comptime index: usize) !vo
     const info = @typeInfo(T).@"struct";
     const encode: decoder.Encode = comptime if (decoder.specialOf(tag)) |s| s.encode else .{};
     comptime for (encode.fields) |override| {
-        if (@hasField(T, override.field)) continue;
-        @compileError("no field '" ++ override.field ++ "' in " ++ tag);
+        if (!@hasField(T, override.field)) @compileError("no field '" ++ override.field ++ "' in " ++ tag);
+        if (!decoder.mirrorsField(tag, override.field)) {
+            @compileError("native-only field '" ++ override.field ++ "' in encoder overrides for " ++ tag);
+        }
     };
     const synthetic = comptime decoder.typesOf(tag).len == 0;
 
@@ -481,6 +483,7 @@ fn writeEncoder(w: *Writer, comptime tag: []const u8, comptime index: usize) !vo
         try w.writeAll("function _" ++ comptime pascalName(tag) ++ "(n, ctx, d) {\n");
         if (encode.prelude.len != 0) try w.writeAll("  " ++ encode.prelude ++ "\n");
         inline for (info.field_names, info.field_types, 0..) |name, Field, i| {
+            if (comptime !decoder.mirrorsField(tag, name)) continue;
             if (Field == ast.NodeIndex or Field == ast.IndexRange) {
                 try w.writeAll(comptime childStatements(tag, name, Field, encode, i));
             }
@@ -493,7 +496,7 @@ fn writeEncoder(w: *Writer, comptime tag: []const u8, comptime index: usize) !vo
         \\  u[b] = {d}
     , .{index});
     inline for (info.field_names, info.field_types, 0..) |name, Field, i| {
-        if (comptime rt.fieldSize(Field).bit == 0) continue;
+        if (comptime rt.fieldSize(Field).bit == 0 or !decoder.mirrorsField(tag, name)) continue;
         const value = comptime if (synthetic) name else flagValue(tag, T, i, encode);
         const bit = comptime rt.layout(T, i).bit + @bitOffsetOf(rt.PackedNode, "flags");
         try w.print(" | (({s}) << {d})", .{ value, bit });
@@ -502,6 +505,13 @@ fn writeEncoder(w: *Writer, comptime tag: []const u8, comptime index: usize) !vo
 
     inline for (info.field_names, info.field_types, 0..) |name, Field, i| {
         const slot = comptime rt.layout(T, i).slot + decoder.slots_word;
+        if (comptime !decoder.mirrorsField(tag, name)) {
+            // 节点缓冲会复用；没有 JS 值的槽也不能保留旧数据。
+            const size = comptime rt.fieldSize(Field).slot;
+            if (size != 0) try w.print("  u[b + {d}] = {d};\n", .{ slot, if (Field == ast.NodeIndex) -1 else 0 });
+            if (size == 2) try w.print("  u[b + {d}] = 0;\n", .{slot + 1});
+            continue;
+        }
         const first = comptime if (synthetic) name else std.fmt.comptimePrint("f{d}", .{i});
         const len = comptime if (synthetic) name ++ "_len" else std.fmt.comptimePrint("l{d}", .{i});
         if (Field == ast.NodeIndex) {
@@ -689,6 +699,7 @@ fn writeDispatch(w: *Writer) !void {
         const info = @typeInfo(@FieldType(ast.NodeData, tag)).@"struct";
         inline for (info.field_names, info.field_types) |name, Field| {
             if (Field != ast.NodeIndex and Field != ast.IndexRange) continue;
+            if (comptime !decoder.mirrorsField(tag, name)) continue;
             const rule = comptime schema.of(tag, name);
             const mask = comptime maskOf(rule);
             if (rule.open or rule.tags.len < 2 or comptime decoder.has(masks, mask)) continue;
