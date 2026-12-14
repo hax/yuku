@@ -46,6 +46,9 @@ pub const Context = packed struct {
     /// head and body, where an operand-less `await` is a syntax error rather than
     /// the identifier tsc's binder complains about (TS1262).
     await_operator: bool = false,
+    /// 同步函数和类字段不继承程序的顶层 await 位置。
+    nested_await_scope: bool = false,
+    class_strict: bool = false,
 };
 
 pub const AwaitContext = enum(u2) {
@@ -106,6 +109,8 @@ pub const RestPropertyName = struct {
     diagnostic: u32,
 };
 
+const ScannedStringEscape = struct { end: u32, issue: lexer.StringEscapeIssue };
+
 pub const Parser = struct {
     tree: ast.Tree,
     source: []const u8,
@@ -115,7 +120,9 @@ pub const Parser = struct {
     diagnostics: std.ArrayList(ast.Diagnostic) = .empty,
     tokens: std.ArrayList(Token) = .empty,
     // 已有终点的坏字符串与 token 一起归属词法进度，不归属可能被丢弃的候选节点。
-    string_escape_issues: std.ArrayList(struct { end: u32, issue: lexer.StringEscapeIssue }) = .empty,
+    string_escape_issues: std.ArrayList(ScannedStringEscape) = .empty,
+    /// 扫描位置先于语法诊断；到收尾再把同位的数值后缀诊断排在语法诊断后。
+    numeric_suffix_issues: std.ArrayList(ast.Span) = .empty,
     /// 未定档的 `{ ...a: b }`，见 `RestPropertyName`。
     rest_property_names: std.ArrayListUnmanaged(RestPropertyName) = .empty,
 
@@ -154,6 +161,7 @@ pub const Parser = struct {
             self.options.comments != .none,
         );
         self.lexer.setFastOpen(!collect_tokens);
+        self.lexer.recover_numeric_suffix = self.tree.isTs();
 
         // ScriptBody is [~Yield, ~Await, ~Return], ModuleItemList is [+Await], and a
         // commonjs body is [+Return]
@@ -173,7 +181,9 @@ pub const Parser = struct {
         // 记录只在解析期有意义，转换在 parseBody 里已经走完；诊断表紧接着会被压缩，
         // 留着这些下标只会变成悬空引用
         self.rest_property_names.clearRetainingCapacity();
-        if (self.string_escape_issues.items.len != 0) try self.mergeStringEscapeIssues();
+        if (self.string_escape_issues.items.len != 0 or self.numeric_suffix_issues.items.len != 0) {
+            try self.mergeScanIssues();
+        }
         if (self.hasParseError()) self.dropCheckerGrammarDiagnostics();
 
         std.debug.assert(self.at(.eof));
@@ -380,6 +390,7 @@ pub const Parser = struct {
         const outer = self.functionContext();
         self.setAwait(is_async);
         self.context.yield = is_generator;
+        self.context.nested_await_scope = true;
         return outer;
     }
 
@@ -394,6 +405,7 @@ pub const Parser = struct {
         self.leaveAwait(outer);
         self.context.yield = outer.context.yield;
         self.context.@"return" = outer.context.@"return";
+        self.context.nested_await_scope = outer.context.nested_await_scope;
     }
 
     pub inline fn leaveAwait(self: *Parser, outer: FunctionContext) void {
@@ -446,9 +458,10 @@ pub const Parser = struct {
     }
 
     fn nextTokenInto(self: *Parser, out: *Token, failed_string: ?*?ast.Span) Error!bool {
-        var issues: lexer.StringScanIssues = .{};
+        var issues: lexer.ScanIssues = .{};
         self.lexer.nextTokenInto(out, &issues) catch |e| {
             if (e == error.OutOfMemory) return error.OutOfMemory;
+            if (issues.numeric_suffix) |span| try self.recordNumericSuffix(span);
             if (issues.escape) |bad_escape| {
                 try self.reportLexicalErrorAt(bad_escape.reason, bad_escape.offset);
                 const incomplete = issues.unterminated.?;
@@ -466,7 +479,23 @@ pub const Parser = struct {
             return false;
         };
         if (issues.escape) |bad_escape| try self.recordStringEscape(out.span.end, bad_escape);
+        if (issues.numeric_suffix) |span| try self.recordNumericSuffix(span);
         return true;
+    }
+
+    noinline fn recordNumericSuffix(self: *Parser, span: ast.Span) Error!void {
+        @branchHint(.cold);
+        while (self.numeric_suffix_issues.getLastOrNull()) |last| {
+            if (last.start == span.start) return;
+            if (last.start < span.start) break;
+            _ = self.numeric_suffix_issues.pop();
+        }
+        try self.numeric_suffix_issues.append(self.allocator(), span);
+    }
+
+    pub inline fn atNumericSuffix(self: *const Parser) bool {
+        const span = self.numeric_suffix_issues.getLastOrNull() orelse return false;
+        return span.start == self.current_token.span.start;
     }
 
     noinline fn recordStringEscape(self: *Parser, end: u32, issue: lexer.StringEscapeIssue) Error!void {
@@ -481,23 +510,48 @@ pub const Parser = struct {
         }
     }
 
-    noinline fn mergeStringEscapeIssues(self: *Parser) Error!void {
+    noinline fn mergeScanIssues(self: *Parser) Error!void {
         @branchHint(.cold);
-        var issues = self.string_escape_issues.items;
+        var escapes = self.string_escape_issues.items;
+        var suffixes = self.numeric_suffix_issues.items;
         var syntax = self.diagnostics;
         defer syntax.deinit(self.allocator());
         self.diagnostics = .empty;
-        try self.diagnostics.ensureTotalCapacity(self.allocator(), syntax.items.len + issues.len);
+        try self.diagnostics.ensureTotalCapacity(self.allocator(), syntax.items.len + escapes.len + suffixes.len);
         // 词法事件按游标顺序归并，不改动语法诊断之间原有的发射顺序。
         for (syntax.items) |diagnostic| {
-            while (issues.len != 0 and issues[0].issue.offset < diagnostic.span.start) {
-                const issue = issues[0].issue;
-                try self.reportLexicalErrorAt(issue.reason, issue.offset);
-                issues = issues[1..];
-            }
+            try self.appendScanIssuesBefore(&escapes, &suffixes, diagnostic.span.start);
             self.diagnostics.appendAssumeCapacity(diagnostic);
         }
-        for (issues) |entry| try self.reportLexicalErrorAt(entry.issue.reason, entry.issue.offset);
+        try self.appendScanIssuesBefore(&escapes, &suffixes, @as(u64, std.math.maxInt(u32)) + 1);
+    }
+
+    fn appendScanIssuesBefore(
+        self: *Parser,
+        escapes: *[]ScannedStringEscape,
+        suffixes: *[]ast.Span,
+        limit: u64,
+    ) Error!void {
+        while (escapes.len != 0 or suffixes.len != 0) {
+            const escape_start = if (escapes.len != 0) @as(u64, escapes.*[0].issue.offset) else std.math.maxInt(u64);
+            const suffix_start = if (suffixes.len != 0) @as(u64, suffixes.*[0].start) else std.math.maxInt(u64);
+            if (@min(escape_start, suffix_start) >= limit) return;
+            if (escape_start <= suffix_start) {
+                const issue = escapes.*[0].issue;
+                try self.reportLexicalErrorAt(issue.reason, issue.offset);
+                escapes.* = escapes.*[1..];
+            } else {
+                const kind = error.IdentifierAfterNumericLiteral;
+                const message = comptime lexer.getLexicalErrorMessage(kind) ++ ".";
+                try self.report(suffixes.*[0], message, .{
+                    .help = lexer.getLexicalErrorHelp(kind),
+                    .code = 1351,
+                    .layer = .lexical,
+                    .parse_error = true,
+                });
+                suffixes.* = suffixes.*[1..];
+            }
+        }
     }
 
     pub inline fn take(self: *Parser, comptime tag: TokenTag) Error!?u32 {
@@ -544,6 +598,7 @@ pub const Parser = struct {
             statement_end = self.current_token.span.end;
             if (try self.advance() == null) statement_end = null;
         } else if (!self.canInsertSemicolon()) {
+            if (self.atNumericSuffix()) return end;
             switch (diagnostic) {
                 .contextual => try self.reportMissingSemicolon(),
                 .tsc => try self.report(self.current_token.span, "';' expected.", .{
@@ -677,6 +732,10 @@ pub const Parser = struct {
 
     pub fn rewind(self: *Parser, cp: Checkpoint) void {
         self.truncateStringEscapes(cp.lexer_cursor);
+        while (self.numeric_suffix_issues.getLastOrNull()) |span| {
+            if (span.end <= cp.lexer_cursor) break;
+            _ = self.numeric_suffix_issues.pop();
+        }
         self.lexer.cursor = cp.lexer_cursor;
         self.lexer.state = cp.lexer_state;
         self.lexer.setMode(cp.lexer_mode);
@@ -962,9 +1021,10 @@ pub const Parser = struct {
     fn recoverNextToken(self: *Parser) Error!Token {
         while (true) {
             var token: Token = undefined;
-            var issues: lexer.StringScanIssues = .{};
+            var issues: lexer.ScanIssues = .{};
             self.lexer.nextTokenInto(&token, &issues) catch |e| {
                 if (e == error.OutOfMemory) return error.OutOfMemory;
+                if (issues.numeric_suffix) |span| try self.recordNumericSuffix(span);
                 if (self.lexer.cursor < self.source.len) {
                     self.lexer.cursor += 1;
                 } else {
@@ -973,6 +1033,7 @@ pub const Parser = struct {
                 continue;
             };
             if (issues.escape) |bad_escape| try self.recordStringEscape(token.span.end, bad_escape);
+            if (issues.numeric_suffix) |span| try self.recordNumericSuffix(span);
             return token;
         }
     }

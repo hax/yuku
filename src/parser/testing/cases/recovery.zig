@@ -61,6 +61,153 @@ fn expectDiagnosticLooksLike(tree: *const ast.Tree, needle: []const u8) !void {
     return error.DiagnosticNotFound;
 }
 
+test "a class declaration reads recovered heritage items before its own body" {
+    const cases = [_]struct {
+        source: []const u8,
+        first_tag: ast.NodeTag,
+        spans: []const ast.Span,
+    }{
+        .{
+            .source = "class C extends async () => {} {}",
+            .first_tag = .call_expression,
+            .spans = &.{.{ .start = 25, .end = 27 }},
+        },
+        .{
+            .source = "class C extends async x => x {}",
+            .first_tag = .identifier_reference,
+            .spans = &.{ .{ .start = 22, .end = 23 }, .{ .start = 24, .end = 26 } },
+        },
+        .{
+            .source = "class C extends Base\nfunction named(){} {}",
+            .first_tag = .identifier_reference,
+            .spans = &.{.{ .start = 21, .end = 29 }},
+        },
+        .{
+            .source = "class C extends async function(){} {}",
+            .first_tag = .function,
+            .spans = &.{},
+        },
+    };
+    for (cases) |case| {
+        for ([_]bool{ false, true }) |tokens| {
+            var tree = try parser.parse(testing.allocator, case.source, .{ .source_type = .script, .tokens = tokens });
+            defer tree.deinit();
+            const statements = tree.extra(tree.data(tree.root).program.body);
+            try testing.expectEqual(@as(usize, 1), statements.len);
+            const class = tree.data(statements[0]).class;
+            try testing.expectEqual(case.first_tag, std.meta.activeTag(tree.data(class.super_class)));
+            try testing.expectEqual(@as(u32, @intCast(case.source.len)), tree.span(class.body).end);
+            try testing.expectEqual(case.spans.len, tree.diagnostics.items.len);
+            for (tree.diagnostics.items, case.spans) |d, span| {
+                try testing.expectEqual(@as(u16, 1005), d.code);
+                try testing.expectEqual(span, d.span);
+                try testing.expectEqualStrings("',' expected.", d.message);
+                try testing.expect(d.parse_error);
+            }
+        }
+    }
+}
+
+test "class heritage recovers a bad arrow without losing the variable list" {
+    const cases = [_]struct { source: []const u8, span: ?ast.Span, members: usize }{
+        .{ .source = "var C = class extends Base => {} { m(){} }, D = 0;", .span = .{ .start = 27, .end = 29 }, .members = 1 },
+        .{ .source = "var C = class extends (x => x) { m(){} }, D = 0;", .span = null, .members = 1 },
+        .{ .source = "var C = class extends Base => , D = 0;", .span = .{ .start = 27, .end = 29 }, .members = 0 },
+    };
+    for (cases) |case| {
+        for ([_]bool{ false, true }) |tokens| {
+            var tree = try parser.parse(testing.allocator, case.source, .{ .source_type = .script, .tokens = tokens });
+            defer tree.deinit();
+            const body = tree.extra(tree.data(tree.root).program.body);
+            try testing.expectEqual(@as(usize, 1), body.len);
+            const declarations = tree.extra(tree.data(body[0]).variable_declaration.declarators);
+            try testing.expectEqual(@as(usize, 2), declarations.len);
+            const class = tree.data(tree.data(declarations[0]).variable_declarator.init).class;
+            try testing.expectEqual(ast.ClassType.class_expression, class.type);
+            try testing.expectEqual(case.members, tree.extra(tree.data(class.body).class_body.body).len);
+            if (case.span) |span| {
+                try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+                const d = tree.diagnostics.items[0];
+                try testing.expectEqual(@as(u16, 1005), d.code);
+                try testing.expectEqual(span, d.span);
+                try testing.expectEqualStrings("',' expected.", d.message);
+            } else {
+                try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+                try testing.expectEqual(ast.NodeTag.parenthesized_expression, std.meta.activeTag(tree.data(class.super_class)));
+            }
+        }
+    }
+}
+
+test "numeric suffixes keep both tokens and preserve class fields" {
+    const cases = [_]struct { source: []const u8, suffix: ?ast.Span }{
+        .{ .source = "class C { readonly 1suffix: number }", .suffix = .{ .start = 20, .end = 26 } },
+        .{ .source = "class C { readonly 1; suffix: number }", .suffix = null },
+    };
+    for (cases) |case| {
+        for ([_]bool{ false, true }) |tokens| {
+            var tree = try parser.parse(testing.allocator, case.source, .{ .lang = .ts, .source_type = .script, .tokens = tokens });
+            defer tree.deinit();
+            const statements = tree.extra(tree.data(tree.root).program.body);
+            try testing.expectEqual(@as(usize, 1), statements.len);
+            const class = tree.data(statements[0]).class;
+            const members = tree.extra(tree.data(class.body).class_body.body);
+            try testing.expectEqual(@as(usize, 2), members.len);
+            const first = tree.data(members[0]).property_definition;
+            try testing.expect(first.readonly);
+            try testing.expectEqual(ast.NodeTag.numeric_literal, std.meta.activeTag(tree.data(first.key)));
+            const second = tree.data(members[1]).property_definition;
+            try testing.expect(second.type_annotation != .null);
+            try testing.expectEqualStrings("suffix", tree.string(tree.data(second.key).identifier_name.name));
+            if (case.suffix) |span| {
+                try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+                const d = tree.diagnostics.items[0];
+                try testing.expectEqual(@as(u16, 1351), d.code);
+                try testing.expectEqual(span, d.span);
+                try testing.expectEqualStrings("An identifier or keyword cannot immediately follow a numeric literal.", d.message);
+                try testing.expectEqual(ast.Layer.lexical, d.layer);
+                try testing.expect(d.parse_error);
+                if (tokens) {
+                    var saw_suffix = false;
+                    for (tree.tokens[1..], 1..) |token, i| {
+                        if (token.span.start != span.start) continue;
+                        try testing.expectEqual(ast.TokenTag.identifier, token.tag);
+                        try testing.expectEqual(ast.TokenTag.numeric_literal, tree.tokens[i - 1].tag);
+                        try testing.expectEqual(span.start, tree.tokens[i - 1].span.end);
+                        saw_suffix = true;
+                    }
+                    try testing.expect(saw_suffix);
+                }
+            } else try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+        }
+    }
+}
+
+test "an async arrow reserves await only in its own parenthesized head" {
+    const source = "async({await}) => 1; async await => 1; async(await x); async (await) => 1;";
+    for ([_]bool{ false, true }) |tokens| {
+        var tree = try parser.parse(testing.allocator, source, .{ .source_type = .script, .tokens = tokens });
+        defer tree.deinit();
+        const statements = tree.extra(tree.data(tree.root).program.body);
+        try testing.expectEqual(@as(usize, 4), statements.len);
+        const bare = tree.data(tree.data(statements[1]).expression_statement.expression).arrow_function_expression;
+        const param = tree.extra(tree.data(bare.params).formal_parameters.items)[0];
+        const binding = tree.data(tree.data(param).formal_parameter.pattern).binding_identifier;
+        try testing.expectEqualStrings("await", tree.string(binding.name));
+        try testing.expectEqual(@as(usize, 1), countTag(&tree, .await_expression));
+        try testing.expectEqual(@as(usize, 3), tree.diagnostics.items.len);
+        try testing.expectEqualSlices(u16, &.{ 1359, 1375, 1359 }, &.{
+            tree.diagnostics.items[0].code,
+            tree.diagnostics.items[1].code,
+            tree.diagnostics.items[2].code,
+        });
+        for (tree.diagnostics.items) |d| {
+            try testing.expect(d.checker_grammar);
+            try testing.expect(!d.parse_error);
+        }
+    }
+}
+
 test "an unterminated escape string recovers as one statement without a token" {
     const cases = [_]struct { source: []const u8, report_end: bool }{
         .{ .source = "'\\x1   ", .report_end = true },

@@ -5,7 +5,32 @@
     "end": 44,
     "sourceType": "script",
     "hashbang": null,
-    "body": []
+    "body": [
+      {
+        "type": "ClassDeclaration",
+        "start": 0,
+        "end": 43,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 6,
+          "end": 7,
+          "name": "C"
+        },
+        "superClass": {
+          "type": "Identifier",
+          "start": 16,
+          "end": 21,
+          "name": "async"
+        },
+        "body": {
+          "type": "ClassBody",
+          "start": 41,
+          "end": 43,
+          "body": []
+        }
+      }
+    ]
   },
   "comments": [
     {
@@ -18,7 +43,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Expected '{' to start the class body, but found 'function'",
+      "message": "',' expected.",
       "path": null,
       "start": 28,
       "end": 36,

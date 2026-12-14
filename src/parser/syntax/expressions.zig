@@ -160,7 +160,12 @@ inline fn parsePrefix(
     if (tag == .increment or tag == .decrement) return parseUpdateExpression(parser, true, .null);
     if (tag.isUnaryOperator()) return parseUnaryExpression(parser);
     if (tag == .left_paren) return parseParenthesizedOrArrowFunction(parser, precedence, options);
-    if (tag == .await and parser.readAwait(.enabled)) return parseAwaitExpression(parser);
+    if (tag == .await) {
+        if (parser.readAwait(.enabled)) return parseAwaitExpression(parser, false);
+        if (!parser.current_token.isEscaped() and isUnambiguousAwaitOperand(parser)) {
+            return parseAwaitExpression(parser, true);
+        }
+    }
     if (tag == .yield and parser.context.yield and precedence < Precedence.Additive) {
         return parseYieldExpression(parser, options);
     }
@@ -444,13 +449,8 @@ pub fn resumeAsyncFunctionOrArrow(
         const after_id = parser.peekAhead();
         if (after_id.tag == .arrow and !after_id.hasLineTerminatorBefore()) {
             try parser.reportIfEscapedKeyword(async_token);
-            // an async arrow's parameter is read where `await` is a keyword
-            const id = blk: {
-                const outer = parser.functionContext();
-                parser.setAwait(true);
-                defer parser.leaveAwait(outer);
-                break :blk try literals.parseIdentifier(parser) orelse return null;
-            };
+            // tsc 的裸形参沿用外层语境；带括号的形参表才设置自己的 Await 标志。
+            const id = try literals.parseIdentifier(parser) orelse return null;
             return parenthesized.identifierToArrowFunction(parser, id, true, start, options);
         }
     }
@@ -510,10 +510,36 @@ fn parseUnaryExpression(parser: *Parser) Error!?ast.NodeIndex {
     } }, span);
 }
 
-fn parseAwaitExpression(parser: *Parser) Error!?ast.NodeIndex {
+fn isUnambiguousAwaitOperand(parser: *Parser) bool {
+    const next = parser.peekAhead();
+    if (next.hasLineTerminatorBefore()) return false;
+    // 有调用、下标、标签模板或合法中缀的读法时，`await` 仍是标识符。
+    return switch (next.tag) {
+        .as, .satisfies, .in, .instanceof => false,
+        .this, .super, .true, .false, .null_literal, .new, .import, .function, .class, .typeof, .void, .delete, .string_literal => true,
+        else => next.tag.isNumericLiteral() or
+            (next.tag.isIdentifierLike() and !next.tag.isUnconditionallyReserved()),
+    };
+}
+
+fn parseAwaitExpression(parser: *Parser, recover_placement: bool) Error!?ast.NodeIndex {
+    const keyword = parser.current_token.span;
     const start = try parser.take(.await) orelse return null;
     const argument = try parseExpression(parser, Precedence.Unary, .{}) orelse return null;
     const span: ast.Span = .{ .start = start, .end = parser.tree.span(argument).end };
+
+    if (recover_placement and !ts_statements.skipsEarlyErrors(parser)) {
+        const nested = parser.context.nested_await_scope;
+        try parser.report(
+            keyword,
+            if (nested)
+                "'await' expressions are only allowed within async functions and at the top levels of modules."
+            else
+                "'await' expressions are only allowed at the top level of a file when that file is a module, " ++
+                    "but this file has no imports or exports. Consider adding an empty 'export {}' to make this file a module.",
+            .{ .code = if (nested) 1308 else 1375, .checker_grammar = true },
+        );
+    }
 
     if (parser.at(.exponent)) {
         try parser.report(

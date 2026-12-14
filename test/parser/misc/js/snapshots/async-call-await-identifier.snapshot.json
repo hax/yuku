@@ -347,6 +347,36 @@
       },
       {
         "type": "ExpressionStatement",
+        "start": 171,
+        "end": 186,
+        "expression": {
+          "type": "CallExpression",
+          "start": 171,
+          "end": 185,
+          "callee": {
+            "type": "Identifier",
+            "start": 171,
+            "end": 176,
+            "name": "async"
+          },
+          "arguments": [
+            {
+              "type": "AwaitExpression",
+              "start": 177,
+              "end": 184,
+              "argument": {
+                "type": "Identifier",
+                "start": 183,
+                "end": 184,
+                "name": "x"
+              }
+            }
+          ],
+          "optional": false
+        }
+      },
+      {
+        "type": "ExpressionStatement",
         "start": 187,
         "end": 206,
         "expression": {
@@ -380,7 +410,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "'await' is a reserved word in async functions and modules and cannot be used as an identifier",
+      "message": "Identifier expected. 'await' is a reserved word that cannot be used here.",
       "path": null,
       "start": 139,
       "end": 144,
@@ -389,25 +419,16 @@
     },
     {
       "severity": "error",
-      "message": "'await' is a reserved word in async functions and modules and cannot be used as an identifier",
+      "message": "'await' expressions are only allowed at the top level of a file when that file is a module, but this file has no imports or exports. Consider adding an empty 'export {}' to make this file a module.",
       "path": null,
-      "start": 159,
-      "end": 164,
+      "start": 177,
+      "end": 182,
       "labels": [],
       "help": null
     },
     {
       "severity": "error",
-      "message": "Expected ',' or ')' in the parenthesized expression, but found 'x'",
-      "path": null,
-      "start": 183,
-      "end": 184,
-      "labels": [],
-      "help": "Separate the expressions with ','"
-    },
-    {
-      "severity": "error",
-      "message": "'await' is a reserved word in async functions and modules and cannot be used as a binding identifier",
+      "message": "Identifier expected. 'await' is a reserved word that cannot be used here.",
       "path": null,
       "start": 194,
       "end": 199,

@@ -4342,7 +4342,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "gate/l344-yield-binding-alone",
         .source = "function* g() { let yield = 1; }\n",
         .expect = &.{
-            .{ .code = 0, .start = 20, .end = 25, .message = "'yield' is a reserved word in generators and cannot be used as a binding identifier" },
+            .{ .code = 1212, .start = 20, .end = 25, .message = "Identifier expected. 'yield' is a reserved word in strict mode." },
         },
     },
     .{
@@ -4356,7 +4356,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "gate/l352-await-binding-alone",
         .source = "async function f() { let await = 1; }\n",
         .expect = &.{
-            .{ .code = 0, .start = 25, .end = 30, .message = "'await' is a reserved word in async functions and modules and cannot be used as a binding identifier" },
+            .{ .code = 1359, .start = 25, .end = 30, .message = "Identifier expected. 'await' is a reserved word that cannot be used here." },
         },
     },
     .{

@@ -41,7 +41,24 @@
                 "type": "BlockStatement",
                 "start": 29,
                 "end": 49,
-                "body": []
+                "body": [
+                  {
+                    "type": "ExpressionStatement",
+                    "start": 33,
+                    "end": 47,
+                    "expression": {
+                      "type": "AwaitExpression",
+                      "start": 33,
+                      "end": 46,
+                      "argument": {
+                        "type": "Identifier",
+                        "start": 39,
+                        "end": 46,
+                        "name": "promise"
+                      }
+                    }
+                  }
+                ]
               },
               "expression": false
             }
@@ -54,12 +71,12 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Expected ';' after the statement, but found 'promise'",
+      "message": "'await' expressions are only allowed within async functions and at the top levels of modules.",
       "path": null,
-      "start": 39,
-      "end": 46,
+      "start": 33,
+      "end": 38,
       "labels": [],
-      "help": "Add ';' or a line break before it"
+      "help": null
     }
   ]
 }
