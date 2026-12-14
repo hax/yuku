@@ -2,24 +2,24 @@
   "program": {
     "type": "Program",
     "start": 0,
-    "end": 293,
+    "end": 260,
     "sourceType": "script",
     "hashbang": null,
     "body": [
       {
         "type": "VariableDeclaration",
-        "start": 166,
-        "end": 180,
+        "start": 133,
+        "end": 147,
         "kind": "var",
         "declarations": [
           {
             "type": "VariableDeclarator",
-            "start": 178,
-            "end": 179,
+            "start": 145,
+            "end": 146,
             "id": {
               "type": "Identifier",
-              "start": 178,
-              "end": 179,
+              "start": 145,
+              "end": 146,
               "name": "x"
             },
             "init": null
@@ -28,30 +28,30 @@
       },
       {
         "type": "VariableDeclaration",
-        "start": 181,
-        "end": 198,
+        "start": 148,
+        "end": 165,
         "kind": "let",
         "declarations": [
           {
             "type": "VariableDeclarator",
-            "start": 193,
-            "end": 194,
+            "start": 160,
+            "end": 161,
             "id": {
               "type": "Identifier",
-              "start": 193,
-              "end": 194,
+              "start": 160,
+              "end": 161,
               "name": "y"
             },
             "init": null
           },
           {
             "type": "VariableDeclarator",
-            "start": 196,
-            "end": 197,
+            "start": 163,
+            "end": 164,
             "id": {
               "type": "Identifier",
-              "start": 196,
-              "end": 197,
+              "start": 163,
+              "end": 164,
               "name": "z"
             },
             "init": null
@@ -60,24 +60,24 @@
       },
       {
         "type": "VariableDeclaration",
-        "start": 199,
-        "end": 219,
+        "start": 166,
+        "end": 186,
         "kind": "const",
         "declarations": [
           {
             "type": "VariableDeclarator",
-            "start": 213,
-            "end": 218,
+            "start": 180,
+            "end": 185,
             "id": {
               "type": "Identifier",
-              "start": 213,
-              "end": 214,
+              "start": 180,
+              "end": 181,
               "name": "w"
             },
             "init": {
               "type": "Literal",
-              "start": 217,
-              "end": 218,
+              "start": 184,
+              "end": 185,
               "value": 1,
               "raw": "1"
             }
@@ -86,31 +86,31 @@
       },
       {
         "type": "ClassDeclaration",
-        "start": 220,
-        "end": 239,
+        "start": 187,
+        "end": 206,
         "decorators": [],
         "id": {
           "type": "Identifier",
-          "start": 234,
-          "end": 235,
+          "start": 201,
+          "end": 202,
           "name": "C"
         },
         "superClass": null,
         "body": {
           "type": "ClassBody",
-          "start": 236,
-          "end": 239,
+          "start": 203,
+          "end": 206,
           "body": []
         }
       },
       {
         "type": "TSDeclareFunction",
-        "start": 240,
-        "end": 267,
+        "start": 207,
+        "end": 234,
         "id": {
           "type": "Identifier",
-          "start": 257,
-          "end": 258,
+          "start": 224,
+          "end": 225,
           "name": "f"
         },
         "generator": false,
@@ -121,12 +121,12 @@
       },
       {
         "type": "FunctionDeclaration",
-        "start": 268,
-        "end": 292,
+        "start": 235,
+        "end": 259,
         "id": {
           "type": "Identifier",
-          "start": 285,
-          "end": 286,
+          "start": 252,
+          "end": 253,
           "name": "g"
         },
         "generator": false,
@@ -134,8 +134,8 @@
         "params": [],
         "body": {
           "type": "BlockStatement",
-          "start": 289,
-          "end": 292,
+          "start": 256,
+          "end": 259,
           "body": []
         },
         "expression": false
@@ -145,21 +145,39 @@
   "comments": [
     {
       "type": "Line",
-      "value": " tsc: TS8009 -- the modifier is TypeScript only. The shapes below also make tsc",
+      "value": " tsc: TS8009 -- the modifier is TypeScript only. A body-less function declaration",
       "start": 0,
-      "end": 81
+      "end": 83
     },
     {
       "type": "Line",
-      "value": " report TS8010 and TS8017 for the TypeScript-only syntax, which are not modelled.",
-      "start": 82,
-      "end": 165
+      "value": " also reports TS8017 over the whole signature.",
+      "start": 84,
+      "end": 132
     }
   ],
   "diagnostics": [
     {
       "severity": "error",
-      "message": "The 'declare' modifier can only be used in TypeScript files",
+      "message": "The 'declare' modifier can only be used in TypeScript files.",
+      "path": null,
+      "start": 133,
+      "end": 140,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The 'declare' modifier can only be used in TypeScript files.",
+      "path": null,
+      "start": 148,
+      "end": 155,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The 'declare' modifier can only be used in TypeScript files.",
       "path": null,
       "start": 166,
       "end": 173,
@@ -168,46 +186,37 @@
     },
     {
       "severity": "error",
-      "message": "The 'declare' modifier can only be used in TypeScript files",
+      "message": "The 'declare' modifier can only be used in TypeScript files.",
       "path": null,
-      "start": 181,
-      "end": 188,
+      "start": 187,
+      "end": 194,
       "labels": [],
       "help": null
     },
     {
       "severity": "error",
-      "message": "The 'declare' modifier can only be used in TypeScript files",
+      "message": "The 'declare' modifier can only be used in TypeScript files.",
       "path": null,
-      "start": 199,
-      "end": 206,
+      "start": 207,
+      "end": 214,
       "labels": [],
       "help": null
     },
     {
       "severity": "error",
-      "message": "The 'declare' modifier can only be used in TypeScript files",
+      "message": "Signature declarations can only be used in TypeScript files.",
       "path": null,
-      "start": 220,
-      "end": 227,
+      "start": 207,
+      "end": 234,
       "labels": [],
       "help": null
     },
     {
       "severity": "error",
-      "message": "The 'declare' modifier can only be used in TypeScript files",
+      "message": "The 'declare' modifier can only be used in TypeScript files.",
       "path": null,
-      "start": 240,
-      "end": 247,
-      "labels": [],
-      "help": null
-    },
-    {
-      "severity": "error",
-      "message": "The 'declare' modifier can only be used in TypeScript files",
-      "path": null,
-      "start": 268,
-      "end": 275,
+      "start": 235,
+      "end": 242,
       "labels": [],
       "help": null
     }

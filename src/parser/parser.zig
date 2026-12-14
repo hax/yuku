@@ -531,12 +531,26 @@ pub const Parser = struct {
     }
 
     pub inline fn eatSemicolon(self: *Parser, end: u32) Error!?u32 {
+        return self.eatSemicolonWithDiagnostic(end, .contextual);
+    }
+
+    pub inline fn eatSemicolonWithDiagnostic(
+        self: *Parser,
+        end: u32,
+        comptime diagnostic: enum { contextual, tsc },
+    ) Error!?u32 {
         var statement_end: ?u32 = end;
         if (self.current_token.tag == .semicolon) {
             statement_end = self.current_token.span.end;
             if (try self.advance() == null) statement_end = null;
         } else if (!self.canInsertSemicolon()) {
-            try self.reportMissingSemicolon();
+            switch (diagnostic) {
+                .contextual => try self.reportMissingSemicolon(),
+                .tsc => try self.report(self.current_token.span, "';' expected.", .{
+                    .code = 1005,
+                    .parse_error = true,
+                }),
+            }
             statement_end = null;
         }
         return statement_end;

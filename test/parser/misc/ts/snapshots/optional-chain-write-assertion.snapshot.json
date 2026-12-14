@@ -601,7 +601,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Expected ';' after the assertion",
+      "message": "';' expected.",
       "path": null,
       "start": 325,
       "end": 326,
@@ -610,7 +610,7 @@
     },
     {
       "severity": "error",
-      "message": "Expected ';' after the assertion",
+      "message": "';' expected.",
       "path": null,
       "start": 339,
       "end": 340,
@@ -619,7 +619,7 @@
     },
     {
       "severity": "error",
-      "message": "Expected ';' after the assertion",
+      "message": "';' expected.",
       "path": null,
       "start": 363,
       "end": 364,
@@ -628,7 +628,7 @@
     },
     {
       "severity": "error",
-      "message": "Expected ';' after the assertion",
+      "message": "';' expected.",
       "path": null,
       "start": 373,
       "end": 374,
@@ -637,7 +637,7 @@
     },
     {
       "severity": "error",
-      "message": "Expected ';' after the assertion",
+      "message": "';' expected.",
       "path": null,
       "start": 390,
       "end": 392,

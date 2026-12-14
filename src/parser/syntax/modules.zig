@@ -448,7 +448,11 @@ pub fn finishDefaultExport(
                 _ = try parser.eat(.semicolon);
             }
         } else {
-            end = (try parser.eatSemicolon(declaration_end)) orelse declaration_end;
+            const statement_end = if (ts.fileIsTs(parser))
+                try parser.eatSemicolon(declaration_end)
+            else
+                try parser.eatSemicolonWithDiagnostic(declaration_end, .tsc);
+            end = statement_end orelse declaration_end;
         }
     }
 
