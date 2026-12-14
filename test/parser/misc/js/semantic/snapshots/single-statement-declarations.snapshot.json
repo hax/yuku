@@ -601,9 +601,9 @@
     },
     {
       "severity": "error",
-      "message": "Classes can only be declared at the top level or inside a block",
+      "message": "'class' declarations can only be declared inside a block.",
       "path": null,
-      "start": 327,
+      "start": 333,
       "end": 334,
       "labels": [],
       "help": "Wrap the declaration in a block"

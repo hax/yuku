@@ -747,13 +747,13 @@
     },
     {
       "type": "Line",
-      "value": " tsc: no diagnostic",
+      "value": " tsc: TS1156 (name)",
       "start": 879,
       "end": 900
     },
     {
       "type": "Line",
-      "value": " tsc: no diagnostic",
+      "value": " tsc: TS1156 (name)",
       "start": 933,
       "end": 954
     },
@@ -773,25 +773,7 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Augmentations for the global scope can only be directly nested in external modules or ambient module declarations",
-      "path": null,
-      "start": 97,
-      "end": 103,
-      "labels": [],
-      "help": null
-    },
-    {
-      "severity": "error",
-      "message": "Augmentations for the global scope can only be directly nested in external modules or ambient module declarations",
-      "path": null,
-      "start": 135,
-      "end": 141,
-      "labels": [],
-      "help": null
-    },
-    {
-      "severity": "error",
-      "message": "Augmentations for the global scope should have 'declare' modifier unless they appear in already ambient context",
+      "message": "Augmentations for the global scope should have 'declare' modifier unless they appear in already ambient context.",
       "path": null,
       "start": 135,
       "end": 141,
@@ -800,7 +782,7 @@
     },
     {
       "severity": "error",
-      "message": "Augmentations for the global scope can only be directly nested in external modules or ambient module declarations",
+      "message": "Augmentations for the global scope can only be directly nested in external modules or ambient module declarations.",
       "path": null,
       "start": 238,
       "end": 244,
@@ -809,7 +791,7 @@
     },
     {
       "severity": "error",
-      "message": "An ambient module declaration is only allowed at the top level in a file",
+      "message": "An ambient module declaration is only allowed at the top level in a file.",
       "path": null,
       "start": 284,
       "end": 291,
@@ -818,7 +800,7 @@
     },
     {
       "severity": "error",
-      "message": "An ambient module declaration is only allowed at the top level in a file",
+      "message": "An ambient module declaration is only allowed at the top level in a file.",
       "path": null,
       "start": 340,
       "end": 346,
@@ -827,7 +809,7 @@
     },
     {
       "severity": "error",
-      "message": "Augmentations for the global scope should have 'declare' modifier unless they appear in already ambient context",
+      "message": "Augmentations for the global scope should have 'declare' modifier unless they appear in already ambient context.",
       "path": null,
       "start": 340,
       "end": 346,
@@ -836,7 +818,7 @@
     },
     {
       "severity": "error",
-      "message": "An ambient module declaration is only allowed at the top level in a file",
+      "message": "An ambient module declaration is only allowed at the top level in a file.",
       "path": null,
       "start": 390,
       "end": 396,
@@ -845,7 +827,7 @@
     },
     {
       "severity": "error",
-      "message": "Augmentations for the global scope should have 'declare' modifier unless they appear in already ambient context",
+      "message": "Augmentations for the global scope should have 'declare' modifier unless they appear in already ambient context.",
       "path": null,
       "start": 390,
       "end": 396,
@@ -854,7 +836,7 @@
     },
     {
       "severity": "error",
-      "message": "Modifiers cannot appear here",
+      "message": "Modifiers cannot appear here.",
       "path": null,
       "start": 478,
       "end": 485,
@@ -863,7 +845,7 @@
     },
     {
       "severity": "error",
-      "message": "Modifiers cannot appear here",
+      "message": "Modifiers cannot appear here.",
       "path": null,
       "start": 527,
       "end": 534,
@@ -872,7 +854,16 @@
     },
     {
       "severity": "error",
-      "message": "Modifiers cannot appear here",
+      "message": "'class' declarations can only be declared inside a block.",
+      "path": null,
+      "start": 541,
+      "end": 542,
+      "labels": [],
+      "help": "Wrap the declaration in a block"
+    },
+    {
+      "severity": "error",
+      "message": "Modifiers cannot appear here.",
       "path": null,
       "start": 572,
       "end": 579,
@@ -881,7 +872,7 @@
     },
     {
       "severity": "error",
-      "message": "Modifiers cannot appear here",
+      "message": "Modifiers cannot appear here.",
       "path": null,
       "start": 679,
       "end": 685,
@@ -890,7 +881,25 @@
     },
     {
       "severity": "error",
-      "message": "Modifiers cannot appear here",
+      "message": "'class' declarations can only be declared inside a block.",
+      "path": null,
+      "start": 926,
+      "end": 927,
+      "labels": [],
+      "help": "Wrap the declaration in a block"
+    },
+    {
+      "severity": "error",
+      "message": "'class' declarations can only be declared inside a block.",
+      "path": null,
+      "start": 979,
+      "end": 980,
+      "labels": [],
+      "help": "Wrap the declaration in a block"
+    },
+    {
+      "severity": "error",
+      "message": "Modifiers cannot appear here.",
       "path": null,
       "start": 1050,
       "end": 1057,
@@ -899,12 +908,39 @@
     },
     {
       "severity": "error",
-      "message": "Modifiers cannot appear here",
+      "message": "Modifiers cannot appear here.",
       "path": null,
       "start": 1107,
       "end": 1114,
       "labels": [],
       "help": "Remove the modifier"
+    },
+    {
+      "severity": "error",
+      "message": "'class' declarations can only be declared inside a block.",
+      "path": null,
+      "start": 1130,
+      "end": 1131,
+      "labels": [],
+      "help": "Wrap the declaration in a block"
+    },
+    {
+      "severity": "error",
+      "message": "Augmentations for the global scope can only be directly nested in external modules or ambient module declarations.",
+      "path": null,
+      "start": 97,
+      "end": 103,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Augmentations for the global scope can only be directly nested in external modules or ambient module declarations.",
+      "path": null,
+      "start": 135,
+      "end": 141,
+      "labels": [],
+      "help": null
     }
   ]
 }

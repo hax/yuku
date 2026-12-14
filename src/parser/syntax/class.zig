@@ -53,6 +53,11 @@ pub fn parseClass(
     std.debug.assert(start_from_param != null or
         parser.at(.class) or parser.at(.abstract) or parser.at(.declare));
     const start = start_from_param orelse parser.current_token.span.start;
+    const head_span = if (parser.statement_head) |head| blk: {
+        if (head.start == start) break :blk head;
+        break :blk parser.current_token.span;
+    } else parser.current_token.span;
+    const short_initializer = options.is_expression and parser.isVariableInitializerClass(start);
     const is_ts = parser.tree.isTs();
     const previous_class_strict = parser.context.class_strict;
     parser.context.class_strict = true;
@@ -94,10 +99,10 @@ pub fn parseClass(
     if (id == .null and !numeric_name and !options.is_expression and !options.is_default_export and
         !ts_decl.skipsEarlyErrors(parser))
     {
-        return parser.fail(
-            parser.current_token.span,
-            "A class declaration without the 'default' modifier must have a name",
-            .{ .help = "Add a name after 'class'", .checker_grammar = true },
+        try parser.report(
+            head_span,
+            "A class declaration without the 'default' modifier must have a name.",
+            .{ .code = 1211, .help = "Add a name after 'class'", .checker_grammar = true },
         );
     }
 
@@ -141,7 +146,7 @@ pub fn parseClass(
                 }
             }
             seen_extends = true;
-            try parseExtendsClause(parser, class_type, &super_class, &super_type_arguments, &heritage_end, &rules) orelse
+            try parseExtendsClause(parser, short_initializer, &super_class, &super_type_arguments, &heritage_end, &rules) orelse
                 return null;
         } else {
             // tsc 的 `checkGrammarClassDeclarationHeritageClauses` 按源码顺序逐条看子句，
@@ -228,7 +233,7 @@ pub fn parseClass(
 /// 那道规则在 `isStartOfHeritageItem` 里（`{}` 与类体同形，看它后面那个标记）。
 fn parseExtendsClause(
     parser: *Parser,
-    class_type: ast.ClassType,
+    short_initializer: bool,
     super_class: *ast.NodeIndex,
     super_type_arguments: *ast.NodeIndex,
     heritage_end: *ts_decl.HeritageIndexEnd,
@@ -260,9 +265,13 @@ fn parseExtendsClause(
             }
         } else {
             if (reportedHere(parser, separator.span)) return;
-            // 类表达式也不能接箭头。把坏分隔符留给外层表达式会丢掉已经读到的类。
             if (separator.tag == .arrow) {
                 try reportMissingHeritageComma(parser, separator.span);
+                if (short_initializer) {
+                    parser.splitInitializerClass();
+                    heritage_end.charged = parser.current_token.span;
+                    return;
+                }
                 try parser.advance() orelse return null;
                 if (!canStartSuperClass(parser)) {
                     // 箭头后若已到外层分隔符，不再报一条缺类体。
@@ -276,7 +285,7 @@ fn parseExtendsClause(
                 }
             } else {
                 // 不能为了补逗号把类体或类表达式的外层标记读成 heritage 项。
-                if (class_type != .class_declaration or separator.tag == .left_brace or !canStartSuperClass(parser)) return;
+                if (separator.tag == .left_brace or !canStartSuperClass(parser)) return;
                 try reportMissingHeritageComma(parser, separator.span);
             }
         }

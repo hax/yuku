@@ -549,37 +549,37 @@
   "comments": [
     {
       "type": "Line",
-      "value": " #30：单语句位置不报 class / async function / generator 的位置错误（tsc 沉默）；",
+      "value": " #30：单语句位置会报告 `class`，async function / generator 的位置错误 tsc 不报；",
       "start": 0,
       "end": 64
     },
     {
       "type": "Line",
-      "value": " 只有 let/const 报 TS1156，没有 body 的函数声明报 TS2391。",
+      "value": " 另有 let/const 报 TS1156，没有 body 的函数声明报 TS2391。",
       "start": 65,
       "end": 112
     },
     {
       "type": "Line",
-      "value": " tsc: silent",
+      "value": " tsc: TS1156",
       "start": 158,
       "end": 172
     },
     {
       "type": "Line",
-      "value": " tsc: silent",
+      "value": " tsc: TS1156",
       "start": 218,
       "end": 232
     },
     {
       "type": "Line",
-      "value": " tsc: silent",
+      "value": " tsc: TS1156",
       "start": 278,
       "end": 292
     },
     {
       "type": "Line",
-      "value": " tsc: silent",
+      "value": " tsc: TS1156",
       "start": 338,
       "end": 352
     },
@@ -647,36 +647,36 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Classes can only be declared at the top level or inside a block",
+      "message": "'class' declarations can only be declared inside a block.",
       "path": null,
-      "start": 123,
+      "start": 129,
       "end": 138,
       "labels": [],
       "help": "Wrap the declaration in a block"
     },
     {
       "severity": "error",
-      "message": "Classes can only be declared at the top level or inside a block",
+      "message": "'class' declarations can only be declared inside a block.",
       "path": null,
-      "start": 186,
+      "start": 192,
       "end": 204,
       "labels": [],
       "help": "Wrap the declaration in a block"
     },
     {
       "severity": "error",
-      "message": "Classes can only be declared at the top level or inside a block",
+      "message": "'class' declarations can only be declared inside a block.",
       "path": null,
-      "start": 236,
+      "start": 242,
       "end": 251,
       "labels": [],
       "help": "Wrap the declaration in a block"
     },
     {
       "severity": "error",
-      "message": "Classes can only be declared at the top level or inside a block",
+      "message": "'class' declarations can only be declared inside a block.",
       "path": null,
-      "start": 302,
+      "start": 308,
       "end": 318,
       "labels": [],
       "help": "Wrap the declaration in a block"

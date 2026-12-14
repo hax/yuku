@@ -356,6 +356,15 @@
     },
     {
       "severity": "error",
+      "message": "Duplicate identifier 'export='.",
+      "path": null,
+      "start": 377,
+      "end": 387,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
       "message": "The expression of an export assignment must be an identifier or qualified name in an ambient context.",
       "path": null,
       "start": 386,
@@ -374,10 +383,28 @@
     },
     {
       "severity": "error",
+      "message": "Duplicate identifier 'export='.",
+      "path": null,
+      "start": 457,
+      "end": 463,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
       "message": "Exports and export assignments are not permitted in module augmentations.",
       "path": null,
       "start": 508,
       "end": 514,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A module cannot have multiple default exports.",
+      "path": null,
+      "start": 508,
+      "end": 524,
       "labels": [],
       "help": null
     },
@@ -396,6 +423,24 @@
       "path": null,
       "start": 579,
       "end": 585,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A module cannot have multiple default exports.",
+      "path": null,
+      "start": 594,
+      "end": 600,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A module cannot have multiple default exports.",
+      "path": null,
+      "start": 660,
+      "end": 668,
       "labels": [],
       "help": null
     },

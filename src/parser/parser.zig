@@ -89,6 +89,15 @@ const ParserState = struct {
     cover_init_names: u32 = 0,
     // `(a) = b` is legal, but the same node is a syntax error in binding position
     stripped_paren: ?ast.NodeIndex = null,
+    initializer_class: ?InitializerClass = null,
+    split_initializer_tail: ?u32 = null,
+    split_initializer_parens: u32 = 0,
+};
+
+pub const InitializerClass = struct {
+    start: u32,
+    parens: u32,
+    arrow: ?Token = null,
 };
 
 pub const Error = std.mem.Allocator.Error || error{NestedTooDeeply};
@@ -142,6 +151,8 @@ pub const Parser = struct {
     discard_jsx_children: bool = false,
     jsx_shared_depth: ?u32 = null,
     ts_context: TsContext = .{},
+    statement_head: ?ast.Span = null,
+    single_statement_start: ?u32 = null,
     state: ParserState = .{},
 
     ts_rejected_speculations: std.AutoHashMapUnmanaged(Speculation, void) = .empty,
@@ -293,6 +304,10 @@ pub const Parser = struct {
         // on the body itself, so nothing directly inside one reports TS1036.
         self.ts_context.statement_reported = self.ts_context.ambient and kind == .function;
 
+        const saved_split_parens = self.state.split_initializer_parens;
+        self.state.split_initializer_parens = 0;
+        defer self.state.split_initializer_parens = saved_split_parens;
+
         const body = self.list();
         defer body.deinit();
         if (leading_string) |span| {
@@ -306,6 +321,15 @@ pub const Parser = struct {
         }
 
         while (!self.at(.eof) and self.current_token.tag != terminator) {
+            if (self.state.split_initializer_parens != 0 and self.at(.right_paren)) {
+                self.state.split_initializer_parens -= 1;
+                try self.report(self.current_token.span, "Declaration or statement expected.", .{
+                    .code = 1128,
+                    .parse_error = true,
+                });
+                try self.advance() orelse try self.recover(terminator);
+                continue;
+            }
             if (try statements.parseStatement(self, kind)) |statement| {
                 try body.append(statement);
             } else {
@@ -414,6 +438,74 @@ pub const Parser = struct {
         self.await_reads = outer.await_reads;
     }
 
+    pub fn variableInitializerClass(self: *Parser) ?InitializerClass {
+        if (self.at(.class) or self.at(.at)) return .{ .start = self.current_token.span.start, .parens = 0 };
+        if (!self.at(.left_paren)) return null;
+        var peek = self.beginPeek();
+        defer peek.end();
+        var parens: u32 = 1;
+        while (parens <= self.options.max_depth) : (parens += 1) {
+            const token = peek.next();
+            switch (token.tag) {
+                .left_paren => {},
+                .class, .at => return .{ .start = token.span.start, .parens = parens },
+                else => return null,
+            }
+        }
+        return null;
+    }
+
+    pub fn isVariableInitializerClass(self: *const Parser, start: u32) bool {
+        const init = self.state.initializer_class orelse return false;
+        return init.start == start;
+    }
+
+    pub fn splitInitializerClass(self: *Parser) void {
+        std.debug.assert(self.at(.arrow));
+        self.state.initializer_class.?.arrow = self.current_token;
+        self.state.split_initializer_parens = self.state.initializer_class.?.parens;
+        self.setInitializerBoundary();
+    }
+
+    fn setInitializerBoundary(self: *Parser) void {
+        // 缺失的外层右括号只供当前表达式收尾；真实箭头留给变量声明列表恢复。
+        self.current_token = Token.eof(self.prev_token_end);
+        if (self.state.initializer_class.?.parens != 0) self.current_token.tag = .right_paren;
+    }
+
+    pub fn restoreInitializerClassArrow(self: *Parser) bool {
+        const init = self.state.initializer_class orelse return false;
+        self.current_token = init.arrow orelse return false;
+        return true;
+    }
+
+    pub fn enterVariableInitializer(self: *Parser) ?InitializerClass {
+        const saved = self.state.initializer_class;
+        self.state.initializer_class = self.variableInitializerClass();
+        return saved;
+    }
+
+    pub fn leaveVariableInitializer(self: *Parser, saved: ?InitializerClass) void {
+        self.state.initializer_class = saved;
+    }
+
+    pub fn recoverInitializerTail(self: *Parser) Error!?void {
+        std.debug.assert(self.at(.arrow));
+        try self.advance() orelse return null;
+        self.state.split_initializer_tail = self.current_token.span.start;
+        return {};
+    }
+
+    pub fn atSplitInitializerTail(self: *const Parser) bool {
+        return self.state.split_initializer_tail == self.current_token.span.start;
+    }
+
+    pub fn takeSplitInitializerTail(self: *Parser, start: u32) bool {
+        if (self.state.split_initializer_tail != start) return false;
+        self.state.split_initializer_tail = null;
+        return true;
+    }
+
     pub inline fn at(self: *const Parser, tag: TokenTag) bool {
         return self.current_token.tag == tag;
     }
@@ -427,6 +519,13 @@ pub const Parser = struct {
     }
 
     pub inline fn advanceWithoutEscapeCheck(self: *Parser) Error!?void {
+        if (self.current_token.tag == .right_paren and
+            self.current_token.span.start == self.current_token.span.end)
+        {
+            self.state.initializer_class.?.parens -= 1;
+            self.setInitializerBoundary();
+            return {};
+        }
         // Debug 不把完整扫描器的临时值摊到每个递归调用者的栈帧里。
         if (comptime @import("builtin").mode == .debug) return self.advanceDebug();
         return self.advanceToken(null);
