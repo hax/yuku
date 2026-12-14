@@ -4066,6 +4066,48 @@ test "type references use the strict reserved keyword diagnostics" {
     }});
 }
 
+test "object property recovery resumes the list after an assertion write" {
+    const source = "foo as any = 10;\n({ a: b as any = 2000 } = x);";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+    defer tree.deinit();
+    try expectTreeDiagnostics("assertion before an object separator", &tree, &.{
+        .{ .start = 11, .end = 12, .code = 1005, .message = "';' expected." },
+        .{ .start = 32, .end = 33, .code = 1005, .message = "',' expected." },
+        .{ .start = 39, .end = 40, .code = 1005, .message = "':' expected." },
+    });
+    const body = tree.extra(tree.data(tree.root).program.body);
+    try testing.expectEqual(@as(usize, 2), body.len);
+    const paren = tree.data(body[1]).expression_statement.expression;
+    const assignment = tree.data(tree.data(paren).parenthesized_expression.expression).assignment_expression;
+    const props = tree.extra(tree.data(assignment.left).object_pattern.properties);
+    try testing.expectEqual(@as(usize, 2), props.len);
+    const first = tree.data(props[0]).binding_property;
+    try testing.expectEqual(ast.Span{ .start = 23, .end = 31 }, tree.span(first.value));
+    try testing.expect(tree.data(first.value) == .ts_as_expression);
+    const second = tree.data(props[1]).binding_property;
+    try testing.expectEqual(ast.Span{ .start = 34, .end = 38 }, tree.span(second.key));
+    try testing.expect(tree.data(second.key) == .numeric_literal);
+    try testing.expectEqual(ast.Span{ .start = 38, .end = 38 }, tree.span(second.value));
+    try testing.expectEqual(@as(u32, 0), tree.data(second.value).sequence_expression.expressions.len);
+}
+
+test "object property recovery leaves legal assignments intact" {
+    const source = "({ a: (b as any) = 1, c: d = 2 } = x);";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+    defer tree.deinit();
+    try expectTreeDiagnostics("legal parenthesized and plain assignments", &tree, &.{});
+    const statement = tree.extra(tree.data(tree.root).program.body)[0];
+    const paren = tree.data(statement).expression_statement.expression;
+    const assignment = tree.data(tree.data(paren).parenthesized_expression.expression).assignment_expression;
+    const props = tree.extra(tree.data(assignment.left).object_pattern.properties);
+    try testing.expectEqual(@as(usize, 2), props.len);
+    for (props) |prop| {
+        const value = tree.data(prop).binding_property.value;
+        try testing.expect(tree.data(value) == .assignment_pattern);
+        try testing.expect(tree.data(tree.data(value).assignment_pattern.right) == .numeric_literal);
+    }
+}
+
 const rest_parameter_comma_message = "A rest parameter or binding pattern may not have a trailing comma.";
 
 test "rest parameter comma keeps the real separator in each parameter reader" {

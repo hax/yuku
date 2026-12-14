@@ -40,6 +40,10 @@ pub inline fn parseAssignment(parser: *Parser) Error!?ast.NodeIndex {
     return parseExpression(parser, Precedence.Assignment, .{});
 }
 
+pub inline fn parseObjectPropertyValue(parser: *Parser, stopped_at_assignment: *bool) Error!?ast.NodeIndex {
+    return readExpression(parser, {}, Precedence.Assignment, .{}, stopped_at_assignment);
+}
+
 pub inline fn parseSpreadOrAssignment(parser: *Parser) Error!?ast.NodeIndex {
     if (parser.at(.spread)) return parseSpreadElement(parser);
     return parseAssignment(parser);
@@ -58,6 +62,16 @@ pub fn parseExpressionFrom(
     first: anytype,
     min_precedence: u8,
     options: ParseExpressionOptions,
+) Error!?ast.NodeIndex {
+    return readExpression(parser, first, min_precedence, options, null);
+}
+
+fn readExpression(
+    parser: *Parser,
+    first: anytype,
+    min_precedence: u8,
+    options: ParseExpressionOptions,
+    property_boundary: ?*bool,
 ) Error!?ast.NodeIndex {
     try parser.descend();
     defer parser.ascend();
@@ -109,6 +123,12 @@ pub fn parseExpressionFrom(
         if (current_token.tag == .in and !options.allow_in) break;
 
         const tag = current_token.tag;
+        if (property_boundary) |stopped| {
+            if (tag.isAssignmentOperator() and rejectsAssertionWrite(parser, left)) {
+                stopped.* = true;
+                break;
+            }
+        }
         left = try (if (tag == .dot)
             parseStaticMemberExpression(parser, left)
         else if (tag == .left_paren)
@@ -842,6 +862,10 @@ fn isAssertionWriteTarget(parser: *Parser, index: ast.NodeIndex) bool {
     };
 }
 
+fn rejectsAssertionWrite(parser: *Parser, index: ast.NodeIndex) bool {
+    return isAssertionWriteTarget(parser, index) and !allowsOptionalChainWrite(parser, index);
+}
+
 /// Whether the fork-only option accepts an optional chain in a write position,
 /// which JavaScript rejects today: `a?.b = v`, `a?.b++`. `as`, `satisfies`,
 /// parentheses and `!` do not change whether the target is an optional chain,
@@ -948,7 +972,7 @@ fn parseAssignmentExpression(
     if (isAssertionWriteTarget(parser, left)) {
         // 选项把 `as` 当不存在，放行链写时这条不该冒出来；默认模式下 tsc 在赋值符上
         // 报 "';' expected."
-        if (!allowsOptionalChainWrite(parser, left)) {
+        if (rejectsAssertionWrite(parser, left)) {
             try parser.report(
                 parser.current_token.span,
                 "';' expected.",
