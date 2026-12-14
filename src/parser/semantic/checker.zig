@@ -28,7 +28,7 @@ pub const Checker = struct {
     /// `.auto` follows the language: on for TypeScript, off for JavaScript.
     ts_rules: TsRules = .auto,
 
-    exported_names: std.array_hash_map.String(ExportedName) = .empty,
+    exported_names: std.StringHashMapUnmanaged(NodeIndex) = .empty,
     export_specifiers: std.ArrayList(ExportSpecifierInfo) = .empty,
     plain_functions: std.AutoHashMapUnmanaged(NodeIndex, void) = .empty,
     /// 导出表里每个名字对 tsc 的形态，判定归 ts_rules
@@ -37,24 +37,12 @@ pub const Checker = struct {
     ts_merged: ts_rules.Merged = .{},
     /// 整份文件有没有解析错误，让位判据只读这一份结果；`null` 表示还没算
     parse_error: ?bool = null,
+    ts_module_exports: std.AutoArrayHashMapUnmanaged(NodeIndex, ts_rules.Exports) = .empty,
 
-    const ExportedName = struct {
-        first: NodeIndex,
-        last: NodeIndex,
-        flags: Symbol.Flags = .{},
-        alias: bool = false,
-        /// 前面的同名导出是否占用值空间。合并后的 flags 分不出「前面只有 interface」，
-        /// 而这个事实决定 tsc 会不会报重名
-        value: bool = false,
-        // a conflict the order of the exports decides
-        conflict: bool = false,
-    };
-
-    const ExportForm = union(enum) {
-        alias: ?[]const u8,
-        // an `export default` expression merges with no earlier export
+    const ExportForm = union(ts_rules.ExportKind) {
+        alias,
         default_expression,
-        declaration: struct { flags: Symbol.Flags, counted: bool, reportable: bool },
+        declaration: ts_rules.Exports.ExportDecl,
     };
 
     const ExportSpecifierInfo = struct { local_name: []const u8, node: NodeIndex };
@@ -92,7 +80,9 @@ pub const Checker = struct {
 
         switch (ctx.symbols.export_state) {
             .named => try self.recordExportedName(name, node, ctx, exportForm(flags, ctx)),
-            .none => {},
+            .none => if (ctx.tree.isTs() and self.tsRulesOn(ctx) and ctx.symbols.pending.scope == scope.module_scope and ctx.tree.isModule()) {
+                try self.ts_exports.recordLocal(self.allocator, name, node, ctx.symbols.pending);
+            },
             .default => {},
         }
     }
@@ -632,6 +622,15 @@ pub const Checker = struct {
         try self.recordExportedName("default", node, ctx, form);
     }
 
+    pub fn enter_ts_export_assignment(
+        self: *Self,
+        _: ast.TSExportAssignment,
+        node: NodeIndex,
+        ctx: *Ctx,
+    ) Error!void {
+        if (ctx.tree.isTs()) try self.recordExportedName("export=", node, ctx, .default_expression);
+    }
+
     pub fn enter_export_all_declaration(
         self: *Self,
         decl: ast.ExportAllDeclaration,
@@ -640,7 +639,7 @@ pub const Checker = struct {
     ) Error!void {
         if (decl.exported != .null) {
             const name = moduleExportName(ctx.tree, decl.exported);
-            try self.recordExportedName(name, node, ctx, .{ .alias = null });
+            try self.recordExportedName(name, node, ctx, .alias);
         }
         try self.checkDuplicateWithAttributes(decl.attributes);
     }
@@ -658,7 +657,7 @@ pub const Checker = struct {
         else
             null;
         const exported_name = moduleExportName(ctx.tree, specifier.exported);
-        try self.recordExportedName(exported_name, node, ctx, .{ .alias = local });
+        try self.recordExportedName(exported_name, node, ctx, .alias);
 
         // only local value exports are resolved, as the checker tracks the value scope alone
         if (specifier.export_kind == .type or declaration.export_kind == .type) return;
@@ -1157,11 +1156,10 @@ pub const Checker = struct {
 
     // `export import x = y.z` is an alias
     fn exportForm(flags: Symbol.Flags, ctx: *Ctx) ExportForm {
-        if (flags.intersects(Symbol.any_import)) return .{ .alias = null };
+        if (flags.intersects(Symbol.any_import)) return .alias;
         const declaration = ctx.tree.data(ctx.path.parent().?);
         const signature = declaration == .function and declaration.function.body == .null;
         return .{ .declaration = .{
-            .flags = flags,
             .counted = !flags.interface and !signature,
             .reportable = !signature,
         } };
@@ -1169,13 +1167,9 @@ pub const Checker = struct {
 
     fn defaultExportForm(tree: *const ast.Tree, declaration: NodeIndex) ExportForm {
         return .{ .declaration = switch (tree.data(declaration)) {
-            .ts_interface_declaration => .{ .flags = .{ .interface = true }, .counted = false, .reportable = true },
-            .function => |func| .{
-                .flags = .{ .function = true },
-                .counted = func.body != .null,
-                .reportable = func.body != .null,
-            },
-            .class => .{ .flags = .{ .class = true }, .counted = true, .reportable = true },
+            .ts_interface_declaration => .{ .counted = false },
+            .function => |func| .{ .counted = func.body != .null, .reportable = func.body != .null },
+            .class => .{},
             else => return .default_expression,
         } };
     }
@@ -1207,73 +1201,49 @@ pub const Checker = struct {
         ctx: *Ctx,
         form: ExportForm,
     ) Error!void {
-        if (!ctx.tree.isModule()) return;
-        // exports inside a ts namespace are namespace-scoped
-        if (ctx.inTsNamespace()) return;
-        const gop = try self.exported_names.getOrPut(self.allocator, name);
-        if (!gop.found_existing) gop.value_ptr.* = .{ .first = node, .last = node };
-        const exported = gop.value_ptr;
-
         // https://tc39.es/ecma262/#sec-module-semantics-static-semantics-early-errors
         if (!ctx.tree.isTs()) {
-            if (gop.found_existing) try self.reportDuplicateExport(name, exported.first, node);
+            if (!ctx.tree.isModule() or ctx.inTsNamespace()) return;
+            const gop = try self.exported_names.getOrPut(self.allocator, name);
+            if (gop.found_existing) {
+                try self.reportDuplicateExport(name, gop.value_ptr.*, node);
+            } else {
+                gop.value_ptr.* = node;
+            }
             return;
         }
-
-        exported.last = node;
-        switch (form) {
-            .alias => {
-                exported.conflict = exported.conflict or exported.alias;
-                exported.alias = true;
-                exported.value = true;
-            },
-            .default_expression => {
-                exported.conflict = exported.conflict or gop.found_existing;
-                exported.value = true;
-            },
-            .declaration => |declaration| {
-                // 合并之后的 flags 会把前一个声明的形态抹掉（class 也带上 function 位），
-                // 所以「两个都是函数」和值空间都要看合并之前的事实
-                const previous = exported.flags;
-                const previous_value = exported.value;
-                exported.flags = previous.merge(declaration.flags);
-                exported.value = previous_value or declaration.flags.intersects(Symbol.value_space);
-                // a second `export default` repeats the exported name unless the two merge:
-                // overloaded default functions do, an interface is type-only, and tsc reports
-                // the rest as duplicate default exports
-                if (gop.found_existing and eql(u8, name, "default") and
-                    previous_value and
-                    !(previous.function and declaration.flags.function) and
-                    declaration.flags.intersects(Symbol.value_space))
-                {
-                    exported.conflict = true;
-                }
-            },
-        }
-        // tsc 的导出表另有 TS 专属的形态，判定归 ts_rules
-        const kind: ts_rules.ExportKind = switch (form) {
-            .alias => .alias,
-            .default_expression => .default_expression,
-            .declaration => .declaration,
+        if (!self.tsRulesOn(ctx)) return;
+        const kind: ts_rules.ExportKind = form;
+        const decl: ts_rules.Exports.ExportDecl = if (form == .declaration) form.declaration else .{};
+        const exports = if (ctx.inTsNamespace()) blk: {
+            const block = exportGlobalBlock(ctx, node) orelse return;
+            const entry = try self.ts_module_exports.getOrPut(self.allocator, block);
+            if (!entry.found_existing) entry.value_ptr.* = .{};
+            break :blk entry.value_ptr;
+        } else blk: {
+            if (!ctx.tree.isModule()) return;
+            break :blk &self.ts_exports;
         };
-        const decl: ts_rules.Exports.ExportDecl = switch (form) {
-            .declaration => |declaration| .{
-                .counted = declaration.counted,
-                .reportable = declaration.reportable,
-            },
-            else => .{},
-        };
-        if (self.tsRulesOn(ctx)) try self.ts_exports.record(
-            self.allocator,
-            ctx,
-            name,
-            node,
-            kind,
-            decl,
-        );
+        try exports.record(self.allocator, ctx, name, node, kind, decl);
     }
 
-    pub fn checkExports(self: *Self, symbols: *const binder.SymbolTracker) Error!void {
+    fn exportGlobalBlock(ctx: *const Ctx, node: NodeIndex) ?NodeIndex {
+        const tree = ctx.tree;
+        const depth: usize = switch (tree.data(node)) {
+            .export_specifier => 2,
+            .binding_identifier => if (tree.data(ctx.path.parent().?) == .ts_import_equals_declaration) 3 else return null,
+            else => 1,
+        };
+        const block = ctx.path.ancestor(depth) orelse return null;
+        if (tree.data(block) != .ts_module_block) return null;
+        const owner = ctx.path.ancestor(depth + 1) orelse return null;
+        return if (tree.data(owner) == .ts_global_declaration) owner else null;
+    }
+
+    pub fn checkExports(self: *Self, ctx: *const Ctx) Error!void {
+        const symbols = &ctx.symbols;
+        var late: std.ArrayList(ast.Diagnostic) = .empty;
+        defer late.deinit(self.allocator);
         // 文件级事实：顶层有 import / export 才是外部模块，顶层 `declare module "x"`
         // 因此是模块增强而不是 ambient module 声明。这个事实只有整份文件读完后成立，
         // 解析目标（sourceType）不是它——maat 对所有 `.ts` 都传 `.module`。判定本身
@@ -1283,7 +1253,10 @@ pub const Checker = struct {
             try ts_syntax.checkFilePlacement(
                 self.tree,
                 binder.hasModuleSyntax(self.tree, body),
+                &late,
             );
+            for (self.ts_module_exports.values()) |*exports| try exports.checkCollisions(self.tree, &late);
+            try self.insertLateExportDiagnostics(late.items);
         }
         // 合并体在脚本里同样成立，先于模块判定
         if (self.tree.isTs()) try self.ts_merged.check(self.tree, self.allocator);
@@ -1298,20 +1271,38 @@ pub const Checker = struct {
         if (!self.tree.isTs()) return;
         // 导出表的重声明规则要等整份文件读完才判得完
         try self.ts_exports.checkRedeclaredExports(self.tree, self.allocator);
-        for (self.exported_names.keys(), self.exported_names.values()) |name, *exported| {
-            if (!exported.conflict) continue;
-            try self.reportDuplicateExport(name, exported.first, exported.last);
-        }
+        try self.ts_exports.checkSpecifiers(self.tree, self.allocator, symbols);
+        late.clearRetainingCapacity();
+        try self.ts_exports.checkCollisions(self.tree, &late);
+        try self.ts_exports.checkMixedExports(self.tree, self.allocator, &late);
+        try self.ts_exports.checkImportConflicts(self.tree, self.allocator, symbols, ctx.scope.scopes.items, &late);
+        try self.insertLateExportDiagnostics(late.items);
+    }
 
-        // 说明符导出的冲突要拿整个模块的导出表来判，导出表归 ts_rules
-        if (!self.ts_exports.hasSpecifiers()) return;
-        var exported: std.ArrayList(ts_rules.Exported) = .empty;
-        defer exported.deinit(self.allocator);
-        try exported.ensureTotalCapacity(self.allocator, self.exported_names.count());
-        for (self.exported_names.keys(), self.exported_names.values()) |name, entry| {
-            exported.appendAssumeCapacity(.{ .name = name, .flags = entry.flags });
+    fn diagnosticBefore(_: void, a: ast.Diagnostic, b: ast.Diagnostic) bool {
+        if (a.span.start != b.span.start) return a.span.start < b.span.start;
+        if (a.span.end != b.span.end) return a.span.end < b.span.end;
+        return a.code < b.code;
+    }
+
+    /// 文件级信息确定后才来的导出诊断插回源码位置；已有诊断之间的顺序不变。
+    fn insertLateExportDiagnostics(self: *Self, late: []ast.Diagnostic) Error!void {
+        if (late.len == 0) return;
+        std.mem.sort(ast.Diagnostic, late, {}, diagnosticBefore);
+        const diagnostics = &self.tree.diagnostics;
+        var earlier = diagnostics.items.len;
+        try diagnostics.resize(self.allocator, earlier + late.len);
+        var pending = late.len;
+        while (pending > 0) {
+            const at = earlier + pending - 1;
+            if (earlier > 0 and diagnosticBefore({}, late[pending - 1], diagnostics.items[earlier - 1])) {
+                earlier -= 1;
+                diagnostics.items[at] = diagnostics.items[earlier];
+            } else {
+                pending -= 1;
+                diagnostics.items[at] = late[pending];
+            }
         }
-        try self.ts_exports.checkSpecifiers(self.tree, self.allocator, symbols, exported.items);
     }
 
     fn reportDuplicateExport(
