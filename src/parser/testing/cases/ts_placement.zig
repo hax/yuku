@@ -4066,6 +4066,44 @@ test "type references use the strict reserved keyword diagnostics" {
     }});
 }
 
+const rest_parameter_comma_message = "A rest parameter or binding pattern may not have a trailing comma.";
+
+test "rest parameter comma keeps the real separator in each parameter reader" {
+    const cases = [_]struct { source: []const u8, lang: ast.Lang }{
+        .{ .source = "function f(...a: string[] /* gap */ ,) {}", .lang = .ts },
+        .{ .source = "const f = (...a: string[] /* gap */ ,) => 0;", .lang = .ts },
+        .{ .source = "const f = (...a /* gap */ ,) => 0;", .lang = .ts },
+        .{ .source = "const f = (...a /* gap */ ,) => 0;", .lang = .js },
+    };
+    for (cases) |case| {
+        const comma: u32 = @intCast(std.mem.indexOfScalar(u8, case.source, ',').?);
+        try expectDiagnostics(case.source, case.source, .{ .lang = case.lang }, &.{.{
+            .start = comma,
+            .end = comma + 1,
+            .code = 1013,
+            .message = rest_parameter_comma_message,
+        }});
+    }
+
+    const source = "declare function f(...a: string[] /* gap */ ,): void;";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts, .tokens = true });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+    const decl = tree.extra(tree.data(tree.root).program.body)[0];
+    const function = tree.data(decl).function;
+    try testing.expect(function.declare);
+    const rest = tree.data(function.params).formal_parameters.rest;
+    try testing.expect(tree.data(rest).binding_rest_element.type_annotation != .null);
+    const comma = std.mem.indexOfScalar(u8, source, ',').?;
+    for (tree.tokens) |token| {
+        if (token.tag != .comma) continue;
+        try testing.expectEqual(@as(u32, @intCast(comma)), token.span.start);
+        try testing.expect(tree.span(rest).end < token.span.start);
+        try testing.expect(token.span.end < tree.span(function.params).end);
+        break;
+    } else return error.MissingComma;
+}
+
 // 带返回类型的箭头试解析：头部已经读成参数表加类型时，头部里的 grammar 规则（rest 的尾
 // 逗号、rest 带属性名）不是「读不下去」，试解析必须留下箭头，否则声明被退回的表达式读法
 // 丢掉，重名规则连第二个 `x` 都看不见。对照 tsc：`({...a: b}): number => 0` 是箭头加
@@ -4101,10 +4139,10 @@ test "a typed arrow head keeps the declaration its grammar rule reports on" {
         .{ .lang = .ts },
         &.{
             .{
-                .start = 22,
-                .end = 26,
-                .code = 0,
-                .message = "A rest parameter cannot have a trailing comma",
+                .start = 26,
+                .end = 27,
+                .code = 1013,
+                .message = rest_parameter_comma_message,
             },
             .{ .start = 11, .end = 12, .code = 0, .message = "Cannot redeclare block-scoped variable 'x'" },
         },

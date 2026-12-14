@@ -179,8 +179,7 @@ pub const ParameterSuffix = struct {
 pub const ReadParameter = struct {
     element: ast.NodeIndex,
     suffix: ParameterSuffix,
-    comma: bool,
-    trailing_comma: bool,
+    separator: grammar.ParameterSeparator,
 };
 
 /// 只读尚未消费的后缀。已读节点留在中性形态，放弃箭头时才能直接交给 cover。
@@ -204,7 +203,7 @@ pub fn completeFormalParameters(
     parser: *Parser,
     span: ast.Span,
     read: Parser.List,
-    prefix_comma: bool,
+    prefix_comma: ?ast.Span,
     first: ?ReadParameter,
     tail: ast.NodeIndex,
     edits: ?*grammar.PatternEdits,
@@ -218,10 +217,16 @@ pub fn completeFormalParameters(
     const len = read.items().len;
     for (0..len) |i| {
         const element = read.items()[i];
-        try appendReadParameter(parser, items, &rest, element, .{}, i + 1 < len or prefix_comma, i + 1 == len and first == null and tail == .null, edits);
+        const separator: grammar.ParameterSeparator = if (i + 1 < len)
+            .between
+        else if (prefix_comma) |comma_span|
+            grammar.ParameterSeparator.comma(comma_span, first == null and tail == .null)
+        else
+            .none;
+        try appendReadParameter(parser, items, &rest, element, .{}, separator, edits);
     }
     if (first) |param| {
-        try appendReadParameter(parser, items, &rest, param.element, param.suffix, param.comma, param.trailing_comma, edits);
+        try appendReadParameter(parser, items, &rest, param.element, param.suffix, param.separator, edits);
     }
     if (tail_data) |data| {
         for (0..data.items.len) |i| try items.append(parser.tree.extra(data.items)[i]);
@@ -236,8 +241,7 @@ fn appendReadParameter(
     rest: *ast.NodeIndex,
     element: ast.NodeIndex,
     suffix: ParameterSuffix,
-    comma: bool,
-    trailing_comma: bool,
+    separator: grammar.ParameterSeparator,
     edits: ?*grammar.PatternEdits,
 ) Error!void {
     const is_rest = parser.tree.data(element) == .spread_element;
@@ -247,7 +251,7 @@ fn appendReadParameter(
     }
     const pattern = try applyParameterSuffix(parser, element, suffix);
     if (!is_rest) return items.append(try wrapParameter(parser, pattern));
-    if (rest.* == .null and comma) try reportRestComma(parser, pattern, trailing_comma);
+    if (rest.* == .null) try grammar.reportRestParameterSeparator(parser, pattern, separator);
     rest.* = pattern;
 }
 
@@ -305,7 +309,8 @@ pub fn parseFormalParametersTail(
 
             // 只在第一个 rest 上报逗号错误（TS1013 / TS1014）。
             if (!had_rest and parser.at(.comma) and rest != .null) {
-                try reportRestComma(parser, rest, parser.peekAhead().tag == .right_paren);
+                const separator = grammar.ParameterSeparator.comma(parser.current_token.span, parser.peekAhead().tag == .right_paren);
+                try grammar.reportRestParameterSeparator(parser, rest, separator);
             }
         } else {
             const param = try parseFormalParameter(
@@ -321,18 +326,6 @@ pub fn parseFormalParametersTail(
     }
 
     return finishFormalParameters(parser, start, kind, items, rest);
-}
-
-fn reportRestComma(parser: *Parser, rest: ast.NodeIndex, is_trailing: bool) Error!void {
-    if (is_trailing and parser.ts_context.ambient) return;
-    try parser.report(
-        parser.tree.span(rest),
-        if (is_trailing) "A rest parameter cannot have a trailing comma" else "A rest parameter must be last in a parameter list",
-        .{
-            .help = if (is_trailing) "Remove the trailing comma" else "Move the rest parameter to the end",
-            .checker_grammar = true,
-        },
-    );
 }
 
 fn finishFormalParameters(

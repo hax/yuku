@@ -69,6 +69,75 @@
           }
         },
         "declare": true
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 204,
+        "end": 246,
+        "id": {
+          "type": "Identifier",
+          "start": 213,
+          "end": 217,
+          "name": "impl",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "RestElement",
+            "start": 218,
+            "end": 235,
+            "argument": {
+              "type": "Identifier",
+              "start": 221,
+              "end": 225,
+              "name": "args",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "decorators": [],
+            "typeAnnotation": {
+              "type": "TSTypeAnnotation",
+              "start": 225,
+              "end": 235,
+              "typeAnnotation": {
+                "type": "TSArrayType",
+                "start": 227,
+                "end": 235,
+                "elementType": {
+                  "type": "TSStringKeyword",
+                  "start": 227,
+                  "end": 233
+                }
+              }
+            },
+            "optional": false,
+            "value": null
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 244,
+          "end": 246,
+          "body": []
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": {
+          "type": "TSTypeAnnotation",
+          "start": 237,
+          "end": 243,
+          "typeAnnotation": {
+            "type": "TSVoidKeyword",
+            "start": 239,
+            "end": 243
+          }
+        },
+        "declare": false
       }
     ]
   },
@@ -89,9 +158,9 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "A rest parameter cannot have a trailing comma",
+      "message": "A rest parameter or binding pattern may not have a trailing comma.",
       "path": null,
-      "start": 218,
+      "start": 235,
       "end": 236,
       "labels": [],
       "help": "Remove the trailing comma"

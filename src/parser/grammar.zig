@@ -13,7 +13,7 @@ pub const Bracketed = struct {
     elements: ast.IndexRange,
     start: u32,
     end: u32,
-    has_trailing_comma: bool,
+    trailing_comma: ?ast.Span,
 
     pub fn span(self: Bracketed) ast.Span {
         return .{ .start = self.start, .end = self.end };
@@ -73,7 +73,7 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
 
     const elements = parser.list();
     defer elements.deinit();
-    return readBracketed(parser, kind, start, elements, start + 1, false, .null);
+    return readBracketed(parser, kind, start, elements, start + 1, null, .null);
 }
 
 /// 参数表不再成立时，cover 从已经读到的元素或分隔符继续。
@@ -82,7 +82,7 @@ pub fn resumeParenthesized(
     start: u32,
     elements: Parser.List,
     end: u32,
-    trailing_comma: bool,
+    trailing_comma: ?ast.Span,
     first: ast.NodeIndex,
 ) Error!?Bracketed {
     return readBracketed(parser, .parenthesized, start, elements, end, trailing_comma, first);
@@ -112,12 +112,12 @@ fn readBracketed(
     start: u32,
     elements: Parser.List,
     prev_end: u32,
-    trailing_comma: bool,
+    trailing_comma: ?ast.Span,
     first: ast.NodeIndex,
 ) Error!?Bracketed {
     const bracket = comptime kind.bracket();
     var end = prev_end;
-    var has_trailing_comma = trailing_comma;
+    var cover_comma = trailing_comma;
     var pending = first;
     // 本对象里 `{ ...a: b }` 的记录：对象的 span 到收尾括号才知道，先攒着
     var rest_records: ?std.ArrayListUnmanaged(RestPropertyName) = null;
@@ -163,8 +163,9 @@ fn readBracketed(
         try elements.append(element);
         end = parser.tree.span(element).end;
 
+        const separator = parser.current_token.span;
         if (try parser.eat(.comma) orelse return null) {
-            if (kind == .parenthesized) has_trailing_comma = is_spread or parser.at(.right_paren);
+            if (kind == .parenthesized) cover_comma = if (is_spread or parser.at(.right_paren)) separator else null;
         } else if (!parser.at(bracket.close) and !(kind == .parenthesized and is_spread)) {
             try reportBracketSeparator(parser, bracket, parser.current_token);
             return null;
@@ -199,8 +200,34 @@ fn readBracketed(
         .elements = try elements.finish(),
         .start = start,
         .end = object_end,
-        .has_trailing_comma = has_trailing_comma,
+        .trailing_comma = cover_comma,
     };
+}
+
+pub const ParameterSeparator = union(enum) {
+    none,
+    between,
+    trailing: ast.Span,
+
+    pub fn comma(span: ast.Span, is_trailing: bool) ParameterSeparator {
+        return if (is_trailing) .{ .trailing = span } else .between;
+    }
+};
+
+pub fn reportRestParameterSeparator(parser: *Parser, rest: ast.NodeIndex, separator: ParameterSeparator) Error!void {
+    switch (separator) {
+        .none => {},
+        .between => try parser.report(
+            parser.tree.span(rest),
+            "A rest parameter must be last in a parameter list",
+            .{ .help = "Move the rest parameter to the end", .checker_grammar = true },
+        ),
+        .trailing => |span| if (!parser.ts_context.ambient) try parser.report(
+            span,
+            "A rest parameter or binding pattern may not have a trailing comma.",
+            .{ .code = 1013, .help = "Remove the trailing comma", .checker_grammar = true },
+        ),
+    }
 }
 
 const rest_property_message = "A rest element cannot have a property name";

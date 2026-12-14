@@ -332,8 +332,8 @@ pub fn readParenthesizedHead(
     const items = parser.list();
     defer items.deinit();
     var end = start + 1;
-    var comma = false;
-    var cover_trailing = false;
+    var comma: ?ast.Span = null;
+    var cover_trailing: ?ast.Span = null;
     var rest_before = false;
     const speculative = classification == .maybe;
 
@@ -394,7 +394,7 @@ pub fn readParenthesizedHead(
             var parameter_suffix = try functions.readParameterSuffix(parser, true, spread);
             element = try parser.tree.addNode(saved.data, saved.span);
             const recovered = blk: {
-                if (parameter_suffix != null or is_async or (spread and !comma) or
+                if (parameter_suffix != null or is_async or (spread and comma == null) or
                     annotation.tag != .colon or !parser.at(.right_paren)) break :blk false;
                 const next = parser.peekAhead();
                 break :blk next.tag == .arrow and !next.hasLineTerminatorBefore();
@@ -404,12 +404,12 @@ pub fn readParenthesizedHead(
                 .optional_end = if (suffix.current_token.tag == .question) suffix.current_token.span.end else null,
             };
             if (parameter_suffix) |read| {
+                const separator = parser.current_token.span;
                 const more = try parser.eat(.comma) orelse return .failed;
                 const first: functions.ReadParameter = .{
                     .element = element,
                     .suffix = read,
-                    .comma = more,
-                    .trailing_comma = parser.at(.right_paren),
+                    .separator = if (more) grammar.ParameterSeparator.comma(separator, parser.at(.right_paren)) else .none,
                 };
                 if (try functions.parseFormalParametersTail(
                     parser,
@@ -513,9 +513,10 @@ pub fn readParenthesizedHead(
         try items.append(element);
         rest_before = rest_before or spread;
         end = parser.tree.span(element).end;
-        comma = try parser.eat(.comma) orelse return .failed;
-        if (!comma) break;
-        cover_trailing = spread or parser.at(.right_paren);
+        const separator = parser.current_token.span;
+        comma = if (try parser.eat(.comma) orelse return .failed) separator else null;
+        if (comma == null) break;
+        cover_trailing = if (spread or parser.at(.right_paren)) comma else null;
     }
 
     if (!parser.at(.right_paren)) return finishCover(parser, start, items, end, cover_trailing, .null);
@@ -569,7 +570,7 @@ pub fn readParenthesizedHead(
         .elements = try items.finish(),
         .start = start,
         .end = close_end,
-        .has_trailing_comma = cover_trailing,
+        .trailing_comma = cover_trailing,
     } };
 }
 
@@ -593,7 +594,7 @@ fn finishCover(
     start: u32,
     items: Parser.List,
     end: u32,
-    trailing: bool,
+    trailing: ?ast.Span,
     first: ast.NodeIndex,
 ) Error!ParenthesizedHead {
     try finishCoverDefaults(parser, items, first);
