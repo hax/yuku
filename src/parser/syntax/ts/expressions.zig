@@ -385,12 +385,14 @@ pub fn readParenthesizedHead(
             atom;
 
         if (parser.at(.colon) or (!spread and isOptionalParameterSuffix(parser))) {
-            // 只有 TS 后缀需要试读；共同的元素与默认值在 checkpoint 之前。
+            // 共同元素的子树不回退；根节点暂存，直到类型子节点读完才入树。
+            const saved = functions.takeLastParameterNode(parser, element);
             const suffix = parser.checkpoint();
             const annotation = if (!is_async and parser.at(.question)) parser.peekAhead() else parser.current_token;
             var edits: grammar.PatternEdits = .{};
             defer edits.deinit(parser);
             var parameter_suffix = try functions.readParameterSuffix(parser, true, spread);
+            element = try parser.tree.addNode(saved.data, saved.span);
             const recovered = blk: {
                 if (parameter_suffix != null or is_async or (spread and !comma) or
                     annotation.tag != .colon or !parser.at(.right_paren)) break :blk false;
@@ -459,6 +461,7 @@ pub fn readParenthesizedHead(
                 return failedAtTypedElement(parser, suffix);
             }
             parser.rewind(suffix);
+            element = try parser.tree.addNode(saved.data, saved.span);
             if (!spread and parser.at(.question)) {
                 element = try expressions.parseExpressionFrom(parser, atom, Precedence.Assignment, .{}) orelse
                     return .failed;

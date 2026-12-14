@@ -19,4 +19,5 @@ test {
     _ = @import("cases/arrow_type_suffix_wide.zig");
     _ = @import("cases/stray_else_recovery.zig");
     _ = @import("cases/split_tail_recovery.zig");
+    _ = @import("cases/parameter_postorder.zig");
 }
