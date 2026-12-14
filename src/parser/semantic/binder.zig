@@ -583,13 +583,14 @@ pub const Semantic = struct {
         return .{ .node_parents = self.node_parents, .current = node };
     }
 
-    /// The name node of every declaration of `id` in source order, conflicting ones included.
+    /// `id` 的全部声明叶（含冲突的），按遍历顺序。
+    /// rest 非末位时与源码顺序不一致：rest 单独占一个字段、最后被访问。
     pub fn decls(self: Semantic, id: SymbolId) []const NodeIndex {
         const range = self.decl_ranges[@backingInt(id)];
         return self.decl_nodes[range.start..][0..range.len];
     }
 
-    /// Every reference to `id` in source order.
+    /// `id` 的全部引用，按遍历顺序；与 `decls` 一样在 rest 非末位时偏离源码顺序。
     pub fn uses(self: Semantic, id: SymbolId) []const ReferenceId {
         const range = self.use_ranges[@backingInt(id)];
         return self.use_ids[range.start..][0..range.len];
