@@ -216,6 +216,7 @@ function compare(source: string, sourceType: SourceType, lang: SourceLang): Comp
   const ours = new Map<number, string | null>();
   for (const binding of file.bindings) {
     for (const node of binding.declarations) {
+      if (node.type === "PrivateIdentifier") continue;
       if (!isUnmodeled(file, node)) ours.set(node.start, declarationOwner(file, binding, node));
     }
   }

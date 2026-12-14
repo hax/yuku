@@ -36,9 +36,11 @@ describe("variable kinds", () => {
             function "f"
               functionBody BlockStatement
             class "C"
+              classBody ClassBody
             function <anonymous>
               functionBody BlockStatement
-            class <anonymous>"
+            class <anonymous>
+              classBody ClassBody"
       `);
   });
 
@@ -198,6 +200,7 @@ describe("declaration merging", () => {
         module [strict]
           C#0  class interface ×2
           class "C"
+            classBody ClassBody
           block TSInterfaceDeclaration"
     `);
   });

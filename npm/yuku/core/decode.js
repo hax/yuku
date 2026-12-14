@@ -58,7 +58,7 @@ const TS_TYPE_OPERATORS = ["keyof", "unique", "readonly"];
 const TS_METHOD_SIGNATURE_KINDS = ["method", "get", "set"];
 const TS_MODULE_KINDS = ["namespace", "module"];
 const COMMENT_POSITIONS = ["before", "after", "inside"];
-const SCOPE_KINDS = ["global", "module", "function", "block", "class", "staticBlock", "expressionName", "tsModule", "functionBody"];
+const SCOPE_KINDS = ["global", "module", "function", "block", "class", "staticBlock", "expressionName", "tsModule", "functionBody", "classBody"];
 const IMPORT_PHASES = ["source", "defer"];
 const IMPORT_KINDS = ["named", "namespace", "sideEffect", "importEquals", "dynamic", "require", "augmentation"];
 const EXPORT_KINDS = ["named", "reExport", "namespace", "star", "equals", "global"];
@@ -249,6 +249,7 @@ const BindingFlags = Object.freeze({
   Exported: 1 << 17,
   Default: 1 << 18,
   EnumMember: 1 << 19,
+  PrivateName: 1 << 20,
   Variable: 3,
   Import: 6144,
   ValueSpace: 524415,

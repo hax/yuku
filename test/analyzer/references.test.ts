@@ -223,7 +223,8 @@ describe("declaration spaces", () => {
           c#1  const
           C → #0 type
           C → #0
-          class "C""
+          class "C"
+            classBody ClassBody"
     `);
   });
 
@@ -357,7 +358,8 @@ describe("decorators", () => {
           C#1  class
           dec → #0
           class "C"
-            dec#2  type-param"
+            dec#2  type-param
+            classBody ClassBody"
     `);
   });
 
@@ -368,12 +370,13 @@ describe("decorators", () => {
           v#0  const
           C#1  class
           class "C"
-            function =>
-              x#2  param
-              v → #0
-              x → #2
-            function <anonymous>
-              functionBody BlockStatement"
+            classBody ClassBody
+              function =>
+                x#2  param
+                v → #0
+                x → #2
+              function <anonymous>
+                functionBody BlockStatement"
     `);
   });
 });

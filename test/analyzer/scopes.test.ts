@@ -90,10 +90,11 @@ describe("lexical scopes", () => {
           module [strict]
             C#0  class
             class "C"
-              function <anonymous>
-                functionBody BlockStatement
-              staticBlock
-                s#1  let"
+              classBody ClassBody
+                function <anonymous>
+                  functionBody BlockStatement
+                staticBlock
+                  s#1  let"
       `);
   });
 

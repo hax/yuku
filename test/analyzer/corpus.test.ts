@@ -8,6 +8,7 @@ import {
   type Scope,
   type SourceFile,
   type SourceType,
+  type Space,
   walk,
 } from "yuku";
 import { astDiffPath, nodesOf } from "../ast-helpers-for-test";
@@ -105,6 +106,17 @@ function outOfWalkOrder<T>(
   return null;
 }
 
+function lookupPrivate(scope: Scope, name: string, space: Space) {
+  if (space === "type" || space === "namespace") return null;
+  for (const ancestor of scope.ancestors()) {
+    const binding = ancestor.bindings.find(
+      (binding) => binding.name === name && binding.declarations[0]?.type === "PrivateIdentifier",
+    );
+    if (binding !== undefined) return binding;
+  }
+  return null;
+}
+
 function check(path: string, source: string, sourceType: SourceType): void {
   let file: SourceFile;
   try {
@@ -142,6 +154,14 @@ function check(path: string, source: string, sourceType: SourceType): void {
 
   for (const reference of file.references) {
     const { name, scope, space } = reference;
+    const node = reference.node as Node;
+    if (node.type === "PrivateIdentifier") {
+      // 字符串版 lookup 不区分名字类别，按私有声明从同一 scope 复算。
+      if (lookupPrivate(scope, node.name, space) !== reference.binding) {
+        note("resolution", `${path}: #${node.name} resolves apart from private lookup`);
+      }
+      continue;
+    }
     const expected = scope.lookup(name, space);
     if (expected === reference.binding || name === "arguments") continue;
     if (expected !== null && expected.has(POSITION_DEPENDENT)) continue;
