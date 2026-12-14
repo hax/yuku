@@ -150,14 +150,12 @@ error: Parentheses are not allowed in binding patterns
 
 
 ✓ test/parser/suite/jsx/fail/ab67a6eb1c134bbe.jsx
-error: Expected ';' after the statement, but found ':'
+error: Type annotations can only be used in TypeScript files.
    |
  1 | var x: "string";
-   |      ^
+   |        ^^^^^^^^
  2 | 
    |
-   = help: Add ';' or a line break before it
-
 
 ✓ test/parser/suite/jsx/fail/b226f7bb3b73ae99.jsx
 error: Expected '>' to end the JSX opening tag, but found '.'

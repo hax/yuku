@@ -1,8 +1,8 @@
 test/parser/misc/js/semantic
 ============================
-Passed:       12/12 (100.00%)
+Passed:       13/13 (100.00%)
 Failed:       0
-AST mismatch: 0/12
+AST mismatch: 0/13
 
 ✓ test/parser/misc/js/semantic/duplicate-parameters-methods-arrows.js
 error: Duplicate identifier 'a'
@@ -67,18 +67,15 @@ error: Duplicate identifier 'a'
 
 
 ✓ test/parser/misc/js/semantic/if-clause-function-beside-let.js
+✓ test/parser/misc/js/semantic/object-literal-duplicate-names.js
 ✓ test/parser/misc/js/semantic/redeclare-block-functions.js
-error: Duplicate identifier 'g'
+error: A label is not allowed here.
    |
- 6 | 
- 7 | { async function g() {} function g() {} }
-   |                                  ^
-   |                  ~ 'g' was first declared as a function here
-   |                                  ~ cannot be redeclared here
- 8 | { function h() {} function* h() {} }
+ 2 | switch (0) { case 1: function b() {} default: function b() {} }
+ 3 | { l: function c() {} function c() {} }
+   |   ^
+ 4 | try {} catch (e) { function d() {} function d() {} }
    |
-   = help: Rename or remove this declaration of 'g'
-
 
 ✓ test/parser/misc/js/semantic/redeclare-class-function.js
 error: Duplicate identifier 'A'

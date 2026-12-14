@@ -1,24 +1,16 @@
 test/parser/suite/ts/semantic
 =============================
-Passed:       291/291 (100.00%)
+Passed:       297/297 (100.00%)
 Failed:       0
 
 ✓ test/parser/suite/ts/semantic/0023fc841b30e8cd.ts
-error: Duplicate identifier 'E'
+error: Enum declarations can only merge with namespace or other enum declarations.
    |
  2 | // @lib: es5
  3 | const enum E {
-   |            ~ 'E' was first declared as an enum here
+   |            ^
  4 |     A
-.. |
- 6 | 
- 7 | namespace E {
-   |           ^
-   |           ~ cannot be redeclared here
- 8 |     var x = 1;
    |
-   = help: Rename or remove this declaration of 'E'
-
 
 ✓ test/parser/suite/ts/semantic/03e5ff30c657ff5e.ts
 error: 'static' is a reserved word in strict mode and cannot be used as a binding identifier
@@ -153,16 +145,12 @@ error: Duplicate identifier 'A'
 
 
 ✓ test/parser/suite/ts/semantic/0b4da6ffcf52b602.module.ts
-error: Duplicate export 'default'
+error: Cannot redeclare exported variable 'default'.
    |
  6 | 
  7 | export default function () { }
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ first exported here
+   | ^^^^^^
  8 | export { default } from './hi'
- 9 | export { aa as default } from './hi'
-   |          ^^^^^^^^^^^^^
-   |          ~~~~~~~~~~~~~ exported again here
-10 | 
    |
 
 ✓ test/parser/suite/ts/semantic/0c225cc26d1da7c8.ts
@@ -198,14 +186,12 @@ error: Super calls are not permitted outside constructors or in nested functions
 
 
 ✓ test/parser/suite/ts/semantic/1026aa11f2881419.module.ts
-error: Duplicate export 'default'
+error: A module cannot have multiple default exports.
    |
  2 | // @target: es2015
  3 | export default function bar() { }
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ first exported here
+   |                         ^^^
  4 | export default class C {}
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~ exported again here
    |
 
 ✓ test/parser/suite/ts/semantic/1204902951c671a4.ts
@@ -232,25 +218,20 @@ error: Cannot redeclare block-scoped variable 'var1'
 
 
 ✓ test/parser/suite/ts/semantic/13e8fda1d7aee144.ts
-error: Duplicate identifier 'Foo'
+error: Function implementation is missing or not immediately following the declaration.
    |
 10 | // just want to make sure this one doesn't crash the compiler
 11 | function Foo();
-   |          ~~~ 'Foo' was first declared as a function here
+   |          ^^^
 12 | class Foo {
-   |       ^^^
-   |       ~~~ cannot be redeclared here
-13 |  static bar;
    |
-   = help: Rename or remove this declaration of 'Foo'
-
 
 ✓ test/parser/suite/ts/semantic/141f9be14788e407.ts
-error: Expected ';' after the statement, but found 'using'
+error: Expected ';' after the statement, but found 'x'
    |
  6 | 
  7 | await using x = null;
-   |       ^^^^^
+   |             ^
  8 | 
    |
    = help: Add ';' or a line break before it
@@ -284,31 +265,22 @@ error: Private field '#prop' must be declared in an enclosing class
    |
 
 ✓ test/parser/suite/ts/semantic/16d1b520734d27b9.ts
-error: Duplicate identifier 'bar'
+error: Function implementation is missing or not immediately following the declaration.
    |
  1 | // @target: es2015
  2 | function bar(): string;
-   |          ~~~ 'bar' was first declared as a function here
+   |          ^^^
  3 | class bar {}
-   |       ^^^
-   |       ~~~ cannot be redeclared here
    |
-   = help: Rename or remove this declaration of 'bar'
-
 
 ✓ test/parser/suite/ts/semantic/1735662326ce0638.ts
-error: Duplicate identifier 'fn1'
+error: Function implementation name must be 'over'.
    |
- 6 | namespace M {
- 7 |     function fn1() { }
-   |              ~~~ 'fn1' was first declared as a function here
- 8 |     var fn1;
-   |         ^^^
-   |         ~~~ cannot be redeclared here
- 9 | 
+25 | function over();
+26 | function overrr() {
+   |          ^^^^^^
+27 | 
    |
-   = help: Rename or remove this declaration of 'fn1'
-
 
 ✓ test/parser/suite/ts/semantic/17dbf9152d963d84.ts
 error: Cannot redeclare block-scoped variable 'v'
@@ -433,21 +405,13 @@ error: Duplicate identifier 'M'
 
 
 ✓ test/parser/suite/ts/semantic/20b190e03812c7f7.ts
-error: Duplicate identifier 'Foo'
+error: Function implementation name must be 'Foo'.
    |
- 4 | 
- 5 | class Foo { // error
-   |       ~~~ 'Foo' was first declared as a class here
- 6 |     bar1() { /*WScript.Echo("bar1");*/ }
-.. |
-12 | 
-13 | function Foo(); // error
-   |          ^^^
-   |          ~~~ cannot be redeclared here
 14 | 
+15 | function F1(s:string) {return s;} // error
+   |          ^^
+16 | function F1(a:any) { return a;} // error
    |
-   = help: Rename or remove this declaration of 'Foo'
-
 
 ✓ test/parser/suite/ts/semantic/21d3b2d1293f735e.ts
 error: Duplicate identifier 'foo'
@@ -551,20 +515,13 @@ error: Duplicate identifier 'e1'
 
 
 ✓ test/parser/suite/ts/semantic/29dddac1cbff807a.module.ts
-error: Duplicate identifier 'C'
+error: A module cannot have multiple default exports.
    |
  3 | 
  4 | export default class C {
-   |                      ~ 'C' was first declared as a class here
- 5 | }
- 6 | 
- 7 | export default class C {
    |                      ^
-   |                      ~ cannot be redeclared here
- 8 | }
+ 5 | }
    |
-   = help: Rename or remove this declaration of 'C'
-
 
 ✓ test/parser/suite/ts/semantic/2bf24085016d8c85.ts
 error: A 'break' statement can only be used within an enclosing iteration or switch statement
@@ -589,6 +546,15 @@ error: Duplicate identifier 'c2'
    = help: Rename or remove this declaration of 'c2'
 
 
+✓ test/parser/suite/ts/semantic/2c1fbaf9f67ff438.ts
+error: Identifier expected. 'public' is a reserved word in strict mode. Class definitions are automatically in strict mode.
+   |
+ 3 |   constructor() { }
+ 4 |   public banana (x: public) { }
+   |                     ^^^^^^
+ 5 | }
+   |
+
 ✓ test/parser/suite/ts/semantic/2c52f66e61cc6893.module.ts
 error: 'with' statements are not allowed in strict mode
    |
@@ -600,11 +566,11 @@ error: 'with' statements are not allowed in strict mode
    |
 
 ✓ test/parser/suite/ts/semantic/2c949aa04f500aea.d.ts
-error: A 'break' statement can only be used within an enclosing iteration or switch statement
+error: Statements are not allowed in ambient contexts.
    |
  1 | // @target: es2015
  2 | break;
-   | ^^^^^^
+   | ^^^^^
    |
 
 ✓ test/parser/suite/ts/semantic/2e23f25c9283f547.module.ts
@@ -628,15 +594,15 @@ error: A 'break' statement cannot jump to label 'label' across a function bounda
    |
 
 ✓ test/parser/suite/ts/semantic/2fb8da8594aa6d31.ts
-error: An export declaration can only be used at the top level of a module
+error: Modifiers cannot appear here.
    |
  2 | {
  3 |    export function bar() {
-   |    ^^^^^^^^^^^^^^^^^^^^^^^^
+   |    ^^^^^^
  4 |    }
-   | ^^^^
- 5 | }
    |
+   = help: Remove the modifier
+
 
 ✓ test/parser/suite/ts/semantic/315755752f514477.ts
 error: The variable declaration of a 'for...in' statement cannot have an initializer
@@ -774,16 +740,12 @@ error: Private field '#foo' must be declared in an enclosing class
    |
 
 ✓ test/parser/suite/ts/semantic/3bf41314b18d6f4e.ts
-error: An export declaration can only be used at the top level of a module
+error: A namespace declaration is only allowed at the top level of a namespace or module.
    |
+ 3 |     {
  4 |         namespace M { }
+   |         ^^^^^^^^^
  5 |         export namespace N {
-   |         ^^^^^^^^^^^^^^^^^^^^^
- 6 |             export interface I { }
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
- 7 |         }
-   | ^^^^^^^^^
- 8 | 
    |
 
 ✓ test/parser/suite/ts/semantic/3e84c33c70c2a1b7.module.ts
@@ -881,12 +843,12 @@ error: Cannot redeclare block-scoped variable 'foo1'
 
 
 ✓ test/parser/suite/ts/semantic/4522c13d5ba695fd.ts
-error: A 'break' statement can only be used within an enclosing iteration or switch statement
+error: A label is not allowed here.
    |
- 7 | // naked break not allowed
- 8 | break;
-   | ^^^^^^
- 9 | 
+35 | // label on non-loop statement
+36 | NINE:
+   | ^^^^
+37 | var y = 12;
    |
 
 ✓ test/parser/suite/ts/semantic/45d836f827ccaa4f.ts
@@ -936,16 +898,12 @@ error: Cannot redeclare block-scoped variable 'Foo'
 
 
 ✓ test/parser/suite/ts/semantic/4ae06bce93287250.module.ts
-error: Duplicate export 'default'
+error: A module cannot have multiple default exports.
    |
  2 | // @target: es2015
  3 | export default class Foo {}
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~ first exported here
+   |                      ^^^
  4 | type Bar = {}
- 5 | export default Bar
-   | ^^^^^^^^^^^^^^^^^^
-   | ~~~~~~~~~~~~~~~~~~ exported again here
- 6 | 
    |
 
 ✓ test/parser/suite/ts/semantic/4af896b3a1ccef36.ts
@@ -975,19 +933,21 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/ts/semantic/4be06f1b40b32bda.ts
-error: Duplicate identifier 'Foo'
+error: Function implementation is missing or not immediately following the declaration.
    |
- 2 | 
  3 | function Foo():Foo; // error
-   |          ~~~ 'Foo' was first declared as a function here
  4 | function Foo(s:string):Foo; // error
+   |          ^^^
  5 | class Foo { // error
-   |       ^^^
-   |       ~~~ cannot be redeclared here
- 6 |     bar1() { /*WScript.Echo("bar1");*/ }
    |
-   = help: Rename or remove this declaration of 'Foo'
 
+✓ test/parser/suite/ts/semantic/4bf68713d022d29f.ts
+error: Cannot use an export declaration outside a module
+   |
+ 1 | export { Collator };
+   | ^^^^^^^^^^^^^^^^^^^^
+ 2 | 
+   |
 
 ✓ test/parser/suite/ts/semantic/4c16e6d1f4c0fef8.module.ts
 error: Cannot redeclare block-scoped variable 'foo'
@@ -1035,16 +995,12 @@ error: 'delete' cannot be called on an identifier in strict mode
    |
 
 ✓ test/parser/suite/ts/semantic/5103591024ebef51.ts
-error: An export declaration can only be used at the top level of a module
+error: A namespace declaration is only allowed at the top level of a namespace or module.
    |
+ 2 | function blah () {
  3 |     namespace M { }
+   |     ^^^^^^^^^
  4 |     export namespace N {
-   |     ^^^^^^^^^^^^^^^^^^^^^
- 5 |         export interface I { }
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
- 6 |     }
-   | ^^^^^
- 7 | 
    |
 
 ✓ test/parser/suite/ts/semantic/53790012b7ca50a3.module.ts
@@ -1098,11 +1054,11 @@ error: Private field '#bar' must be declared in an enclosing class
    |
 
 ✓ test/parser/suite/ts/semantic/5aaa429f045ec76e.d.ts
-error: A 'continue' statement can only be used within an enclosing iteration statement
+error: Statements are not allowed in ambient contexts.
    |
  1 | // @target: es2015
  2 | continue;
-   | ^^^^^^^^^
+   | ^^^^^^^^
    |
 
 ✓ test/parser/suite/ts/semantic/5bb3c786b2b17854.ts
@@ -1164,20 +1120,12 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/ts/semantic/60f78a06d8edbc87.module.ts
-error: Duplicate export 'default'
+error: Duplicate function implementation.
    |
  3 | 
  4 | export default function f() {
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   |                         ^
  5 | }
-   | ~ first exported here
- 6 | 
- 7 | export default function f() {
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 8 | }
-   | ^
-   | ~ exported again here
    |
 
 ✓ test/parser/suite/ts/semantic/617467513568e9f8.tsx
@@ -1210,17 +1158,12 @@ error: Cannot assign to 'eval' in strict mode
    |
 
 ✓ test/parser/suite/ts/semantic/64009a028f946fe4.module.ts
-error: Duplicate export 'default'
+error: Cannot redeclare exported variable 'default'.
    |
  3 | const foo = 1
  4 | export default foo
-   | ~~~~~~~~~~~~~~~~~~ first exported here
- 5 | export default class Foo {}
- 6 | type Bar = {}
- 7 | export default Bar
    | ^^^^^^^^^^^^^^^^^^
-   | ~~~~~~~~~~~~~~~~~~ exported again here
- 8 | 
+ 5 | export default class Foo {}
    |
 
 ✓ test/parser/suite/ts/semantic/64a147c8eca87881.ts
@@ -1250,32 +1193,25 @@ error: Duplicate identifier 'f'
 
 
 ✓ test/parser/suite/ts/semantic/653f448c4316b597.module.ts
-error: Duplicate export 'default'
+error: A module cannot have multiple default exports.
    |
  2 | // @target: es2015
  3 | export default {
-   | ~~~~~~~~~~~~~~~~~
+   | ^^^^^^^^^^^^^^^^^
  4 |     uhoh: "another default",
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
  5 | };
-   | ~~ first exported here
+   | ^^
  6 | 
- 7 | export default function Foo() { }
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ exported again here
- 8 | 
    |
 
 ✓ test/parser/suite/ts/semantic/66554a1d2b1f95e1.module.ts
-error: Duplicate export 'r5'
+error: Cannot redeclare exported variable 'r5'.
    |
 21 | var i2: I;
 22 | export var r5: typeof i;
-   |            ~~~~~~~~~~~~ first exported here
+   |            ^^
 23 | export var r5: typeof i2;
-   |            ^^^^^^^^^^^^^
-   |            ~~~~~~~~~~~~~ exported again here
-24 | 
    |
 
 ✓ test/parser/suite/ts/semantic/66b6a38cd2a98fed.ts
@@ -1285,6 +1221,15 @@ error: Private field '#prop' must be declared in an enclosing class
 13 |     x.#prop = 123;
    |       ^^^^^
 14 | }
+   |
+
+✓ test/parser/suite/ts/semantic/66c3f2695f7e28e6.module.ts
+error: Cannot export 'value' because it is not declared in this module
+   |
+ 4 | }
+ 5 | export { value };
+   |          ^^^^^
+ 6 | 
    |
 
 ✓ test/parser/suite/ts/semantic/67476688495b7d49.ts
@@ -1313,6 +1258,15 @@ error: Cannot assign to 'eval' in strict mode
  2 | "use strict";
  3 | eval += 1;
    | ^^^^
+   |
+
+✓ test/parser/suite/ts/semantic/6a777b39f8c00f0d.module.ts
+error: Identifier expected. 'yield' is a reserved word in strict mode.
+   |
+ 1 | async function f(): await {}
+ 2 | function* g(): yield {}
+   |                ^^^^^
+ 3 | 
    |
 
 ✓ test/parser/suite/ts/semantic/6aedbab4380f7b03.ts
@@ -1397,16 +1351,12 @@ error: Octal literals are not allowed in strict mode
 
 
 ✓ test/parser/suite/ts/semantic/71dd2dab092de1a4.module.ts
-error: Duplicate export 'default'
+error: Cannot redeclare exported variable 'default'.
    |
  3 | const foo = 1
  4 | export default foo
-   | ~~~~~~~~~~~~~~~~~~ first exported here
+   | ^^^^^^^^^^^^^^^^^^
  5 | export default class Foo {}
- 6 | export default interface Foo {}
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ exported again here
- 7 | 
    |
 
 ✓ test/parser/suite/ts/semantic/7334728d3e87152e.module.ts
@@ -1477,32 +1427,21 @@ error: A 'break' statement cannot jump to label 'target' across a function bound
    |
 
 ✓ test/parser/suite/ts/semantic/77b20b7bc01d24a3.ts
-error: Duplicate identifier 'y1'
+error: Duplicate function implementation.
    |
- 2 | // function then var
- 3 | function y1() { } // error
-   |          ~~ 'y1' was first declared as a function here
- 4 | var y1 = 1; // error
-   |     ^^
-   |     ~~ cannot be redeclared here
- 5 | 
+ 6 | // function then function
+ 7 | function y2() { } // error
+   |          ^^
+ 8 | function y2() { } // error
    |
-   = help: Rename or remove this declaration of 'y1'
-
 
 ✓ test/parser/suite/ts/semantic/77dbf5dd886cd79f.module.ts
-error: Duplicate export 'default'
+error: A module cannot have multiple default exports.
    |
  2 | // @target: es2015
  3 | export default function foo(value: number): number
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ first exported here
+   |                         ^^^
  4 | export default function foo(value: string): string
-.. |
- 8 | type Foo = {}
- 9 | export default Foo
-   | ^^^^^^^^^^^^^^^^^^
-   | ~~~~~~~~~~~~~~~~~~ exported again here
-10 | 
    |
 
 ✓ test/parser/suite/ts/semantic/78b8f5264a8b2d42.ts
@@ -1538,12 +1477,12 @@ error: Duplicate identifier 'x'
 
 
 ✓ test/parser/suite/ts/semantic/7a15ed1e093d0a07.ts
-error: A 'break' statement can only be used within an enclosing iteration or switch statement
+error: A label is not allowed here.
    |
- 7 | // naked break not allowed
- 8 | break;
-   | ^^^^^^
- 9 | 
+36 | // label on non-loop statement
+37 | NINE:
+   | ^^^^
+38 | var y = 12;
    |
 
 ✓ test/parser/suite/ts/semantic/7a30fd30be992ffd.ts
@@ -1599,20 +1538,16 @@ error: Multiple constructor implementations are not allowed
    |
 
 ✓ test/parser/suite/ts/semantic/80e6509bfbcccfb6.module.ts
-error: Duplicate export 'default'
+error: A module cannot have multiple default exports.
    |
  2 | // @target: es2015
  3 | export default {
-   | ~~~~~~~~~~~~~~~~~
+   | ^^^^^^^^^^^^^^^^^
  4 |     uhoh: "another default",
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
  5 | };
-   | ~~ first exported here
+   | ^^
  6 | 
- 7 | export default class C { }
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~ exported again here
- 8 | 
    |
 
 ✓ test/parser/suite/ts/semantic/82137e7127435c3b.ts
@@ -1625,13 +1560,15 @@ error: 'let' is not allowed to be used as a name in 'let' or 'const' declaration
    |
 
 ✓ test/parser/suite/ts/semantic/837b21a747a4f8a8.module.ts
-error: An export declaration can only be used at the top level of a module
+error: Modifiers cannot appear here.
    |
  3 | export function foo() {
  4 |    export var x = this;
-   |    ^^^^^^^^^^^^^^^^^^^^
+   |    ^^^^^^
  5 | }
    |
+   = help: Remove the modifier
+
 
 ✓ test/parser/suite/ts/semantic/8446ac2b67c4a712.ts
 error: Duplicate identifier 'Foo'
@@ -1861,16 +1798,12 @@ error: The variable declaration of a 'for...in' statement cannot have an initial
 
 
 ✓ test/parser/suite/ts/semantic/95b3588e3eef1504.module.ts
-error: Duplicate export 'default'
+error: Duplicate function implementation.
    |
- 2 | // @target: es2015
  3 | export default interface A { a: string; }
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ first exported here
  4 | export default function() { return 1; }
+   | ^^^^^^
  5 | export default function() { return 2; }
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ exported again here
- 6 | 
    |
 
 ✓ test/parser/suite/ts/semantic/95f56b8f996a942f.ts
@@ -1920,53 +1853,34 @@ error: Private field '#foo' must be declared in an enclosing class
    |
 
 ✓ test/parser/suite/ts/semantic/9bb99c6ff11563f6.module.ts
-error: Duplicate export 'default'
+error: A module cannot have multiple default exports.
    |
  2 | // @target: es2015
  3 | export default interface A {}
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ first exported here
+   |                          ^
  4 | interface B {}
- 5 | export default B;
-   | ^^^^^^^^^^^^^^^^^
-   | ~~~~~~~~~~~~~~~~~ exported again here
- 6 | 
    |
 
 ✓ test/parser/suite/ts/semantic/9ebe6167d9002497.ts
-error: Duplicate identifier 'Foo'
+error: Function implementation is missing or not immediately following the declaration.
    |
- 2 | // @strict: false
  3 | function Foo():Foo; // error
-   |          ~~~ 'Foo' was first declared as a function here
  4 | function Foo(s:string):Foo; // error
+   |          ^^^
  5 | class Foo { // error
-   |       ^^^
-   |       ~~~ cannot be redeclared here
- 6 |     bar1(s:string);
    |
-   = help: Rename or remove this declaration of 'Foo'
-
 
 ✓ test/parser/suite/ts/semantic/9efd1b2f64c6e3c0.module.ts
-error: Duplicate export 'default'
+error: A module cannot have multiple default exports.
    |
  2 | // @target: es2015
  3 | export default {
-   | ~~~~~~~~~~~~~~~~~
- 4 |     lol: 1
-   | ~~~~~~~~~~~
- 5 | }
-   | ~ first exported here
- 6 | 
- 7 | export default {
    | ^^^^^^^^^^^^^^^^^
-   | ~~~~~~~~~~~~~~~~~
- 8 |     lol: 2
+ 4 |     lol: 1
    | ^^^^^^^^^^^
-   | ~~~~~~~~~~~
- 9 | }
+ 5 | }
    | ^
-   | ~ exported again here
+ 6 | 
    |
 
 ✓ test/parser/suite/ts/semantic/9f1b583e9f3a0b6e.ts
@@ -2210,12 +2124,12 @@ error: 'super' can only be referenced in members of derived classes or object li
 
 
 ✓ test/parser/suite/ts/semantic/afb1e6656d679756.ts
-error: A 'continue' statement can only be used within an enclosing iteration statement
+error: A label is not allowed here.
    |
- 7 | // naked continue not allowed
- 8 | continue;
-   | ^^^^^^^^^
- 9 | 
+36 | // label on non-loop statement
+37 | NINE:
+   | ^^^^
+38 | var y = 12;
    |
 
 ✓ test/parser/suite/ts/semantic/afce06f17920d08b.ts
@@ -2254,6 +2168,14 @@ error: 'await' expressions cannot be used in a parameter list
  9 |   }
    |
 
+✓ test/parser/suite/ts/semantic/b3088bc05f5e2859.module.ts
+error: Cannot export 'F' because it is not declared in this module
+   |
+ 1 | export { F as Outside };
+   |          ^^^^^^^^^^^^
+ 2 | 
+   |
+
 ✓ test/parser/suite/ts/semantic/b430955a587a67e7.module.ts
 error: Cannot assign to 'arguments' in strict mode
    |
@@ -2278,6 +2200,15 @@ error: Private field '#prop' must be declared in an enclosing class
 11 |         console.log(x.#prop);
    |                       ^^^^^
 12 |     }
+   |
+
+✓ test/parser/suite/ts/semantic/b524f0b89f169365.ts
+error: A 'break' statement can only be used within an enclosing iteration or switch statement
+   |
+ 5 | }
+ 6 | break;
+   | ^^^^^^
+ 7 | 
    |
 
 ✓ test/parser/suite/ts/semantic/b53f55ca4370f1ca.ts
@@ -2324,18 +2255,12 @@ error: 'delete' cannot be called on an identifier in strict mode
    |
 
 ✓ test/parser/suite/ts/semantic/b7facbbf879493b1.module.ts
-error: Duplicate export 'default'
+error: A module cannot have multiple default exports.
    |
  3 | 
  4 | export default class AA1 {}
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~ first exported here
+   |                      ^^^
  5 | 
-.. |
- 7 | 
- 8 | export default class CC1 {}
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~ exported again here
- 9 | 
    |
 
 ✓ test/parser/suite/ts/semantic/b90597ad53ffe1aa.ts
@@ -2376,15 +2301,12 @@ error: Duplicate identifier 'Kettle'
 
 
 ✓ test/parser/suite/ts/semantic/bb76eacd49e3a621.module.ts
-error: Duplicate export 'default'
+error: Cannot redeclare exported variable 'default'.
    |
  3 | const foo = 1
  4 | export default foo
-   | ~~~~~~~~~~~~~~~~~~ first exported here
+   | ^^^^^^^^^^^^^^^^^^
  5 | export default class Foo {}
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~ exported again here
- 6 | 
    |
 
 ✓ test/parser/suite/ts/semantic/bbc556f0759aea30.ts
@@ -2460,13 +2382,11 @@ error: Duplicate identifier 'foo'
 
 
 ✓ test/parser/suite/ts/semantic/bee3156b346b5580.module.ts
-error: Duplicate export 'Foo'
+error: Duplicate identifier 'Foo'.
    |
  6 | 
  7 | export {foo, Foo, Foo}
-   |                   ^^^
-   |              ~~~ first exported here
-   |                   ~~~ exported again here
+   |              ^^^
  8 | 
    |
 
@@ -2506,15 +2426,12 @@ error: Super calls are not permitted outside constructors or in nested functions
 
 
 ✓ test/parser/suite/ts/semantic/c06df4148ec205bb.module.ts
-error: Duplicate export 'default'
+error: A module cannot have multiple default exports.
    |
  2 | // @target: es2015
  3 | export default 0;
-   | ~~~~~~~~~~~~~~~~~ first exported here
+   | ^^^^^^^^^^^^^^^^^
  4 | export default function() {}
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~ exported again here
- 5 | 
    |
 
 ✓ test/parser/suite/ts/semantic/c0bf4d26ef36fbfd.module.ts
@@ -2526,35 +2443,30 @@ error: 'public' is a reserved word in strict mode and cannot be used as a bindin
    |
 
 ✓ test/parser/suite/ts/semantic/c13da97825b3c67c.module.ts
-error: Duplicate export 'default'
+error: A module cannot have multiple default exports.
    |
  4 | // `export abstract class {}` is not valid TypeScript.
  5 | export default abstract class { }
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ first exported here
+   | ^^^^^^
  6 | export default abstract class C4 { }
- 7 | // `abstract class` is not valid as an expression.
- 8 | export default abstract class C5 { abstract foo(): void; }
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ exported again here
- 9 | 
    |
 
 ✓ test/parser/suite/ts/semantic/c5ae508f9596981f.ts
-error: A 'break' statement can only be used within an enclosing iteration or switch statement
+error: A label is not allowed here.
    |
- 4 | // naked break not allowed
- 5 | break;
-   | ^^^^^^
- 6 | 
+33 | // label on non-loop statement
+34 | NINE:
+   | ^^^^
+35 | var y = 12;
    |
 
 ✓ test/parser/suite/ts/semantic/c68213fe69f1701a.ts
-error: A 'continue' statement can only be used within an enclosing iteration statement
+error: A label is not allowed here.
    |
- 7 | // naked continue not allowed
- 8 | continue;
-   | ^^^^^^^^^
- 9 | 
+36 | // label on non-loop statement
+37 | NINE:
+   | ^^^^
+38 | var y = 12;
    |
 
 ✓ test/parser/suite/ts/semantic/c6ae3778d1483ba9.ts
@@ -2593,32 +2505,21 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/ts/semantic/c7ce993e5b08a403.ts
-error: Duplicate identifier 'Foo'
+error: Function implementation is missing or not immediately following the declaration.
    |
- 2 | // @strict: false
- 3 | class Foo { // error
-   |       ~~~ 'Foo' was first declared as a class here
- 4 |     bar1() { /*WScript.Echo("bar1");*/ }
-.. |
 10 | 
 11 | function Foo(); // error
    |          ^^^
-   |          ~~~ cannot be redeclared here
 12 | function F1(s:string);
    |
-   = help: Rename or remove this declaration of 'Foo'
-
 
 ✓ test/parser/suite/ts/semantic/c80268c7d97fa5d4.module.ts
-error: Duplicate export 'r5'
+error: Cannot redeclare exported variable 'r5'.
    |
 21 | var i2: I;
 22 | export var r5: typeof i;
-   |            ~~~~~~~~~~~~ first exported here
+   |            ^^
 23 | export var r5: typeof i2;
-   |            ^^^^^^^^^^^^^
-   |            ~~~~~~~~~~~~~ exported again here
-24 | 
    |
 
 ✓ test/parser/suite/ts/semantic/c861416e3f6080e7.ts
@@ -2645,15 +2546,15 @@ error: 'super' can only be referenced in members of derived classes or object li
 
 
 ✓ test/parser/suite/ts/semantic/ca8c45765591f191.module.ts
-error: An export declaration can only be used at the top level of a module
+error: Modifiers cannot appear here.
    |
  2 | export function foo() {
  3 |    export function bar() {
-   |    ^^^^^^^^^^^^^^^^^^^^^^^^
+   |    ^^^^^^
  4 |    }
-   | ^^^^
- 5 | }
    |
+   = help: Remove the modifier
+
 
 ✓ test/parser/suite/ts/semantic/cc49d36b6c09bf56.ts
 error: 'eval' cannot be used as a binding identifier in strict mode
@@ -2742,16 +2643,12 @@ error: Duplicate identifier 'T'
 
 
 ✓ test/parser/suite/ts/semantic/d412731da67b2afe.ts
-error: An export declaration can only be used at the top level of a module
+error: A namespace declaration is only allowed at the top level of a namespace or module.
    |
+ 2 | {
  3 |     namespace M { }
+   |     ^^^^^^^^^
  4 |     export namespace N {
-   |     ^^^^^^^^^^^^^^^^^^^^^
- 5 |         export interface I { }
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
- 6 |     }
-   | ^^^^^
- 7 | 
    |
 
 ✓ test/parser/suite/ts/semantic/d4bc863958075498.ts
@@ -2769,18 +2666,13 @@ error: Duplicate identifier 'T2'
 
 
 ✓ test/parser/suite/ts/semantic/d6cf5684c8472520.ts
-error: Duplicate identifier 'foo'
+error: Duplicate function implementation.
    |
- 1 | // @target: es2015
  2 | var foo: string;
-   |     ~~~~~~~~~~~ 'foo' was first declared as a variable here
  3 | function foo(): number { }
    |          ^^^
-   |          ~~~ cannot be redeclared here
  4 | function foo(): number { }
    |
-   = help: Rename or remove this declaration of 'foo'
-
 
 ✓ test/parser/suite/ts/semantic/d8e2d57f12774180.ts
 error: Duplicate identifier 'console'
@@ -2887,12 +2779,12 @@ error: 'super' can only be referenced in members of derived classes or object li
 
 
 ✓ test/parser/suite/ts/semantic/e38fa8cd9b20bd7f.ts
-error: A 'continue' statement can only be used within an enclosing iteration statement
+error: A label is not allowed here.
    |
- 7 | // naked continue not allowed
- 8 | continue;
-   | ^^^^^^^^^
- 9 | 
+35 | // label on non-loop statement
+36 | NINE:
+   | ^^^^
+37 | var y = 12;
    |
 
 ✓ test/parser/suite/ts/semantic/e3a6eca5e818e1f2.ts
@@ -3061,12 +2953,12 @@ error: A 'break' statement cannot jump to label 'target' across a function bound
    |
 
 ✓ test/parser/suite/ts/semantic/ed3479a344446b8d.ts
-error: A 'break' statement can only be used within an enclosing iteration or switch statement
+error: A label is not allowed here.
    |
- 7 | // naked break not allowed
- 8 | break;
-   | ^^^^^^
- 9 | 
+36 | // label on non-loop statement
+37 | NINE:
+   | ^^^^
+38 | var y = 12;
    |
 
 ✓ test/parser/suite/ts/semantic/ee2f7f09eb0c9758.module.ts
@@ -3100,21 +2992,12 @@ error: A 'continue' statement cannot jump to label 'TWO' across a function bound
    |
 
 ✓ test/parser/suite/ts/semantic/f141c833d960de25.module.ts
-error: Duplicate export 'default'
+error: A module cannot have multiple default exports.
    |
  2 | // @target: es2015
  3 | export default class C { }
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~ first exported here
+   |                      ^
  4 | 
- 5 | export default {
-   | ^^^^^^^^^^^^^^^^^
-   | ~~~~~~~~~~~~~~~~~
- 6 |     uhoh: "another default",
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 7 | };
-   | ^^
-   | ~~ exported again here
    |
 
 ✓ test/parser/suite/ts/semantic/f195e23028ed06a6.ts
@@ -3127,16 +3010,12 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/ts/semantic/f35b5a77d10272a3.ts
-error: Duplicate identifier 'f'
+error: A label is not allowed here.
    |
  1 | l: function f(); let f;
-   |                      ^
-   |             ~ 'f' was first declared as a function here
-   |                      ~ cannot be redeclared here
+   | ^
  2 | l: function g() {} let g;
    |
-   = help: Rename or remove this declaration of 'f'
-
 
 ✓ test/parser/suite/ts/semantic/f364bae3fe629115.ts
 error: Super calls are not permitted outside constructors or in nested functions inside constructors
@@ -3150,42 +3029,22 @@ error: Super calls are not permitted outside constructors or in nested functions
 
 
 ✓ test/parser/suite/ts/semantic/f3778ed87d491e08.module.ts
-error: Duplicate export 'default'
+error: A module cannot have multiple default exports.
    |
  2 | // @target: es2015
  3 | export default function Foo (){
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   |                         ^^^
  4 |     
-   | ~~~~~
- 5 | }
-   | ~ first exported here
- 6 | 
- 7 | export default {
-   | ^^^^^^^^^^^^^^^^^
-   | ~~~~~~~~~~~~~~~~~
- 8 |     uhoh: "another default",
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9 | };
-   | ^^
-   | ~~ exported again here
-10 | 
    |
 
 ✓ test/parser/suite/ts/semantic/f65ce76373f23a24.ts
-error: Duplicate identifier 'Foo'
+error: Function implementation is missing or not immediately following the declaration.
    |
- 2 | 
  3 | function Foo():Foo; // error
-   |          ~~~ 'Foo' was first declared as a function here
  4 | function Foo(s:string):Foo; // error
+   |          ^^^
  5 | class Foo { // error
-   |       ^^^
-   |       ~~~ cannot be redeclared here
- 6 |     bar1() { /*WScript.Echo("bar1");*/ }
    |
-   = help: Rename or remove this declaration of 'Foo'
-
 
 ✓ test/parser/suite/ts/semantic/f696de0c810fc343.module.ts
 error: Cannot export 'string' because it is not declared in this module
@@ -3209,27 +3068,21 @@ error: Duplicate identifier 'b'
 
 
 ✓ test/parser/suite/ts/semantic/f6ea6982194cddaf.ts
-error: A 'continue' statement can only be used within an enclosing iteration statement
+error: A label is not allowed here.
    |
- 7 | // naked continue not allowed
- 8 | continue;
-   | ^^^^^^^^^
- 9 | 
+36 | // label on non-loop statement
+37 | NINE:
+   | ^^^^
+38 | var y = 12;
    |
 
 ✓ test/parser/suite/ts/semantic/f7121aa30007cba4.module.ts
-error: Duplicate export 'default'
+error: A module cannot have multiple default exports.
    |
  2 | // @target: es2015
  3 | export default function foo(value: number): number
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ first exported here
+   |                         ^^^
  4 | export default function foo(value: string): string
-.. |
- 9 | export default Foo
-10 | export default interface Bar {}
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-   | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ exported again here
-11 | 
    |
 
 ✓ test/parser/suite/ts/semantic/f767db9295cb4bbc.ts

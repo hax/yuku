@@ -1,8 +1,8 @@
 test/parser/suite/ts/pass
 =========================
-Passed:       8687/8687 (100.00%)
-Failed:       0
-AST mismatch: 0/8648
+Passed:       8554/8694 (98.39%)
+Failed:       140
+AST mismatch: 0/8507
 
 ✓ test/parser/suite/ts/pass/00039563c6c76095.ts
 ✓ test/parser/suite/ts/pass/00039b8003a16911.module.ts
@@ -14,7 +14,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/003f0d908957adc7.ts
 ✓ test/parser/suite/ts/pass/004e12f957a23887.ts
 ✓ test/parser/suite/ts/pass/004fb4f7d3221732.ts
-✓ test/parser/suite/ts/pass/005771721ded53cc.ts
+✗ test/parser/suite/ts/pass/005771721ded53cc.ts (parse errors)
+error: A default export can only be used in an ECMAScript-style module.
+   |
+ 2 | namespace ns_class {
+ 3 |     export default class {}
+   |            ^^^^^^^
+ 4 | }
+   |
+
 ✓ test/parser/suite/ts/pass/005823a1ed991672.ts
 ✓ test/parser/suite/ts/pass/0086a3a0d4a7dce2.ts
 ✓ test/parser/suite/ts/pass/00a48dd831f061d1.ts
@@ -85,7 +93,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/026b7418616de3fe.ts
 ✓ test/parser/suite/ts/pass/026e6f9c5e8e0162.ts
 ✓ test/parser/suite/ts/pass/026e7acd1ab91b7a.ts
-✓ test/parser/suite/ts/pass/0275995adc563dfe.ts
+✗ test/parser/suite/ts/pass/0275995adc563dfe.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+ 2 | class A {
+ 3 |     a(completed: () => any): void;
+   |     ^
+ 4 | }
+   |
+
 ✓ test/parser/suite/ts/pass/028c1fd843622a35.ts
 ✓ test/parser/suite/ts/pass/029a5b3c4d95274c.ts
 ✓ test/parser/suite/ts/pass/02b1a63d5633246c.ts
@@ -179,7 +195,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/053feb9f0235c475.ts
 ✓ test/parser/suite/ts/pass/0544e2b5cccdaed2.ts
 ✓ test/parser/suite/ts/pass/054dcdcac1a95455.ts
-✓ test/parser/suite/ts/pass/0556d33201327c16.ts
+✗ test/parser/suite/ts/pass/0556d33201327c16.ts (parse errors)
+error: Function implementation name must be 'foo'.
+   |
+ 4 |     function foo();
+ 5 |     function bar() { }
+   |              ^^^
+ 6 | }
+   |
+
 ✓ test/parser/suite/ts/pass/056ae3521b208c45.module.ts
 ✓ test/parser/suite/ts/pass/0572021a087e4522.ts
 ✓ test/parser/suite/ts/pass/0579c6ccaf7dfb25.ts
@@ -276,7 +300,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/079f48311e0c606e.ts
 ✓ test/parser/suite/ts/pass/07aba9e684df733d.ts
 ✓ test/parser/suite/ts/pass/07b66d922c801c19.ts
-✓ test/parser/suite/ts/pass/07cdaf4a3bfc1d36.ts
+✗ test/parser/suite/ts/pass/07cdaf4a3bfc1d36.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+ 4 |     foo();
+ 5 |     static foo(); // error
+   |            ^^^
+ 6 | }
+   |
+
 ✓ test/parser/suite/ts/pass/07d6858a35dda729.ts
 ✓ test/parser/suite/ts/pass/07db4629ea96f9bd.ts
 ✓ test/parser/suite/ts/pass/07f2fdc9cdf6a89a.ts
@@ -372,7 +404,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/0a94d6ced85d615c.ts
 ✓ test/parser/suite/ts/pass/0aa8b36f1e1ee8a0.ts
 ✓ test/parser/suite/ts/pass/0aaaa50e979a481e.ts
-✓ test/parser/suite/ts/pass/0aaf80318b149e02.d.ts
+✗ test/parser/suite/ts/pass/0aaf80318b149e02.d.ts (parse errors)
+error: Statements are not allowed in ambient contexts.
+   |
+ 1 | // @target: es2015
+ 2 | do {
+   | ^^
+ 3 | }
+   |
+
 ✓ test/parser/suite/ts/pass/0ac0e8af180fd2c6.ts
 ✓ test/parser/suite/ts/pass/0ac41dbb79fef007.module.ts
 ✓ test/parser/suite/ts/pass/0ac8de8b74a5496e.ts
@@ -446,7 +486,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/0c39cf7823bbec8c.ts
 ✓ test/parser/suite/ts/pass/0c4450d3a94f614d.ts
 ✓ test/parser/suite/ts/pass/0c511aa819978063.ts
-✓ test/parser/suite/ts/pass/0c5736234a02dc35.d.ts
+✗ test/parser/suite/ts/pass/0c5736234a02dc35.d.ts (parse errors)
+error: Statements are not allowed in ambient contexts.
+   |
+ 1 | //@target: ES6
+ 2 | for (var i of e) {
+   | ^^^
+ 3 | }
+   |
+
 ✓ test/parser/suite/ts/pass/0c7210e63c439ba8.ts
 ✓ test/parser/suite/ts/pass/0c8091d598c4c566.ts
 ✓ test/parser/suite/ts/pass/0c89bde931bfc803.ts
@@ -474,7 +522,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/0d1ca24ea8278201.ts
 ✓ test/parser/suite/ts/pass/0d1d7de2f914a967.ts
 ✓ test/parser/suite/ts/pass/0d217e9ebdf99774.ts
-✓ test/parser/suite/ts/pass/0d2ba8e82266fe27.d.ts
+✗ test/parser/suite/ts/pass/0d2ba8e82266fe27.d.ts (parse errors)
+error: Statements are not allowed in ambient contexts.
+   |
+ 1 | // @target: es2015
+ 2 | switch (foo) {
+   | ^^^^^^
+ 3 | }
+   |
+
 ✓ test/parser/suite/ts/pass/0d3c951c3008fc60.ts
 ✓ test/parser/suite/ts/pass/0d40603e2b07a654.module.ts
 ✓ test/parser/suite/ts/pass/0d4255714a44f651.ts
@@ -504,7 +560,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/0dafc9e23a7bd767.ts
 ✓ test/parser/suite/ts/pass/0db503b973a9788c.module.ts
 ✓ test/parser/suite/ts/pass/0db5e84e33417bd4.ts
-✓ test/parser/suite/ts/pass/0dbf4a845318fbd5.ts
+✗ test/parser/suite/ts/pass/0dbf4a845318fbd5.ts (parse errors)
+error: A label is not allowed here.
+   |
+ 4 | 
+ 5 | x:
+   | ^
+ 6 | var b = 10;
+   |
+
 ✓ test/parser/suite/ts/pass/0dc8acac62198925.ts
 ✓ test/parser/suite/ts/pass/0dcd7ba6148f526c.module.ts
 ✓ test/parser/suite/ts/pass/0dddf4d7c3449869.ts
@@ -568,7 +632,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/0f9f371b8c002a1a.ts
 ✓ test/parser/suite/ts/pass/0fa7c953c7df1e54.ts
 ✓ test/parser/suite/ts/pass/0fa87426dc965477.ts
-✓ test/parser/suite/ts/pass/0faea8d0a6cfb857.ts
+✗ test/parser/suite/ts/pass/0faea8d0a6cfb857.ts (parse errors)
+error: A default export can only be used in an ECMAScript-style module.
+   |
+ 2 | namespace Foo {
+ 3 |   export default foo;
+   |   ^^^^^^^^^^^^^^^^^^^
+ 4 | }
+   |
+
 ✓ test/parser/suite/ts/pass/0fbe21edaa0201eb.ts
 ✓ test/parser/suite/ts/pass/0fd7dd2695fc8e01.ts
 ✓ test/parser/suite/ts/pass/0fdbbf0dd675dc49.module.ts
@@ -662,7 +734,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/12c302adf6807049.ts
 ✓ test/parser/suite/ts/pass/12cf94023b16ab85.ts
 ✓ test/parser/suite/ts/pass/12e847779df18810.ts
-✓ test/parser/suite/ts/pass/12ede7d9925857e1.ts
+✗ test/parser/suite/ts/pass/12ede7d9925857e1.ts (parse errors)
+error: Statements are not allowed in ambient contexts.
+   |
+ 2 | declare namespace ambiModule {
+ 3 |    interface i1 { };
+   |                    ^
+ 4 | }
+   |
+
 ✓ test/parser/suite/ts/pass/12ee99a9774025cf.ts
 ✓ test/parser/suite/ts/pass/1303c09aed676550.ts
 ✓ test/parser/suite/ts/pass/130d4753e5769350.ts
@@ -680,7 +760,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/138c44d6b66c28ba.ts
 ✓ test/parser/suite/ts/pass/13904373e2418182.ts
 ✓ test/parser/suite/ts/pass/13a16a9d3ad98658.ts
-✓ test/parser/suite/ts/pass/13a186e8942bc05f.ts
+✗ test/parser/suite/ts/pass/13a186e8942bc05f.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+ 4 |     // Decided to enforce a semicolon after declarations
+ 5 |     hasOwnProperty(objectId: number): boolean
+   |     ^^^^^^^^^^^^^^
+ 6 |     [objectId: number]: IHeapObjectProperty[]
+   |
+
 ✓ test/parser/suite/ts/pass/13afdf8b56956150.ts
 ✓ test/parser/suite/ts/pass/13b03b15f0322339.ts
 ✓ test/parser/suite/ts/pass/13c0dd823c884656.ts
@@ -773,13 +861,29 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/16a2dce6bb741d5d.ts
 ✓ test/parser/suite/ts/pass/16a3ed649a8b52be.ts
 ✓ test/parser/suite/ts/pass/16a5449ca5bc21b4.ts
-✓ test/parser/suite/ts/pass/16aaada7d882312d.ts
+✗ test/parser/suite/ts/pass/16aaada7d882312d.ts (parse errors)
+error: Duplicate function implementation.
+   |
+63 | 
+64 | function d0(x?) { }
+   |          ^^
+65 | function d0(x = 10) { }
+   |
+
 ✓ test/parser/suite/ts/pass/16b7d10850d98ca8.ts
 ✓ test/parser/suite/ts/pass/16bc08b22494a212.ts
 ✓ test/parser/suite/ts/pass/16bc732d0a1640e4.ts
 ✓ test/parser/suite/ts/pass/16c7f193fd37c8b9.ts
 ✓ test/parser/suite/ts/pass/16dfd524db1ba116.ts
-✓ test/parser/suite/ts/pass/16e8b8d2325e69c2.d.ts
+✗ test/parser/suite/ts/pass/16e8b8d2325e69c2.d.ts (parse errors)
+error: A 'declare' modifier cannot be used in an already ambient context.
+   |
+ 2 | namespace M {
+ 3 |   declare namespace M1 {
+   |   ^^^^^^^
+ 4 |   }
+   |
+
 ✓ test/parser/suite/ts/pass/16ea005bcb65f8ff.ts
 ✓ test/parser/suite/ts/pass/16eee8d89607c39b.ts
 ✓ test/parser/suite/ts/pass/16f2b7ff37b07184.ts
@@ -917,19 +1021,45 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/1adf22f2c7183a5f.tsx
 ✓ test/parser/suite/ts/pass/1adf9d1a422a1054.ts
 ✓ test/parser/suite/ts/pass/1ae14fd88b19d496.ts
-✓ test/parser/suite/ts/pass/1aeab2958c8c466b.ts
+✗ test/parser/suite/ts/pass/1aeab2958c8c466b.ts (parse errors)
+error: An interface can only extend an identifier/qualified-name with optional type arguments.
+   |
+ 2 | // but they are always type-checking errors.
+ 3 | interface A extends this.B {}
+   |                     ^^^^^^
+ 4 | type T = typeof var.bar;
+   |
+   = help: Use a plain name, optionally qualified and with type arguments
+
+
 ✓ test/parser/suite/ts/pass/1aefefa3f12edfd8.ts
 ✓ test/parser/suite/ts/pass/1af1672d6a4bfcc3.module.ts
 ✓ test/parser/suite/ts/pass/1afb50c24026a17c.ts
 ✓ test/parser/suite/ts/pass/1afbf26477052c59.ts
-✓ test/parser/suite/ts/pass/1b0917c42e9d5675.ts
+✗ test/parser/suite/ts/pass/1b0917c42e9d5675.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+16 |     
+17 |     qux();
+   |     ^^^
+18 | }
+   |
+
 ✓ test/parser/suite/ts/pass/1b10fd482d766016.ts
 ✓ test/parser/suite/ts/pass/1b15e7eedccaed67.ts
 ✓ test/parser/suite/ts/pass/1b1853da6975212a.ts
 ✓ test/parser/suite/ts/pass/1b1b008d7fef89d5.ts
 ✓ test/parser/suite/ts/pass/1b20c5d0e950a34b.ts
 ✓ test/parser/suite/ts/pass/1b24f67d8200ccf9.ts
-✓ test/parser/suite/ts/pass/1b2737d9fb704e7e.module.ts
+✗ test/parser/suite/ts/pass/1b2737d9fb704e7e.module.ts (parse errors)
+error: Export declarations are not permitted in a namespace.
+   |
+23 |     // Reexports
+24 |     export {M_V as v};
+   |     ^^^^^^^^^^^^^^^^^^
+25 |     export {M_I as i};
+   |
+
 ✓ test/parser/suite/ts/pass/1b2a08aec07d4615.ts
 ✓ test/parser/suite/ts/pass/1b2e13db979ffd81.ts
 ✓ test/parser/suite/ts/pass/1b33c6e38d6e6747.ts
@@ -951,6 +1081,7 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/1b9912ce29fbe0cf.module.ts
 ✓ test/parser/suite/ts/pass/1b9dc7de33b6f8d9.ts
 ✓ test/parser/suite/ts/pass/1ba3a559f18ff482.ts
+✓ test/parser/suite/ts/pass/1ba653b0bdcdf4d3.ts
 ✓ test/parser/suite/ts/pass/1ba80ac3da0b1d3e.ts
 ✓ test/parser/suite/ts/pass/1baed8995fe1310f.module.ts
 ✓ test/parser/suite/ts/pass/1bb85162f0292078.ts
@@ -1081,7 +1212,14 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/1f573d9c62b2f887.ts
 ✓ test/parser/suite/ts/pass/1f8581d8c8f32b18.ts
 ✓ test/parser/suite/ts/pass/1f87f402b6eb117f.ts
-✓ test/parser/suite/ts/pass/1f88d5d011dcc73a.ts
+✗ test/parser/suite/ts/pass/1f88d5d011dcc73a.ts (parse errors)
+error: A 'namespace' declaration should not be declared using the 'module' keyword. Please use the 'namespace' keyword instead.
+   |
+ 1 | declare module M {}
+   |                ^
+ 2 | 
+   |
+
 ✓ test/parser/suite/ts/pass/1f9eed6c7dab939a.ts
 ✓ test/parser/suite/ts/pass/1fa1a93e3b2d2258.ts
 ✓ test/parser/suite/ts/pass/1fa2bf151b43a428.ts
@@ -1111,7 +1249,14 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/204059f1942a2b05.ts
 ✓ test/parser/suite/ts/pass/2043e430223baccd.ts
 ✓ test/parser/suite/ts/pass/204f2758538be2c7.ts
-✓ test/parser/suite/ts/pass/20565ccea342667a.d.ts
+✗ test/parser/suite/ts/pass/20565ccea342667a.d.ts (parse errors)
+error: Statements are not allowed in ambient contexts.
+   |
+ 1 | // @target: es2015
+ 2 | {}
+   | ^
+   |
+
 ✓ test/parser/suite/ts/pass/205dfcae50fe536e.ts
 ✓ test/parser/suite/ts/pass/206370033a074d06.ts
 ✓ test/parser/suite/ts/pass/20662b3ca41ab262.module.ts
@@ -1190,6 +1335,7 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/22680731f33ed6bb.ts
 ✓ test/parser/suite/ts/pass/227bec560dd4167f.ts
 ✓ test/parser/suite/ts/pass/227eb3ac0cfaa58e.ts
+✓ test/parser/suite/ts/pass/22834b5f61c1d6e9.ts
 ✓ test/parser/suite/ts/pass/2283da3a9c08fa39.ts
 ✓ test/parser/suite/ts/pass/228b08dbeb7b0ef7.ts
 ✓ test/parser/suite/ts/pass/2294ef39e20e8372.ts
@@ -1302,7 +1448,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/25ba874841a34ebf.ts
 ✓ test/parser/suite/ts/pass/25be5446b1339b26.ts
 ✓ test/parser/suite/ts/pass/25c429dc8ef3ba9e.ts
-✓ test/parser/suite/ts/pass/25cbdc66aa98e551.module.ts
+✗ test/parser/suite/ts/pass/25cbdc66aa98e551.module.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+ 4 | export class C1 {
+ 5 |   m(): void;
+   |   ^
+ 6 | }
+   |
+
 ✓ test/parser/suite/ts/pass/25d972066eaa6e80.ts
 ✓ test/parser/suite/ts/pass/25e6c4ef28d5e57d.module.ts
 ✓ test/parser/suite/ts/pass/25e8263dabd74d49.ts
@@ -1353,7 +1507,14 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/2751fb6d21345752.ts
 ✓ test/parser/suite/ts/pass/2755680506353462.ts
 ✓ test/parser/suite/ts/pass/2759dd946c6019a5.ts
-✓ test/parser/suite/ts/pass/27627a0fa9480899.ts
+✗ test/parser/suite/ts/pass/27627a0fa9480899.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+ 1 | // @target: es2015
+ 2 | function foo():string;
+   |          ^^^
+   |
+
 ✓ test/parser/suite/ts/pass/2762cbcd9fb4dbdc.ts
 ✓ test/parser/suite/ts/pass/2767409b90d87637.ts
 ✓ test/parser/suite/ts/pass/2769ef19fef0b147.ts
@@ -1411,13 +1572,29 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/2866b06d6b258409.ts
 ✓ test/parser/suite/ts/pass/286c63afbda64646.ts
 ✓ test/parser/suite/ts/pass/28706d79df7cdaa2.ts
-✓ test/parser/suite/ts/pass/288502017cbfc519.ts
+✗ test/parser/suite/ts/pass/288502017cbfc519.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+ 2 | // @strict: false
+ 3 | function foo();
+   |          ^^^
+ 4 | 1+1;
+   |
+
 ✓ test/parser/suite/ts/pass/288be002056f468d.ts
 ✓ test/parser/suite/ts/pass/2898d0165b57f8f3.ts
 ✓ test/parser/suite/ts/pass/28ad95cf27656206.ts
 ✓ test/parser/suite/ts/pass/28bf712615766a0c.ts
 ✓ test/parser/suite/ts/pass/28c6acc71d60be0e.ts
-✓ test/parser/suite/ts/pass/28cfa660873ec409.module.ts
+✗ test/parser/suite/ts/pass/28cfa660873ec409.module.ts (parse errors)
+error: Export declarations are not permitted in a namespace.
+   |
+12 |     v;
+13 |     export {x};
+   |     ^^^^^^^^^^^
+14 | }
+   |
+
 ✓ test/parser/suite/ts/pass/28d42b43313e9bb7.ts
 ✓ test/parser/suite/ts/pass/28e2dede078559b1.ts
 ✓ test/parser/suite/ts/pass/28f1bec910e36f58.ts
@@ -1510,7 +1687,6 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/2bf8ae5462325380.module.ts
 ✓ test/parser/suite/ts/pass/2bf98d7391afe2cb.ts
 ✓ test/parser/suite/ts/pass/2bfe01add41c6494.ts
-✓ test/parser/suite/ts/pass/2c1fbaf9f67ff438.ts
 ✓ test/parser/suite/ts/pass/2c21a06dc558a8d6.ts
 ✓ test/parser/suite/ts/pass/2c2505c2680ce3dc.ts
 ✓ test/parser/suite/ts/pass/2c2fa338cc21e0cc.ts
@@ -1584,7 +1760,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/2e7c3b01f003ee8c.ts
 ✓ test/parser/suite/ts/pass/2e83338ee632e5e5.ts
 ✓ test/parser/suite/ts/pass/2e8ed06aa125d553.ts
-✓ test/parser/suite/ts/pass/2e9bbaee39c50a04.module.ts
+✗ test/parser/suite/ts/pass/2e9bbaee39c50a04.module.ts (parse errors)
+error: Augmentations for the global scope can only be directly nested in external modules or ambient module declarations.
+   |
+ 4 | namespace A {
+ 5 |     declare global {
+   |             ^^^^^^
+ 6 |         interface Array<T> { x }
+   |
+
 ✓ test/parser/suite/ts/pass/2eaded7d7f049663.ts
 ✓ test/parser/suite/ts/pass/2eb7f4168ab4b201.ts
 ✓ test/parser/suite/ts/pass/2ebfca0d5d5be394.ts
@@ -1712,7 +1896,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/323396aa76758647.ts
 ✓ test/parser/suite/ts/pass/323d3aa1a0575a8d.ts
 ✓ test/parser/suite/ts/pass/323ee50cc46d0e34.ts
-✓ test/parser/suite/ts/pass/32458b2fbdb18839.module.ts
+✗ test/parser/suite/ts/pass/32458b2fbdb18839.module.ts (parse errors)
+error: Export declarations are not permitted in a namespace.
+   |
+25 |     // Reexports
+26 |     export {M_V as v};
+   |     ^^^^^^^^^^^^^^^^^^
+27 |     export {M_I as i};
+   |
+
 ✓ test/parser/suite/ts/pass/3248c91c379e812f.module.ts
 ✓ test/parser/suite/ts/pass/324985b98d053995.module.ts
 ✓ test/parser/suite/ts/pass/324e862871e48bbf.ts
@@ -1774,7 +1966,14 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/340655be1baf1555.module.ts
 ✓ test/parser/suite/ts/pass/340e4d9eaa895562.ts
 ✓ test/parser/suite/ts/pass/3416c6807f4a3e3d.module.tsx
-✓ test/parser/suite/ts/pass/341a476ba3353aad.ts
+✗ test/parser/suite/ts/pass/341a476ba3353aad.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+ 1 | // @target: es2015
+ 2 | function foo();
+   |          ^^^
+   |
+
 ✓ test/parser/suite/ts/pass/342275bc5019412c.ts
 ✓ test/parser/suite/ts/pass/3435ade1779c3a23.ts
 ✓ test/parser/suite/ts/pass/343a865dcf1d8b57.ts
@@ -2110,8 +2309,24 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/3e99a8d5fd96a9af.ts
 ✓ test/parser/suite/ts/pass/3e9c23eb61f0d9a2.ts
 ✓ test/parser/suite/ts/pass/3e9f71fe57404033.ts
-✓ test/parser/suite/ts/pass/3eba5401bd76d253.ts
-✓ test/parser/suite/ts/pass/3ebc3ff32e8e114e.ts
+✗ test/parser/suite/ts/pass/3eba5401bd76d253.ts (parse errors)
+error: A 'declare' modifier cannot be used in an already ambient context.
+   |
+ 3 | declare namespace M {
+ 4 |   declare function F();
+   |   ^^^^^^^
+ 5 | }
+   |
+
+✗ test/parser/suite/ts/pass/3ebc3ff32e8e114e.ts (parse errors)
+error: An object literal cannot have multiple properties with the same name.
+   |
+22 |     "0": '',
+23 |     0: ''
+   |     ^
+24 | }
+   |
+
 ✓ test/parser/suite/ts/pass/3ecac6d6184c5f4a.ts
 ✓ test/parser/suite/ts/pass/3eccd6c143b59515.module.ts
 ✓ test/parser/suite/ts/pass/3ed224be12d51e7c.ts
@@ -2178,6 +2393,7 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/4083957a77f08e00.ts
 ✓ test/parser/suite/ts/pass/40884a274f745f6d.ts
 ✓ test/parser/suite/ts/pass/408f3fb39748bf94.ts
+✓ test/parser/suite/ts/pass/40908d217c9e5ba5.ts
 ✓ test/parser/suite/ts/pass/4096e9b25ef94f8e.ts
 ✓ test/parser/suite/ts/pass/40b7202bf04e0462.ts
 ✓ test/parser/suite/ts/pass/40b9546472d60317.ts
@@ -2191,7 +2407,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/40d46d5ab9d3aa3a.module.ts
 ✓ test/parser/suite/ts/pass/40e9996a78cdf3f8.ts
 ✓ test/parser/suite/ts/pass/410467d2498e52a7.ts
-✓ test/parser/suite/ts/pass/41342b042bf3c830.ts
+✗ test/parser/suite/ts/pass/41342b042bf3c830.ts (parse errors)
+error: An object literal cannot have multiple properties with the same name.
+   |
+ 4 |     b: true, // OK
+ 5 |     a: 56,   // Duplicate
+   |     ^
+ 6 |     \u0061: "ss", // Duplicate
+   |
+
 ✓ test/parser/suite/ts/pass/413638f1f81368c6.ts
 ✓ test/parser/suite/ts/pass/41375cbeb320141f.ts
 ✓ test/parser/suite/ts/pass/414454457d9fca47.ts
@@ -2218,7 +2442,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/420cc4c66cf91a00.ts
 ✓ test/parser/suite/ts/pass/42142d07be119863.ts
 ✓ test/parser/suite/ts/pass/421751d10c015931.ts
-✓ test/parser/suite/ts/pass/421ff2d89342b152.d.ts
+✗ test/parser/suite/ts/pass/421ff2d89342b152.d.ts (parse errors)
+error: Statements are not allowed in ambient contexts.
+   |
+ 1 | // @target: es2015
+ 2 | try {
+   | ^^^
+ 3 | }
+   |
+
 ✓ test/parser/suite/ts/pass/42244e8c0243f3ae.ts
 ✓ test/parser/suite/ts/pass/42247781d22b0013.ts
 ✓ test/parser/suite/ts/pass/422b52916ee5c433.ts
@@ -2227,7 +2459,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/4231882930a879a5.ts
 ✓ test/parser/suite/ts/pass/423bbd3b6738b4c9.ts
 ✓ test/parser/suite/ts/pass/423cc9461557abb7.ts
-✓ test/parser/suite/ts/pass/42401731ccbf0c39.ts
+✗ test/parser/suite/ts/pass/42401731ccbf0c39.ts (parse errors)
+error: A 'declare' modifier cannot be used in an already ambient context.
+   |
+ 2 | declare namespace M {
+ 3 |   declare namespace M2 {
+   |   ^^^^^^^
+ 4 |   }
+   |
+
 ✓ test/parser/suite/ts/pass/4242565c85430608.ts
 ✓ test/parser/suite/ts/pass/424f164db9c85161.ts
 ✓ test/parser/suite/ts/pass/4250426df7911c54.ts
@@ -2312,7 +2552,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/44ded8e6d1f5bb7a.ts
 ✓ test/parser/suite/ts/pass/44eca0f15c5f3925.module.ts
 ✓ test/parser/suite/ts/pass/44f74943d0e013ee.ts
-✓ test/parser/suite/ts/pass/44f74cd10f58da10.d.ts
+✗ test/parser/suite/ts/pass/44f74cd10f58da10.d.ts (parse errors)
+error: Statements are not allowed in ambient contexts.
+   |
+ 1 | //@target: ES5, ES2015
+ 2 | for (var i of e) {
+   | ^^^
+ 3 | }
+   |
+
 ✓ test/parser/suite/ts/pass/450442a7a0fbc63f.ts
 ✓ test/parser/suite/ts/pass/451119cde66a591c.ts
 ✓ test/parser/suite/ts/pass/451135648c4410f4.ts
@@ -2460,8 +2708,24 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/48cf5ad6a451757b.ts
 ✓ test/parser/suite/ts/pass/48df19ef35f6226b.ts
 ✓ test/parser/suite/ts/pass/48f7bd2c6f156f2a.ts
-✓ test/parser/suite/ts/pass/48f9773ddb8b6f7c.ts
-✓ test/parser/suite/ts/pass/48f979aa1e15c91f.ts
+✗ test/parser/suite/ts/pass/48f9773ddb8b6f7c.ts (parse errors)
+error: Duplicate identifier 'prototype'
+   |
+ 4 |     var f;
+ 5 |     var prototype; // This should be error since prototype would be static property on class m
+   |         ^^^^^^^^^
+ 6 | }
+   |
+
+✗ test/parser/suite/ts/pass/48f979aa1e15c91f.ts (parse errors)
+error: A default export can only be used in an ECMAScript-style module.
+   |
+ 2 | namespace ns_function {
+ 3 |     export default function () {}
+   |            ^^^^^^^
+ 4 | }
+   |
+
 ✓ test/parser/suite/ts/pass/48fbefb336d837c5.module.ts
 ✓ test/parser/suite/ts/pass/4901e5b78061a68e.ts
 ✓ test/parser/suite/ts/pass/4908a33eb532c100.ts
@@ -2563,7 +2827,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/4bd0b8426b391a64.ts
 ✓ test/parser/suite/ts/pass/4bdce05e871a1aad.ts
 ✓ test/parser/suite/ts/pass/4bddcd82ce535488.ts
-✓ test/parser/suite/ts/pass/4bdff05c4bf9a274.module.ts
+✗ test/parser/suite/ts/pass/4bdff05c4bf9a274.module.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+ 8 | class Query<A extends Attributes<keyof A>> {
+ 9 |     multiply<B extends Attributes<keyof B>>(x: B): Query<A & B>;
+   |     ^^^^^^^^
+10 | }
+   |
+
 ✓ test/parser/suite/ts/pass/4bef90a4e29cb67e.ts
 ✓ test/parser/suite/ts/pass/4bf8cf604d3fff39.ts
 ✓ test/parser/suite/ts/pass/4c0278e22bc994e5.ts
@@ -2653,7 +2925,14 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/4e1a000fee8e4d0b.ts
 ✓ test/parser/suite/ts/pass/4e1df85a9695e3b0.module.ts
 ✓ test/parser/suite/ts/pass/4e1e617837cea471.ts
-✓ test/parser/suite/ts/pass/4e236ccc54273dab.ts
+✗ test/parser/suite/ts/pass/4e236ccc54273dab.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+ 1 | function f([]?): any;
+   |          ^
+ 2 | 
+   |
+
 ✓ test/parser/suite/ts/pass/4e4175a603a6e6e6.ts
 ✓ test/parser/suite/ts/pass/4e481b759339cfe2.ts
 ✓ test/parser/suite/ts/pass/4e4ac429767ca2f9.ts
@@ -2677,7 +2956,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/4ee0f78c8af39ea4.module.ts
 ✓ test/parser/suite/ts/pass/4ee64abe9dd2fac1.ts
 ✓ test/parser/suite/ts/pass/4ee8cdff57cb6054.ts
-✓ test/parser/suite/ts/pass/4ef2fc14e5fd3697.ts
+✗ test/parser/suite/ts/pass/4ef2fc14e5fd3697.ts (parse errors)
+error: Overload signatures must all be ambient or non-ambient.
+   |
+86 | //Function overloads with differing ambience
+87 | declare function dfn1();
+   |                  ^^^^
+88 | function dfn1(s: string);
+   |
+
 ✓ test/parser/suite/ts/pass/4ef6cc586c65225f.ts
 ✓ test/parser/suite/ts/pass/4ef992a64c594c09.module.ts
 ✓ test/parser/suite/ts/pass/4f02f07ac2a5a43c.ts
@@ -2728,7 +3015,17 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/507cd77c332189a0.ts
 ✓ test/parser/suite/ts/pass/5084b44ad34a5b80.ts
 ✓ test/parser/suite/ts/pass/508d129075d34f50.module.ts
-✓ test/parser/suite/ts/pass/508fcb82092c6e8f.d.ts
+✗ test/parser/suite/ts/pass/508fcb82092c6e8f.d.ts (parse errors)
+error: Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier.
+   |
+ 1 | // @target: es2015
+ 2 | module "Foo" {
+   | ^^^^^^
+ 3 | }
+   |
+   = help: Write 'declare' before the declaration, or export it
+
+
 ✓ test/parser/suite/ts/pass/509f51334489bc09.ts
 ✓ test/parser/suite/ts/pass/50a0e21f558965fd.ts
 ✓ test/parser/suite/ts/pass/50a85f4eeff0066d.ts
@@ -2784,6 +3081,7 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/521678a2a98db1c5.ts
 ✓ test/parser/suite/ts/pass/522026c7caff4753.ts
 ✓ test/parser/suite/ts/pass/5223f7dfeb872bfb.ts
+✓ test/parser/suite/ts/pass/522645c078badffd.ts
 ✓ test/parser/suite/ts/pass/522e0f0b2ce2526f.ts
 ✓ test/parser/suite/ts/pass/523e216f71d6f787.ts
 ✓ test/parser/suite/ts/pass/5248ea7ccda6ef38.module.ts
@@ -2842,7 +3140,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/53cf729b4bd1b5f4.ts
 ✓ test/parser/suite/ts/pass/53d46d824f2b1dc9.ts
 ✓ test/parser/suite/ts/pass/53da75649017afb6.ts
-✓ test/parser/suite/ts/pass/53dc6bc44e432459.ts
+✗ test/parser/suite/ts/pass/53dc6bc44e432459.ts (parse errors)
+error: A label is not allowed here.
+   |
+ 6 |   var v0 = x;
+ 7 |   foo: var y;
+   |   ^^^
+ 8 |   (function() { return x + v0});
+   |
+
 ✓ test/parser/suite/ts/pass/53ecfafe0a6322e7.ts
 ✓ test/parser/suite/ts/pass/53ef4c5093dcafd0.ts
 ✓ test/parser/suite/ts/pass/53f0070242dc148e.ts
@@ -2890,7 +3196,14 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/558ca20b7b1284c1.ts
 ✓ test/parser/suite/ts/pass/559ccd2b010d391c.ts
 ✓ test/parser/suite/ts/pass/559e54f4420ec4e4.ts
-✓ test/parser/suite/ts/pass/55a146e02dec82ba.d.ts
+✗ test/parser/suite/ts/pass/55a146e02dec82ba.d.ts (parse errors)
+error: Statements are not allowed in ambient contexts.
+   |
+ 1 | // @target: es2015
+ 2 | debugger;
+   | ^^^^^^^^
+   |
+
 ✓ test/parser/suite/ts/pass/55b4f8cc2eed83f7.ts
 ✓ test/parser/suite/ts/pass/55c44523b343e5fd.ts
 ✓ test/parser/suite/ts/pass/55c6976ebee128de.ts
@@ -2930,7 +3243,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/56b82f76505a52b8.ts
 ✓ test/parser/suite/ts/pass/56ba70450dd41da9.ts
 ✓ test/parser/suite/ts/pass/56c3183a04eb0bd5.ts
-✓ test/parser/suite/ts/pass/56c6d787754b38f3.d.ts
+✗ test/parser/suite/ts/pass/56c6d787754b38f3.d.ts (parse errors)
+error: Statements are not allowed in ambient contexts.
+   |
+ 1 | // @target: es2015
+ 2 | with (foo) {
+   | ^^^^
+ 3 | }
+   |
+
 ✓ test/parser/suite/ts/pass/56cf016a4b9714ba.ts
 ✓ test/parser/suite/ts/pass/56d444ad62e8e6b2.ts
 ✓ test/parser/suite/ts/pass/56d6844ee47745f7.ts
@@ -2950,7 +3271,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/57586ef59062e7b4.module.ts
 ✓ test/parser/suite/ts/pass/575d9c189ec8c075.module.ts
 ✓ test/parser/suite/ts/pass/5760a6a745941056.ts
-✓ test/parser/suite/ts/pass/5770d17182f10d97.ts
+✗ test/parser/suite/ts/pass/5770d17182f10d97.ts (parse errors)
+error: A 'declare' modifier cannot be used in an already ambient context.
+   |
+ 2 | declare namespace M {
+ 3 |   declare enum E {
+   |   ^^^^^^^
+ 4 |   }
+   |
+
 ✓ test/parser/suite/ts/pass/577c2e40163e6610.ts
 ✓ test/parser/suite/ts/pass/5782c3abfbf92c90.ts
 ✓ test/parser/suite/ts/pass/57830728db3c5623.ts
@@ -2999,7 +3328,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/58f62cf274636e7f.module.tsx
 ✓ test/parser/suite/ts/pass/58f7d8bae342bebc.ts
 ✓ test/parser/suite/ts/pass/58fc503ec10a2f20.ts
-✓ test/parser/suite/ts/pass/58fd8872c665ae42.ts
+✗ test/parser/suite/ts/pass/58fd8872c665ae42.ts (parse errors)
+error: Overload signatures must all be ambient or non-ambient.
+   |
+23 | 
+24 | declare function EF1(a:number, b:number):number;
+   |                  ^^^
+25 | 
+   |
+
 ✓ test/parser/suite/ts/pass/590a829097677477.ts
 ✓ test/parser/suite/ts/pass/590cb9441f950f35.ts
 ✓ test/parser/suite/ts/pass/591f6ae979d1d43e.ts
@@ -3021,7 +3358,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/59a1f7631000c36f.ts
 ✓ test/parser/suite/ts/pass/59a21cbaf0acf243.ts
 ✓ test/parser/suite/ts/pass/59aed7652f260dea.ts
-✓ test/parser/suite/ts/pass/59af65116774df96.ts
+✗ test/parser/suite/ts/pass/59af65116774df96.ts (parse errors)
+error: Function implementation name must be 'foo'.
+   |
+ 3 |     function foo();
+ 4 |     function bar() { }
+   |              ^^^
+ 5 | }
+   |
+
 ✓ test/parser/suite/ts/pass/59b497fc65b4d4a1.ts
 ✓ test/parser/suite/ts/pass/59b9f99671815eca.ts
 ✓ test/parser/suite/ts/pass/59bc1bc656bae01e.ts
@@ -3092,7 +3437,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/5b4d49826f8194bd.ts
 ✓ test/parser/suite/ts/pass/5b5561bb90579310.ts
 ✓ test/parser/suite/ts/pass/5b62991127f3797b.ts
-✓ test/parser/suite/ts/pass/5b6d4baa69bcf61e.ts
+✗ test/parser/suite/ts/pass/5b6d4baa69bcf61e.ts (parse errors)
+error: A namespace declaration cannot be located prior to a class or function with which it is merged.
+   |
+ 5 | 
+ 6 | namespace m2a { var y = 2; }
+   |           ^^^
+ 7 | function m2a() { }; // error since the module is instantiated
+   |
+
 ✓ test/parser/suite/ts/pass/5b6f6a10ea8590f3.ts
 ✓ test/parser/suite/ts/pass/5b71747941fe3c90.ts
 ✓ test/parser/suite/ts/pass/5b762932794f58da.ts
@@ -3170,7 +3523,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/5dc1c5bb71707bd1.ts
 ✓ test/parser/suite/ts/pass/5dc34fd12213b0df.ts
 ✓ test/parser/suite/ts/pass/5dce4a45fe510461.ts
-✓ test/parser/suite/ts/pass/5ddef8a0cde689a7.ts
+✗ test/parser/suite/ts/pass/5ddef8a0cde689a7.ts (parse errors)
+error: Export declarations are not permitted in a namespace.
+   |
+ 3 | namespace N {
+ 4 |   export { x };
+   |   ^^^^^^^^^^^^^
+ 5 | }
+   |
+
 ✓ test/parser/suite/ts/pass/5deab7a80228cbb1.ts
 ✓ test/parser/suite/ts/pass/5df39cb5e0791f6b.ts
 ✓ test/parser/suite/ts/pass/5dfee53b1a4c0175.ts
@@ -3180,7 +3541,17 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/5e0ba5cedab0d3bf.ts
 ✓ test/parser/suite/ts/pass/5e116dd6e4c063d7.ts
 ✓ test/parser/suite/ts/pass/5e170e501ca28d2c.ts
-✓ test/parser/suite/ts/pass/5e1b8c66a5a8983f.ts
+✗ test/parser/suite/ts/pass/5e1b8c66a5a8983f.ts (parse errors)
+error: Only ambient modules can use quoted names.
+   |
+ 1 | // @target: es2015
+ 2 | module 'M' {}
+   |        ^^^
+ 3 | 
+   |
+   = help: Add 'declare' before the declaration, or name it with an identifier
+
+
 ✓ test/parser/suite/ts/pass/5e1cecc0f48b6553.ts
 ✓ test/parser/suite/ts/pass/5e1e204804ca25cd.ts
 ✓ test/parser/suite/ts/pass/5e2fe6d263fc43ff.ts
@@ -3191,7 +3562,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/5e7017d0f8287bb4.ts
 ✓ test/parser/suite/ts/pass/5e703e62322f71c9.ts
 ✓ test/parser/suite/ts/pass/5e71a2050a74185a.ts
-✓ test/parser/suite/ts/pass/5e75887d27529ce1.d.ts
+✗ test/parser/suite/ts/pass/5e75887d27529ce1.d.ts (parse errors)
+error: Statements are not allowed in ambient contexts.
+   |
+ 1 | // @target: es2015
+ 2 | while (e) {
+   | ^^^^^
+ 3 | }
+   |
+
 ✓ test/parser/suite/ts/pass/5e89ac9dd8c8aea8.ts
 ✓ test/parser/suite/ts/pass/5e9b6556ec56ad5c.ts
 ✓ test/parser/suite/ts/pass/5e9d270956fedc3b.ts
@@ -3209,7 +3588,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/5f37ee17dee23488.ts
 ✓ test/parser/suite/ts/pass/5f426fa39823a214.ts
 ✓ test/parser/suite/ts/pass/5f4421f0ae4c2b9c.ts
-✓ test/parser/suite/ts/pass/5f474def15afc0ba.module.ts
+✗ test/parser/suite/ts/pass/5f474def15afc0ba.module.ts (parse errors)
+error: An object literal cannot have multiple properties with the same name.
+   |
+ 4 |   x: 1,
+ 5 |   x: 2
+   |   ^
+ 6 | }
+   |
+
 ✓ test/parser/suite/ts/pass/5f4c5bd1cec5c169.ts
 ✓ test/parser/suite/ts/pass/5f4ffd70a8097e76.ts
 ✓ test/parser/suite/ts/pass/5f52224f93570d7a.ts
@@ -3345,7 +3732,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/6354ba0537f3650d.ts
 ✓ test/parser/suite/ts/pass/635eb27d8bd80a84.ts
 ✓ test/parser/suite/ts/pass/636461993d48f4a8.ts
-✓ test/parser/suite/ts/pass/636d00f90906b458.module.ts
+✗ test/parser/suite/ts/pass/636d00f90906b458.module.ts (parse errors)
+error: Overload signatures must all be ambient or non-ambient.
+   |
+ 8 | 
+ 9 | declare function bar();
+   |                  ^^^
+10 | export function bar(s: string);
+   |
+
 ✓ test/parser/suite/ts/pass/6377aee82ae28153.module.ts
 ✓ test/parser/suite/ts/pass/637835452612af5a.ts
 ✓ test/parser/suite/ts/pass/637ec58f8f1ba8c7.ts
@@ -3373,7 +3768,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/641bb838b0eae426.ts
 ✓ test/parser/suite/ts/pass/641cc70471575d91.ts
 ✓ test/parser/suite/ts/pass/6433a5e9d24d6caa.ts
-✓ test/parser/suite/ts/pass/6435e0ac3f4d3dfe.ts
+✗ test/parser/suite/ts/pass/6435e0ac3f4d3dfe.ts (parse errors)
+error: An object literal cannot have multiple properties with the same name.
+   |
+45 |     foo: '',
+46 |     foo: '',
+   |     ^^^
+47 |     bar: () => { },
+   |
+
 ✓ test/parser/suite/ts/pass/64546200302153a8.ts
 ✓ test/parser/suite/ts/pass/64601d386b9d40e3.ts
 ✓ test/parser/suite/ts/pass/646c8d963a7a6025.ts
@@ -3383,7 +3786,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/64876bd1bbff4b15.ts
 ✓ test/parser/suite/ts/pass/6491e6cbfe2cfe9f.ts
 ✓ test/parser/suite/ts/pass/64955a5960b9dbf1.module.ts
-✓ test/parser/suite/ts/pass/64a28c8f2a35211f.ts
+✗ test/parser/suite/ts/pass/64a28c8f2a35211f.ts (parse errors)
+error: Ambient modules cannot be nested in other modules or namespaces.
+   |
+ 2 | namespace M {
+ 3 |     export declare module "M" { }
+   |                           ^^^
+ 4 | }
+   |
+
 ✓ test/parser/suite/ts/pass/64a8730d9826c5bf.ts
 ✓ test/parser/suite/ts/pass/64ad60b872ef07ad.ts
 ✓ test/parser/suite/ts/pass/64b3364c35f55098.module.ts
@@ -3420,7 +3831,16 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/65992d184a46c9fd.ts
 ✓ test/parser/suite/ts/pass/65ae566dfe501746.ts
 ✓ test/parser/suite/ts/pass/65b3d0ebe796798a.ts
-✓ test/parser/suite/ts/pass/65b801024ddbf3ae.ts
+✗ test/parser/suite/ts/pass/65b801024ddbf3ae.ts (parse errors)
+error: ';' expected.
+   |
+ 1 | foo as any = 10;
+   |            ^
+ 2 | ({ a: b as any = 2000 } = x);
+   |
+   = help: A cast is not an assignment target; parenthesize the whole target
+
+
 ✓ test/parser/suite/ts/pass/65badf4be15a2a42.ts
 ✓ test/parser/suite/ts/pass/65c7399244c7d3f9.ts
 ✓ test/parser/suite/ts/pass/65d5c5fa9998d513.ts
@@ -3444,7 +3864,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/6666ef32da7ef101.ts
 ✓ test/parser/suite/ts/pass/6667a691c44cf453.ts
 ✓ test/parser/suite/ts/pass/66773104b0314ad1.ts
-✓ test/parser/suite/ts/pass/6679bcb0abdde15d.ts
+✗ test/parser/suite/ts/pass/6679bcb0abdde15d.ts (parse errors)
+error: Identifier expected. 'yield' is a reserved word in strict mode.
+   |
+ 3 |    // Legal to use 'yield' in a type context.
+ 4 |    var v: yield;
+   |           ^^^^^
+ 5 | }
+   |
+
 ✓ test/parser/suite/ts/pass/6682503aca184a01.ts
 ✓ test/parser/suite/ts/pass/6682765fea731d94.ts
 ✓ test/parser/suite/ts/pass/6682a8bda9ae935f.ts
@@ -3538,7 +3966,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/694f1344a4bf1067.ts
 ✓ test/parser/suite/ts/pass/6953567263dbef78.module.ts
 ✓ test/parser/suite/ts/pass/69554671a4ed3bad.ts
-✓ test/parser/suite/ts/pass/696ca8a0d195ef52.ts
+✗ test/parser/suite/ts/pass/696ca8a0d195ef52.ts (parse errors)
+error: Export declarations are not permitted in a namespace.
+   |
+ 7 | declare namespace N {
+ 8 |     export { x } from "mod"; // Error
+   |                       ^^^^^
+ 9 | }
+   |
+
 ✓ test/parser/suite/ts/pass/6970e870adf14cce.ts
 ✓ test/parser/suite/ts/pass/69730a5f753c3a4d.ts
 ✓ test/parser/suite/ts/pass/69765e61aa145c40.ts
@@ -3566,6 +4002,7 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/6a077b173dace474.ts
 ✓ test/parser/suite/ts/pass/6a09fe3454430cf0.ts
 ✓ test/parser/suite/ts/pass/6a0cb0fdf8f038fe.ts
+✓ test/parser/suite/ts/pass/6a1564ac67449b79.ts
 ✓ test/parser/suite/ts/pass/6a176e64031b754f.ts
 ✓ test/parser/suite/ts/pass/6a2fa81a80adf519.ts
 ✓ test/parser/suite/ts/pass/6a32d2bc62353947.ts
@@ -3656,7 +4093,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/6c6942c34894cf77.ts
 ✓ test/parser/suite/ts/pass/6c6ea36ab1115050.module.ts
 ✓ test/parser/suite/ts/pass/6c727c63e4d747bc.ts
-✓ test/parser/suite/ts/pass/6c7390324de0828c.ts
+✗ test/parser/suite/ts/pass/6c7390324de0828c.ts (parse errors)
+error: Duplicate identifier 'Origin'
+   |
+ 4 | 
+ 5 |     static Origin: Point = { x: 0, y: 0 };
+   |            ^^^^^^
+ 6 | }
+   |
+
 ✓ test/parser/suite/ts/pass/6c7b77fd023022cf.ts
 ✓ test/parser/suite/ts/pass/6c7e8ee00813377f.ts
 ✓ test/parser/suite/ts/pass/6c89714e156477b1.ts
@@ -3684,7 +4129,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/6d4a24156bafdfe1.ts
 ✓ test/parser/suite/ts/pass/6d4abf605196af1a.ts
 ✓ test/parser/suite/ts/pass/6d7949f1bd209ff9.ts
-✓ test/parser/suite/ts/pass/6d843cc4c038c287.ts
+✗ test/parser/suite/ts/pass/6d843cc4c038c287.ts (parse errors)
+error: Identifier expected. 'yield' is a reserved word in strict mode.
+   |
+ 7 |     yield 0;
+ 8 |     var v: typeof yield;
+   |                   ^^^^^
+ 9 | }
+   |
+
 ✓ test/parser/suite/ts/pass/6da3d2288c468746.ts
 ✓ test/parser/suite/ts/pass/6db0ba749bb332a3.ts
 ✓ test/parser/suite/ts/pass/6db9acb57c1f0a00.ts
@@ -3722,13 +4175,31 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/6e971bd85152e1d8.ts
 ✓ test/parser/suite/ts/pass/6e98c2cf4dcb6c20.ts
 ✓ test/parser/suite/ts/pass/6e9f41326d13329f.ts
-✓ test/parser/suite/ts/pass/6eaac61625385e7c.ts
+✗ test/parser/suite/ts/pass/6eaac61625385e7c.ts (parse errors)
+error: '{' expected.
+   |
+16 |     abstract notAllowed: string;
+17 |     get concreteWithNoBody(): string;
+   |                                     ^
+18 | }
+   |
+   = help: Add a body, or remove the accessor
+
+
 ✓ test/parser/suite/ts/pass/6eab08368cd98600.ts
 ✓ test/parser/suite/ts/pass/6eacc45c45cfe26a.ts
 ✓ test/parser/suite/ts/pass/6eb58c895dde046e.ts
 ✓ test/parser/suite/ts/pass/6ec1bb55ff1310e0.ts
 ✓ test/parser/suite/ts/pass/6ecfb571631a4981.ts
-✓ test/parser/suite/ts/pass/6edbab37bcc50b32.ts
+✗ test/parser/suite/ts/pass/6edbab37bcc50b32.ts (parse errors)
+error: Statements are not allowed in ambient contexts.
+   |
+ 2 | declare namespace ambiModule {
+ 3 |    export interface i1 { };
+   |                           ^
+ 4 |    export interface i2 { }
+   |
+
 ✓ test/parser/suite/ts/pass/6ee0cb0d823823bf.ts
 ✓ test/parser/suite/ts/pass/6eec7f73ef83b371.ts
 ✓ test/parser/suite/ts/pass/6eeeaa7549f475ac.ts
@@ -3816,7 +4287,14 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/71402cbb1b32eab2.ts
 ✓ test/parser/suite/ts/pass/714802d7642aabc8.ts
 ✓ test/parser/suite/ts/pass/714a11f1b1ca2767.ts
-✓ test/parser/suite/ts/pass/7158dfb3b9420822.ts
+✗ test/parser/suite/ts/pass/7158dfb3b9420822.ts (parse errors)
+error: A 'declare' modifier cannot be used with an import declaration.
+   |
+ 1 | // @target: es2015
+ 2 | declare import a = b;
+   | ^^^^^^^
+   |
+
 ✓ test/parser/suite/ts/pass/715b094ad2dc5583.ts
 ✓ test/parser/suite/ts/pass/7161f6b26c538d59.ts
 ✓ test/parser/suite/ts/pass/7174220d35913f10.ts
@@ -3958,9 +4436,26 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/759870caf527cc11.ts
 ✓ test/parser/suite/ts/pass/75add7e6b108dd7d.ts
 ✓ test/parser/suite/ts/pass/75b552dd66ff24a1.module.ts
-✓ test/parser/suite/ts/pass/75b6b4bbeefc890c.d.ts
+✗ test/parser/suite/ts/pass/75b6b4bbeefc890c.d.ts (parse errors)
+error: Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier.
+   |
+ 1 | // @target: es2015
+ 2 | namespace M {
+   | ^^^^^^^^^
+ 3 | }
+   |
+   = help: Write 'declare' before the declaration, or export it
+
+
 ✓ test/parser/suite/ts/pass/75bb9e2824f3eec6.ts
-✓ test/parser/suite/ts/pass/75bc1fcd65a9aecb.d.ts
+✗ test/parser/suite/ts/pass/75bc1fcd65a9aecb.d.ts (parse errors)
+error: Statements are not allowed in ambient contexts.
+   |
+ 1 | // @target: es2015
+ 2 | Foo();
+   | ^^^
+   |
+
 ✓ test/parser/suite/ts/pass/75c071983a3d9197.ts
 ✓ test/parser/suite/ts/pass/75c1b38d28a9b052.ts
 ✓ test/parser/suite/ts/pass/75d6a951590324ed.ts
@@ -4007,6 +4502,7 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/7707eb6ba25c84e0.ts
 ✓ test/parser/suite/ts/pass/7708a2a4e731b346.ts
 ✓ test/parser/suite/ts/pass/770d26b3bfdf7cef.ts
+✓ test/parser/suite/ts/pass/77129ff107af8bd8.ts
 ✓ test/parser/suite/ts/pass/771583b9320d82b7.ts
 ✓ test/parser/suite/ts/pass/7716858393fa1c32.ts
 ✓ test/parser/suite/ts/pass/771a734cd2057b9b.ts
@@ -4036,7 +4532,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/77b33bf8b72308ad.ts
 ✓ test/parser/suite/ts/pass/77b76888d68e1fd1.ts
 ✓ test/parser/suite/ts/pass/77b88de0b23ae640.ts
-✓ test/parser/suite/ts/pass/77c6fc7bc013a992.ts
+✗ test/parser/suite/ts/pass/77c6fc7bc013a992.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+46 |     abstract nom(): boolean;
+47 |     nom(x : number): boolean; // error -- use of modifier abstract must match on all overloads.
+   |     ^^^
+48 | }
+   |
+
 ✓ test/parser/suite/ts/pass/77c841b6c89fdf0e.ts
 ✓ test/parser/suite/ts/pass/77caaf580d653e3e.ts
 ✓ test/parser/suite/ts/pass/77de778731fdca97.ts
@@ -4080,7 +4584,13 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/7915c4612af6f0eb.ts
 ✓ test/parser/suite/ts/pass/791aba5754067fe3.ts
 ✓ test/parser/suite/ts/pass/7925a5e224c26929.ts
-✓ test/parser/suite/ts/pass/7929bb346d04f348.ts
+✗ test/parser/suite/ts/pass/7929bb346d04f348.ts (parse errors)
+error: A 'namespace' declaration should not be declared using the 'module' keyword. Please use the 'namespace' keyword instead.
+   |
+ 1 | module M {}
+   |        ^
+   |
+
 ✓ test/parser/suite/ts/pass/792f7d5f23c47247.ts
 ✓ test/parser/suite/ts/pass/7931e8850009ad6e.ts
 ✓ test/parser/suite/ts/pass/793884ede7cf8947.ts
@@ -4119,7 +4629,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/7a5e3b4eb648f0b8.ts
 ✓ test/parser/suite/ts/pass/7a632bdbc90ba3e3.ts
 ✓ test/parser/suite/ts/pass/7a730e9a67103577.module.ts
-✓ test/parser/suite/ts/pass/7a8449abb30fc454.ts
+✗ test/parser/suite/ts/pass/7a8449abb30fc454.ts (parse errors)
+error: An object literal cannot have multiple properties with the same name.
+   |
+28 |   equal: "first",
+29 |   equal: "second",
+   |   ^^^^^
+30 |   ["equal"]: "last",
+   |
+
 ✓ test/parser/suite/ts/pass/7a846d4ada854b28.ts
 ✓ test/parser/suite/ts/pass/7a8f7826069ea4ea.ts
 ✓ test/parser/suite/ts/pass/7a98574703285ab1.module.ts
@@ -4144,7 +4662,16 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/7b03eeb06acbd40c.ts
 ✓ test/parser/suite/ts/pass/7b1351b56babd66c.ts
 ✓ test/parser/suite/ts/pass/7b13977d6e335da1.ts
-✓ test/parser/suite/ts/pass/7b164c3ee6071375.d.ts
+✗ test/parser/suite/ts/pass/7b164c3ee6071375.d.ts (parse errors)
+error: Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier.
+   |
+ 1 | // @target: es2015
+ 2 | var v;
+   | ^^^
+   |
+   = help: Write 'declare' before the declaration, or export it
+
+
 ✓ test/parser/suite/ts/pass/7b2324f6cd686197.ts
 ✓ test/parser/suite/ts/pass/7b2837f07342292f.ts
 ✓ test/parser/suite/ts/pass/7b294562e0cbc7d2.ts
@@ -4156,7 +4683,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/7b4d484de44372db.ts
 ✓ test/parser/suite/ts/pass/7b4d9795e7f10565.ts
 ✓ test/parser/suite/ts/pass/7b50a1efd99ff88f.ts
-✓ test/parser/suite/ts/pass/7b55106f247e1e3b.module.ts
+✗ test/parser/suite/ts/pass/7b55106f247e1e3b.module.ts (parse errors)
+error: Individual declarations in merged declaration 'Foo' must be all exported or all local.
+   |
+11 | 
+12 | interface Foo {
+   |           ^^^
+13 | }
+   |
+
 ✓ test/parser/suite/ts/pass/7b5aea80f1955228.ts
 ✓ test/parser/suite/ts/pass/7b61da6b31353e78.ts
 ✓ test/parser/suite/ts/pass/7b62942ad93d3041.ts
@@ -4182,7 +4717,17 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/7bdeddde046bd205.ts
 ✓ test/parser/suite/ts/pass/7be722275b2adc9e.ts
 ✓ test/parser/suite/ts/pass/7bec5ec140e8c4d5.ts
-✓ test/parser/suite/ts/pass/7bf05cecb2d26603.d.ts
+✗ test/parser/suite/ts/pass/7bf05cecb2d26603.d.ts (parse errors)
+error: Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier.
+   |
+ 1 | // @target: es2015
+ 2 | enum E {
+   | ^^^^
+ 3 |    A = 1
+   |
+   = help: Write 'declare' before the declaration, or export it
+
+
 ✓ test/parser/suite/ts/pass/7bf17a9061b40122.ts
 ✓ test/parser/suite/ts/pass/7bf560e27add7d34.ts
 ✓ test/parser/suite/ts/pass/7bf8cd16f6aef622.ts
@@ -4298,7 +4843,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/7f2b051431154844.ts
 ✓ test/parser/suite/ts/pass/7f2fe15557f47521.ts
 ✓ test/parser/suite/ts/pass/7f35beb6cda670c0.ts
-✓ test/parser/suite/ts/pass/7f3765144c3e557a.ts
+✗ test/parser/suite/ts/pass/7f3765144c3e557a.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+ 6 |     }
+ 7 |     private foo(s: string): string;
+   |             ^^^
+ 8 | }
+   |
+
 ✓ test/parser/suite/ts/pass/7f3a179ec973d307.ts
 ✓ test/parser/suite/ts/pass/7f44167d86286388.module.ts
 ✓ test/parser/suite/ts/pass/7f45827c7ecfe378.ts
@@ -4370,7 +4923,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/8188665912b153bb.ts
 ✓ test/parser/suite/ts/pass/819140ffd8105c12.ts
 ✓ test/parser/suite/ts/pass/819ed1783fddcafc.ts
-✓ test/parser/suite/ts/pass/81a7fe7f5d05d3ef.ts
+✗ test/parser/suite/ts/pass/81a7fe7f5d05d3ef.ts (parse errors)
+error: Duplicate identifier 'fn'
+   |
+ 5 | 
+ 6 |     static fn<U>(id: U) { }
+   |            ^^
+ 7 | }
+   |
+
 ✓ test/parser/suite/ts/pass/81ad528c2b3dad23.ts
 ✓ test/parser/suite/ts/pass/81b359ef53c95137.ts
 ✓ test/parser/suite/ts/pass/81b3acdea779c9ba.ts
@@ -4411,7 +4972,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/82b1727852a1dc6a.ts
 ✓ test/parser/suite/ts/pass/82b8cfb1d27627ce.ts
 ✓ test/parser/suite/ts/pass/82c0d1ad245dcbcd.ts
-✓ test/parser/suite/ts/pass/82d0c427cf19d4f8.d.ts
+✗ test/parser/suite/ts/pass/82d0c427cf19d4f8.d.ts (parse errors)
+error: Statements are not allowed in ambient contexts.
+   |
+ 1 | // @target: es2015
+ 2 | if (foo) {
+   | ^^
+ 3 | }
+   |
+
 ✓ test/parser/suite/ts/pass/82d1f32750b0a021.ts
 ✓ test/parser/suite/ts/pass/82d7cf2791a38fb6.ts
 ✓ test/parser/suite/ts/pass/82d7dfe022dc72c8.ts
@@ -4421,7 +4990,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/82e86798aa2481bb.ts
 ✓ test/parser/suite/ts/pass/82efc1afef8acfb0.ts
 ✓ test/parser/suite/ts/pass/82f9b39e7983f146.ts
-✓ test/parser/suite/ts/pass/82fcab40451e3ee8.ts
+✗ test/parser/suite/ts/pass/82fcab40451e3ee8.ts (parse errors)
+error: An object literal cannot have multiple properties with the same name.
+   |
+28 |     1: 1,
+29 |     1.0: 1,
+   |     ^^^
+30 |     1.: 1,
+   |
+
 ✓ test/parser/suite/ts/pass/8300e74bf6a9731a.ts
 ✓ test/parser/suite/ts/pass/83092fa3f85fcec5.ts
 ✓ test/parser/suite/ts/pass/8328d9cd305226fe.ts
@@ -4603,7 +5180,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/87fa69a8ae081291.ts
 ✓ test/parser/suite/ts/pass/88033a36c3a0bdd1.ts
 ✓ test/parser/suite/ts/pass/882992128553179d.ts
-✓ test/parser/suite/ts/pass/882d4b8885d3e6c0.ts
+✗ test/parser/suite/ts/pass/882d4b8885d3e6c0.ts (parse errors)
+error: Function implementation name must be 'foo'.
+   |
+ 4 |    foo();
+ 5 |    bar() { }
+   |    ^^^
+ 6 | }
+   |
+
 ✓ test/parser/suite/ts/pass/8846b24b8619505f.ts
 ✓ test/parser/suite/ts/pass/88470e3b666e9d74.ts
 ✓ test/parser/suite/ts/pass/884c475d77e84df5.ts
@@ -4739,7 +5324,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/8c2e933b26c2cf0e.ts
 ✓ test/parser/suite/ts/pass/8c34b6fa305f15a7.ts
 ✓ test/parser/suite/ts/pass/8c3660f569386b81.ts
-✓ test/parser/suite/ts/pass/8c39c7bf41e46395.ts
+✗ test/parser/suite/ts/pass/8c39c7bf41e46395.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+ 3 | class C {
+ 4 |    foo();
+   |    ^^^
+ 5 |    constructor() { }
+   |
+
 ✓ test/parser/suite/ts/pass/8c42ac4e315cb48b.ts
 ✓ test/parser/suite/ts/pass/8c430f75cb76281a.ts
 ✓ test/parser/suite/ts/pass/8c4617c9994215c9.ts
@@ -4822,7 +5415,17 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/8e8b089e2247c750.module.ts
 ✓ test/parser/suite/ts/pass/8e9aabf7bfb1159d.ts
 ✓ test/parser/suite/ts/pass/8e9fcf758abb0f5b.ts
-✓ test/parser/suite/ts/pass/8ea0d1d485714be4.ts
+✗ test/parser/suite/ts/pass/8ea0d1d485714be4.ts (parse errors)
+error: Augmentations for the global scope should have 'declare' modifier unless they appear in already ambient context.
+   |
+ 2 | // @strict: false
+ 3 | global {
+   | ^^^^^^
+ 4 |     interface Array<T> { x }
+   |
+   = help: Add 'declare' before the declaration
+
+
 ✓ test/parser/suite/ts/pass/8ea0d602cfbc1f7e.ts
 ✓ test/parser/suite/ts/pass/8ea2fffa0e48d872.ts
 ✓ test/parser/suite/ts/pass/8eb4cae2b5d280bf.ts
@@ -4880,7 +5483,14 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/90044bc11fd93387.module.ts
 ✓ test/parser/suite/ts/pass/9004a7294c0e9b13.module.ts
 ✓ test/parser/suite/ts/pass/90093f25152cbd25.ts
-✓ test/parser/suite/ts/pass/9012b2eaa0903b3b.module.ts
+✗ test/parser/suite/ts/pass/9012b2eaa0903b3b.module.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+ 1 | export default function(x?: number): void;
+   | ^^^^^^
+ 2 | 
+   |
+
 ✓ test/parser/suite/ts/pass/90231a6fdd0624a6.ts
 ✓ test/parser/suite/ts/pass/902b0e50a22e5e01.ts
 ✓ test/parser/suite/ts/pass/902bb6eaaaf7fa1e.ts
@@ -5014,11 +5624,37 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/93f18887ee47ea80.ts
 ✓ test/parser/suite/ts/pass/93f43578138da912.ts
 ✓ test/parser/suite/ts/pass/93f5f9fd38511d82.ts
-✓ test/parser/suite/ts/pass/93f72d3cbdeda46c.ts
+✗ test/parser/suite/ts/pass/93f72d3cbdeda46c.ts (parse errors)
+error: ';' expected.
+   |
+ 1 | <string>foo = '100';
+   |             ^
+ 2 | 
+   |
+   = help: A cast is not an assignment target; parenthesize the whole target
+
+
 ✓ test/parser/suite/ts/pass/93f7b6af955ef1b0.ts
-✓ test/parser/suite/ts/pass/93fb16865e3bdeb3.module.ts
+✗ test/parser/suite/ts/pass/93fb16865e3bdeb3.module.ts (parse errors)
+error: 'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible.
+   |
+ 2 | //@module: commonjs
+ 3 | export declare module "M" { }
+   | ^^^^^^
+   |
+
 ✓ test/parser/suite/ts/pass/93fb87e8f7d5f844.module.ts
-✓ test/parser/suite/ts/pass/94058e6d9019c4ee.ts
+✗ test/parser/suite/ts/pass/94058e6d9019c4ee.ts (parse errors)
+error: Only ambient modules can use quoted names.
+   |
+ 2 | namespace M.N.O {}
+ 3 | module "m" {}
+   |        ^^^
+ 4 | module 'n' {}
+   |
+   = help: Add 'declare' before the declaration, or name it with an identifier
+
+
 ✓ test/parser/suite/ts/pass/94064657cf615b9e.ts
 ✓ test/parser/suite/ts/pass/9409b03da6dff117.ts
 ✓ test/parser/suite/ts/pass/940eee43b842fe38.ts
@@ -5043,8 +5679,24 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/94afe805f54e56a2.ts
 ✓ test/parser/suite/ts/pass/94c6f7e7f0af35c8.ts
 ✓ test/parser/suite/ts/pass/94d0ba00773fb8fa.ts
-✓ test/parser/suite/ts/pass/94d2bec4cada0314.ts
-✓ test/parser/suite/ts/pass/94dd2f93b64be235.ts
+✗ test/parser/suite/ts/pass/94d2bec4cada0314.ts (parse errors)
+error: An object literal cannot have multiple properties with the same name.
+   |
+ 6 | 
+ 7 | var X = { 0b11: '', 3: '' };
+   |                     ^
+ 8 | 
+   |
+
+✗ test/parser/suite/ts/pass/94dd2f93b64be235.ts (parse errors)
+error: Overload signatures must all be ambient or non-ambient.
+   |
+20 | 
+21 | declare function EF1(a:number, b:number):number;
+   |                  ^^^
+22 | 
+   |
+
 ✓ test/parser/suite/ts/pass/94e4f153b9414f42.ts
 ✓ test/parser/suite/ts/pass/94ef46a35e968d78.ts
 ✓ test/parser/suite/ts/pass/94f247e34fdd571a.ts
@@ -5087,7 +5739,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/95d15acb18eadd6f.module.ts
 ✓ test/parser/suite/ts/pass/95d4a1eaab981cac.ts
 ✓ test/parser/suite/ts/pass/95d8c86027558e71.module.ts
-✓ test/parser/suite/ts/pass/95e3afef0093e6a4.module.ts
+✗ test/parser/suite/ts/pass/95e3afef0093e6a4.module.ts (parse errors)
+error: Augmentations for the global scope can only be directly nested in external modules or ambient module declarations.
+   |
+ 4 | namespace A {
+ 5 |     global {
+   |     ^^^^^^
+ 6 |         interface Array<T> { x }
+   |
+
 ✓ test/parser/suite/ts/pass/95e621597c1c1f61.ts
 ✓ test/parser/suite/ts/pass/95e6b436e51dfb2d.ts
 ✓ test/parser/suite/ts/pass/95ed40dfda687165.module.d.ts
@@ -5208,12 +5868,28 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/9945a7935c057a0b.ts
 ✓ test/parser/suite/ts/pass/994b7faa77647830.ts
 ✓ test/parser/suite/ts/pass/9953125082a3941a.ts
-✓ test/parser/suite/ts/pass/9953f6911dd63871.ts
+✗ test/parser/suite/ts/pass/9953f6911dd63871.ts (parse errors)
+error: Augmentations for the global scope can only be directly nested in external modules or ambient module declarations.
+   |
+ 2 | 
+ 3 | declare global {
+   |         ^^^^^^
+ 4 |   export let foo;
+   |
+
 ✓ test/parser/suite/ts/pass/99598711d700b5a4.ts
 ✓ test/parser/suite/ts/pass/995ec2fb4e1c410f.ts
 ✓ test/parser/suite/ts/pass/9966b8dc6111fa7e.module.tsx
 ✓ test/parser/suite/ts/pass/99677824dd4ebf93.ts
-✓ test/parser/suite/ts/pass/9967d9c28983fcae.ts
+✗ test/parser/suite/ts/pass/9967d9c28983fcae.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+ 3 | class C {
+ 4 |    foo();
+   |    ^^^
+ 5 | }
+   |
+
 ✓ test/parser/suite/ts/pass/997f84e34fdcef80.ts
 ✓ test/parser/suite/ts/pass/99844ecead6e0cbb.ts
 ✓ test/parser/suite/ts/pass/99876e8d9d3cc3b2.ts
@@ -5267,10 +5943,26 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/9b02f8cff7c21f80.ts
 ✓ test/parser/suite/ts/pass/9b06ce674d1f13e6.ts
 ✓ test/parser/suite/ts/pass/9b13cf7bce139a5e.ts
-✓ test/parser/suite/ts/pass/9b13ec2aea758ae4.ts
+✗ test/parser/suite/ts/pass/9b13ec2aea758ae4.ts (parse errors)
+error: Overload signatures must all be public, private or protected.
+   |
+ 4 |     private foo(x: number);
+ 5 |     public foo(x: number, y: string); // error
+   |            ^^^
+ 6 |     private foo(x: any, y?: any) { }
+   |
+
 ✓ test/parser/suite/ts/pass/9b14e3eab61c49d8.ts
 ✓ test/parser/suite/ts/pass/9b1dee1d5fe5a1b8.ts
-✓ test/parser/suite/ts/pass/9b21451d07676da6.ts
+✗ test/parser/suite/ts/pass/9b21451d07676da6.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+ 4 |    constructor();
+ 5 |    foo();
+   |    ^^^
+ 6 | }
+   |
+
 ✓ test/parser/suite/ts/pass/9b3a61d1d2465543.module.ts
 ✓ test/parser/suite/ts/pass/9b3a71840813632f.ts
 ✓ test/parser/suite/ts/pass/9b3aa66c34fe5cd1.ts
@@ -5406,7 +6098,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/9f9a0619be400d0c.ts
 ✓ test/parser/suite/ts/pass/9fa79e5099396040.ts
 ✓ test/parser/suite/ts/pass/9fab0c750fd7f9b4.ts
-✓ test/parser/suite/ts/pass/9fb167c416ab3367.d.ts
+✗ test/parser/suite/ts/pass/9fb167c416ab3367.d.ts (parse errors)
+error: Statements are not allowed in ambient contexts.
+   |
+ 1 | // @target: es2015
+ 2 | for (;;) {
+   | ^^^
+ 3 | }
+   |
+
 ✓ test/parser/suite/ts/pass/9fbba13663a31c16.ts
 ✓ test/parser/suite/ts/pass/9fbdac5111be3eb3.ts
 ✓ test/parser/suite/ts/pass/9fc2abc408ad9b10.ts
@@ -5443,7 +6143,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/a10554c926a90bcf.ts
 ✓ test/parser/suite/ts/pass/a1141d5e5ee8c710.ts
 ✓ test/parser/suite/ts/pass/a11a657242c4ae38.ts
-✓ test/parser/suite/ts/pass/a11f37d7d845510a.ts
+✗ test/parser/suite/ts/pass/a11f37d7d845510a.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+ 3 | namespace M {
+ 4 |    function foo();
+   |             ^^^
+ 5 | }
+   |
+
 ✓ test/parser/suite/ts/pass/a11fef45d6ac5a6e.ts
 ✓ test/parser/suite/ts/pass/a12b2c470b7e7bea.ts
 ✓ test/parser/suite/ts/pass/a1478aefd8c52d04.ts
@@ -5461,7 +6169,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/a191971eecff9d11.ts
 ✓ test/parser/suite/ts/pass/a1ac21b43dc7319a.ts
 ✓ test/parser/suite/ts/pass/a1b9a9f110c1f0ac.ts
-✓ test/parser/suite/ts/pass/a1c8100e59a792ea.ts
+✗ test/parser/suite/ts/pass/a1c8100e59a792ea.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+ 3 | class C {
+ 4 |    foo();
+   |    ^^^
+ 5 |    constructor();
+   |
+
 ✓ test/parser/suite/ts/pass/a1ca5278d09f138a.ts
 ✓ test/parser/suite/ts/pass/a1d959108bfd8fde.ts
 ✓ test/parser/suite/ts/pass/a1dfabef8a485948.ts
@@ -5477,7 +6193,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/a20a594c9e45a637.ts
 ✓ test/parser/suite/ts/pass/a212d1b1f13a2f08.ts
 ✓ test/parser/suite/ts/pass/a213d3ddeb5f4688.ts
-✓ test/parser/suite/ts/pass/a21bf1a103ee3aac.ts
+✗ test/parser/suite/ts/pass/a21bf1a103ee3aac.ts (parse errors)
+error: Duplicate function implementation.
+   |
+62 | 
+63 | function d0(x?) { }
+   |          ^^
+64 | function d0(x = 10) { }
+   |
+
 ✓ test/parser/suite/ts/pass/a2215f80611a146e.module.tsx
 ✓ test/parser/suite/ts/pass/a227c2417f73a8a8.ts
 ✓ test/parser/suite/ts/pass/a23333f54005bd54.ts
@@ -5550,9 +6274,18 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/a3fbaaed1f78e413.ts
 ✓ test/parser/suite/ts/pass/a40ddcca3ddcc337.ts
 ✓ test/parser/suite/ts/pass/a418a9dae9b7cafa.ts
-✓ test/parser/suite/ts/pass/a419d3c908910d89.ts
+✗ test/parser/suite/ts/pass/a419d3c908910d89.ts (parse errors)
+error: Augmentations for the global scope can only be directly nested in external modules or ambient module declarations.
+   |
+ 2 | // @strict: false
+ 3 | declare global {
+   |         ^^^^^^
+ 4 |     interface Array<T> { x }
+   |
+
 ✓ test/parser/suite/ts/pass/a42ac85d132562b8.ts
 ✓ test/parser/suite/ts/pass/a4420ac78619f8ee.ts
+✓ test/parser/suite/ts/pass/a44825fd4e177c39.module.ts
 ✓ test/parser/suite/ts/pass/a44ef870dac15543.ts
 ✓ test/parser/suite/ts/pass/a46640bc23ec0773.ts
 ✓ test/parser/suite/ts/pass/a46ab0c87e679590.ts
@@ -5565,7 +6298,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/a4bd0924852b9aef.ts
 ✓ test/parser/suite/ts/pass/a4d33c0976cfede9.ts
 ✓ test/parser/suite/ts/pass/a4dab38dc02b41d5.ts
-✓ test/parser/suite/ts/pass/a4df8d2f6045641e.ts
+✗ test/parser/suite/ts/pass/a4df8d2f6045641e.ts (parse errors)
+error: Function implementation name must be 'foo'.
+   |
+ 4 |     foo(): string;
+ 5 |     bar(x): any { }
+   |     ^^^
+ 6 |     foo(x): number;
+   |
+
 ✓ test/parser/suite/ts/pass/a4f476e2a5118492.ts
 ✓ test/parser/suite/ts/pass/a4f7650c0b4dc6db.ts
 ✓ test/parser/suite/ts/pass/a4fb8d78c569e99d.ts
@@ -5585,7 +6326,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/a58467a20f9ee497.ts
 ✓ test/parser/suite/ts/pass/a593fc55f529e027.ts
 ✓ test/parser/suite/ts/pass/a598aed093923361.ts
-✓ test/parser/suite/ts/pass/a5aad71b1723bc45.ts
+✗ test/parser/suite/ts/pass/a5aad71b1723bc45.ts (parse errors)
+error: A parameter property is only allowed in a constructor implementation
+   |
+ 2 | class C1 {
+ 3 |  constructor(public p1:string); // ERROR
+   |              ^^^^^^^^^^^^^^^^
+ 4 |  constructor(private p2:number); // ERROR
+   |
+
 ✓ test/parser/suite/ts/pass/a5c487b8f02379d8.ts
 ✓ test/parser/suite/ts/pass/a5c52ae5dff4d44c.module.ts
 ✓ test/parser/suite/ts/pass/a5d7571f2941d806.ts
@@ -5659,7 +6408,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/a80364de32ffc210.ts
 ✓ test/parser/suite/ts/pass/a80a4e86ba1d291c.ts
 ✓ test/parser/suite/ts/pass/a80aebc99720facc.ts
-✓ test/parser/suite/ts/pass/a81036bbc587bfd5.ts
+✗ test/parser/suite/ts/pass/a81036bbc587bfd5.ts (parse errors)
+error: Function implementation name must be '"foo"'.
+   |
+ 4 |     "foo"();
+ 5 |     "bar"() { }
+   |     ^^^^^
+ 6 | }
+   |
+
 ✓ test/parser/suite/ts/pass/a8185369c7e2e904.ts
 ✓ test/parser/suite/ts/pass/a822f2cc78e2a923.ts
 ✓ test/parser/suite/ts/pass/a82337ea8a1b0798.ts
@@ -5667,7 +6424,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/a828cef7a9617b3e.ts
 ✓ test/parser/suite/ts/pass/a82d75f39bd6cb28.ts
 ✓ test/parser/suite/ts/pass/a833fdc056cece72.ts
-✓ test/parser/suite/ts/pass/a8342e8b030ae04c.ts
+✗ test/parser/suite/ts/pass/a8342e8b030ae04c.ts (parse errors)
+error: Ambient modules cannot be nested in other modules or namespaces.
+   |
+24 | 
+25 |     export declare module "m1_M3_public" {
+   |                           ^^^^^^^^^^^^^^
+26 |         export function f1();
+   |
+
 ✓ test/parser/suite/ts/pass/a83b359ac27be150.ts
 ✓ test/parser/suite/ts/pass/a849dbeedffc559c.tsx
 ✓ test/parser/suite/ts/pass/a8580b8572047d59.module.ts
@@ -5693,7 +6458,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/a9534649d125a160.ts
 ✓ test/parser/suite/ts/pass/a9589fa7f68d9fa5.ts
 ✓ test/parser/suite/ts/pass/a961f5b22c12fed6.ts
-✓ test/parser/suite/ts/pass/a96dbca1185b63ff.ts
+✗ test/parser/suite/ts/pass/a96dbca1185b63ff.ts (parse errors)
+error: Duplicate identifier 'x'
+   |
+20 | var x = {
+21 |     get x() {
+   |         ^
+22 |         return 1;
+   |
+
 ✓ test/parser/suite/ts/pass/a96f354006f00298.ts
 ✓ test/parser/suite/ts/pass/a97143f306d498fe.ts
 ✓ test/parser/suite/ts/pass/a97425ed100d0b2e.ts
@@ -5719,7 +6492,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/aa3ca998a64ba9e4.ts
 ✓ test/parser/suite/ts/pass/aa4ac5421a75f8e5.module.ts
 ✓ test/parser/suite/ts/pass/aa4ac6a7cde942f3.ts
-✓ test/parser/suite/ts/pass/aa4d45ec2d2b5e99.ts
+✗ test/parser/suite/ts/pass/aa4d45ec2d2b5e99.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+ 2 | namespace M {
+ 3 |    function foo();
+   |             ^^^
+ 4 | }
+   |
+
 ✓ test/parser/suite/ts/pass/aa5e2359575339d0.ts
 ✓ test/parser/suite/ts/pass/aa5f3e2e1fa63732.ts
 ✓ test/parser/suite/ts/pass/aa60dffef50a701d.ts
@@ -5923,7 +6704,14 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/afa2be9de8da469b.ts
 ✓ test/parser/suite/ts/pass/afabc32775aae7d9.ts
 ✓ test/parser/suite/ts/pass/afad50ad44199253.ts
-✓ test/parser/suite/ts/pass/afad9d1e3f94e30b.d.ts
+✗ test/parser/suite/ts/pass/afad9d1e3f94e30b.d.ts (parse errors)
+error: Statements are not allowed in ambient contexts.
+   |
+ 1 | // @target: es2015
+ 2 | ;
+   | ^
+   |
+
 ✓ test/parser/suite/ts/pass/afae8e8b1d85cce3.ts
 ✓ test/parser/suite/ts/pass/afc1aa56c15ea5f5.ts
 ✓ test/parser/suite/ts/pass/afc2e4ee60d8db3d.ts
@@ -6070,7 +6858,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/b4329b9fdd429314.ts
 ✓ test/parser/suite/ts/pass/b43a832e20c895f7.ts
 ✓ test/parser/suite/ts/pass/b43ea4e42a4c4d03.ts
-✓ test/parser/suite/ts/pass/b4421559f888dfe9.ts
+✗ test/parser/suite/ts/pass/b4421559f888dfe9.ts (parse errors)
+error: A 'declare' modifier cannot be used in an already ambient context.
+   |
+ 3 |   declare namespace M2 {
+ 4 |     declare namespace M3 {
+   |     ^^^^^^^
+ 5 |     }
+   |
+
 ✓ test/parser/suite/ts/pass/b447de8bcaab3f13.ts
 ✓ test/parser/suite/ts/pass/b44abac29c613796.ts
 ✓ test/parser/suite/ts/pass/b450f39141b1bf2f.ts
@@ -6082,7 +6878,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/b47023fd5c8d7632.ts
 ✓ test/parser/suite/ts/pass/b475ea8b33a40938.ts
 ✓ test/parser/suite/ts/pass/b47909711eaad540.ts
-✓ test/parser/suite/ts/pass/b47929e1529c3429.ts
+✗ test/parser/suite/ts/pass/b47929e1529c3429.ts (parse errors)
+error: Augmentations for the global scope can only be directly nested in external modules or ambient module declarations.
+   |
+ 3 | namespace A {
+ 4 |     declare global {
+   |             ^^^^^^
+ 5 |         interface Array<T> { x }
+   |
+
 ✓ test/parser/suite/ts/pass/b47a75f23082940f.module.ts
 ✓ test/parser/suite/ts/pass/b47d21e8585cfa5e.ts
 ✓ test/parser/suite/ts/pass/b4818c22ad2404f7.ts
@@ -6092,7 +6896,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/b49d1ba31bf43c70.ts
 ✓ test/parser/suite/ts/pass/b4a11dbbfc199d60.ts
 ✓ test/parser/suite/ts/pass/b4a20da1693c8cc1.ts
-✓ test/parser/suite/ts/pass/b4a9cb94375b1521.module.ts
+✗ test/parser/suite/ts/pass/b4a9cb94375b1521.module.ts (parse errors)
+error: Export declarations are not permitted in a namespace.
+   |
+24 |     // Reexports
+25 |     export {M_V as v};
+   |     ^^^^^^^^^^^^^^^^^^
+26 |     export {M_I as i};
+   |
+
 ✓ test/parser/suite/ts/pass/b4ae69b3209de09f.ts
 ✓ test/parser/suite/ts/pass/b4b3666a145b2e56.ts
 ✓ test/parser/suite/ts/pass/b4cc98637dc75fca.ts
@@ -6123,6 +6935,7 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/b5ad366786b7f20f.ts
 ✓ test/parser/suite/ts/pass/b5b3550bd25785d0.ts
 ✓ test/parser/suite/ts/pass/b5bb0d7c9a91f987.ts
+✓ test/parser/suite/ts/pass/b5d7a3b8c7a482e4.ts
 ✓ test/parser/suite/ts/pass/b5e083088ce45975.ts
 ✓ test/parser/suite/ts/pass/b5e25c097b3f61cd.ts
 ✓ test/parser/suite/ts/pass/b5ed5d98e73ebfe8.ts
@@ -6149,7 +6962,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/b6a7e2b71432bb79.ts
 ✓ test/parser/suite/ts/pass/b6a8508ba4748379.ts
 ✓ test/parser/suite/ts/pass/b6a89a29ec44511f.ts
-✓ test/parser/suite/ts/pass/b6b0aac52f5cc8d3.ts
+✗ test/parser/suite/ts/pass/b6b0aac52f5cc8d3.ts (parse errors)
+error: A parameter property is only allowed in a constructor implementation
+   |
+ 2 | class C1 {
+ 3 |     constructor(public p1:string); // ERROR
+   |                 ^^^^^^^^^^^^^^^^
+ 4 |     constructor(private p2:number); // ERROR
+   |
+
 ✓ test/parser/suite/ts/pass/b6b2eefc48ccf1eb.module.ts
 ✓ test/parser/suite/ts/pass/b6b7cf994e8a5faf.ts
 ✓ test/parser/suite/ts/pass/b6c035f4dbcc7229.ts
@@ -6185,7 +7006,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/b7a7956ed7df15c4.module.ts
 ✓ test/parser/suite/ts/pass/b7a8970adccfec9c.ts
 ✓ test/parser/suite/ts/pass/b7b52ae0c6f52ea5.ts
-✓ test/parser/suite/ts/pass/b7b65ad2ede24b59.ts
+✗ test/parser/suite/ts/pass/b7b65ad2ede24b59.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+ 4 |     foo(): string;
+ 5 |     foo(x): number;
+   |     ^^^
+ 6 |     x = 1;
+   |
+
 ✓ test/parser/suite/ts/pass/b7c43e8a6191fc04.ts
 ✓ test/parser/suite/ts/pass/b7c9c7fa202ad283.ts
 ✓ test/parser/suite/ts/pass/b7cb5f56ca2dddd6.ts
@@ -6220,7 +7049,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/b8ae9fa037e68d1b.ts
 ✓ test/parser/suite/ts/pass/b8b1899d0bbdd7ac.ts
 ✓ test/parser/suite/ts/pass/b8b19f7b5c50a7c4.ts
-✓ test/parser/suite/ts/pass/b8be7e1ace965182.ts
+✗ test/parser/suite/ts/pass/b8be7e1ace965182.ts (parse errors)
+error: A namespace declaration is only allowed at the top level of a namespace or module.
+   |
+88 | 
+89 |     namespace Baz { export const value = 1234 }
+   |     ^^^^^^^^^
+90 | }
+   |
+
 ✓ test/parser/suite/ts/pass/b8c611a3b3690084.ts
 ✓ test/parser/suite/ts/pass/b8ca094bbf7c7a15.ts
 ✓ test/parser/suite/ts/pass/b8d1d57bbde907eb.ts
@@ -6230,7 +7067,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/b8e44c411acb6d3d.ts
 ✓ test/parser/suite/ts/pass/b8f3c089b8615d9f.ts
 ✓ test/parser/suite/ts/pass/b8f850a0a1160870.ts
-✓ test/parser/suite/ts/pass/b904a99d9896c00f.ts
+✗ test/parser/suite/ts/pass/b904a99d9896c00f.ts (parse errors)
+error: A 'declare' modifier cannot be used in an already ambient context.
+   |
+ 3 | declare namespace M {
+ 4 |    declare var v;
+   |    ^^^^^^^
+ 5 | }
+   |
+
 ✓ test/parser/suite/ts/pass/b908135d5394f316.ts
 ✓ test/parser/suite/ts/pass/b90ca45d67b3c344.ts
 ✓ test/parser/suite/ts/pass/b91c7653189da577.ts
@@ -6345,7 +7190,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/bc6f227fcd14ddbc.module.ts
 ✓ test/parser/suite/ts/pass/bc73bfb936eb3664.ts
 ✓ test/parser/suite/ts/pass/bc770a9b2e9119ec.module.ts
-✓ test/parser/suite/ts/pass/bc7e3ef532e3adb6.ts
+✗ test/parser/suite/ts/pass/bc7e3ef532e3adb6.ts (parse errors)
+error: A namespace declaration cannot be located prior to a class or function with which it is merged.
+   |
+ 2 | // Non-ambient & instantiated module.
+ 3 | namespace Moclodule {
+   |           ^^^^^^^^^
+ 4 |     export interface Someinterface {
+   |
+
 ✓ test/parser/suite/ts/pass/bc7fd39154955be2.ts
 ✓ test/parser/suite/ts/pass/bc886b9b36001cba.ts
 ✓ test/parser/suite/ts/pass/bc91ef985b12b992.ts
@@ -6429,10 +7282,26 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/beebd96d0ba7000b.module.ts
 ✓ test/parser/suite/ts/pass/beedcdd7d334a661.ts
 ✓ test/parser/suite/ts/pass/bef06a3ea801dac1.ts
-✓ test/parser/suite/ts/pass/befcd8c0ed48a64a.ts
+✗ test/parser/suite/ts/pass/befcd8c0ed48a64a.ts (parse errors)
+error: An object literal cannot have multiple properties with the same name.
+   |
+29 | // literal repeats are not allowed, but spread repeats are fine
+30 | let duplicated = { b: 'bad', ...o, b: 'bad', ...o2, b: 'bad' }
+   |                                    ^
+31 | let duplicatedSpread = { ...o, ...o }
+   |
+
 ✓ test/parser/suite/ts/pass/bf01b6192beb6f21.ts
 ✓ test/parser/suite/ts/pass/bf050fa432ea57cf.module.ts
-✓ test/parser/suite/ts/pass/bf0548834637294a.ts
+✗ test/parser/suite/ts/pass/bf0548834637294a.ts (parse errors)
+error: An object literal cannot have multiple properties with the same name.
+   |
+ 9 |     thunk: (str: string) => {},
+10 |     thunk: (num: number) => {}
+   |     ^^^^^
+11 | });
+   |
+
 ✓ test/parser/suite/ts/pass/bf07cdfbb3b68305.ts
 ✓ test/parser/suite/ts/pass/bf113bc014a45493.ts
 ✓ test/parser/suite/ts/pass/bf20619023bc6f7a.tsx
@@ -6546,7 +7415,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/c1fcddb334640a93.ts
 ✓ test/parser/suite/ts/pass/c1fd4983cb4e735e.module.tsx
 ✓ test/parser/suite/ts/pass/c202515bca876de0.ts
-✓ test/parser/suite/ts/pass/c202c5c4cf5e1480.ts
+✗ test/parser/suite/ts/pass/c202c5c4cf5e1480.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+ 1 | // @target: es2015
+ 2 | function data(): string;
+   |          ^^^^
+ 3 | function next(): string;
+   |
+
 ✓ test/parser/suite/ts/pass/c206beefbe4a95b8.ts
 ✓ test/parser/suite/ts/pass/c208440541a23c83.ts
 ✓ test/parser/suite/ts/pass/c2085e8523fa34cd.ts
@@ -6567,7 +7444,14 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/c28e92c777998a8c.ts
 ✓ test/parser/suite/ts/pass/c29582b273fa4ad3.ts
 ✓ test/parser/suite/ts/pass/c2b01e0bdd0626a3.ts
-✓ test/parser/suite/ts/pass/c2b27c0235802ca7.d.ts
+✗ test/parser/suite/ts/pass/c2b27c0235802ca7.d.ts (parse errors)
+error: Statements are not allowed in ambient contexts.
+   |
+ 1 | // @target: es2015
+ 2 | throw e;
+   | ^^^^^
+   |
+
 ✓ test/parser/suite/ts/pass/c2b763c36d4deff4.ts
 ✓ test/parser/suite/ts/pass/c2bef973b1b35c80.module.ts
 ✓ test/parser/suite/ts/pass/c2c9195d163c0a6b.ts
@@ -6680,7 +7564,14 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/c5aa18111ae07a14.module.tsx
 ✓ test/parser/suite/ts/pass/c5b3ba5fc1d817b1.module.ts
 ✓ test/parser/suite/ts/pass/c5c288c8cdf57d16.ts
-✓ test/parser/suite/ts/pass/c5c6aaa035e194d7.ts
+✗ test/parser/suite/ts/pass/c5c6aaa035e194d7.ts (parse errors)
+error: Function implementation name must be 'foo'.
+   |
+ 4 | function foo(x, y);
+ 5 | function bar() { }
+   |          ^^^
+   |
+
 ✓ test/parser/suite/ts/pass/c5c88b532c942b2f.module.ts
 ✓ test/parser/suite/ts/pass/c5d35f6ef9258a53.ts
 ✓ test/parser/suite/ts/pass/c5d95b70616ac10e.module.ts
@@ -6746,7 +7637,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/c7d05c6aff3df7fb.ts
 ✓ test/parser/suite/ts/pass/c7e0766182b835f8.ts
 ✓ test/parser/suite/ts/pass/c7e171b65e27626d.module.ts
-✓ test/parser/suite/ts/pass/c7e2cf91e1e22d8c.ts
+✗ test/parser/suite/ts/pass/c7e2cf91e1e22d8c.ts (parse errors)
+error: Overload signatures must all be public, private or protected.
+   |
+ 3 | class baz { 
+ 4 |   public foo();
+   |          ^^^
+ 5 |   private foo(bar?:any){ }
+   |
+
 ✓ test/parser/suite/ts/pass/c7e46754e692ef60.ts
 ✓ test/parser/suite/ts/pass/c7e7dbe7af2447ca.ts
 ✓ test/parser/suite/ts/pass/c7f6bda737b67477.module.ts
@@ -6768,14 +7667,30 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/c8619c781f067961.ts
 ✓ test/parser/suite/ts/pass/c86c9be8925fb951.tsx
 ✓ test/parser/suite/ts/pass/c872b84a18cbf588.ts
-✓ test/parser/suite/ts/pass/c8786acb62004a31.ts
+✗ test/parser/suite/ts/pass/c8786acb62004a31.ts (parse errors)
+error: Function implementation name must be 'foo'.
+   |
+ 5 |     foo(x): number;
+ 6 |     bar(x): any { }
+   |     ^^^
+ 7 | }
+   |
+
 ✓ test/parser/suite/ts/pass/c87d5407fb8b0deb.module.ts
 ✓ test/parser/suite/ts/pass/c88800f77ef51b5a.ts
 ✓ test/parser/suite/ts/pass/c888e110eb525322.ts
 ✓ test/parser/suite/ts/pass/c88e7d7de2b7d29d.ts
 ✓ test/parser/suite/ts/pass/c8c1b73d8f4bfd2c.module.ts
 ✓ test/parser/suite/ts/pass/c8c2b72013c25d2b.ts
-✓ test/parser/suite/ts/pass/c8da4ff784c46dc3.ts
+✗ test/parser/suite/ts/pass/c8da4ff784c46dc3.ts (parse errors)
+error: Function implementation name must be 'foo'.
+   |
+ 3 | function foo(x);
+ 4 | function bar() { }
+   |          ^^^
+ 5 | function foo(x, y);
+   |
+
 ✓ test/parser/suite/ts/pass/c8df20263f7be4ba.tsx
 ✓ test/parser/suite/ts/pass/c8e1e31a82897ece.ts
 ✓ test/parser/suite/ts/pass/c8e8fc56caa30375.ts
@@ -6818,7 +7733,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/c9db3ca3cef9b954.ts
 ✓ test/parser/suite/ts/pass/c9dc47a7bd43fb74.ts
 ✓ test/parser/suite/ts/pass/c9dcb373330c8104.ts
-✓ test/parser/suite/ts/pass/c9dd601e384400c4.ts
+✗ test/parser/suite/ts/pass/c9dd601e384400c4.ts (parse errors)
+error: Duplicate identifier 'fn'
+   |
+ 5 | 
+ 6 |     static fn(id: string) { }
+   |            ^^
+ 7 | }
+   |
+
 ✓ test/parser/suite/ts/pass/c9ec10de670f8326.ts
 ✓ test/parser/suite/ts/pass/c9ecb92d7fcc03e6.ts
 ✓ test/parser/suite/ts/pass/c9f31ccfdb074af5.ts
@@ -6836,9 +7759,25 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/ca3901c2e0a058a2.ts
 ✓ test/parser/suite/ts/pass/ca3cd9192cc6fad3.ts
 ✓ test/parser/suite/ts/pass/ca455830f2ae67ff.ts
-✓ test/parser/suite/ts/pass/ca49e0a8e9782d3a.ts
+✗ test/parser/suite/ts/pass/ca49e0a8e9782d3a.ts (parse errors)
+error: A 'declare' modifier cannot be used in an already ambient context.
+   |
+ 2 | declare namespace M {
+ 3 |   declare class C {
+   |   ^^^^^^^
+ 4 |   }
+   |
+
 ✓ test/parser/suite/ts/pass/ca5ded4f56aaeef6.ts
-✓ test/parser/suite/ts/pass/ca699f4327d34c33.ts
+✗ test/parser/suite/ts/pass/ca699f4327d34c33.ts (parse errors)
+error: A 'namespace' declaration should not be declared using the 'module' keyword. Please use the 'namespace' keyword instead.
+   |
+28 | }
+29 | declare module moduleType\u0032 { 
+   |                ^^^^^^^^^^^^^^^^
+30 |     export var baz2: number;
+   |
+
 ✓ test/parser/suite/ts/pass/ca6e5bc3480ebac7.ts
 ✓ test/parser/suite/ts/pass/ca7e4356b990dab5.ts
 ✓ test/parser/suite/ts/pass/ca8a6c19b08f947f.module.ts
@@ -6884,7 +7823,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/cbaee181baed0a54.ts
 ✓ test/parser/suite/ts/pass/cbb013c980b3769d.ts
 ✓ test/parser/suite/ts/pass/cbb5b0b3ab7aff1b.ts
-✓ test/parser/suite/ts/pass/cbb72b83a2d3e667.ts
+✗ test/parser/suite/ts/pass/cbb72b83a2d3e667.ts (parse errors)
+error: An object literal cannot have multiple properties with the same name.
+   |
+ 5 |     a: "", 
+ 6 |     a: 5
+   |     ^
+ 7 | }
+   |
+
 ✓ test/parser/suite/ts/pass/cbbf8bc721b6fe0a.ts
 ✓ test/parser/suite/ts/pass/cbc67481b91b8427.ts
 ✓ test/parser/suite/ts/pass/cbcc87dc4b7bdaf2.module.ts
@@ -6915,7 +7862,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/ccadc2c0ae29b4da.ts
 ✓ test/parser/suite/ts/pass/ccaf47daf7ea7a25.module.tsx
 ✓ test/parser/suite/ts/pass/ccb2edf59c7b59d8.ts
-✓ test/parser/suite/ts/pass/ccd3453814fa76bb.ts
+✗ test/parser/suite/ts/pass/ccd3453814fa76bb.ts (parse errors)
+error: A parameter property is only allowed in a constructor implementation
+   |
+ 3 |   class Customers {
+ 4 |     constructor(public names: string);
+   |                 ^^^^^^^^^^^^^^^^^^^^
+ 5 |   }
+   |
+
 ✓ test/parser/suite/ts/pass/ccd679db9384b1c4.ts
 ✓ test/parser/suite/ts/pass/ccda192f9c4c8359.ts
 ✓ test/parser/suite/ts/pass/cce5d3fe4d03c006.ts
@@ -6939,7 +7894,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/cd675ddb325cd96e.ts
 ✓ test/parser/suite/ts/pass/cd6a26e67b4fd1cb.module.ts
 ✓ test/parser/suite/ts/pass/cd6a6c01a838a0d5.module.ts
-✓ test/parser/suite/ts/pass/cd6c9c4431a6f8e2.ts
+✗ test/parser/suite/ts/pass/cd6c9c4431a6f8e2.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+ 6 | class List<U> implements IList<U> {
+ 7 |     data(): U;
+   |     ^^^^
+ 8 |     next(): string;
+   |
+
 ✓ test/parser/suite/ts/pass/cd734f20be3e4819.ts
 ✓ test/parser/suite/ts/pass/cd738699020cad19.ts
 ✓ test/parser/suite/ts/pass/cd74c3cb2f48e66d.ts
@@ -7017,7 +7980,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/cfb87d0d0a1af08a.ts
 ✓ test/parser/suite/ts/pass/cfbdcca0a3f7de34.module.ts
 ✓ test/parser/suite/ts/pass/cfd71ac9a64e8cab.ts
-✓ test/parser/suite/ts/pass/cfe1886f4726ce08.ts
+✗ test/parser/suite/ts/pass/cfe1886f4726ce08.ts (parse errors)
+error: Augmentations for the global scope can only be directly nested in external modules or ambient module declarations.
+   |
+ 2 | // https://github.com/microsoft/TypeScript/issues/33754
+ 3 | declare global {
+   |         ^^^^^^
+ 4 |     export { globalThis as global }
+   |
+
 ✓ test/parser/suite/ts/pass/cfe34ed255ac6ae4.ts
 ✓ test/parser/suite/ts/pass/cfeae92732075f3f.ts
 ✓ test/parser/suite/ts/pass/cfec5198e4000f95.ts
@@ -7138,11 +8109,26 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/d3638f3ae9132cdc.ts
 ✓ test/parser/suite/ts/pass/d365921b4199c5bc.ts
 ✓ test/parser/suite/ts/pass/d3771d68707330b5.ts
-✓ test/parser/suite/ts/pass/d37a4489d3cfd7b2.ts
+✗ test/parser/suite/ts/pass/d37a4489d3cfd7b2.ts (parse errors)
+error: Function implementation name must be 'foo'.
+   |
+ 2 | function foo();
+ 3 | function bar() { }
+   |          ^^^
+   |
+
 ✓ test/parser/suite/ts/pass/d3807454fd2ac391.ts
 ✓ test/parser/suite/ts/pass/d39052174c26b8a5.ts
 ✓ test/parser/suite/ts/pass/d395544a0ef590a1.ts
-✓ test/parser/suite/ts/pass/d395fe6026d482a8.ts
+✗ test/parser/suite/ts/pass/d395fe6026d482a8.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+ 1 | // @target: es2015
+ 2 | function foo(x: { id: number; name?: string; }): void;
+   |          ^^^
+ 3 | foo({ id: 1234 });                 // Ok
+   |
+
 ✓ test/parser/suite/ts/pass/d399539d60362c1b.ts
 ✓ test/parser/suite/ts/pass/d39f35eb2d5540e1.module.ts
 ✓ test/parser/suite/ts/pass/d3a5f9db331bd90e.ts
@@ -7219,7 +8205,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/d5ddf0d5a31a3128.ts
 ✓ test/parser/suite/ts/pass/d5f828fbc5d9a11b.ts
 ✓ test/parser/suite/ts/pass/d6015a645cf46cad.ts
-✓ test/parser/suite/ts/pass/d60856e00d9308c6.module.ts
+✗ test/parser/suite/ts/pass/d60856e00d9308c6.module.ts (parse errors)
+error: Function implementation is missing or not immediately following the declaration.
+   |
+ 1 | export function f(x: number): number;
+ 2 | export function f(x: string): string;
+   |                 ^
+ 3 | 
+   |
+
 ✓ test/parser/suite/ts/pass/d60ce6a1b8776275.ts
 ✓ test/parser/suite/ts/pass/d60f95fa422e9602.ts
 ✓ test/parser/suite/ts/pass/d6121d177b405fd6.ts
@@ -7291,7 +8285,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/d828a08219b6c97c.ts
 ✓ test/parser/suite/ts/pass/d8293b8fb49800bd.ts
 ✓ test/parser/suite/ts/pass/d82d1ef27a7ec3d2.ts
-✓ test/parser/suite/ts/pass/d835d0d9596811a7.ts
+✗ test/parser/suite/ts/pass/d835d0d9596811a7.ts (parse errors)
+error: Augmentations for the global scope can only be directly nested in external modules or ambient module declarations.
+   |
+ 2 | declare module "m" {}
+ 3 | declare global {}
+   |         ^^^^^^
+ 4 | 
+   |
+
 ✓ test/parser/suite/ts/pass/d83e27617df1676b.ts
 ✓ test/parser/suite/ts/pass/d847cc2784bc4817.ts
 ✓ test/parser/suite/ts/pass/d8549d03d9e31f85.ts
@@ -7420,7 +8422,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/dc658db30386e846.ts
 ✓ test/parser/suite/ts/pass/dc6ad37955e95f2b.ts
 ✓ test/parser/suite/ts/pass/dc6ae6d29184ab43.ts
-✓ test/parser/suite/ts/pass/dc7b167e8f9749fd.ts
+✗ test/parser/suite/ts/pass/dc7b167e8f9749fd.ts (parse errors)
+error: Overload signatures must all be ambient or non-ambient.
+    |
+191 | // contextually typing function declarations
+192 | declare function EF1(a:number, b:number):number;
+    |                  ^^^
+193 | 
+    |
+
 ✓ test/parser/suite/ts/pass/dc7b25a2cec1ec49.ts
 ✓ test/parser/suite/ts/pass/dc7c66a326ee170a.ts
 ✓ test/parser/suite/ts/pass/dc87ffc4e0a725e6.ts
@@ -7510,7 +8520,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/de57ecd9d774971d.ts
 ✓ test/parser/suite/ts/pass/de5dc3eeafd29581.ts
 ✓ test/parser/suite/ts/pass/de62211924130f2d.tsx
-✓ test/parser/suite/ts/pass/de63eb7b68ad3cae.d.ts
+✗ test/parser/suite/ts/pass/de63eb7b68ad3cae.d.ts (parse errors)
+error: Statements are not allowed in ambient contexts.
+   |
+ 1 | // @target: es2015
+ 2 | for (var i in e) {
+   | ^^^
+ 3 | }
+   |
+
 ✓ test/parser/suite/ts/pass/de640b610be70396.ts
 ✓ test/parser/suite/ts/pass/de65d23f0974f91a.ts
 ✓ test/parser/suite/ts/pass/de66122a33551dac.ts
@@ -7595,7 +8613,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/e0b30182fb7c7fb6.ts
 ✓ test/parser/suite/ts/pass/e0bd6e1984b19969.ts
 ✓ test/parser/suite/ts/pass/e0cb9661990913a2.ts
-✓ test/parser/suite/ts/pass/e0d1f2d669bb6191.ts
+✗ test/parser/suite/ts/pass/e0d1f2d669bb6191.ts (parse errors)
+error: A parameter property is only allowed in a constructor implementation
+   |
+ 3 |   class Customers {
+ 4 |     constructor(public names: string);
+   |                 ^^^^^^^^^^^^^^^^^^^^
+ 5 |     constructor(public names: string, public ages: number) {
+   |
+
 ✓ test/parser/suite/ts/pass/e0df9f0f0d43f3dd.ts
 ✓ test/parser/suite/ts/pass/e0ff6d807a930679.ts
 ✓ test/parser/suite/ts/pass/e100fbc93f098dac.ts
@@ -7681,7 +8707,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/e30c2b72a2a6f075.module.ts
 ✓ test/parser/suite/ts/pass/e30c3c2991d66427.module.ts
 ✓ test/parser/suite/ts/pass/e30f63887079dba6.ts
-✓ test/parser/suite/ts/pass/e31a70fb6cb7653b.ts
+✗ test/parser/suite/ts/pass/e31a70fb6cb7653b.ts (parse errors)
+error: An object literal cannot have multiple properties with the same name.
+   |
+ 3 | // https://github.com/microsoft/TypeScript/issues/46815
+ 4 | const first = { a: 1, a: 2 };
+   |                       ^
+ 5 | class C {
+   |
+
 ✓ test/parser/suite/ts/pass/e31c0efe5c04f4ac.ts
 ✓ test/parser/suite/ts/pass/e31c7fe4b3f7dec9.ts
 ✓ test/parser/suite/ts/pass/e32939c270873320.ts
@@ -7927,7 +8961,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/e9be8c924d3fbf42.ts
 ✓ test/parser/suite/ts/pass/e9c521528d8c947d.ts
 ✓ test/parser/suite/ts/pass/e9c818c927433b17.ts
-✓ test/parser/suite/ts/pass/e9c9128e3756c2ab.d.ts
+✗ test/parser/suite/ts/pass/e9c9128e3756c2ab.d.ts (parse errors)
+error: Statements are not allowed in ambient contexts.
+   |
+ 1 | // @target: es2015
+ 2 | foo:
+   | ^^^
+ 3 |   bar();
+   |
+
 ✓ test/parser/suite/ts/pass/e9cedb41f11fdd45.ts
 ✓ test/parser/suite/ts/pass/e9df1dd07a8146b9.ts
 ✓ test/parser/suite/ts/pass/e9e05ab7c14fe077.ts
@@ -7974,7 +9016,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/ead6a5738db63314.ts
 ✓ test/parser/suite/ts/pass/eae3482f830ced2e.ts
 ✓ test/parser/suite/ts/pass/eaf0cb17a9f6b3ef.module.ts
-✓ test/parser/suite/ts/pass/eaf144dc3064b9b7.ts
+✗ test/parser/suite/ts/pass/eaf144dc3064b9b7.ts (parse errors)
+error: Duplicate identifier 'foo'
+   |
+27 | var b = {
+28 |     foo(x: 'hi') { },
+   |     ^^^
+29 |     foo(x: 'a') { },
+   |
+
 ✓ test/parser/suite/ts/pass/eb00d2165456e46b.ts
 ✓ test/parser/suite/ts/pass/eb11054ceb894300.ts
 ✓ test/parser/suite/ts/pass/eb158e286df6465d.ts
@@ -8018,10 +9068,26 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/ec3a59770d7c4c49.ts
 ✓ test/parser/suite/ts/pass/ec4079b2bc4ee480.ts
 ✓ test/parser/suite/ts/pass/ec4a558aca752022.ts
-✓ test/parser/suite/ts/pass/ec55cf0b0ee51f09.ts
+✗ test/parser/suite/ts/pass/ec55cf0b0ee51f09.ts (parse errors)
+error: Augmentations for the global scope can only be directly nested in external modules or ambient module declarations.
+   |
+ 3 | namespace A {
+ 4 |     global {
+   |     ^^^^^^
+ 5 |         interface Array<T> { x }
+   |
+
 ✓ test/parser/suite/ts/pass/ec58a8642412b418.ts
 ✓ test/parser/suite/ts/pass/ec59a7ed595e8f11.ts
-✓ test/parser/suite/ts/pass/ec617d1406cf2414.ts
+✗ test/parser/suite/ts/pass/ec617d1406cf2414.ts (parse errors)
+error: Duplicate identifier 'Origin'
+   |
+ 4 | 
+ 5 |     static Origin(): Point { return { x: 0, y: 0 }; } // unexpected error here bug 840246
+   |            ^^^^^^
+ 6 | }
+   |
+
 ✓ test/parser/suite/ts/pass/ec629b300bebff14.ts
 ✓ test/parser/suite/ts/pass/ec6a8b408e1449f0.module.ts
 ✓ test/parser/suite/ts/pass/ec6aa27bd04a8558.ts
@@ -8096,7 +9162,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/eea0a6921149661a.ts
 ✓ test/parser/suite/ts/pass/eea42cad534b6bf1.ts
 ✓ test/parser/suite/ts/pass/eea99fe499eaf3d3.ts
-✓ test/parser/suite/ts/pass/eeab7816dc2535ad.module.ts
+✗ test/parser/suite/ts/pass/eeab7816dc2535ad.module.ts (parse errors)
+error: A namespace declaration cannot be located prior to a class or function with which it is merged.
+   |
+50 | namespace M {
+51 |     namespace F {
+   |               ^
+52 |         var t;
+   |
+
 ✓ test/parser/suite/ts/pass/eeaca3ef8527fdbb.ts
 ✓ test/parser/suite/ts/pass/eeb09c96584a01fe.ts
 ✓ test/parser/suite/ts/pass/eeb277e1c246430c.ts
@@ -8152,7 +9226,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/f059c348ca568749.ts
 ✓ test/parser/suite/ts/pass/f064e52fc9d2e938.ts
 ✓ test/parser/suite/ts/pass/f068383d427865de.ts
-✓ test/parser/suite/ts/pass/f073454a388bf285.module.ts
+✗ test/parser/suite/ts/pass/f073454a388bf285.module.ts (parse errors)
+error: Individual declarations in merged declaration 'c' must be all exported or all local.
+   |
+14 | // both types
+15 | interface c {}
+   |           ^
+16 | export interface c {}
+   |
+
 ✓ test/parser/suite/ts/pass/f077df3e203dbe6b.ts
 ✓ test/parser/suite/ts/pass/f07d3bc746779822.ts
 ✓ test/parser/suite/ts/pass/f08a1f4a0ca64351.ts
@@ -8194,7 +9276,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/f13f5742d47fa324.ts
 ✓ test/parser/suite/ts/pass/f14100bfd416e61e.ts
 ✓ test/parser/suite/ts/pass/f153f7e38019afb1.ts
-✓ test/parser/suite/ts/pass/f15dac1ca59d11a4.ts
+✗ test/parser/suite/ts/pass/f15dac1ca59d11a4.ts (parse errors)
+error: A namespace declaration cannot be located prior to a class or function with which it is merged.
+   |
+ 5 | 
+ 6 | namespace m3a { var y = 2; }
+   |           ^^^
+ 7 | class m3a { foo() { } } // error, class isn't ambient or declared before the module
+   |
+
 ✓ test/parser/suite/ts/pass/f161ba4ed97aac88.ts
 ✓ test/parser/suite/ts/pass/f168099b99d2409f.ts
 ✓ test/parser/suite/ts/pass/f16c9b6d0590921d.ts
@@ -8274,7 +9364,14 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/f335cbfc014048bd.module.ts
 ✓ test/parser/suite/ts/pass/f336fa4fa7437c09.ts
 ✓ test/parser/suite/ts/pass/f3371d94805af27a.module.ts
-✓ test/parser/suite/ts/pass/f337d9956bab9a48.ts
+✗ test/parser/suite/ts/pass/f337d9956bab9a48.ts (parse errors)
+error: Function implementation name must be 'foo'.
+   |
+ 3 | function foo();
+ 4 | function bar() { }
+   |          ^^^
+   |
+
 ✓ test/parser/suite/ts/pass/f338158415e05428.ts
 ✓ test/parser/suite/ts/pass/f33ad8d354c3b251.ts
 ✓ test/parser/suite/ts/pass/f342728138e5f280.ts
@@ -8522,13 +9619,37 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/fb1b4939aec2f193.ts
 ✓ test/parser/suite/ts/pass/fb1d4ae1dc3915d0.ts
 ✓ test/parser/suite/ts/pass/fb1e1653c3d72a5e.ts
-✓ test/parser/suite/ts/pass/fb36ce736b90d420.module.ts
+✗ test/parser/suite/ts/pass/fb36ce736b90d420.module.ts (parse errors)
+error: Duplicate identifier 'export='.
+   |
+15 | };
+16 | export = server;
+   |          ^^^^^^
+17 | export = connectExport;
+   |
+
 ✓ test/parser/suite/ts/pass/fb3afd9f864e2535.ts
 ✓ test/parser/suite/ts/pass/fb3bb48ba73b2c58.ts
 ✓ test/parser/suite/ts/pass/fb5449acfe2ff9b0.ts
-✓ test/parser/suite/ts/pass/fb5afdf87e6dc4bc.ts
+✗ test/parser/suite/ts/pass/fb5afdf87e6dc4bc.ts (parse errors)
+error: An export assignment cannot be used in a namespace.
+   |
+ 2 | namespace M {
+ 3 |     export = A;
+   |     ^^^^^^^^^^^
+ 4 | }
+   |
+
 ✓ test/parser/suite/ts/pass/fb5fb886c5ad5d19.ts
-✓ test/parser/suite/ts/pass/fb5ff819de3bb586.ts
+✗ test/parser/suite/ts/pass/fb5ff819de3bb586.ts (parse errors)
+error: Function implementation name must be '0'.
+   |
+ 4 |     0();
+ 5 |     1() { }
+   |     ^
+ 6 | }
+   |
+
 ✓ test/parser/suite/ts/pass/fb64575cbd690a27.ts
 ✓ test/parser/suite/ts/pass/fb8b1c408ef2546b.ts
 ✓ test/parser/suite/ts/pass/fb8e77dac7d86a18.ts
@@ -8675,7 +9796,15 @@ AST mismatch: 0/8648
 ✓ test/parser/suite/ts/pass/ff9bfe6596be96bf.ts
 ✓ test/parser/suite/ts/pass/ff9eb77e84cb7e4d.ts
 ✓ test/parser/suite/ts/pass/ffa0fba5c1befedb.ts
-✓ test/parser/suite/ts/pass/ffa25fda69afb031.ts
+✗ test/parser/suite/ts/pass/ffa25fda69afb031.ts (parse errors)
+error: A parameter property is only allowed in a constructor implementation
+   |
+ 2 | declare class C2 {
+ 3 |  constructor(public p1:string); // ERROR
+   |              ^^^^^^^^^^^^^^^^
+ 4 |  constructor(private p2:number); // ERROR
+   |
+
 ✓ test/parser/suite/ts/pass/ffa99187cf9e8734.ts
 ✓ test/parser/suite/ts/pass/ffb203a9a36214e9.ts
 ✓ test/parser/suite/ts/pass/ffb2a3ec58a1f1ca.ts

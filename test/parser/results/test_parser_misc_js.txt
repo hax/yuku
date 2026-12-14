@@ -1,8 +1,8 @@
 test/parser/misc/js
 ===================
-Passed:       82/82 (100.00%)
+Passed:       90/90 (100.00%)
 Failed:       0
-AST mismatch: 0/82
+AST mismatch: 0/90
 
 ✓ test/parser/misc/js/accessor-line-terminator.js
 ✓ test/parser/misc/js/arrow-parameter-parenthesized-with-computed-key.js
@@ -30,7 +30,7 @@ error: Unexpected token '=>'
 
 ✓ test/parser/misc/js/async-arrow-function-line-terminator-2.js
 ✓ test/parser/misc/js/async-call-await-identifier.js
-error: 'await' is a reserved word in async functions and modules and cannot be used as an identifier
+error: Identifier expected. 'await' is a reserved word that cannot be used here.
    |
  7 | 
  8 | async({await}) => 1;
@@ -54,7 +54,7 @@ error: Keywords cannot contain escape characters
 ✓ test/parser/misc/js/async-function-line-terminator-1.js
 ✓ test/parser/misc/js/async-function-line-terminator-2.js
 ✓ test/parser/misc/js/async-function-reserved-binding.js
-error: 'await' is a reserved word in async functions and modules and cannot be used as a binding identifier
+error: Identifier expected. 'await' is a reserved word that cannot be used here.
    |
  1 | new async function(await){};
    |                    ^^^^^
@@ -73,15 +73,13 @@ error: An 'await' expression is not allowed in the left-hand side of an exponent
 
 
 ✓ test/parser/misc/js/await-expression-in-non-async-arrow-function.js
-error: Expected ';' after the statement, but found 'promise'
+error: 'await' expressions are only allowed within async functions and at the top levels of modules.
    |
  1 | const execute = (promise) => {
  2 |   await promise;
-   |         ^^^^^^^
+   |   ^^^^^
  3 | };
    |
-   = help: Add ';' or a line break before it
-
 
 ✓ test/parser/misc/js/await-id-in-non-async-arrow-function.js
 ✓ test/parser/misc/js/await-using-contexts.js
@@ -102,7 +100,7 @@ error: An identifier or keyword cannot immediately follow a numeric literal
 ✓ test/parser/misc/js/class-accessor-modifier-names.js
 ✓ test/parser/misc/js/class-async-line-terminator.js
 ✓ test/parser/misc/js/class-extends-async-arrow-function-1.js
-error: Expected '{' to start the class body, but found '=>'
+error: ',' expected.
    |
  1 | class C extends async () => {} {}
    |                          ^^
@@ -110,7 +108,7 @@ error: Expected '{' to start the class body, but found '=>'
    |
 
 ✓ test/parser/misc/js/class-extends-async-arrow-function-2.js
-error: Expected '{' to start the class body, but found 'x'
+error: ',' expected.
    |
  1 | class C extends async x => x {}
    |                       ^
@@ -118,7 +116,7 @@ error: Expected '{' to start the class body, but found 'x'
    |
 
 ✓ test/parser/misc/js/class-extends-async-function-line-terminator-1.js
-error: Expected '{' to start the class body, but found 'function'
+error: ',' expected.
    |
  1 | class C extends async
  2 | function(){} {}
@@ -127,7 +125,7 @@ error: Expected '{' to start the class body, but found 'function'
    |
 
 ✓ test/parser/misc/js/class-extends-async-function-line-terminator-2.js
-error: Expected '{' to start the class body, but found 'function'
+error: ',' expected.
    |
  1 | class C extends async /*
  2 | */ function(){} {}
@@ -137,7 +135,7 @@ error: Expected '{' to start the class body, but found 'function'
 
 ✓ test/parser/misc/js/class-extends-async-function.js
 ✓ test/parser/misc/js/class-extends-simple-arrow-function.js
-error: Expected '{' to start the class body, but found '=>'
+error: ',' expected.
    |
  1 | var C = class extends async => {} {
    |                             ^^
@@ -157,13 +155,49 @@ error: 'await' is a reserved word in async functions and modules and cannot be u
 ✓ test/parser/misc/js/class-field-await.js
 ✓ test/parser/misc/js/class-field-yield.js
 ✓ test/parser/misc/js/class-static-block-await-context.js
-✓ test/parser/misc/js/declare-modifier.js
-error: The 'declare' modifier can only be used in TypeScript files
+✓ test/parser/misc/js/declare-const-initialized.js
+error: The 'declare' modifier can only be used in TypeScript files.
    |
- 2 | // report TS8010 and TS8017 for the TypeScript-only syntax, which are not modelled.
+ 2 | // const there needs no initializer: tsc reports only TS8009.
+ 3 | declare const x;
+   | ^^^^^^^
+ 4 | declare var y;
+   |
+
+✓ test/parser/misc/js/declare-modifier.js
+error: The 'declare' modifier can only be used in TypeScript files.
+   |
+ 2 | // also reports TS8017 over the whole signature.
  3 | declare var x;
    | ^^^^^^^
  4 | declare let y, z;
+   |
+
+✓ test/parser/misc/js/declare-non-ts-annotations.js
+error: The 'declare' modifier can only be used in TypeScript files.
+   |
+ 3 | // type annotation, TS8017 on a body-less signature.
+ 4 | declare const x: number;                  // tsc: TS8010 on `number`
+   | ^^^^^^^
+ 5 | declare function f(a: boolean): void;     // tsc: TS8017 and TS8010 on `boolean`
+   |
+
+✓ test/parser/misc/js/declare-non-ts-declarations.js
+error: 'interface' declarations can only be used in TypeScript files.
+   |
+ 2 | // name: TS8006 for interface / enum / namespace / module, TS8008 for a type alias.
+ 3 | interface I { a: number }   // tsc: TS8006
+   |           ^
+ 4 | type T = number;            // tsc: TS8008
+   |
+
+✓ test/parser/misc/js/declare-parameter-modifier.js
+error: The 'declare' modifier can only be used in TypeScript files.
+   |
+ 2 | // treat the parameter as a parameter property there.
+ 3 | declare class C { constructor(public x: number); }  // tsc: TS8012, TS8017, TS8010
+   | ^^^^^^^
+ 4 | class D { constructor(readonly y) { } }             // tsc: TS8012
    |
 
 ✓ test/parser/misc/js/decorated-class-expression.js
@@ -178,10 +212,10 @@ error: Decorators may not appear after 'export' or 'export default' if they also
 
 
 ✓ test/parser/misc/js/decorated-export-non-class.module.js
-error: Expected 'class' after the decorators, but found 'const'
+error: Decorators are not valid here.
    |
  1 | @a export const x = 1;
-   |           ^^^^^
+   | ^^
  2 | let y;
    |
 
@@ -190,14 +224,21 @@ error: Expected 'class' after the decorators, but found 'const'
 ✓ test/parser/misc/js/escaped-dollar-underscore-identifier.js
 ✓ test/parser/misc/js/export-default-async-linebreak.module.js
 ✓ test/parser/misc/js/export-default-using.module.js
-error: Expected ';' after the statement, but found 'resource'
+error: ';' expected.
    |
  1 | export default using resource = Bun;
    |                      ^^^^^^^^
  2 | 
    |
-   = help: Add ';' or a line break before it
 
+✓ test/parser/misc/js/export-position.js
+error: An export declaration can only be used at the top level of a module.
+   |
+ 2 | // import or export declaration, and an `export` on a declaration is still TS1184.
+ 3 | { export {} }                              // tsc: TS1474
+   |   ^^^^^^
+ 4 | { export * from "m"; }                     // tsc: TS1474
+   |
 
 ✓ test/parser/misc/js/for-await-errors.module.js
 error: Expected 'of' in the 'for await' loop, but found ';'
@@ -268,7 +309,7 @@ error: Expected ';' after the statement, but found '{'
 error: Default imports are not allowed in a deferred import
    |
  1 | import defer from from "x";
-   |        ^^^^^
+   |        ^^^^^^^^^^
  2 | 
    |
    = help: Use a namespace import, such as 'import defer * as ns from "m"'
@@ -276,6 +317,16 @@ error: Default imports are not allowed in a deferred import
 
 ✓ test/parser/misc/js/import-defer-normal.module.js
 ✓ test/parser/misc/js/import-defer-original.module.js
+✓ test/parser/misc/js/import-equals-legal.module.js
+✓ test/parser/misc/js/import-equals.js
+error: 'import ... =' can only be used in TypeScript files.
+   |
+ 1 | // `.js` 里 tsc 照样解析 `import ... =`，只在整条语句上报 TS8002。
+ 2 | import x = require("m");         // tsc: TS8002
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+ 3 | import type = require("m");      // tsc: TS8002（`type` 是别名）
+   |
+
 ✓ test/parser/misc/js/import-export-in-script.js
 error: Cannot use an import declaration outside a module
    |
@@ -285,11 +336,11 @@ error: Cannot use an import declaration outside a module
    |
 
 ✓ test/parser/misc/js/import-export-nested.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  4 | {
  5 |   import "b";
-   |   ^^^^^^^^^^^
+   |   ^^^^^^
  6 | }
    |
 
@@ -359,6 +410,17 @@ error: Expected ';' after the statement, but found '+'
  2 | 
    |
    = help: Add ';' or a line break before it
+
+
+✓ test/parser/misc/js/optional-chain-write-target.js
+error: The left-hand side of an assignment expression may not be an optional property access
+   |
+ 5 | 
+ 6 | a?.b = 1;
+   | ^^^^
+ 7 | a?.b += 1;
+   |
+   = help: Use '.' instead of '?.'
 
 
 ✓ test/parser/misc/js/regex-after-arrow-function.js

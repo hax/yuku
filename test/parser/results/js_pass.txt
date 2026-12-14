@@ -1,8 +1,8 @@
 test/parser/suite/js/pass
 =========================
-Passed:       38987/38987 (100.00%)
-Failed:       0
-AST mismatch: 0/38779
+Passed:       39052/39057 (99.99%)
+Failed:       5
+AST mismatch: 0/38774
 
 ✓ test/parser/suite/js/pass/00004f77ab493ca5.js
 ✓ test/parser/suite/js/pass/0002acdfadf901db.js
@@ -584,6 +584,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/03cb1e9cd9afa248.js
 ✓ test/parser/suite/js/pass/03cd1ee41abf0669.js
 ✓ test/parser/suite/js/pass/03cdfb09bc4b3d19.js
+✓ test/parser/suite/js/pass/03cf4c8e7222a7f5.js
 ✓ test/parser/suite/js/pass/03cfbe0d33cfcad6.js
 ✓ test/parser/suite/js/pass/03d1cf071a76d061.js
 ✓ test/parser/suite/js/pass/03d1dfd355b90ae8.js
@@ -698,6 +699,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/047fe32d79bc37c3.js
 ✓ test/parser/suite/js/pass/0481de1d6ec190e3.js
 ✓ test/parser/suite/js/pass/04820f5a94d99e5c.js
+✓ test/parser/suite/js/pass/04823bce66b603a3.js
 ✓ test/parser/suite/js/pass/0487cc04c54ca5ca.js
 ✓ test/parser/suite/js/pass/0488917c3ebf1718.js
 ✓ test/parser/suite/js/pass/048b88edcbf7bd41.js
@@ -1260,6 +1262,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/08358c335f55df44.js
 ✓ test/parser/suite/js/pass/08358cb4732d8ce1.js
 ✓ test/parser/suite/js/pass/0835bfe021c33fa5.js
+✓ test/parser/suite/js/pass/083775aa8a2fada2.js
 ✓ test/parser/suite/js/pass/083a5bd20f9db8e7.js
 ✓ test/parser/suite/js/pass/083aab64b5e261f3.js
 ✓ test/parser/suite/js/pass/083b9e6cd72d000a.js
@@ -1465,6 +1468,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/09ac13f1ae7d03f5.js
 ✓ test/parser/suite/js/pass/09ad18899620fabc.js
 ✓ test/parser/suite/js/pass/09adabf72b0e70f3.js
+✓ test/parser/suite/js/pass/09af63f87cb55338.js
 ✓ test/parser/suite/js/pass/09b507f067e12101.js
 ✓ test/parser/suite/js/pass/09baedf52ef409ae.js
 ✓ test/parser/suite/js/pass/09be3a3198b40536.js
@@ -1958,6 +1962,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/0d00d5c4c8e434c7.js
 ✓ test/parser/suite/js/pass/0d01cc7bf88f7ceb.js
 ✓ test/parser/suite/js/pass/0d028f76dc881b4c.js
+✓ test/parser/suite/js/pass/0d02c5b9732aa701.js
 ✓ test/parser/suite/js/pass/0d03fc0736b321fe.js
 ✓ test/parser/suite/js/pass/0d06fc53340c07ce.js
 ✓ test/parser/suite/js/pass/0d09bc386c3913b0.js
@@ -2026,6 +2031,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/0d627d25e25d73cd.js
 ✓ test/parser/suite/js/pass/0d627d3c6cf154ab.js
 ✓ test/parser/suite/js/pass/0d663ce79dc928a7.js
+✓ test/parser/suite/js/pass/0d66a1b178ce2f14.js
 ✓ test/parser/suite/js/pass/0d66d6ae4f727706.js
 ✓ test/parser/suite/js/pass/0d6727395e54001f.js
 ✓ test/parser/suite/js/pass/0d6a0e210e7fc609.js
@@ -2052,6 +2058,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/0d9601195ce7c6ad.js
 ✓ test/parser/suite/js/pass/0d968472a1a28007.js
 ✓ test/parser/suite/js/pass/0d975dc9fc72dfe0.js
+✓ test/parser/suite/js/pass/0d98d54e48894d98.js
 ✓ test/parser/suite/js/pass/0d9a683f36c8b72a.js
 ✓ test/parser/suite/js/pass/0d9a90dbd97fbbf5.js
 ✓ test/parser/suite/js/pass/0d9abf53ffe30c0d.js
@@ -2584,6 +2591,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/111510c6813c4efb.js
 ✓ test/parser/suite/js/pass/111588a21af4ba5e.js
 ✓ test/parser/suite/js/pass/111668493e3e0823.js
+✓ test/parser/suite/js/pass/111823eac0213469.js
 ✓ test/parser/suite/js/pass/1119dd1a570eeb21.js
 ✓ test/parser/suite/js/pass/111aa1862f1dfaed.js
 ✓ test/parser/suite/js/pass/111b3028da53c4b9.js
@@ -3243,6 +3251,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/1546881a9c72324e.js
 ✓ test/parser/suite/js/pass/15468fcccc80091d.js
 ✓ test/parser/suite/js/pass/154aa66f3d94d31b.js
+✓ test/parser/suite/js/pass/154b49440dc7eb59.js
 ✓ test/parser/suite/js/pass/154cc4840526d14b.js
 ✓ test/parser/suite/js/pass/154e13d76429ee78.js
 ✓ test/parser/suite/js/pass/154f815347b48f4b.js
@@ -4675,6 +4684,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/1eb7e7e3af634f6b.js
 ✓ test/parser/suite/js/pass/1ebdd005c0a80898.js
 ✓ test/parser/suite/js/pass/1ec023bfc3c328b3.module.js
+✓ test/parser/suite/js/pass/1ec05fc6c23a3a5a.js
 ✓ test/parser/suite/js/pass/1ec19e23532c8126.js
 ✓ test/parser/suite/js/pass/1ec26f88eb7c5346.js
 ✓ test/parser/suite/js/pass/1ec39c99c2ddcfb1.js
@@ -5471,6 +5481,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/23f0a17e39bf4f5b.js
 ✓ test/parser/suite/js/pass/23f112f0840637cc.js
 ✓ test/parser/suite/js/pass/23f1260b5e731392.js
+✓ test/parser/suite/js/pass/23f13e528d7c9b44.js
 ✓ test/parser/suite/js/pass/23f408af70f6a665.js
 ✓ test/parser/suite/js/pass/23f43708bc27ed26.js
 ✓ test/parser/suite/js/pass/23f4c11446b4488d.js
@@ -5506,6 +5517,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/2428bc62a068de62.js
 ✓ test/parser/suite/js/pass/242cd80588ae1a33.js
 ✓ test/parser/suite/js/pass/242d289dab59a655.js
+✓ test/parser/suite/js/pass/242d4ef3461baef7.js
 ✓ test/parser/suite/js/pass/242d875ef4879f07.js
 ✓ test/parser/suite/js/pass/242df585055a5cce.js
 ✓ test/parser/suite/js/pass/242ede66951e11b1.js
@@ -5587,10 +5599,12 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/24a728c2d6fa074d.js
 ✓ test/parser/suite/js/pass/24a7c66d8c95c0af.js
 ✓ test/parser/suite/js/pass/24a82b14e067ca16.js
+✓ test/parser/suite/js/pass/24a8ecb484093849.js
 ✓ test/parser/suite/js/pass/24ab90097e97e14f.js
 ✓ test/parser/suite/js/pass/24ad94d428f9274c.js
 ✓ test/parser/suite/js/pass/24ae22a4502d9e42.js
 ✓ test/parser/suite/js/pass/24af919d419fe373.js
+✓ test/parser/suite/js/pass/24b0b9333ec7f543.js
 ✓ test/parser/suite/js/pass/24b30fc9a4fea093.js
 ✓ test/parser/suite/js/pass/24b3435c8f1b02e3.js
 ✓ test/parser/suite/js/pass/24b392b3cf9cfd96.js
@@ -7986,6 +8000,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/349744cc18e53f8a.js
 ✓ test/parser/suite/js/pass/3497e574f0815a1b.js
 ✓ test/parser/suite/js/pass/34980dbe27307b6f.js
+✓ test/parser/suite/js/pass/3498d366f74141c5.js
 ✓ test/parser/suite/js/pass/349e4e8d57ebe561.js
 ✓ test/parser/suite/js/pass/349e94777c554307.js
 ✓ test/parser/suite/js/pass/349ea69b3fb8575f.js
@@ -8106,6 +8121,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/3563ff53f48bb90a.js
 ✓ test/parser/suite/js/pass/3564fb5112badf14.js
 ✓ test/parser/suite/js/pass/356776d39ff8e4fa.js
+✓ test/parser/suite/js/pass/3567dd7a5d9ad425.js
 ✓ test/parser/suite/js/pass/356a1623deec990e.js
 ✓ test/parser/suite/js/pass/356a8fc3f25948d7.js
 ✓ test/parser/suite/js/pass/356bc01131646bd5.js
@@ -8577,6 +8593,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/3872f4fb66c48137.js
 ✓ test/parser/suite/js/pass/38748f14128347ed.js
 ✓ test/parser/suite/js/pass/38758e2624cce8ea.js
+✓ test/parser/suite/js/pass/38769abfcd71bdcd.js
 ✓ test/parser/suite/js/pass/38798c5389649029.js
 ✓ test/parser/suite/js/pass/387ccf076d9e2548.js
 ✓ test/parser/suite/js/pass/387ce91a6bfa16d0.js
@@ -8762,6 +8779,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/3980d41d620bed53.js
 ✓ test/parser/suite/js/pass/39815852f658f904.js
 ✓ test/parser/suite/js/pass/398173e0fc42551c.js
+✓ test/parser/suite/js/pass/398910d06c845b8b.js
 ✓ test/parser/suite/js/pass/398996ecde35d74f.js
 ✓ test/parser/suite/js/pass/398b17316ab075fb.js
 ✓ test/parser/suite/js/pass/398bcf8d95fd9154.js
@@ -8836,6 +8854,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/39fd98806687d31f.js
 ✓ test/parser/suite/js/pass/39ffecb8999aecdc.js
 ✓ test/parser/suite/js/pass/3a0271a5b7a8c5a7.js
+✓ test/parser/suite/js/pass/3a032f98c9123192.js
 ✓ test/parser/suite/js/pass/3a0669ad5bab6666.js
 ✓ test/parser/suite/js/pass/3a0833562b6076f1.js
 ✓ test/parser/suite/js/pass/3a08869fa6b05e67.js
@@ -9183,6 +9202,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/3c37fb28cea83d49.js
 ✓ test/parser/suite/js/pass/3c38fbc1334a24bd.js
 ✓ test/parser/suite/js/pass/3c3a747ca52d1f49.js
+✓ test/parser/suite/js/pass/3c400e25caae21ec.js
 ✓ test/parser/suite/js/pass/3c42953cb0dd48e0.js
 ✓ test/parser/suite/js/pass/3c4342917e7dedfe.js
 ✓ test/parser/suite/js/pass/3c49cfe8f2a71bdb.js
@@ -10060,6 +10080,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/41f328bacf6d38a2.js
 ✓ test/parser/suite/js/pass/41f4c618f697b167.js
 ✓ test/parser/suite/js/pass/41f5e9757090b27a.js
+✓ test/parser/suite/js/pass/41f83a7930f26583.js
 ✓ test/parser/suite/js/pass/41fb2c1c88e31c15.js
 ✓ test/parser/suite/js/pass/41fbab3734f7274e.js
 ✓ test/parser/suite/js/pass/41fbc8f9dde26013.js
@@ -10126,6 +10147,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/4262ea277a95c1e2.js
 ✓ test/parser/suite/js/pass/4263c313e5f4b4f5.js
 ✓ test/parser/suite/js/pass/4263e76758123044.js
+✓ test/parser/suite/js/pass/426770a7781d1140.js
 ✓ test/parser/suite/js/pass/426814d710de6ea5.js
 ✓ test/parser/suite/js/pass/426aaa15a2f8836a.js
 ✓ test/parser/suite/js/pass/426e4653823bc193.js
@@ -11946,6 +11968,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/4df9aea837e8798c.js
 ✓ test/parser/suite/js/pass/4dfad1ffdbfdd9af.js
 ✓ test/parser/suite/js/pass/4dfdfbd855f6a2ac.js
+✓ test/parser/suite/js/pass/4dff929a650c416d.js
 ✓ test/parser/suite/js/pass/4dffc0b6fde60ff3.js
 ✓ test/parser/suite/js/pass/4e00726769e5f2af.js
 ✓ test/parser/suite/js/pass/4e01014795f1c63a.js
@@ -12248,6 +12271,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/4ff4188916655787.js
 ✓ test/parser/suite/js/pass/4ff4d682f63841a5.js
 ✓ test/parser/suite/js/pass/4ff5394d272d8523.js
+✓ test/parser/suite/js/pass/4ff5bf68a240c78f.js
 ✓ test/parser/suite/js/pass/4ff5fb4d8953cecc.js
 ✓ test/parser/suite/js/pass/4ff9673003b47819.js
 ✓ test/parser/suite/js/pass/4ffa1b5b39a39c26.js
@@ -12768,7 +12792,14 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/53849fefd8204c70.js
 ✓ test/parser/suite/js/pass/538797f5f75ef94c.js
 ✓ test/parser/suite/js/pass/53893b85f4607d9c.js
-✓ test/parser/suite/js/pass/538c73c603dc72a1.js
+✗ test/parser/suite/js/pass/538c73c603dc72a1.js (parse errors)
+error: A label is not allowed here.
+   |
+ 1 | LABEL_OUT: var x = 0, y = 0;
+   | ^^^^^^^^^
+ 2 | (function () {
+   |
+
 ✓ test/parser/suite/js/pass/538d269b0f0be2aa.js
 ✓ test/parser/suite/js/pass/538d52e8465d8963.js
 ✓ test/parser/suite/js/pass/538d8b3099371239.js
@@ -13067,6 +13098,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/557fcf312fc96d77.js
 ✓ test/parser/suite/js/pass/557fd39322144564.js
 ✓ test/parser/suite/js/pass/557fe8d6df3d7948.js
+✓ test/parser/suite/js/pass/5581791456503d6a.module.js
 ✓ test/parser/suite/js/pass/55820719a18e486b.js
 ✓ test/parser/suite/js/pass/55827055c1ac8482.js
 ✓ test/parser/suite/js/pass/55828fa1851b1a05.js
@@ -13922,6 +13954,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/5af0cf253744423b.js
 ✓ test/parser/suite/js/pass/5af1fda75490f6f6.js
 ✓ test/parser/suite/js/pass/5af8f834d52fcf61.js
+✓ test/parser/suite/js/pass/5af93ab1da01f2ac.js
 ✓ test/parser/suite/js/pass/5af9952bedc100de.js
 ✓ test/parser/suite/js/pass/5afaa62ca3d9bd39.js
 ✓ test/parser/suite/js/pass/5afb32db945455c5.js
@@ -14046,6 +14079,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/5bbeaef540ef7459.js
 ✓ test/parser/suite/js/pass/5bbf6701f05e9675.js
 ✓ test/parser/suite/js/pass/5bc063eeedfd03e9.js
+✓ test/parser/suite/js/pass/5bc0c5fe0d1c3eb3.js
 ✓ test/parser/suite/js/pass/5bc2e074f94b4b92.js
 ✓ test/parser/suite/js/pass/5bc2f87f80aef351.js
 ✓ test/parser/suite/js/pass/5bc3ce322b9873d4.js
@@ -14642,6 +14676,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/5fcc16142185c87c.js
 ✓ test/parser/suite/js/pass/5fce1a2434622f07.js
 ✓ test/parser/suite/js/pass/5fcf576aa111c2ff.js
+✓ test/parser/suite/js/pass/5fd5d22319744701.js
 ✓ test/parser/suite/js/pass/5fd6e91f3f55d3ea.js
 ✓ test/parser/suite/js/pass/5fd7030859525f3a.js
 ✓ test/parser/suite/js/pass/5fd82394da888a55.js
@@ -14873,6 +14908,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/61970e18f8e2cb24.js
 ✓ test/parser/suite/js/pass/61972e8dc219aa56.js
 ✓ test/parser/suite/js/pass/6199b88dd4575394.js
+✓ test/parser/suite/js/pass/619b799b321dc7f9.js
 ✓ test/parser/suite/js/pass/619bde84f0847e92.js
 ✓ test/parser/suite/js/pass/619c252b5c9218b0.js
 ✓ test/parser/suite/js/pass/619d1bbaac5f28ef.js
@@ -15924,6 +15960,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/68c2aee9a00b88cb.js
 ✓ test/parser/suite/js/pass/68c3cad83d728d6c.js
 ✓ test/parser/suite/js/pass/68c463ed0f874101.js
+✓ test/parser/suite/js/pass/68c61606bd3cceed.js
 ✓ test/parser/suite/js/pass/68c8b819c561c1b7.js
 ✓ test/parser/suite/js/pass/68c9f69dc590e15b.js
 ✓ test/parser/suite/js/pass/68cc048e98982543.js
@@ -15984,6 +16021,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/692fadb8300adbc3.js
 ✓ test/parser/suite/js/pass/693c48e60e7127c4.js
 ✓ test/parser/suite/js/pass/693d66b88e248c83.js
+✓ test/parser/suite/js/pass/694221722a4c4190.js
 ✓ test/parser/suite/js/pass/6942aca054976ad3.js
 ✓ test/parser/suite/js/pass/694313e1ae38194c.js
 ✓ test/parser/suite/js/pass/69438aeba532b20d.js
@@ -16323,6 +16361,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/6bb90c29d58a0582.js
 ✓ test/parser/suite/js/pass/6bbb1fa4d3bc8af3.js
 ✓ test/parser/suite/js/pass/6bbbca628ffaac89.js
+✓ test/parser/suite/js/pass/6bc14a5a86741f14.js
 ✓ test/parser/suite/js/pass/6bc1db5f472a6e60.js
 ✓ test/parser/suite/js/pass/6bc22a4a2adbe57f.js
 ✓ test/parser/suite/js/pass/6bc47eef3f8b64eb.js
@@ -16605,6 +16644,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/6d95670a46bdedab.js
 ✓ test/parser/suite/js/pass/6d97c182df77bd94.js
 ✓ test/parser/suite/js/pass/6d981ff8b6a3faec.js
+✓ test/parser/suite/js/pass/6d98bc040c2a02ed.js
 ✓ test/parser/suite/js/pass/6d9b6f22841dcf80.js
 ✓ test/parser/suite/js/pass/6d9cc91c898e8338.js
 ✓ test/parser/suite/js/pass/6da15060bdd8a35b.js
@@ -16700,6 +16740,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/6e25f0f2942439f9.js
 ✓ test/parser/suite/js/pass/6e27df346d6f55b7.js
 ✓ test/parser/suite/js/pass/6e289c31f41254f9.js
+✓ test/parser/suite/js/pass/6e2d40fa26535b65.js
 ✓ test/parser/suite/js/pass/6e2d5388e7dcf602.js
 ✓ test/parser/suite/js/pass/6e2ec534c430467b.js
 ✓ test/parser/suite/js/pass/6e30a4c734bec4e5.js
@@ -17064,6 +17105,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/70c10db312e715b5.js
 ✓ test/parser/suite/js/pass/70c1656831559b7a.js
 ✓ test/parser/suite/js/pass/70c2ced6bad143f1.js
+✓ test/parser/suite/js/pass/70c5c7ac435d7926.js
 ✓ test/parser/suite/js/pass/70ca720ec43811c5.js
 ✓ test/parser/suite/js/pass/70cb2053437e6f86.js
 ✓ test/parser/suite/js/pass/70cb594dca973627.js
@@ -17568,6 +17610,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/744895ddf800f158.js
 ✓ test/parser/suite/js/pass/7449ebe750d8ff21.js
 ✓ test/parser/suite/js/pass/744b07922c549468.js
+✓ test/parser/suite/js/pass/744c0ad96d6933ca.js
 ✓ test/parser/suite/js/pass/744c1b7dcf0271b0.js
 ✓ test/parser/suite/js/pass/744d2be7b739bc4a.js
 ✓ test/parser/suite/js/pass/744fa7dfd2709c8a.js
@@ -17908,6 +17951,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/7664aa0f680ecf86.js
 ✓ test/parser/suite/js/pass/7664ec63760a8e51.js
 ✓ test/parser/suite/js/pass/76661a18dbca0a00.js
+✓ test/parser/suite/js/pass/7666f1b8cd283845.js
 ✓ test/parser/suite/js/pass/7669e88d2606a237.js
 ✓ test/parser/suite/js/pass/766bc585d2da07a0.js
 ✓ test/parser/suite/js/pass/766e370584d0302b.js
@@ -18952,6 +18996,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/7d129bbcdc9b8fbc.js
 ✓ test/parser/suite/js/pass/7d12cac5dfa328d5.js
 ✓ test/parser/suite/js/pass/7d177b1c7c1e688a.js
+✓ test/parser/suite/js/pass/7d17a533025a4e24.js
 ✓ test/parser/suite/js/pass/7d186fa2216d700d.js
 ✓ test/parser/suite/js/pass/7d19a388e6542e4e.js
 ✓ test/parser/suite/js/pass/7d19def6faba1d3e.js
@@ -21370,6 +21415,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/8d839e18e38ec295.js
 ✓ test/parser/suite/js/pass/8d8704e5166f1903.js
 ✓ test/parser/suite/js/pass/8d8913ebd8403c6a.js
+✓ test/parser/suite/js/pass/8d8a650ae73cbfec.js
 ✓ test/parser/suite/js/pass/8d8bbd968508898b.js
 ✓ test/parser/suite/js/pass/8d8c75c57bf1fc09.js
 ✓ test/parser/suite/js/pass/8d911329ec01a71a.js
@@ -21858,6 +21904,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/909c1b633bee93e9.js
 ✓ test/parser/suite/js/pass/909e9995b344059e.js
 ✓ test/parser/suite/js/pass/909f673600095590.js
+✓ test/parser/suite/js/pass/90a056b17b2e6ba8.js
 ✓ test/parser/suite/js/pass/90a3780f91b721d2.js
 ✓ test/parser/suite/js/pass/90a7105c2dbe2170.js
 ✓ test/parser/suite/js/pass/90a76fc00f07df38.js
@@ -22976,6 +23023,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/97efdcd0d76868d1.module.js
 ✓ test/parser/suite/js/pass/97f1dc72de2d9cd0.js
 ✓ test/parser/suite/js/pass/97f26046ab010e27.js
+✓ test/parser/suite/js/pass/97f605de6e115cb4.js
 ✓ test/parser/suite/js/pass/97fa1c536171ffbf.js
 ✓ test/parser/suite/js/pass/97fa5003bb48cf56.js
 ✓ test/parser/suite/js/pass/97fab8cce7576312.js
@@ -23014,6 +23062,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/9834d9976edf9aaa.js
 ✓ test/parser/suite/js/pass/9837e98f97fe10a7.js
 ✓ test/parser/suite/js/pass/98397a544c381cef.js
+✓ test/parser/suite/js/pass/98397eac65d3540f.js
 ✓ test/parser/suite/js/pass/983a1557581d1406.js
 ✓ test/parser/suite/js/pass/983bce3654252986.js
 ✓ test/parser/suite/js/pass/983e552d8d93fe04.js
@@ -23309,6 +23358,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/9a43ecb412a9bb37.js
 ✓ test/parser/suite/js/pass/9a4493e53b2a587a.js
 ✓ test/parser/suite/js/pass/9a456b68e257e88e.js
+✓ test/parser/suite/js/pass/9a46beb6c886b2de.js
 ✓ test/parser/suite/js/pass/9a470f3cd7c3fb57.js
 ✓ test/parser/suite/js/pass/9a4758337b9268e1.js
 ✓ test/parser/suite/js/pass/9a47a161b9b8fed9.js
@@ -23884,7 +23934,14 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/9dd07139daf97bd4.js
 ✓ test/parser/suite/js/pass/9dd387d70abd2fac.js
 ✓ test/parser/suite/js/pass/9dd3a80ef9652624.js
-✓ test/parser/suite/js/pass/9dd47659a7bffb07.js
+✗ test/parser/suite/js/pass/9dd47659a7bffb07.js (parse errors)
+error: A label is not allowed here.
+   |
+ 1 | foo: var bar;
+   | ^^^
+ 2 | 
+   |
+
 ✓ test/parser/suite/js/pass/9dd62d6b02f24664.js
 ✓ test/parser/suite/js/pass/9dd80d58d013dc6c.js
 ✓ test/parser/suite/js/pass/9dd83bca148397e3.js
@@ -24100,6 +24157,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/9f0d533023e0f70e.js
 ✓ test/parser/suite/js/pass/9f0f95509435063c.js
 ✓ test/parser/suite/js/pass/9f0fc7bae2e652d3.js
+✓ test/parser/suite/js/pass/9f10830ee24440d7.js
 ✓ test/parser/suite/js/pass/9f11549898aef33d.js
 ✓ test/parser/suite/js/pass/9f13fafbf15b3fda.js
 ✓ test/parser/suite/js/pass/9f14352b20ff5d3e.js
@@ -24357,6 +24415,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/a0cd8118d0cb11d2.js
 ✓ test/parser/suite/js/pass/a0d0664870b43f46.js
 ✓ test/parser/suite/js/pass/a0d3315456c53769.js
+✓ test/parser/suite/js/pass/a0d5434191db9ffc.js
 ✓ test/parser/suite/js/pass/a0d632dd93ce283e.js
 ✓ test/parser/suite/js/pass/a0db2b013413fbdc.js
 ✓ test/parser/suite/js/pass/a0dbdca4b30ea3bc.js
@@ -25657,7 +25716,14 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/a93a3e078ea72433.js
 ✓ test/parser/suite/js/pass/a93a78cc7886dfb5.js
 ✓ test/parser/suite/js/pass/a93b16f1c0fdf0ab.js
-✓ test/parser/suite/js/pass/a93b3d83d9ac6f67.js
+✗ test/parser/suite/js/pass/a93b3d83d9ac6f67.js (parse errors)
+error: A label is not allowed here.
+   |
+ 1 | LABEL_OUT: var x = 0, y = 0;
+   | ^^^^^^^^^
+ 2 | LABEL_DO_LOOP: do {
+   |
+
 ✓ test/parser/suite/js/pass/a93b82ed040f249c.js
 ✓ test/parser/suite/js/pass/a93bcbcbd7e7a248.js
 ✓ test/parser/suite/js/pass/a93c50648999a94a.js
@@ -25766,6 +25832,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/a9fce64a79d5093b.js
 ✓ test/parser/suite/js/pass/a9fe7c840ea55acc.js
 ✓ test/parser/suite/js/pass/a9feacee8728c19e.js
+✓ test/parser/suite/js/pass/a9fec2c952208e6d.js
 ✓ test/parser/suite/js/pass/a9fed77ba1a118ec.js
 ✓ test/parser/suite/js/pass/aa007461b82ded2d.js
 ✓ test/parser/suite/js/pass/aa017a3e707e4c73.js
@@ -26049,6 +26116,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/abcbdc4dbd30112d.js
 ✓ test/parser/suite/js/pass/abce5788de2cba3b.js
 ✓ test/parser/suite/js/pass/abd13781f9cadf7f.js
+✓ test/parser/suite/js/pass/abd7daba260eaf7d.js
 ✓ test/parser/suite/js/pass/abd9b72a4f4ad26d.js
 ✓ test/parser/suite/js/pass/abdc7e8d80fd5185.js
 ✓ test/parser/suite/js/pass/abde5671242c5f82.js
@@ -26496,6 +26564,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/aea7c61bbed596f4.js
 ✓ test/parser/suite/js/pass/aeb0782f5ee16e2e.js
 ✓ test/parser/suite/js/pass/aeb1feda3d2fb39f.js
+✓ test/parser/suite/js/pass/aeb31a5be453bd7d.js
 ✓ test/parser/suite/js/pass/aeb3abbfd4d487d9.js
 ✓ test/parser/suite/js/pass/aeb3ecdfb3de8886.js
 ✓ test/parser/suite/js/pass/aeb6d025c486ae36.js
@@ -27650,6 +27719,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/b606e0013c6e08cc.js
 ✓ test/parser/suite/js/pass/b60a75845e716bfe.js
 ✓ test/parser/suite/js/pass/b60c7afdb2b01436.js
+✓ test/parser/suite/js/pass/b60c9e45cc06ceaa.js
 ✓ test/parser/suite/js/pass/b60ef1f213bd62d1.js
 ✓ test/parser/suite/js/pass/b6100b89af1307ae.js
 ✓ test/parser/suite/js/pass/b611d0502aa54d51.js
@@ -27948,6 +28018,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/b7e49359ab9423bb.js
 ✓ test/parser/suite/js/pass/b7e5c3d4218a381c.js
 ✓ test/parser/suite/js/pass/b7e5c912adb909a1.js
+✓ test/parser/suite/js/pass/b7e669024d085d6f.js
 ✓ test/parser/suite/js/pass/b7e76a4984cd2447.js
 ✓ test/parser/suite/js/pass/b7e8568e36ea0a21.js
 ✓ test/parser/suite/js/pass/b7e8a1d94949c54c.js
@@ -28422,6 +28493,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/bb0a91a12fc04669.js
 ✓ test/parser/suite/js/pass/bb0b6d2d76f50e7b.js
 ✓ test/parser/suite/js/pass/bb0d554843f3ad62.js
+✓ test/parser/suite/js/pass/bb0d84ef437c47f4.js
 ✓ test/parser/suite/js/pass/bb1035a3ef5b44c2.js
 ✓ test/parser/suite/js/pass/bb104f5a4ca8a065.js
 ✓ test/parser/suite/js/pass/bb11bb384f874c94.js
@@ -28973,6 +29045,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/be7b37124e4f5379.js
 ✓ test/parser/suite/js/pass/be7eea83d9dc2356.js
 ✓ test/parser/suite/js/pass/be7f5ab0b42ea945.js
+✓ test/parser/suite/js/pass/be821f75930618b2.js
 ✓ test/parser/suite/js/pass/be823a877ec5efb6.js
 ✓ test/parser/suite/js/pass/be82c5517621bc1b.js
 ✓ test/parser/suite/js/pass/be84972e3a5d690d.js
@@ -29339,6 +29412,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/c0f7957123779bd8.js
 ✓ test/parser/suite/js/pass/c0f9ad1d8dcaa0e4.js
 ✓ test/parser/suite/js/pass/c0fd7749aa7e16a2.js
+✓ test/parser/suite/js/pass/c0fe42bc9e614311.js
 ✓ test/parser/suite/js/pass/c0fea9492d93a9cc.js
 ✓ test/parser/suite/js/pass/c102a65fc1affeac.js
 ✓ test/parser/suite/js/pass/c10568f30f42d805.js
@@ -29762,6 +29836,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/c3765fe1b69694fc.js
 ✓ test/parser/suite/js/pass/c37792029eaaaf33.js
 ✓ test/parser/suite/js/pass/c378ae3c15310175.js
+✓ test/parser/suite/js/pass/c378b6b6fa803f20.js
 ✓ test/parser/suite/js/pass/c3799cf68cbac258.js
 ✓ test/parser/suite/js/pass/c37b9e184a706eb2.js
 ✓ test/parser/suite/js/pass/c3848aba0f2eb60c.js
@@ -30465,6 +30540,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/c82839881a40c61e.js
 ✓ test/parser/suite/js/pass/c829a36f94ba8519.js
 ✓ test/parser/suite/js/pass/c82d7173e281b806.js
+✓ test/parser/suite/js/pass/c82e0f572cb0aa63.js
 ✓ test/parser/suite/js/pass/c82fe76ca2b19d54.js
 ✓ test/parser/suite/js/pass/c830834a8fb13733.js
 ✓ test/parser/suite/js/pass/c832e78fac5bebfb.js
@@ -31317,6 +31393,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/cdf03d8d597bd6e6.js
 ✓ test/parser/suite/js/pass/cdf2462e82b8213a.js
 ✓ test/parser/suite/js/pass/cdf2e7bbf65aaa53.js
+✓ test/parser/suite/js/pass/cdf3c4d5688ccb9f.js
 ✓ test/parser/suite/js/pass/cdf411040ab4b29b.js
 ✓ test/parser/suite/js/pass/cdf43a987840ece8.js
 ✓ test/parser/suite/js/pass/cdf526e8155791cc.js
@@ -31566,6 +31643,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/cf642954275acc74.js
 ✓ test/parser/suite/js/pass/cf669dfcb0c5049c.js
 ✓ test/parser/suite/js/pass/cf68f251ad13ecac.js
+✓ test/parser/suite/js/pass/cf691b85f6508ebc.js
 ✓ test/parser/suite/js/pass/cf696a8a2154506d.js
 ✓ test/parser/suite/js/pass/cf69dfcfc7d72ae2.js
 ✓ test/parser/suite/js/pass/cf69f1223a27ea59.js
@@ -31656,7 +31734,14 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/d0089faf723d06ef.js
 ✓ test/parser/suite/js/pass/d00c610c4d985dd6.js
 ✓ test/parser/suite/js/pass/d00d9be4e6eb23cf.js
-✓ test/parser/suite/js/pass/d00ed616bb3ad430.js
+✗ test/parser/suite/js/pass/d00ed616bb3ad430.js (parse errors)
+error: A label is not allowed here.
+   |
+ 1 | LABEL_OUT: var x = 0, y = 0, xx = 0, yy = 0;
+   | ^^^^^^^^^
+ 2 | (function () {
+   |
+
 ✓ test/parser/suite/js/pass/d00ff0a56ef7cba1.js
 ✓ test/parser/suite/js/pass/d01009f458c87ed2.js
 ✓ test/parser/suite/js/pass/d012673b0e648c9d.js
@@ -31826,6 +31911,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/d14aa571bd450803.js
 ✓ test/parser/suite/js/pass/d14c49ef67ca9548.js
 ✓ test/parser/suite/js/pass/d14ed97ec90ef4a6.js
+✓ test/parser/suite/js/pass/d1501b03e8eac70f.js
 ✓ test/parser/suite/js/pass/d150839ea713c814.js
 ✓ test/parser/suite/js/pass/d151085adb7a94ea.js
 ✓ test/parser/suite/js/pass/d15164955c0b1d13.js
@@ -32429,6 +32515,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/d50f1db71ce80408.js
 ✓ test/parser/suite/js/pass/d50f7f681e55300c.js
 ✓ test/parser/suite/js/pass/d51159e7e8a45b85.js
+✓ test/parser/suite/js/pass/d51292ccbd3c553d.js
 ✓ test/parser/suite/js/pass/d513550cbcc78a18.js
 ✓ test/parser/suite/js/pass/d5144ceed96c828c.js
 ✓ test/parser/suite/js/pass/d515f6ce0c47a609.js
@@ -32565,6 +32652,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/d5da929c7e47b0c7.js
 ✓ test/parser/suite/js/pass/d5e1216e841dc045.js
 ✓ test/parser/suite/js/pass/d5e2c6d710d8baed.js
+✓ test/parser/suite/js/pass/d5e329ebdb3b499c.js
 ✓ test/parser/suite/js/pass/d5e4a3051c5a4228.js
 ✓ test/parser/suite/js/pass/d5e4deacc854f2b6.js
 ✓ test/parser/suite/js/pass/d5e602d0e1c93980.js
@@ -32943,6 +33031,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/d8734f66791bf55f.js
 ✓ test/parser/suite/js/pass/d8748295663f5378.js
 ✓ test/parser/suite/js/pass/d875490dfc54d2d6.js
+✓ test/parser/suite/js/pass/d876afad33c6701a.js
 ✓ test/parser/suite/js/pass/d876deab42d9ecee.js
 ✓ test/parser/suite/js/pass/d877af02668164e4.js
 ✓ test/parser/suite/js/pass/d877b09534d4d2c8.js
@@ -33446,6 +33535,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/dba96a949650211c.js
 ✓ test/parser/suite/js/pass/dbadf94099d25364.js
 ✓ test/parser/suite/js/pass/dbae65d936752523.js
+✓ test/parser/suite/js/pass/dbb13d8ba757b3c7.js
 ✓ test/parser/suite/js/pass/dbb3fc57c7697d35.js
 ✓ test/parser/suite/js/pass/dbb8b514bc4cd448.js
 ✓ test/parser/suite/js/pass/dbb92286e006da13.js
@@ -34102,6 +34192,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/e03705d1732b3fa8.js
 ✓ test/parser/suite/js/pass/e03899b5acb5a0a6.js
 ✓ test/parser/suite/js/pass/e038b71e3e69bc37.js
+✓ test/parser/suite/js/pass/e03a2f738d573060.js
 ✓ test/parser/suite/js/pass/e03baa3901e81511.js
 ✓ test/parser/suite/js/pass/e03f33153b1969a4.js
 ✓ test/parser/suite/js/pass/e03fd85fd46d878b.js
@@ -35276,6 +35367,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/e7dfba8c9721a0a9.js
 ✓ test/parser/suite/js/pass/e7e2aa025646b437.js
 ✓ test/parser/suite/js/pass/e7e322b83d0deacb.js
+✓ test/parser/suite/js/pass/e7e36f55d59d283e.js
 ✓ test/parser/suite/js/pass/e7e38ba6e236b6aa.js
 ✓ test/parser/suite/js/pass/e7e90451235b91e2.js
 ✓ test/parser/suite/js/pass/e7e96a092e4ae71b.js
@@ -35688,6 +35780,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/ea9f5ec0ac84ac14.js
 ✓ test/parser/suite/js/pass/eaa22a98821fa056.js
 ✓ test/parser/suite/js/pass/eaa4ae623f023e48.js
+✓ test/parser/suite/js/pass/eaa78d2a7a5bf452.js
 ✓ test/parser/suite/js/pass/eaaa0b0676405e91.js
 ✓ test/parser/suite/js/pass/eaac006b95491982.js
 ✓ test/parser/suite/js/pass/eaafbd7a5cab9c63.js
@@ -36260,7 +36353,14 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/ee5c349d3531ef19.js
 ✓ test/parser/suite/js/pass/ee5e59885ca50006.js
 ✓ test/parser/suite/js/pass/ee5e7c074426992b.js
-✓ test/parser/suite/js/pass/ee6143ac41a13ccf.js
+✗ test/parser/suite/js/pass/ee6143ac41a13ccf.js (parse errors)
+error: A label is not allowed here.
+   |
+ 1 | LABEL_OUT: var x = 0, y = 0, xx = 0, yy = 0;
+   | ^^^^^^^^^
+ 2 | (function () {
+   |
+
 ✓ test/parser/suite/js/pass/ee614d7517037138.js
 ✓ test/parser/suite/js/pass/ee61b312dc509e90.js
 ✓ test/parser/suite/js/pass/ee642f9b1d182d39.js
@@ -36383,6 +36483,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/ef23f838f9a21bc1.js
 ✓ test/parser/suite/js/pass/ef2561f2a465c157.js
 ✓ test/parser/suite/js/pass/ef259b66ca50c98a.js
+✓ test/parser/suite/js/pass/ef261e9bd1573e6b.js
 ✓ test/parser/suite/js/pass/ef2700d07f2b6850.js
 ✓ test/parser/suite/js/pass/ef27721dabc99c8f.js
 ✓ test/parser/suite/js/pass/ef29d02985f0f809.js
@@ -36884,6 +36985,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/f290db0314d73d4f.js
 ✓ test/parser/suite/js/pass/f293fe6faa96ee33.js
 ✓ test/parser/suite/js/pass/f29436d667f83170.js
+✓ test/parser/suite/js/pass/f295a7b042736793.js
 ✓ test/parser/suite/js/pass/f296274e7f6e700f.js
 ✓ test/parser/suite/js/pass/f299ee3418ccd727.js
 ✓ test/parser/suite/js/pass/f29b4f413e7ee228.js
@@ -36899,6 +37001,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/f2af862fd5036c1b.js
 ✓ test/parser/suite/js/pass/f2b00c95fa4077a2.js
 ✓ test/parser/suite/js/pass/f2b064db8a253ef2.js
+✓ test/parser/suite/js/pass/f2b0ee2a60dae048.js
 ✓ test/parser/suite/js/pass/f2b1970c2f4093f5.js
 ✓ test/parser/suite/js/pass/f2b20d97df6b4342.js
 ✓ test/parser/suite/js/pass/f2b8035b4a6bd7c7.js
@@ -37504,6 +37607,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/f68a8599ecdd933e.js
 ✓ test/parser/suite/js/pass/f68ba0f10af9007d.js
 ✓ test/parser/suite/js/pass/f69592c10f265d89.js
+✓ test/parser/suite/js/pass/f697c6467b74464a.js
 ✓ test/parser/suite/js/pass/f698381912a542da.js
 ✓ test/parser/suite/js/pass/f698b436215463e2.js
 ✓ test/parser/suite/js/pass/f6995a922fb04615.js
@@ -38245,6 +38349,7 @@ AST mismatch: 0/38779
 ✓ test/parser/suite/js/pass/fb29c7c461e691f7.js
 ✓ test/parser/suite/js/pass/fb2a04dc8da032f0.module.js
 ✓ test/parser/suite/js/pass/fb30c013a312ae11.js
+✓ test/parser/suite/js/pass/fb314f4ff7720a87.js
 ✓ test/parser/suite/js/pass/fb3396de804749c4.js
 ✓ test/parser/suite/js/pass/fb3648d5fa3ffcb3.js
 ✓ test/parser/suite/js/pass/fb36a077205657a6.js

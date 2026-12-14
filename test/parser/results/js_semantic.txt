@@ -1,6 +1,6 @@
 test/parser/suite/js/semantic
 =============================
-Passed:       4200/4200 (100.00%)
+Passed:       4328/4328 (100.00%)
 Failed:       0
 
 ✓ test/parser/suite/js/semantic/000cb09bd89a5218.module.js
@@ -18,6 +18,19 @@ error: 'with' statements are not allowed in strict mode
 13 | };
    | ^^
    |
+
+✓ test/parser/suite/js/semantic/001cbf2a0a963310.js
+error: Duplicate identifier 'x'
+   |
+34 | ({
+35 |   async *method(...[x, x]) {
+   |                        ^
+   |                     ~ 'x' was first declared as a parameter here
+   |                        ~ cannot be redeclared here
+36 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/003aaea0008657b7.module.js
 error: 'yield' is a reserved word in strict mode and cannot be used as an identifier
@@ -108,10 +121,10 @@ error: Cannot use 'export default' outside a module
    |
 
 ✓ test/parser/suite/js/semantic/01408ac40ce8262c.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for (var x in {}) label1: label2: function f() {}
-   |                                   ^^^^^^^^^^^^^^^
+   |                           ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/0140c25a4177e5f7.js
@@ -141,6 +154,19 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
  1 | var arguments;
    |     ^^^^^^^^^
    |
+
+✓ test/parser/suite/js/semantic/015c9642a7885f82.js
+error: Duplicate identifier 'x'
+   |
+56 | 
+57 | 0, function(x = 0, x,) {
+   |                    ^
+   |             ~ 'x' was first declared as a parameter here
+   |                    ~ cannot be redeclared here
+58 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/0192bb66a6902ee3.js
 error: Super calls are not permitted outside constructors or in nested functions inside constructors
@@ -262,11 +288,11 @@ error: Cannot use 'export default' outside a module
    |
 
 ✓ test/parser/suite/js/semantic/026fe7eb60045732.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | for (const y of [])
  2 |   export default null;
-   |   ^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/029778c77db0fade.js
@@ -772,10 +798,10 @@ error: 'private' is a reserved word in strict mode and cannot be used as a bindi
    |
 
 ✓ test/parser/suite/js/semantic/053b8cd23ead0ae4.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | (class { *method() { export default null; } });
-   |                      ^^^^^^^^^^^^^^^^^^^^
+   |                      ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/053ce7ce19adcc81.module.js
@@ -860,6 +886,19 @@ error: 'yield' is a reserved word in strict mode and cannot be used as a binding
  8 |             throw new Test262Error();
    |
 
+✓ test/parser/suite/js/semantic/05cd5b564231075e.js
+error: Duplicate identifier 'x'
+   |
+57 | 
+58 | 0, function*(x, x, ...y) {
+   |                 ^
+   |              ~ 'x' was first declared as a parameter here
+   |                 ~ cannot be redeclared here
+59 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/05d24c9185495502.js
 error: Octal escape sequences are not allowed in strict mode
    |
@@ -935,6 +974,19 @@ error: 'yield' is a reserved word in strict mode and cannot be used as an identi
  1 | for ([{ x = yield }] of [[{}]]) ;
    |             ^^^^^
    |
+
+✓ test/parser/suite/js/semantic/0636b6fb7141d5f4.js
+error: Duplicate identifier 'x'
+   |
+57 | 
+58 | function f(x = 0, x,) {
+   |                   ^
+   |            ~ 'x' was first declared as a parameter here
+   |                   ~ cannot be redeclared here
+59 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/06593c3474233eca.js
 error: 'package' is a reserved word in strict mode and cannot be used as a binding identifier
@@ -1097,6 +1149,19 @@ error: Duplicate private name '#m'
  4 | }
    |
 
+✓ test/parser/suite/js/semantic/074987178bc23ff6.js
+error: Duplicate identifier 'x'
+   |
+76 | class C {
+77 |   static method(...[x, x]) {
+   |                        ^
+   |                     ~ 'x' was first declared as a parameter here
+   |                        ~ cannot be redeclared here
+78 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/07724ac2630e27ff.js
 error: Cannot use an import declaration outside a module
    |
@@ -1106,10 +1171,10 @@ error: Cannot use an import declaration outside a module
    |
 
 ✓ test/parser/suite/js/semantic/077675264c96ef08.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | function* g() { import v from './decl-pos-import-generator-decl.js'; }
-   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                 ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/0798a317bc3dd082.module.js
@@ -1299,6 +1364,19 @@ error: 'use strict' directive cannot be used with non-simple parameter list
  4 |   }
    |
 
+✓ test/parser/suite/js/semantic/0907c076535dd656.js
+error: Duplicate identifier 'x'
+   |
+60 | 0, class {
+61 |   async *method(x = 0, x,) {
+   |                        ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                        ~ cannot be redeclared here
+62 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/09263ab6cec7b810.js
 error: Cannot assign to 'arguments' in strict mode
    |
@@ -1360,10 +1438,10 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/099053ed8a89843e.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | switch(0) { case 1: export default null; }
-   |                     ^^^^^^^^^^^^^^^^^^^^
+   |                     ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/09b90a0beee5dfdc.js
@@ -1453,6 +1531,19 @@ error: 'yield' is a reserved word in strict mode and cannot be used as an identi
    |                ^^^^^
    |
 
+✓ test/parser/suite/js/semantic/0a24a011452beb24.js
+error: Duplicate identifier 'x'
+   |
+60 | class C {
+61 |   static async *method(x, x, ...y) {
+   |                           ^
+   |                        ~ 'x' was first declared as a parameter here
+   |                           ~ cannot be redeclared here
+62 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/0a4b7a958f2ece4a.module.js
 error: 'arguments' cannot be used as a binding identifier in strict mode
    |
@@ -1514,10 +1605,10 @@ error: In strict mode code, functions can only be declared at the top level or i
    |
 
 ✓ test/parser/suite/js/semantic/0adf49f99fd9179b.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for(const a = 1;;) c: function b(){}
-   |                       ^^^^^^^^^^^^^^
+   |                    ^
    |
 
 ✓ test/parser/suite/js/semantic/0ae7f7a5e6daf6bf.js
@@ -1586,6 +1677,19 @@ error: 'let' is not allowed to be used as a name in 'let' or 'const' declaration
    |          ^^^
    |
 
+✓ test/parser/suite/js/semantic/0b79223818cf5162.js
+error: Duplicate identifier 'x'
+   |
+58 | var C = class {
+59 |   static async method(x = 0, x,) {
+   |                              ^
+   |                       ~ 'x' was first declared as a parameter here
+   |                              ~ cannot be redeclared here
+60 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/0b83079b62219d30.js
 error: A 'continue' statement can only be used within an enclosing iteration statement
    |
@@ -1604,6 +1708,19 @@ error: Duplicate identifier 'smoosh'
  3 | with (import('./empty_FIXTURE.js')) {}
    |
    = help: Rename or remove this declaration of 'smoosh'
+
+
+✓ test/parser/suite/js/semantic/0b8832ff4f63f2f2.js
+error: Duplicate identifier 'x'
+   |
+36 | 
+37 | async function* f(x = 0, x,) {
+   |                          ^
+   |                   ~ 'x' was first declared as a parameter here
+   |                          ~ cannot be redeclared here
+38 |   
+   |
+   = help: Rename or remove this declaration of 'x'
 
 
 ✓ test/parser/suite/js/semantic/0b92961b828d597c.js
@@ -1707,6 +1824,19 @@ error: 'use strict' directive cannot be used with non-simple parameter list
  4 |   }
    |
 
+✓ test/parser/suite/js/semantic/0c21fcd5003d73ae.js
+error: Duplicate identifier 'x'
+   |
+33 | 
+34 | async function f(x, ...x) {
+   |                        ^
+   |                  ~ 'x' was first declared as a parameter here
+   |                        ~ cannot be redeclared here
+35 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/0c31b9ec8ee007f9.module.js
 error: In strict mode code, functions can only be declared at the top level or inside a block
    |
@@ -1791,6 +1921,19 @@ error: Private field '#x' must be declared in an enclosing class
    |                    ^^
  7 |   }
    |
+
+✓ test/parser/suite/js/semantic/0caca4fbc5d11aca.js
+error: Duplicate identifier 'x'
+   |
+36 | 
+37 | 0, async function* g(x, x, ...y) {
+   |                         ^
+   |                      ~ 'x' was first declared as a parameter here
+   |                         ~ cannot be redeclared here
+38 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/0cbc160002ae1f3e.js
 error: Super calls are not permitted outside constructors or in nested functions inside constructors
@@ -2056,6 +2199,19 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
    |                                         ^^^^^^^^^
    |
 
+✓ test/parser/suite/js/semantic/0e454e278f68d13d.js
+error: Duplicate identifier 'x'
+   |
+57 | 
+58 | function f(...[x, x]) {
+   |                   ^
+   |                ~ 'x' was first declared as a parameter here
+   |                   ~ cannot be redeclared here
+59 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/0e497d817c637662.module.js
 error: The variable declaration of a 'for...in' statement cannot have an initializer
    |
@@ -2067,10 +2223,10 @@ error: The variable declaration of a 'for...in' statement cannot have an initial
 
 
 ✓ test/parser/suite/js/semantic/0e6c38d276be4c06.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for (const x in {}) label1: label2: function f() {}
-   |                                     ^^^^^^^^^^^^^^^
+   |                             ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/0e74198f1a7ae211.js
@@ -2081,10 +2237,10 @@ error: 'delete' cannot be called on an identifier in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/0e9e9db4890db136.js
-error: In strict mode code, functions can only be declared at the top level or inside a block
+error: A label is not allowed here.
    |
  1 | function foo() {"use strict"; bar: function baz() {}}
-   |                                    ^^^^^^^^^^^^^^^^^
+   |                               ^^^
  2 | 
    |
 
@@ -2152,19 +2308,19 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/0f1f5604391c3e59.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | try { } finally {
  2 |   export default null;
-   |   ^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
  3 | }
    |
 
 ✓ test/parser/suite/js/semantic/0f28fa85de46a483.js
-error: Expected ';' after the statement, but found 'using'
+error: Expected ';' after the statement, but found 'x'
    |
  1 | await using x = bar();
-   |       ^^^^^
+   |             ^
  2 | 
    |
    = help: Add ';' or a line break before it
@@ -2312,10 +2468,10 @@ error: 'with' statements are not allowed in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/102475a13e712384.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | switch(0) { case 1: export default null; default: }
-   |                     ^^^^^^^^^^^^^^^^^^^^
+   |                     ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/1024a23ae69b98eb.module.js
@@ -2407,6 +2563,19 @@ error: Multiple constructor implementations are not allowed
    |                            ^^^^^^^^^^^^^
    |            ~~~~~~~~~~~ first constructor here
    |
+
+✓ test/parser/suite/js/semantic/106fb52857a524ab.js
+error: Duplicate identifier 'x'
+   |
+56 | 
+57 | 0, function(x, ...x) {
+   |                   ^
+   |             ~ 'x' was first declared as a parameter here
+   |                   ~ cannot be redeclared here
+58 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/10732c60df2fa012.js
 error: The operand of a 'delete' operator cannot be a private identifier
@@ -2807,6 +2976,19 @@ error: 'delete' cannot be called on an identifier in strict mode
    |     ^^^^^^^^
    |
 
+✓ test/parser/suite/js/semantic/12c3c15f817a66c2.js
+error: Duplicate identifier 'x'
+   |
+58 | var C = class {
+59 |   static async method(x, x, ...y) {
+   |                          ^
+   |                       ~ 'x' was first declared as a parameter here
+   |                          ~ cannot be redeclared here
+60 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/12c71acc8f334d38.js
 error: Duplicate identifier 'f'
    |
@@ -2916,6 +3098,19 @@ error: 'using' declarations are not allowed at the top level of a script
    | ^^^^^^^^^^^^^^^^^
  2 | 
    |
+
+✓ test/parser/suite/js/semantic/1374723af183a791.js
+error: Duplicate identifier 'x'
+   |
+79 | class C {
+80 |   *method(x = 0, x,) {
+   |                  ^
+   |           ~ 'x' was first declared as a parameter here
+   |                  ~ cannot be redeclared here
+81 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/13881ca6f5020c23.js
 error: Cannot redeclare block-scoped variable 'a'
@@ -3207,10 +3402,10 @@ error: The variable declaration of a 'for...in' statement cannot have an initial
 
 
 ✓ test/parser/suite/js/semantic/15576df20287b234.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | ({ *m() { import v from './decl-pos-import-object-gen-method.js'; } });
-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |           ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/155c674049394719.module.js
@@ -3363,11 +3558,11 @@ error: A 'break' statement can only be used within an enclosing iteration or swi
    |
 
 ✓ test/parser/suite/js/semantic/168c23838baa6485.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | for (y in [])
  2 |   export default null;
-   |   ^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/16af86008e27fbde.js
@@ -3687,16 +3882,12 @@ error: 'with' statements are not allowed in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/184f05eaa45a75bc.js
-error: Duplicate identifier 'f'
+error: A label is not allowed here.
    |
  1 | switch (0) { case 1: l: function f() {} case 2: let f; }
-   |                                                     ^
-   |                                  ~ 'f' was first declared as a function here
-   |                                                     ~ cannot be redeclared here
+   |                      ^
  2 | 
    |
-   = help: Rename or remove this declaration of 'f'
-
 
 ✓ test/parser/suite/js/semantic/185c93b6fc3427a1.module.js
 error: A string literal cannot be used as an exported binding without 'from'
@@ -3734,10 +3925,10 @@ error: Cannot use 'export default' outside a module
    |
 
 ✓ test/parser/suite/js/semantic/1878096374417cb3.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | ({ get m() { import v from './decl-pos-import-object-getter.js'; } });
-   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |              ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/18956b2d56d56c13.js
@@ -3874,6 +4065,19 @@ error: In strict mode code, functions can only be declared at the top level or i
    |        ^^^^^^^^^^^^^^^
  2 | 
    |
+
+✓ test/parser/suite/js/semantic/190f86255a326a99.js
+error: Duplicate identifier 'x'
+   |
+58 | var C = class {
+59 |   static async method(x, x, ...y) {
+   |                          ^
+   |                       ~ 'x' was first declared as a parameter here
+   |                          ~ cannot be redeclared here
+60 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/19134f77e039692e.js
 error: Cannot use an export declaration outside a module
@@ -4125,6 +4329,19 @@ error: In strict mode code, functions can only be declared at the top level or i
  6 |   }
    |
 
+✓ test/parser/suite/js/semantic/1a5867150834ec7e.js
+error: Duplicate identifier 'x'
+   |
+77 | 0, class {
+78 |   method(...[x, x]) {
+   |                 ^
+   |              ~ 'x' was first declared as a parameter here
+   |                 ~ cannot be redeclared here
+79 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/1a7800a74a866638.module.js
 error: 'eval' cannot be used as a binding identifier in strict mode
    |
@@ -4307,10 +4524,10 @@ error: Cannot use an export declaration outside a module
    |
 
 ✓ test/parser/suite/js/semantic/1c6b3bbe78b15ef6.module.js
-error: In strict mode code, functions can only be declared at the top level or inside a block
+error: A label is not allowed here.
    |
  1 | label: function g() {}
-   |        ^^^^^^^^^^^^^^^
+   | ^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/1c741a81929a72ec.module.js
@@ -4521,16 +4738,12 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/1d3d7ea7986a7f01.js
-error: Duplicate identifier 'f'
+error: A label is not allowed here.
    |
  1 | l: function f() {} let f;
-   |                        ^
-   |             ~ 'f' was first declared as a function here
-   |                        ~ cannot be redeclared here
+   | ^
  2 | let g; l: function g() {}
    |
-   = help: Rename or remove this declaration of 'f'
-
 
 ✓ test/parser/suite/js/semantic/1d3dd296a717e478.module.js
 error: 'eval' cannot be used as a binding identifier in strict mode
@@ -4567,6 +4780,19 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
    |       ^^^^^^^^^
  3 | };
    |
+
+✓ test/parser/suite/js/semantic/1d632b13952dc248.js
+error: Duplicate identifier 'x'
+   |
+77 | 0, class {
+78 |   static method(x, ...x) {
+   |                       ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                       ~ cannot be redeclared here
+79 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/1d7dbe3173319b15.module.js
 error: In strict mode code, functions can only be declared at the top level or inside a block
@@ -4684,6 +4910,19 @@ error: Duplicate identifier 'Foo'
    = help: Rename or remove this declaration of 'Foo'
 
 
+✓ test/parser/suite/js/semantic/1e896815bdc596a2.js
+error: Duplicate identifier 'x'
+   |
+59 | 0, {
+60 |   method(...[x, x]) {
+   |                 ^
+   |              ~ 'x' was first declared as a parameter here
+   |                 ~ cannot be redeclared here
+61 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/1eb70343c213e2da.module.js
 error: Duplicate identifier 'foo'
    |
@@ -4788,6 +5027,19 @@ error: 'yield' is a reserved word in strict mode and cannot be used as a binding
  3 | }
    |
 
+✓ test/parser/suite/js/semantic/1f9115c7f259d624.js
+error: Duplicate identifier 'x'
+   |
+36 | 
+37 | 0, async function*(x = 0, x,) {
+   |                           ^
+   |                    ~ 'x' was first declared as a parameter here
+   |                           ~ cannot be redeclared here
+38 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/1f938698c7f658bd.js
 error: 'yield' is a reserved word in strict mode and cannot be used as an identifier
    |
@@ -4885,10 +5137,10 @@ error: 'with' statements are not allowed in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/1ffccd3bdbae88fe.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | () => { import v from './decl-pos-import-arrow-function.js'; };
-   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |         ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/200cb2602de7a5fc.module.js
@@ -5153,6 +5405,19 @@ error: Super calls are not permitted outside constructors or in nested functions
    = help: Use an arrow function to keep the constructor's 'super' binding
 
 
+✓ test/parser/suite/js/semantic/21739151e842ecaf.js
+error: Duplicate identifier 'x'
+   |
+34 | ({
+35 |   async *method(x, x, ...y) {
+   |                    ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                    ~ cannot be redeclared here
+36 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/217f82f202b822eb.module.js
 error: Duplicate identifier 'x'
    |
@@ -5161,6 +5426,19 @@ error: Duplicate identifier 'x'
  2 | async function* x() {}
    |                 ^
    |                 ~ cannot be redeclared here
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
+✓ test/parser/suite/js/semantic/21847eb1e7ab936d.js
+error: Duplicate identifier 'x'
+   |
+47 | 
+48 | (async (x = 0, x,) => {
+   |                ^
+   |         ~ 'x' was first declared as a parameter here
+   |                ~ cannot be redeclared here
+49 |   
    |
    = help: Rename or remove this declaration of 'x'
 
@@ -5360,10 +5638,10 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/2214a760e38a7a2c.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | ({ *m() { export default null; } });
-   |           ^^^^^^^^^^^^^^^^^^^^
+   |           ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/2217ea06169ca850.module.js
@@ -5421,10 +5699,10 @@ error: 'with' statements are not allowed in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/2220178babf34350.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | ({ get m() { export default null; } });
-   |              ^^^^^^^^^^^^^^^^^^^^
+   |              ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/22287d4dfa9a5035.js
@@ -5984,16 +6262,12 @@ error: Cannot assign to 'eval' in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/2699f8960c26691f.js
-error: Duplicate identifier 'f'
+error: A label is not allowed here.
    |
  1 | l: function f() {} let f;
-   |                        ^
-   |             ~ 'f' was first declared as a function here
-   |                        ~ cannot be redeclared here
+   | ^
  2 | 
    |
-   = help: Rename or remove this declaration of 'f'
-
 
 ✓ test/parser/suite/js/semantic/26aa8b685715d445.js
 error: Cannot use an export declaration outside a module
@@ -6065,10 +6339,10 @@ error: Super calls are not permitted outside constructors or in nested functions
 
 
 ✓ test/parser/suite/js/semantic/26fe95bcbdd7d45f.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | while (false) label1: label2: function f() {}
-   |                               ^^^^^^^^^^^^^^^
+   |                       ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/272a7c1b82c9c8b8.module.js
@@ -6157,6 +6431,19 @@ error: 'eval' cannot be used as a binding identifier in strict mode
  1 | (function a(eval) { "use strict"; })
    |             ^^^^
    |
+
+✓ test/parser/suite/js/semantic/27814a2479a137c8.js
+error: Duplicate identifier 'x'
+   |
+57 | 
+58 | 0, function*(x, ...x) {
+   |                    ^
+   |              ~ 'x' was first declared as a parameter here
+   |                    ~ cannot be redeclared here
+59 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/279246d9addbd8a7.module.js
 error: Duplicate identifier 'smoosh'
@@ -6395,10 +6682,10 @@ error: Private field '#x' must be declared in an enclosing class
    |
 
 ✓ test/parser/suite/js/semantic/28f72aa5ad295742.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | (class { static *method() { import v from './decl-pos-import-class-expr-meth-gen-static.js'; } });
-   |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                             ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/28fbe08ea84af592.js
@@ -6919,10 +7206,10 @@ error: 'eval' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/2b3665fe3e0bc267.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for(let a;;) c: function b(){}
-   |                 ^^^^^^^^^^^^^^
+   |              ^
    |
 
 ✓ test/parser/suite/js/semantic/2b393e093a0e2fb3.js
@@ -6932,6 +7219,32 @@ error: Cannot use an export declaration outside a module
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
  2 | 
    |
+
+✓ test/parser/suite/js/semantic/2b44733ebe08b1c2.js
+error: Duplicate identifier 'x'
+   |
+76 | class C {
+77 |   method(x, x, ...y) {
+   |             ^
+   |          ~ 'x' was first declared as a parameter here
+   |             ~ cannot be redeclared here
+78 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
+✓ test/parser/suite/js/semantic/2b50cb2563edc199.js
+error: Duplicate identifier 'x'
+   |
+63 | 0, {
+64 |   *method(x, ...x) {
+   |                 ^
+   |           ~ 'x' was first declared as a parameter here
+   |                 ~ cannot be redeclared here
+65 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/2b6434e37841b7e8.module.js
 error: 'public' is a reserved word in strict mode and cannot be used as a binding identifier
@@ -7151,6 +7464,19 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
    |                                                              ^^^^^^^^^
  3 | f().then($DONE, error => {}).then($DONE, $DONE);
    |
+
+✓ test/parser/suite/js/semantic/2c7740c80907998f.js
+error: Duplicate identifier 'x'
+   |
+63 | 0, {
+64 |   *method(...[x, x]) {
+   |                  ^
+   |               ~ 'x' was first declared as a parameter here
+   |                  ~ cannot be redeclared here
+65 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/2c7884fe5055fb16.module.js
 error: 'with' statements are not allowed in strict mode
@@ -7528,10 +7854,10 @@ error: 'with' statements are not allowed in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/2eac95f735e1c504.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | if (false) export default null;
-   |            ^^^^^^^^^^^^^^^^^^^^
+   |            ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/2ead311f328faa0f.module.js
@@ -7736,10 +8062,10 @@ error: Cannot use an import declaration outside a module
    |
 
 ✓ test/parser/suite/js/semantic/302b9f99ef555d26.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for(let a in b) d: function c(){}
-   |                    ^^^^^^^^^^^^^^
+   |                 ^
    |
 
 ✓ test/parser/suite/js/semantic/303b14b326cb330b.module.js
@@ -8125,6 +8451,19 @@ error: 'with' statements are not allowed in strict mode
    | ^
    |
 
+✓ test/parser/suite/js/semantic/32ca1764af065ec7.js
+error: Duplicate identifier 'x'
+   |
+34 | ({
+35 |   async *method(x = 0, x,) {
+   |                        ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                        ~ cannot be redeclared here
+36 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/32d00dc879065324.module.js
 error: 'arguments' cannot be used as a binding identifier in strict mode
    |
@@ -8164,6 +8503,19 @@ error: Cannot use an import declaration outside a module
  1 | import value from './json-value-string_FIXTURE.json' with { type: 'json' };
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
    |
+
+✓ test/parser/suite/js/semantic/333e2f24eb54b96a.js
+error: Duplicate identifier 'x'
+   |
+57 | class C {
+58 |   static async method(x, ...x) {
+   |                             ^
+   |                       ~ 'x' was first declared as a parameter here
+   |                             ~ cannot be redeclared here
+59 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/334cc66e8b20ae9c.js
 error: Cannot use an export declaration outside a module
@@ -8344,11 +8696,11 @@ error: 'yield' is a reserved word in strict mode and cannot be used as a binding
    |
 
 ✓ test/parser/suite/js/semantic/3460b19b4a18146d.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | try { } finally {
  2 |   import v from './decl-pos-import-try-finally.js';
-   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
  3 | }
    |
 
@@ -8383,10 +8735,10 @@ error: Duplicate identifier 'foo'
 
 
 ✓ test/parser/suite/js/semantic/349c826f55163c71.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | if(1) c: b: function a(){}
-   |             ^^^^^^^^^^^^^^
+   |          ^
    |
 
 ✓ test/parser/suite/js/semantic/34aa7f65abf79bc9.js
@@ -8568,6 +8920,19 @@ error: Cannot use an export declaration outside a module
    | ^^^^^^^^^^^^^^^^^^^^^^^^^
  2 | 
    |
+
+✓ test/parser/suite/js/semantic/3562a58163f6e7d5.js
+error: Duplicate identifier 'x'
+   |
+36 | 
+37 | 0, async function* g(x = 0, x,) {
+   |                             ^
+   |                      ~ 'x' was first declared as a parameter here
+   |                             ~ cannot be redeclared here
+38 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/356c693116e8584c.js
 error: Super calls are not permitted outside constructors or in nested functions inside constructors
@@ -8916,10 +9281,10 @@ error: Cannot assign to 'eval' in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/37a7850f313127a8.js
-error: Expected ';' after the statement, but found 'using'
+error: Expected ';' after the statement, but found 'z'
    |
  1 | await using z = null;
-   |       ^^^^^
+   |             ^
  2 | {
    |
    = help: Add ';' or a line break before it
@@ -9040,6 +9405,19 @@ error: 'with' statements are not allowed in strict mode
 63 |   };
    |
 
+✓ test/parser/suite/js/semantic/382028adaa20f3de.js
+error: Duplicate identifier 'x'
+   |
+59 | class C {
+60 |   async *method(...[x, x]) {
+   |                        ^
+   |                     ~ 'x' was first declared as a parameter here
+   |                        ~ cannot be redeclared here
+61 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/38594572e7bb32f4.module.js
 error: 'arguments' cannot be used as a binding identifier in strict mode
    |
@@ -9121,10 +9499,10 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/38f4e499ea6fb177.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | (class { static method() { export default null; } });
-   |                            ^^^^^^^^^^^^^^^^^^^^
+   |                            ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/38faa0a5480cd14d.module.js
@@ -9636,10 +10014,10 @@ error: The operand of a 'delete' operator cannot be a private identifier
    |
 
 ✓ test/parser/suite/js/semantic/3c5d4e9da47f259b.module.js
-error: In strict mode code, functions can only be declared at the top level or inside a block
+error: A label is not allowed here.
    |
  1 | l: function f() {} var f;
-   |    ^^^^^^^^^^^^^^^
+   | ^
  2 | var g; l: function g() {}
    |
 
@@ -9676,10 +10054,10 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/3c891a3b3258f946.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | function f() { import v from './decl-pos-import-function-decl.js'; }
-   |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/3c93c40648ef8eae.js
@@ -9933,6 +10311,19 @@ error: Cannot use an export declaration outside a module
  2 | export const y = await ``;
    |
 
+✓ test/parser/suite/js/semantic/3ed57eda924d7e1f.js
+error: Duplicate identifier 'x'
+   |
+58 | class C {
+59 |   async method(...[x, x]) {
+   |                       ^
+   |                    ~ 'x' was first declared as a parameter here
+   |                       ~ cannot be redeclared here
+60 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/3f0112f11626650a.module.js
 error: 'arguments' cannot be used as a binding identifier in strict mode
    |
@@ -10151,6 +10542,19 @@ error: 'use strict' directive cannot be used with non-simple parameter list
  3 | }
    |
 
+✓ test/parser/suite/js/semantic/407a99423c1b587a.js
+error: Duplicate identifier 'x'
+   |
+55 | 
+56 | 0, (...[x, x]) => {
+   |            ^
+   |         ~ 'x' was first declared as a parameter here
+   |            ~ cannot be redeclared here
+57 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/4096f13bfb9fc2ad.js
 error: Octal escape sequences are not allowed in strict mode
    |
@@ -10160,6 +10564,19 @@ error: Octal escape sequences are not allowed in strict mode
  3 |   "use strict";
    |
    = help: Use a hexadecimal escape instead, such as '\x07'
+
+
+✓ test/parser/suite/js/semantic/409de0ce25d0aba2.js
+error: Duplicate identifier 'x'
+   |
+76 | class C {
+77 |   static method(x, x, ...y) {
+   |                    ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                    ~ cannot be redeclared here
+78 |     
+   |
+   = help: Rename or remove this declaration of 'x'
 
 
 ✓ test/parser/suite/js/semantic/40aa4b4e6edffeda.js
@@ -10198,10 +10615,10 @@ error: 'use strict' directive cannot be used with non-simple parameter list
    |
 
 ✓ test/parser/suite/js/semantic/40c425d0f1ae8409.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | ({ m() { export default null; } });
-   |          ^^^^^^^^^^^^^^^^^^^^
+   |          ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/40c47cac5c6c8066.js
@@ -10306,6 +10723,19 @@ error: Cannot redeclare block-scoped variable 'x'
    = help: Rename or remove this declaration of 'x'
 
 
+✓ test/parser/suite/js/semantic/415e31af144bc617.js
+error: Duplicate identifier 'x'
+   |
+36 | 
+37 | 0, async function* g(...[x, x]) {
+   |                             ^
+   |                          ~ 'x' was first declared as a parameter here
+   |                             ~ cannot be redeclared here
+38 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/4168cc3e92200ccf.js
 error: A 'continue' statement can only be used within an enclosing iteration statement
    |
@@ -10386,6 +10816,19 @@ error: In strict mode code, functions can only be declared at the top level or i
    | ^^^
  9 |   varBinding = f;
    |
+
+✓ test/parser/suite/js/semantic/41d1442959a1bb5f.js
+error: Duplicate identifier 'x'
+   |
+76 | class C {
+77 |   static method(x, ...x) {
+   |                       ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                       ~ cannot be redeclared here
+78 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/41e9dc942e85e376.js
 error: Private field '#x' must be declared in an enclosing class
@@ -10590,10 +11033,10 @@ error: 'static' is a reserved word in strict mode and cannot be used as a bindin
    |
 
 ✓ test/parser/suite/js/semantic/434e12a128e3ceae.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for (x of []) label1: label2: function f() {}
-   |                               ^^^^^^^^^^^^^^^
+   |                       ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/436a5e48784af24d.js
@@ -10660,6 +11103,19 @@ error: Cannot use an import declaration outside a module
  2 | export let x = 23;
    |
 
+✓ test/parser/suite/js/semantic/43d3c4e3d1c2e940.js
+error: Duplicate identifier 'x'
+   |
+81 | 0, class {
+82 |   static *method(x, x, ...y) {
+   |                     ^
+   |                  ~ 'x' was first declared as a parameter here
+   |                     ~ cannot be redeclared here
+83 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/43e7bb3af335a8d6.js
 error: Cannot use an import declaration outside a module
    |
@@ -10705,6 +11161,19 @@ error: 'let' is a reserved word in strict mode and cannot be used as a binding i
  1 | !{ set a(let) { 'use strict'; } }
    |          ^^^
    |
+
+✓ test/parser/suite/js/semantic/4435fa6e8f1e4722.js
+error: Duplicate identifier 'x'
+   |
+60 | 0, class {
+61 |   static async *method(...[x, x]) {
+   |                               ^
+   |                            ~ 'x' was first declared as a parameter here
+   |                               ~ cannot be redeclared here
+62 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/443678d1d5094573.js
 error: Super calls are not permitted outside constructors or in nested functions inside constructors
@@ -10887,6 +11356,19 @@ error: Cannot use 'export default' outside a module
  2 | 
    |
 
+✓ test/parser/suite/js/semantic/456192ae5899fc8b.js
+error: Duplicate identifier 'x'
+   |
+57 | 
+58 | function* f(x = 0, x,) {
+   |                    ^
+   |             ~ 'x' was first declared as a parameter here
+   |                    ~ cannot be redeclared here
+59 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/45a5828fbdb32c91.module.js
 error: 'yield' is a reserved word in strict mode and cannot be used as an identifier
    |
@@ -10938,6 +11420,19 @@ error: 'yield' is a reserved word in strict mode and cannot be used as a binding
    |               ^^^^^
  7 |           throw new Test262Error();
    |
+
+✓ test/parser/suite/js/semantic/4603c1f57ea673dc.js
+error: Duplicate identifier 'x'
+   |
+59 | 0, {
+60 |   method(x, ...x) {
+   |                ^
+   |          ~ 'x' was first declared as a parameter here
+   |                ~ cannot be redeclared here
+61 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/462323a2891c17d3.js
 error: Super calls are not permitted outside constructors or in nested functions inside constructors
@@ -10991,6 +11486,19 @@ error: 'eval' cannot be used as a binding identifier in strict mode
  1 | class a { b(eval){} };
    |             ^^^^
    |
+
+✓ test/parser/suite/js/semantic/4692e468db1920ff.js
+error: Duplicate identifier 'x'
+   |
+76 | class C {
+77 |   static method(x = 0, x,) {
+   |                        ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                        ~ cannot be redeclared here
+78 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/469c8837b072bc2a.module.js
 error: 'arguments' cannot be used as a binding identifier in strict mode
@@ -11092,10 +11600,10 @@ error: 'eval' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/47117eba0fdb59d0.module.js
-error: In strict mode code, functions can only be declared at the top level or inside a block
+error: A label is not allowed here.
    |
  1 | x: function fn() {}
-   |    ^^^^^^^^^^^^^^^^
+   | ^
  2 | 
    |
 
@@ -11110,6 +11618,19 @@ error: Cannot use 'export default' outside a module
    | ^
  4 | import f from './eval-export-dflt-expr-fn-named.js';
    |
+
+✓ test/parser/suite/js/semantic/473fda199b7159ae.js
+error: Duplicate identifier 'x'
+   |
+58 | class C {
+59 |   async method(x, x, ...y) {
+   |                   ^
+   |                ~ 'x' was first declared as a parameter here
+   |                   ~ cannot be redeclared here
+60 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/47481dc95ae1387a.js
 error: Super calls are not permitted outside constructors or in nested functions inside constructors
@@ -11218,10 +11739,10 @@ error: A 'continue' statement cannot jump to label 'a' across a function boundar
    |
 
 ✓ test/parser/suite/js/semantic/4834b6602497925c.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | with(1) b: function a(){}
-   |            ^^^^^^^^^^^^^^
+   |         ^
    |
 
 ✓ test/parser/suite/js/semantic/483d915d9b9f0b40.module.js
@@ -11767,10 +12288,10 @@ error: 'yield' is a reserved word in strict mode and cannot be used as a binding
    |
 
 ✓ test/parser/suite/js/semantic/4b817cfb31bedbf2.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | () => { export default null; };
-   |         ^^^^^^^^^^^^^^^^^^^^
+   |         ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/4b874f17b5e2b9ba.module.js
@@ -12075,10 +12596,10 @@ error: 'let' is not allowed to be used as a name in 'let' or 'const' declaration
    |
 
 ✓ test/parser/suite/js/semantic/4d494fc4f104476b.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | (class { static method() { import v from './decl-pos-import-class-expr-meth-static.js'; } });
-   |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                            ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/4d4a054fcd18118e.js
@@ -12098,6 +12619,19 @@ error: 'let' is a reserved word in strict mode and cannot be used as an identifi
  1 | for (let in {}) {}
    |      ^^^
    |
+
+✓ test/parser/suite/js/semantic/4d5d9daa70813489.js
+error: Duplicate identifier 'x'
+   |
+79 | class C {
+80 |   static *method(x, x, ...y) {
+   |                     ^
+   |                  ~ 'x' was first declared as a parameter here
+   |                     ~ cannot be redeclared here
+81 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/4d6157c794653374.module.js
 error: 'with' statements are not allowed in strict mode
@@ -12232,10 +12766,10 @@ error: 'eval' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/4e44e7eaa809f8ef.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | (class { *method() { import v from './decl-pos-import-class-expr-meth-gen.js'; } });
-   |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                      ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/4e45b5542eb2f15e.module.js
@@ -12362,10 +12896,10 @@ error: Cannot use an import declaration outside a module
    |
 
 ✓ test/parser/suite/js/semantic/4f1c8300aef8476e.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | if (false) label1: label2: function test262() {}
-   |                            ^^^^^^^^^^^^^^^^^^^^^
+   |                    ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/4f23c059441f551c.module.js
@@ -12514,6 +13048,19 @@ error: 'super' can only be referenced in members of derived classes or object li
    = help: Use an arrow function to keep the method's 'super' binding
 
 
+✓ test/parser/suite/js/semantic/4fc4a101e8762d15.js
+error: Duplicate identifier 'x'
+   |
+77 | 0, class {
+78 |   method(x, ...x) {
+   |                ^
+   |          ~ 'x' was first declared as a parameter here
+   |                ~ cannot be redeclared here
+79 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/4ff283b8c6fdedd3.js
 error: Cannot redeclare block-scoped variable 'f'
    |
@@ -12551,6 +13098,19 @@ error: 'eval' cannot be used as a binding identifier in strict mode
  1 | "use strict"; (eval, a) => 1
    |                ^^^^
    |
+
+✓ test/parser/suite/js/semantic/502549c1c1b6756d.js
+error: Duplicate identifier 'x'
+   |
+60 | class C {
+61 |   static async *method(x = 0, x,) {
+   |                               ^
+   |                        ~ 'x' was first declared as a parameter here
+   |                               ~ cannot be redeclared here
+62 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/502b8448fe9e02f7.module.js
 error: 'static' is a reserved word in strict mode and cannot be used as a binding identifier
@@ -12673,10 +13233,10 @@ error: 'use strict' directive cannot be used with non-simple parameter list
    |
 
 ✓ test/parser/suite/js/semantic/5120b2c332634041.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | (function*() { import v from './decl-pos-import-generator-expr.js'; });
-   |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/5127ca1fe7c943ba.module.js
@@ -12709,6 +13269,45 @@ error: 'with' statements are not allowed in strict mode
 33 | }
    | ^
    |
+
+✓ test/parser/suite/js/semantic/5153efbec5d30fd7.js
+error: Duplicate identifier 'x'
+   |
+57 | 
+58 | function f(x, ...x) {
+   |                  ^
+   |            ~ 'x' was first declared as a parameter here
+   |                  ~ cannot be redeclared here
+59 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
+✓ test/parser/suite/js/semantic/51872526fdb4e6e7.js
+error: Duplicate identifier 'x'
+   |
+81 | 0, class {
+82 |   *method(x = 0, x,) {
+   |                  ^
+   |           ~ 'x' was first declared as a parameter here
+   |                  ~ cannot be redeclared here
+83 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
+✓ test/parser/suite/js/semantic/51e37eec821b51cb.js
+error: Duplicate identifier 'x'
+   |
+76 | class C {
+77 |   method(x, ...x) {
+   |                ^
+   |          ~ 'x' was first declared as a parameter here
+   |                ~ cannot be redeclared here
+78 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/51e5a52e36642bf2.module.js
 error: 'eval' cannot be used as a binding identifier in strict mode
@@ -12949,6 +13548,19 @@ error: 'use strict' directive cannot be used with non-simple parameter list
  3 | });
    |
 
+✓ test/parser/suite/js/semantic/52eb0f89ca35bf92.js
+error: Duplicate identifier 'x'
+   |
+36 | 
+37 | 0, async function*(x, ...x) {
+   |                          ^
+   |                    ~ 'x' was first declared as a parameter here
+   |                          ~ cannot be redeclared here
+38 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/530c10a24bd2358f.module.js
 error: 'await' is a reserved word in async functions and modules and cannot be used as a binding identifier
    |
@@ -12982,6 +13594,19 @@ error: 'with' statements are not allowed in strict mode
    | ^^^
 17 | } catch (e) {
    |
+
+✓ test/parser/suite/js/semantic/532c5ed627b14298.js
+error: Duplicate identifier 'x'
+   |
+58 | class C {
+59 |   async method(x, ...x) {
+   |                      ^
+   |                ~ 'x' was first declared as a parameter here
+   |                      ~ cannot be redeclared here
+60 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/5333f04581124314.module.js
 error: 'with' statements are not allowed in strict mode
@@ -13111,6 +13736,19 @@ error: 'yield' is a reserved word in strict mode and cannot be used as a binding
    |                     ^^^^^
  8 |                 throw new Test262Error();
    |
+
+✓ test/parser/suite/js/semantic/53d661a73dfdf917.js
+error: Duplicate identifier 'x'
+   |
+47 | 
+48 | (async (...[x, x]) => {
+   |                ^
+   |             ~ 'x' was first declared as a parameter here
+   |                ~ cannot be redeclared here
+49 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/540fe548c19b2197.js
 error: 'package' is a reserved word in strict mode and cannot be used as a binding identifier
@@ -13284,10 +13922,10 @@ error: The operand of a 'delete' operator cannot be a private identifier
    |
 
 ✓ test/parser/suite/js/semantic/555080adeae19dae.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for (let x of []) label1: label2: function f() {}
-   |                                   ^^^^^^^^^^^^^^^
+   |                           ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/5564df8b88ce1661.js
@@ -13590,16 +14228,12 @@ error: Duplicate identifier 'a'
 
 
 ✓ test/parser/suite/js/semantic/573d59e0beae7699.js
-error: Duplicate identifier 'f'
+error: A label is not allowed here.
    |
  1 | try {} catch (f) { l: function f() {} }
-   |                                ^
-   |               ~ 'f' was first declared as a catch parameter here
-   |                                ~ cannot be redeclared here
+   |                    ^
  2 | 
    |
-   = help: Rename or remove this declaration of 'f'
-
 
 ✓ test/parser/suite/js/semantic/5744ff363a607202.module.js
 error: 'with' statements are not allowed in strict mode
@@ -13933,6 +14567,19 @@ error: 'yield' is a reserved word in strict mode and cannot be used as an identi
  3 | }
    |
 
+✓ test/parser/suite/js/semantic/596a8f2785d56dee.js
+error: Duplicate identifier 'x'
+   |
+34 | ({
+35 |   async *method(x, ...x) {
+   |                       ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                       ~ cannot be redeclared here
+36 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/597169724912daf2.module.js
 error: 'with' statements are not allowed in strict mode
    |
@@ -14059,15 +14706,13 @@ error: Cannot use 'export default' outside a module
    |
 
 ✓ test/parser/suite/js/semantic/5a20484270816213.js
-error: Cannot find label 'LABEL_ANOTHER_LOOP'
+error: A label is not allowed here.
    |
- 6 |             return;
- 7 |         break LABEL_ANOTHER_LOOP;
-   |         ^^^^^^^^^^^^^^^^^^^^^^^^^
- 8 |         LABEL_IN_2 : y++;
+ 1 | (function(){
+ 2 |     LABEL_OUT : var x=0, y=0;
+   |     ^^^^^^^^^
+ 3 |     LABEL_DO_LOOP : do {
    |
-   = help: A 'break' statement can only jump to a label of an enclosing statement
-
 
 ✓ test/parser/suite/js/semantic/5a27931b548eec9b.js
 error: Cannot redeclare block-scoped variable 'b'
@@ -14080,6 +14725,19 @@ error: Cannot redeclare block-scoped variable 'b'
    = help: Rename or remove this declaration of 'b'
 
 
+✓ test/parser/suite/js/semantic/5a28afb8fb4e2683.js
+error: Duplicate identifier 'x'
+   |
+60 | 0, class {
+61 |   static async *method(x, ...x) {
+   |                              ^
+   |                        ~ 'x' was first declared as a parameter here
+   |                              ~ cannot be redeclared here
+62 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/5a2a5611d2f27ed8.js
 error: 'eval' cannot be used as a binding identifier in strict mode
    |
@@ -14088,10 +14746,10 @@ error: 'eval' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/5a31e193bfb5215a.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | if(1) b: function a(){}
-   |          ^^^^^^^^^^^^^^
+   |       ^
    |
 
 ✓ test/parser/suite/js/semantic/5a35184ec9612cc8.module.js
@@ -14245,6 +14903,19 @@ error: Super calls are not permitted outside constructors or in nested functions
  2 | 
    |
    = help: Use an arrow function to keep the constructor's 'super' binding
+
+
+✓ test/parser/suite/js/semantic/5aadfa209f09fba4.js
+error: Duplicate identifier 'x'
+   |
+81 | 0, class {
+82 |   *method(x, ...x) {
+   |                 ^
+   |           ~ 'x' was first declared as a parameter here
+   |                 ~ cannot be redeclared here
+83 |     
+   |
+   = help: Rename or remove this declaration of 'x'
 
 
 ✓ test/parser/suite/js/semantic/5aaeeb4a9440ffbb.js
@@ -14489,10 +15160,10 @@ error: Cannot use an export declaration outside a module
    |
 
 ✓ test/parser/suite/js/semantic/5c18c1f13514a3bd.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | switch(0) { default: import v from './decl-pos-import-switch-dftl.js'; }
-   |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                      ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/5c32c9118a917cac.module.js
@@ -14706,6 +15377,19 @@ error: 'with' statements are not allowed in strict mode
 11 | if (scope.x !== 2) {}
    |
 
+✓ test/parser/suite/js/semantic/5d0ffa03a8caed3b.js
+error: Duplicate identifier 'x'
+   |
+57 | class C {
+58 |   static async method(x, x, ...y) {
+   |                          ^
+   |                       ~ 'x' was first declared as a parameter here
+   |                          ~ cannot be redeclared here
+59 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/5d24f3bbe7dc265b.js
 error: Duplicate private name '#x'
    |
@@ -14891,18 +15575,18 @@ error: Private field '#x' must be declared in an enclosing class
    |
 
 ✓ test/parser/suite/js/semantic/5e12e6925b0cefd6.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | for (const y in [])
  2 |   export default null;
-   |   ^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/5e1b967e7f8030d2.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | if (true) { } else export default null;
-   |                    ^^^^^^^^^^^^^^^^^^^^
+   |                    ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/5e1cbe1737b1bbc6.module.js
@@ -15031,6 +15715,19 @@ error: Super calls are not permitted outside constructors or in nested functions
    = help: Use an arrow function to keep the constructor's 'super' binding
 
 
+✓ test/parser/suite/js/semantic/5f9d6e043dae75df.js
+error: Duplicate identifier 'x'
+   |
+58 | var C = class {
+59 |   static async method(...[x, x]) {
+   |                              ^
+   |                           ~ 'x' was first declared as a parameter here
+   |                              ~ cannot be redeclared here
+60 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/5fc66ebd26343ea8.js
 error: 'use strict' directive cannot be used with non-simple parameter list
    |
@@ -15058,10 +15755,10 @@ error: 'public' is a reserved word in strict mode and cannot be used as a bindin
    |
 
 ✓ test/parser/suite/js/semantic/5fe2377b01d21c52.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for (const x = 0; false; ) label1: label2: function f() {}
-   |                                            ^^^^^^^^^^^^^^^
+   |                                    ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/5fe53f7f6582b1c3.js
@@ -15157,10 +15854,10 @@ error: 'protected' is a reserved word in strict mode and cannot be used as an id
    |
 
 ✓ test/parser/suite/js/semantic/6065fd47f0e28a82.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | if (false) import v from './decl-pos-import-if-if.js';
-   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |            ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/6070356049273928.js
@@ -15956,6 +16653,19 @@ error: 'with' statements are not allowed in strict mode
    | ^
    |
 
+✓ test/parser/suite/js/semantic/650e1bbdcd4b2b53.js
+error: Duplicate identifier 'x'
+   |
+58 | var C = class {
+59 |   static async method(x = 0, x,) {
+   |                              ^
+   |                       ~ 'x' was first declared as a parameter here
+   |                              ~ cannot be redeclared here
+60 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/65145638635cb82b.module.js
 error: Duplicate export 'foo'
    |
@@ -16363,6 +17073,19 @@ error: 'use strict' directive cannot be used with non-simple parameter list
  4 |   }
    |
 
+✓ test/parser/suite/js/semantic/6760db8cac26bbbb.js
+error: Duplicate identifier 'x'
+   |
+33 | 
+34 | (async function f(...[x, x]) {
+   |                          ^
+   |                       ~ 'x' was first declared as a parameter here
+   |                          ~ cannot be redeclared here
+35 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/6766ffa0bd0bcacc.module.js
 error: Duplicate identifier 'a'
    |
@@ -16563,10 +17286,10 @@ error: 'eval' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/689e0f9049ef765b.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | (function*() { export default null; });
-   |                ^^^^^^^^^^^^^^^^^^^^
+   |                ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/68b9d392eeda07df.module.js
@@ -16791,6 +17514,19 @@ error: Duplicate private name '#x'
  4 | }
    |
 
+✓ test/parser/suite/js/semantic/6a464c58cb9c8910.js
+error: Duplicate identifier 'x'
+   |
+57 | 
+58 | function* f(x, ...x) {
+   |                   ^
+   |             ~ 'x' was first declared as a parameter here
+   |                   ~ cannot be redeclared here
+59 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/6a46eb448bd317f2.js
 error: 'use strict' directive cannot be used with non-simple parameter list
    |
@@ -16808,6 +17544,19 @@ error: 'let' is not allowed to be used as a name in 'let' or 'const' declaration
    |      ^^^
  2 | 
    |
+
+✓ test/parser/suite/js/semantic/6a5afdb938570ee3.js
+error: Duplicate identifier 'x'
+   |
+33 | 
+34 | (async function(...[x, x]) {
+   |                        ^
+   |                     ~ 'x' was first declared as a parameter here
+   |                        ~ cannot be redeclared here
+35 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/6a5c387416e3a535.js
 error: Cannot use an export declaration outside a module
@@ -16927,6 +17676,19 @@ error: 'with' statements are not allowed in strict mode
  7 | } else {
    |
 
+✓ test/parser/suite/js/semantic/6b1af09a3d453915.js
+error: Duplicate identifier 'x'
+   |
+33 | 
+34 | (async function f(x, x, ...y) {
+   |                      ^
+   |                   ~ 'x' was first declared as a parameter here
+   |                      ~ cannot be redeclared here
+35 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/6b278752ecdf8586.js
 error: Duplicate identifier 'a'
    |
@@ -16960,6 +17722,19 @@ error: 'yield' is a reserved word in strict mode and cannot be used as a binding
    |                       ^^^^^
  2 | 
    |
+
+✓ test/parser/suite/js/semantic/6b8994b0b9427695.js
+error: Duplicate identifier 'x'
+   |
+55 | 
+56 | 0, (x = 0, x,) => {
+   |            ^
+   |     ~ 'x' was first declared as a parameter here
+   |            ~ cannot be redeclared here
+57 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/6b978a17036edb11.js
 error: Cannot redeclare block-scoped variable 'f'
@@ -17073,10 +17848,10 @@ error: Duplicate identifier 'f'
 
 
 ✓ test/parser/suite/js/semantic/6c3e75532d467eb1.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for (const x of []) label1: label2: function f() {}
-   |                                     ^^^^^^^^^^^^^^^
+   |                             ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/6c477b1ecaf24c7c.js
@@ -17554,10 +18329,10 @@ error: 'yield' is a reserved word in strict mode and cannot be used as a binding
    |
 
 ✓ test/parser/suite/js/semantic/6f6a8f50556fd1e0.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | do export default null; while (false)
-   |    ^^^^^^^^^^^^^^^^^^^^
+   |    ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/6f6d8eedf638f9a0.js
@@ -17664,10 +18439,10 @@ error: Cannot use 'export default' outside a module
    |
 
 ✓ test/parser/suite/js/semantic/6fd936496673f67d.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | class C { *method() { import v from './decl-pos-import-class-decl-method-gen.js'; } }
-   |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                       ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/6feb2a59ef21d3d2.js
@@ -17713,11 +18488,11 @@ error: 'let' is not allowed to be used as a name in 'let' or 'const' declaration
    |
 
 ✓ test/parser/suite/js/semantic/7085fdbc116dc13f.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | for (x = 0; false;)
  2 |   import v from './decl-pos-import-for-lhs.js';
-   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/709e2dcec99100a2.js
@@ -17978,10 +18753,10 @@ error: Duplicate private name '#m'
    |
 
 ✓ test/parser/suite/js/semantic/726aaf0164355893.js
-error: In strict mode code, functions can only be declared at the top level or inside a block
+error: A label is not allowed here.
    |
  1 | 'use strict'; b: function a(){}
-   |                  ^^^^^^^^^^^^^^
+   |               ^
    |
 
 ✓ test/parser/suite/js/semantic/726ee28a1b50ff13.js
@@ -17993,17 +18768,17 @@ error: Cannot use 'export default' outside a module
    |
 
 ✓ test/parser/suite/js/semantic/7270e7fc02e08bfa.module.js
-error: An import declaration can only be used at the top level of a module
+error: A label is not allowed here.
    |
  1 | test262: import v from './decl-pos-import-labeled.js';
-   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   | ^^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/7276d2d5d55eaa4e.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for(let a of b) d: function c(){}
-   |                    ^^^^^^^^^^^^^^
+   |                 ^
    |
 
 ✓ test/parser/suite/js/semantic/7287f3dd61575426.module.js
@@ -18100,10 +18875,10 @@ error: 'with' statements are not allowed in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/73278f3830c23ad7.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | if (0) x: function f() {}
-   |           ^^^^^^^^^^^^^^^
+   |        ^
  2 | 
    |
 
@@ -18312,6 +19087,19 @@ error: 'with' statements are not allowed in strict mode
  3 | }
    | ^
    |
+
+✓ test/parser/suite/js/semantic/73e4441c4372ee01.js
+error: Duplicate identifier 'x'
+   |
+33 | 
+34 | async function f(x = 0, x,) {
+   |                         ^
+   |                  ~ 'x' was first declared as a parameter here
+   |                         ~ cannot be redeclared here
+35 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/73ede221af17e7fe.module.js
 error: 'with' statements are not allowed in strict mode
@@ -18522,10 +19310,10 @@ error: 'arguments' cannot be referenced in property initializers or class static
    |
 
 ✓ test/parser/suite/js/semantic/74eb8044c6ef237e.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | { void 0; export default null; }
-   |           ^^^^^^^^^^^^^^^^^^^^
+   |           ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/7511ad8b151de24d.js
@@ -18577,6 +19365,19 @@ error: 'yield' is a reserved word in strict mode and cannot be used as a binding
  1 | function* a(){ (function yield(){}); }
    |                          ^^^^^
    |
+
+✓ test/parser/suite/js/semantic/753c9f2f76ad9381.js
+error: Duplicate identifier 'x'
+   |
+60 | 0, class {
+61 |   static async *method(x, x, ...y) {
+   |                           ^
+   |                        ~ 'x' was first declared as a parameter here
+   |                           ~ cannot be redeclared here
+62 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/7546fb6a9e6358c4.js
 error: Cannot use an import declaration outside a module
@@ -18631,11 +19432,11 @@ error: Duplicate identifier 'a'
 
 
 ✓ test/parser/suite/js/semantic/75a9773cbe826e3b.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | for (const y of [])
  2 |   import v from './decl-pos-import-for-of-const.js';
-   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/75ac908a7aa01663.module.js
@@ -18864,6 +19665,19 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
  4 | }
    |
 
+✓ test/parser/suite/js/semantic/76e1116258ebdf4f.js
+error: Duplicate identifier 'x'
+   |
+81 | 0, class {
+82 |   *method(x, x, ...y) {
+   |              ^
+   |           ~ 'x' was first declared as a parameter here
+   |              ~ cannot be redeclared here
+83 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/770eac75fe110b42.js
 error: Cannot use an import declaration outside a module
    |
@@ -18872,11 +19686,11 @@ error: Cannot use an import declaration outside a module
    |
 
 ✓ test/parser/suite/js/semantic/772c479fd6f30f28.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | try {
  2 |   export default null;
-   |   ^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
  3 | } catch (err) { }
    |
 
@@ -18930,11 +19744,11 @@ error: 'yield' is a reserved word in strict mode and cannot be used as a binding
    |
 
 ✓ test/parser/suite/js/semantic/77a1277bd014f834.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | for (y of [])
  2 |   export default null;
-   |   ^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/77b702c2f5e12bc3.module.js
@@ -19210,6 +20024,19 @@ error: Private field '#name' must be declared in an enclosing class
    | ^^^^^
    |
 
+✓ test/parser/suite/js/semantic/79fbf832e8007528.js
+error: Duplicate identifier 'x'
+   |
+81 | 0, class {
+82 |   static *method(x, ...x) {
+   |                        ^
+   |                  ~ 'x' was first declared as a parameter here
+   |                        ~ cannot be redeclared here
+83 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/7a0a8d4b9c02ddf6.module.js
 error: Octal escape sequences are not allowed in strict mode
    |
@@ -19288,10 +20115,10 @@ error: In strict mode code, functions can only be declared at the top level or i
    |
 
 ✓ test/parser/suite/js/semantic/7a6f20d74aed16d8.js
-error: Expected ';' after the statement, but found 'using'
+error: Expected ';' after the statement, but found 'x'
    |
  1 | await using x = null;
-   |       ^^^^^
+   |             ^
    |
    = help: Add ';' or a line break before it
 
@@ -19321,6 +20148,19 @@ error: Cannot assign to 'eval' in strict mode
  1 | eval = 1
    | ^^^^
    |
+
+✓ test/parser/suite/js/semantic/7ab5fcee8d41521d.js
+error: Duplicate identifier 'x'
+   |
+33 | 
+34 | async function f(x, x, ...y) {
+   |                     ^
+   |                  ~ 'x' was first declared as a parameter here
+   |                     ~ cannot be redeclared here
+35 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/7ae34d0490b4835d.js
 error: 'use strict' directive cannot be used with non-simple parameter list
@@ -19442,15 +20282,12 @@ error: Cannot redeclare block-scoped variable 'a'
 
 
 ✓ test/parser/suite/js/semantic/7b64837f2f001091.js
-error: Cannot find label 'IN_DO_FUNC'
+error: A label is not allowed here.
    |
- 4 |    if(x===10)break;
- 5 |    continue IN_DO_FUNC;
-   |    ^^^^^^^^^^^^^^^^^^^^
- 6 |    LABEL_IN_2 : y++;
+ 1 | LABEL_OUT : var x=0, y=0;
+   | ^^^^^^^^^
+ 2 | LABEL_DO_LOOP : do {
    |
-   = help: A 'continue' statement can only jump to a label of an enclosing iteration statement
-
 
 ✓ test/parser/suite/js/semantic/7b66ec1deda30f49.module.js
 error: Private field '#x' must be declared in an enclosing class
@@ -19503,11 +20340,24 @@ error: Duplicate identifier 'f'
    = help: Rename or remove this declaration of 'f'
 
 
+✓ test/parser/suite/js/semantic/7bc469b96881ab9f.js
+error: Duplicate identifier 'x'
+   |
+41 | 0, {
+42 |   async *method(x, x, ...y) {
+   |                    ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                    ~ cannot be redeclared here
+43 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/7bd14d14ccfe799a.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | while (false) import v from './decl-pos-import-while.js';
-   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |               ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/7be9be4918d25634.module.js
@@ -19552,23 +20402,19 @@ error: Cannot use an import declaration outside a module
    |
 
 ✓ test/parser/suite/js/semantic/7c1ed05c850d5900.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | do b: function a(){} while (1)
-   |       ^^^^^^^^^^^^^^
+   |    ^
    |
 
 ✓ test/parser/suite/js/semantic/7c24f22b23c0fc2f.js
-error: Duplicate identifier 'f'
+error: A label is not allowed here.
    |
  1 | function g() { l: function f() {} let f; }
-   |                                       ^
-   |                            ~ 'f' was first declared as a function here
-   |                                       ~ cannot be redeclared here
+   |                ^
  2 | 
    |
-   = help: Rename or remove this declaration of 'f'
-
 
 ✓ test/parser/suite/js/semantic/7c34c81ddd1d8f22.module.js
 error: 'static' is a reserved word in strict mode and cannot be used as an identifier
@@ -19859,17 +20705,17 @@ error: 'let' is a reserved word in strict mode and cannot be used as an identifi
    |
 
 ✓ test/parser/suite/js/semantic/7df9b9bc309e08de.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | do b: function a(){} while (1);
-   |       ^^^^^^^^^^^^^^
+   |    ^
    |
 
 ✓ test/parser/suite/js/semantic/7e0285cc4d25f70b.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | (class { method() { export default null; } });
-   |                     ^^^^^^^^^^^^^^^^^^^^
+   |                     ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/7e0ac10ee2ca4398.js
@@ -20470,6 +21316,19 @@ error: 'eval' cannot be used as a binding identifier in strict mode
    |                                            ^^^^
    |
 
+✓ test/parser/suite/js/semantic/8185ea9a3d6ffec6.js
+error: Duplicate identifier 'x'
+   |
+57 | 
+58 | function f(x, x, ...y) {
+   |               ^
+   |            ~ 'x' was first declared as a parameter here
+   |               ~ cannot be redeclared here
+59 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/818ea8eaeef8b3da.module.js
 error: 'let' is a reserved word in strict mode and cannot be used as an identifier
    |
@@ -20504,10 +21363,10 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/81b8890a3596b145.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | (function() { import v from './decl-pos-import-function-expr.js'; });
-   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |               ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/81c233822788086c.module.js
@@ -20523,11 +21382,24 @@ error: 'with' statements are not allowed in strict mode
 12 |   if (scope.x !== 3) {}
    |
 
+✓ test/parser/suite/js/semantic/82006bd5c9ccb49d.js
+error: Duplicate identifier 'x'
+   |
+55 | 
+56 | 0, (x, x, ...y) => {
+   |        ^
+   |     ~ 'x' was first declared as a parameter here
+   |        ~ cannot be redeclared here
+57 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/8201ce7964e96953.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | class C { static *method() { import v from './decl-pos-import-class-decl-method-gen-static.js'; } }
-   |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                              ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/823c6711626cd72c.js
@@ -20664,6 +21536,19 @@ error: Cannot use an import declaration outside a module
  2 | export let local1 = 23;
    |
 
+✓ test/parser/suite/js/semantic/8343783c530da6e9.js
+error: Duplicate identifier 'x'
+   |
+36 | 
+37 | 0, async function* g(x, ...x) {
+   |                            ^
+   |                      ~ 'x' was first declared as a parameter here
+   |                            ~ cannot be redeclared here
+38 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/83469b7a4b5e8da0.module.js
 error: 'arguments' cannot be used as a binding identifier in strict mode
    |
@@ -20695,6 +21580,19 @@ error: 'interface' is a reserved word in strict mode and cannot be used as an id
    |                ^^^^^^^^^
    |
 
+✓ test/parser/suite/js/semantic/83521ef060212a6e.js
+error: Duplicate identifier 'x'
+   |
+47 | 
+48 | (async (x, ...x) => {
+   |               ^
+   |         ~ 'x' was first declared as a parameter here
+   |               ~ cannot be redeclared here
+49 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/8366dd1b7aaf8e88.js
 error: Cannot use an import declaration outside a module
    |
@@ -20719,6 +21617,19 @@ error: In strict mode code, functions can only be declared at the top level or i
    |             ^^^^^^^^^^^^^^^
  5 | }
    |
+
+✓ test/parser/suite/js/semantic/837c91a0fa95c1a0.js
+error: Duplicate identifier 'x'
+   |
+33 | 
+34 | (async function f(x = 0, x,) {
+   |                          ^
+   |                   ~ 'x' was first declared as a parameter here
+   |                          ~ cannot be redeclared here
+35 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/8381210618dc43b7.module.js
 error: 'yield' is a reserved word in strict mode and cannot be used as a binding identifier
@@ -20886,6 +21797,19 @@ error: 'yield' is a reserved word in strict mode and cannot be used as a binding
  3 |     return yield;
    |
 
+✓ test/parser/suite/js/semantic/84532ac2aa5eedf5.js
+error: Duplicate identifier 'x'
+   |
+59 | 0, {
+60 |   method(x = 0, x,) {
+   |                 ^
+   |          ~ 'x' was first declared as a parameter here
+   |                 ~ cannot be redeclared here
+61 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/8459920177e7d7f5.module.js
 error: Duplicate identifier 'x'
    |
@@ -20982,6 +21906,19 @@ error: Octal literals are not allowed in strict mode
    = help: Use the syntax '0o12'
 
 
+✓ test/parser/suite/js/semantic/84b674ced768f314.js
+error: Duplicate identifier 'x'
+   |
+77 | 0, class {
+78 |   static method(x, x, ...y) {
+   |                    ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                    ~ cannot be redeclared here
+79 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/84bf7b09d729a621.module.js
 error: Duplicate export 'default'
    |
@@ -21000,10 +21937,10 @@ error: Cannot use an export declaration outside a module
    |
 
 ✓ test/parser/suite/js/semantic/84d261879e46ed17.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | switch(0) { case 1: import v from './decl-pos-import-switch-case-dflt.js'; default: }
-   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                     ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/84d6dcd55ead1a00.js
@@ -21083,10 +22020,10 @@ error: Cannot use an export declaration outside a module
    |
 
 ✓ test/parser/suite/js/semantic/854a8f244aa47375.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | { import v from './decl-pos-import-block-stmt.js'; }
-   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/855b8dea36c841ed.module.js
@@ -21227,10 +22164,10 @@ error: Multiple constructor implementations are not allowed
    |
 
 ✓ test/parser/suite/js/semantic/8628ffd8078dd2a5.module.js
-error: In strict mode code, functions can only be declared at the top level or inside a block
+error: A label is not allowed here.
    |
  1 | x: y: function fn() {}
-   |       ^^^^^^^^^^^^^^^^
+   |    ^
  2 | 
    |
 
@@ -21353,11 +22290,11 @@ error: 'use strict' directive cannot be used with non-simple parameter list
    |
 
 ✓ test/parser/suite/js/semantic/870df97e04f3a5ea.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | for (var x = 0; false;)
  2 |   import v from './decl-pos-import-for-var.js';
-   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/871770bbe643ffe3.js
@@ -21427,6 +22364,19 @@ error: Cannot assign to 'eval' in strict mode
  1 | 0, { eval } = {};
    |      ^^^^
    |
+
+✓ test/parser/suite/js/semantic/87ae6d4e629171e2.js
+error: Duplicate identifier 'x'
+   |
+60 | 0, class {
+61 |   async *method(...[x, x]) {
+   |                        ^
+   |                     ~ 'x' was first declared as a parameter here
+   |                        ~ cannot be redeclared here
+62 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/87b8d87d16ad2c8c.module.js
 error: 'eval' cannot be used as a binding identifier in strict mode
@@ -21753,10 +22703,10 @@ error: In strict mode code, functions can only be declared at the top level or i
    |
 
 ✓ test/parser/suite/js/semantic/8acc511e610a6f95.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for (var x; false; ) label1: label2: function f() {}
-   |                                      ^^^^^^^^^^^^^^^
+   |                              ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/8ad59c9d4ec31d74.js
@@ -21930,6 +22880,19 @@ error: 'use strict' directive cannot be used with non-simple parameter list
  4 |   }
    |
 
+✓ test/parser/suite/js/semantic/8bc1f118096f51e5.js
+error: Duplicate identifier 'x'
+   |
+56 | 
+57 | 0, function(...[x, x]) {
+   |                    ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                    ~ cannot be redeclared here
+58 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/8be4906b5a315513.js
 error: Cannot redeclare block-scoped variable 'a'
    |
@@ -22060,11 +23023,11 @@ error: Private field '#x' must be declared in an enclosing class
    |
 
 ✓ test/parser/suite/js/semantic/8c771eb727f21e42.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | for (y in [])
  2 |   import v from './decl-pos-import-for-in-lhs.js';
-   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/8c774fee069e681a.module.js
@@ -22266,6 +23229,19 @@ error: 'let' is a reserved word in strict mode and cannot be used as an identifi
  3 |   {}
    |
 
+✓ test/parser/suite/js/semantic/8e773e3e8dcb623b.js
+error: Duplicate identifier 'x'
+   |
+57 | 
+58 | 0, function*(...[x, x]) {
+   |                     ^
+   |                  ~ 'x' was first declared as a parameter here
+   |                     ~ cannot be redeclared here
+59 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/8e868550fe633aa4.js
 error: Cannot use an import declaration outside a module
    |
@@ -22450,10 +23426,10 @@ error: 'use strict' directive cannot be used with non-simple parameter list
    |
 
 ✓ test/parser/suite/js/semantic/8fd89649787da546.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | class C { method() { import v from './decl-pos-import-class-decl-meth.js'; } }
-   |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                      ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/8fde2bbe91b2ff9c.js
@@ -22483,11 +23459,11 @@ error: Duplicate identifier 'b'
 
 
 ✓ test/parser/suite/js/semantic/900cef8242dddf67.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | try { } catch (err) { } finally {
  2 |   export default null;
-   |   ^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
  3 | }
    |
 
@@ -22754,10 +23730,10 @@ error: 'let' is a reserved word in strict mode and cannot be used as a binding i
    |
 
 ✓ test/parser/suite/js/semantic/919f5c124b8d52f6.module.js
-error: In strict mode code, functions can only be declared at the top level or inside a block
+error: A label is not allowed here.
    |
  1 | a: function a() {}
-   |    ^^^^^^^^^^^^^^^
+   | ^
  2 | 
    |
 
@@ -23512,6 +24488,19 @@ error: Duplicate identifier 'f'
    = help: Rename or remove this declaration of 'f'
 
 
+✓ test/parser/suite/js/semantic/96084ceed33404dc.js
+error: Duplicate identifier 'x'
+   |
+36 | 
+37 | 0, async function*(...[x, x]) {
+   |                           ^
+   |                        ~ 'x' was first declared as a parameter here
+   |                           ~ cannot be redeclared here
+38 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/960c62e48c08d3d5.js
 error: Cannot use an import declaration outside a module
    |
@@ -23979,6 +24968,19 @@ error: In strict mode code, functions can only be declared at the top level or i
    |                   ^^^^^^^^^^^^^^^^^
    |
 
+✓ test/parser/suite/js/semantic/97e9344d9347b535.js
+error: Duplicate identifier 'x'
+   |
+76 | class C {
+77 |   method(x = 0, x,) {
+   |                 ^
+   |          ~ 'x' was first declared as a parameter here
+   |                 ~ cannot be redeclared here
+78 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/97f0359d3c11dbcd.module.js
 error: 'arguments' cannot be used as a binding identifier in strict mode
    |
@@ -24007,10 +25009,10 @@ error: In strict mode code, functions can only be declared at the top level or i
    |
 
 ✓ test/parser/suite/js/semantic/981cb65680c8c362.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for(;;) d: c: b: function a(){}
-   |                  ^^^^^^^^^^^^^^
+   |               ^
    |
 
 ✓ test/parser/suite/js/semantic/982ee1ff0385dd2b.js
@@ -24077,15 +25079,12 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/98a1707efcf88a99.js
-error: Cannot find label 'LABEL_ANOTHER_LOOP'
+error: A label is not allowed here.
    |
- 4 |    if(x===10)break;
- 5 |    continue LABEL_ANOTHER_LOOP;
-   |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
- 6 |    LABEL_IN_2 : y++;
+ 1 | LABEL_OUT : var x=0, y=0;
+   | ^^^^^^^^^
+ 2 | LABEL_DO_LOOP : do {
    |
-   = help: A 'continue' statement can only jump to a label of an enclosing iteration statement
-
 
 ✓ test/parser/suite/js/semantic/98b50436b52e6c07.module.js
 error: 'yield' is a reserved word in strict mode and cannot be used as an identifier
@@ -24117,6 +25116,19 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
    |                     ^^^^^^^^^
    |
 
+✓ test/parser/suite/js/semantic/98fdb35c2581c23e.js
+error: Duplicate identifier 'x'
+   |
+41 | 0, {
+42 |   async *method(x = 0, x,) {
+   |                        ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                        ~ cannot be redeclared here
+43 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/990d245794f297e7.js
 error: Cannot redeclare block-scoped variable 'a'
    |
@@ -24137,10 +25149,10 @@ error: 'yield' is a reserved word in strict mode and cannot be used as a binding
    |
 
 ✓ test/parser/suite/js/semantic/9914b2bdb90e41c9.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | { export default null; }
-   |   ^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/99195a9828091096.js
@@ -24186,10 +25198,10 @@ error: In strict mode code, functions can only be declared at the top level or i
    |
 
 ✓ test/parser/suite/js/semantic/9976fd6917a48593.module.js
-error: In strict mode code, functions can only be declared at the top level or inside a block
+error: A label is not allowed here.
    |
  1 | foo: function bar() {}
-   |      ^^^^^^^^^^^^^^^^^
+   | ^^^
  2 | 
    |
 
@@ -24266,10 +25278,10 @@ error: Cannot use an import declaration outside a module
    |
 
 ✓ test/parser/suite/js/semantic/99e508c72db5dd06.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | while (1) foo: bar: function foo(){}
-   |                     ^^^^^^^^^^^^^^^^
+   |                ^^^
    |
 
 ✓ test/parser/suite/js/semantic/99f6f23c1ec159c4.module.js
@@ -24746,10 +25758,10 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/9cf79ed7b0532da1.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | while(1) b: function a(){}
-   |             ^^^^^^^^^^^^^^
+   |          ^
    |
 
 ✓ test/parser/suite/js/semantic/9d18ec4015521500.module.js
@@ -25237,6 +26249,19 @@ error: 'eval' cannot be used as a binding identifier in strict mode
    |          ^^^^
    |
 
+✓ test/parser/suite/js/semantic/9fc8db6f589c4b7c.js
+error: Duplicate identifier 'x'
+   |
+57 | 
+58 | 0, function*(x = 0, x,) {
+   |                     ^
+   |              ~ 'x' was first declared as a parameter here
+   |                     ~ cannot be redeclared here
+59 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/9fe95a78a2c7cf9e.js
 error: Cannot assign to 'arguments' in strict mode
    |
@@ -25301,6 +26326,19 @@ error: Octal escape sequences are not allowed in strict mode
    |                ^^^^^
    |
    = help: Use a hexadecimal escape instead, such as '\x07'
+
+
+✓ test/parser/suite/js/semantic/a039b38c0438c6bf.js
+error: Duplicate identifier 'x'
+   |
+41 | 0, {
+42 |   async *method(x, ...x) {
+   |                       ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                       ~ cannot be redeclared here
+43 |     
+   |
+   = help: Rename or remove this declaration of 'x'
 
 
 ✓ test/parser/suite/js/semantic/a041ad456272813f.module.js
@@ -25445,11 +26483,11 @@ error: 'let' is not allowed to be used as a name in 'let' or 'const' declaration
    |
 
 ✓ test/parser/suite/js/semantic/a0cc483a98a981dd.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | try {
  2 |   import v from './decl-pos-import-try-try.js';
-   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
  3 | } catch (err) { }
    |
 
@@ -25498,10 +26536,10 @@ error: 'let' is not allowed to be used as a name in 'let' or 'const' declaration
    |
 
 ✓ test/parser/suite/js/semantic/a10720a55f3e12db.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for (let x; false; ) label1: label2: function f() {}
-   |                                      ^^^^^^^^^^^^^^^
+   |                              ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/a108541e5894f7ff.module.js
@@ -25660,11 +26698,11 @@ error: 'super' can only be referenced in members of derived classes or object li
 
 
 ✓ test/parser/suite/js/semantic/a1ecaabfdebc897c.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | for (var x = 0; false;)
  2 |   export default null;
-   |   ^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/a1f2ec5062ef57e6.js
@@ -25687,11 +26725,11 @@ error: Cannot use an import declaration outside a module
    |
 
 ✓ test/parser/suite/js/semantic/a217cb6f1ea481ce.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | try { } catch (err) {
  2 |   export default null;
-   |   ^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
  3 | }
    |
 
@@ -25759,10 +26797,10 @@ error: Octal literals are not allowed in strict mode
 
 
 ✓ test/parser/suite/js/semantic/a27a9e29d57c578f.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for(var a of b) d: function c(){}
-   |                    ^^^^^^^^^^^^^^
+   |                 ^
    |
 
 ✓ test/parser/suite/js/semantic/a28a2e2bd9ed7ed5.module.js
@@ -25783,6 +26821,19 @@ error: Cannot use an import declaration outside a module
  1 | import './instn-resolve-empty-import_FIXTURE.js';
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
    |
+
+✓ test/parser/suite/js/semantic/a2966c152bf61938.js
+error: Duplicate identifier 'x'
+   |
+81 | 0, class {
+82 |   static *method(...[x, x]) {
+   |                         ^
+   |                      ~ 'x' was first declared as a parameter here
+   |                         ~ cannot be redeclared here
+83 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/a29a6fabe22fc622.js
 error: Cannot use an export declaration outside a module
@@ -25866,10 +26917,10 @@ error: Duplicate identifier 'a'
 
 
 ✓ test/parser/suite/js/semantic/a337450346f095be.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | { void 0; import v from './decl-pos-import-block-stmt-list.js'; }
-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |           ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/a33bd8956a9230f7.js
@@ -26066,10 +27117,10 @@ error: 'super' can only be referenced in members of derived classes or object li
 
 
 ✓ test/parser/suite/js/semantic/a4bfa8e3b523c466.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | {export default 3;}
-   |  ^^^^^^^^^^^^^^^^^
+   |  ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/a4c2eca79c1a20be.module.js
@@ -26349,6 +27400,32 @@ error: Cannot assign to 'arguments' in strict mode
    | ^^^^^^^^^
    |
 
+✓ test/parser/suite/js/semantic/a6386522be23809b.js
+error: Duplicate identifier 'x'
+   |
+77 | 0, class {
+78 |   method(x, x, ...y) {
+   |             ^
+   |          ~ 'x' was first declared as a parameter here
+   |             ~ cannot be redeclared here
+79 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
+✓ test/parser/suite/js/semantic/a63ebb4b3e05b561.js
+error: Duplicate identifier 'x'
+   |
+79 | class C {
+80 |   static *method(x, ...x) {
+   |                        ^
+   |                  ~ 'x' was first declared as a parameter here
+   |                        ~ cannot be redeclared here
+81 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/a64f69ab3c01598f.module.js
 error: 'arguments' cannot be used as a binding identifier in strict mode
    |
@@ -26448,10 +27525,10 @@ error: Duplicate import attribute 'type'
    |
 
 ✓ test/parser/suite/js/semantic/a72f7b8e4408861a.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | class C { method() { export default null; } }
-   |                      ^^^^^^^^^^^^^^^^^^^^
+   |                      ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/a7325d85c20aad90.js
@@ -26504,6 +27581,19 @@ error: Cannot use 'export default' outside a module
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
  3 | if (true) {
    |
+
+✓ test/parser/suite/js/semantic/a7909af5fe53b3e5.js
+error: Duplicate identifier 'x'
+   |
+63 | 0, {
+64 |   *method(x = 0, x,) {
+   |                  ^
+   |           ~ 'x' was first declared as a parameter here
+   |                  ~ cannot be redeclared here
+65 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/a7c836ab760b1fa1.module.js
 error: 'arguments' cannot be used as a binding identifier in strict mode
@@ -26561,6 +27651,19 @@ error: 'eval' cannot be used as a binding identifier in strict mode
    |               ^^^^
  2 | 
    |
+
+✓ test/parser/suite/js/semantic/a7ec5b49216008f5.js
+error: Duplicate identifier 'x'
+   |
+77 | 0, class {
+78 |   method(x = 0, x,) {
+   |                 ^
+   |          ~ 'x' was first declared as a parameter here
+   |                 ~ cannot be redeclared here
+79 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/a7fa8d4c06042d17.js
 error: Private field '#x' must be declared in an enclosing class
@@ -26962,10 +28065,10 @@ error: 'with' statements are not allowed in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/aaf9a609c32a32c0.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | if (true) { } else import v from './decl-pos-import-if-else.js';
-   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                    ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/ab2a6381ba351089.module.js
@@ -27103,10 +28206,10 @@ error: Duplicate identifier 'a'
 
 
 ✓ test/parser/suite/js/semantic/ab98cd4c12d71e23.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for (var x of []) label1: label2: function f() {}
-   |                                   ^^^^^^^^^^^^^^^
+   |                           ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/ab9c758d41e54722.js
@@ -27377,10 +28480,10 @@ error: Cannot use an import declaration outside a module
    |
 
 ✓ test/parser/suite/js/semantic/add97a12a7103f00.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | ({ m() { import v from './decl-pos-import-object-method.js'; } });
-   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |          ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/add9b32f2995302f.js
@@ -27456,10 +28559,10 @@ error: 'static' is a reserved word in strict mode and cannot be used as a bindin
    |
 
 ✓ test/parser/suite/js/semantic/ae26b3f56739bbef.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | (class { method() { import v from './decl-pos-import-class-expr-meth.js'; } });
-   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                     ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/ae44b42ec189a3d9.js
@@ -27599,6 +28702,32 @@ error: 'yield' is a reserved word in strict mode and cannot be used as a binding
    |                                        ^^^^^
    |
 
+✓ test/parser/suite/js/semantic/af060e0443f31ec5.js
+error: Duplicate identifier 'x'
+   |
+57 | class C {
+58 |   static async method(...[x, x]) {
+   |                              ^
+   |                           ~ 'x' was first declared as a parameter here
+   |                              ~ cannot be redeclared here
+59 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
+✓ test/parser/suite/js/semantic/af09e1eb7184302b.js
+error: Duplicate identifier 'x'
+   |
+36 | 
+37 | async function* f(x, x, ...y) {
+   |                      ^
+   |                   ~ 'x' was first declared as a parameter here
+   |                      ~ cannot be redeclared here
+38 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/af0c4685b25c36e9.js
 error: Super calls are not permitted outside constructors or in nested functions inside constructors
    |
@@ -27726,6 +28855,19 @@ error: Cannot use an import declaration outside a module
  2 | let logs = [];
    |
 
+✓ test/parser/suite/js/semantic/afc078c13c0a5909.js
+error: Duplicate identifier 'x'
+   |
+58 | class C {
+59 |   async method(x = 0, x,) {
+   |                       ^
+   |                ~ 'x' was first declared as a parameter here
+   |                       ~ cannot be redeclared here
+60 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/afcf8bace3839da2.module.js
 error: 'with' statements are not allowed in strict mode
    |
@@ -27758,11 +28900,11 @@ error: A 'continue' statement can only jump to a label of an enclosing iteration
 
 
 ✓ test/parser/suite/js/semantic/aff7629e83c7da9b.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | for (let y of [])
  2 |   export default null;
-   |   ^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/b0104db3254a30fb.js
@@ -27852,26 +28994,26 @@ error: 'with' statements are not allowed in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/b07c799834cca37a.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | for (var y of [])
  2 |   import v from './decl-pos-import-for-of-var.js';
-   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/b081584d076a029d.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for(;;) b: function a(){}
-   |            ^^^^^^^^^^^^^^
+   |         ^
    |
 
 ✓ test/parser/suite/js/semantic/b0882c93d562e8c5.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | for (let x = 0; false;)
  2 |   import v from './decl-pos-import-for-let.js';
-   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/b09ad4d354d932b2.module.js
@@ -27900,6 +29042,19 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
    |       ^^^^^^^^^
  5 |   count++;
    |
+
+✓ test/parser/suite/js/semantic/b0b4970bb8ea9540.js
+error: Duplicate identifier 'x'
+   |
+79 | class C {
+80 |   *method(x, x, ...y) {
+   |              ^
+   |           ~ 'x' was first declared as a parameter here
+   |              ~ cannot be redeclared here
+81 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/b0b672417c467be2.module.js
 error: 'arguments' cannot be used as a binding identifier in strict mode
@@ -28407,6 +29562,19 @@ error: 'public' is a reserved word in strict mode and cannot be used as an ident
  2 | 
    |
 
+✓ test/parser/suite/js/semantic/b42f371e98b101c4.js
+error: Duplicate identifier 'x'
+   |
+36 | 
+37 | async function* f(x, ...x) {
+   |                         ^
+   |                   ~ 'x' was first declared as a parameter here
+   |                         ~ cannot be redeclared here
+38 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/b436edeb7f28244b.js
 error: Cannot assign to 'arguments' in strict mode
    |
@@ -28726,10 +29894,10 @@ error: Super calls are not permitted outside constructors or in nested functions
 
 
 ✓ test/parser/suite/js/semantic/b688b7f0231f59d0.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for(a of b) d: function c(){}
-   |                ^^^^^^^^^^^^^^
+   |             ^
    |
 
 ✓ test/parser/suite/js/semantic/b69f4ace0335de9d.module.js
@@ -28786,15 +29954,13 @@ error: 'public' is a reserved word in strict mode and cannot be used as a bindin
    |
 
 ✓ test/parser/suite/js/semantic/b7325a1a9996e8f8.js
-error: Cannot find label 'IN_DO_FUNC'
+error: A label is not allowed here.
    |
- 6 |             return;
- 7 |         break IN_DO_FUNC;
-   |         ^^^^^^^^^^^^^^^^^
- 8 |         LABEL_IN_2 : y++;
+ 1 | (function(){
+ 2 |     LABEL_OUT : var x=0, y=0;
+   |     ^^^^^^^^^
+ 3 |     LABEL_DO_LOOP : do {
    |
-   = help: A 'break' statement can only jump to a label of an enclosing statement
-
 
 ✓ test/parser/suite/js/semantic/b734e7ae1ab7e2c8.js
 error: Cannot use an import declaration outside a module
@@ -28858,10 +30024,10 @@ error: Duplicate identifier 'f'
 
 
 ✓ test/parser/suite/js/semantic/b77bb8e5cb7e3dae.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | class C { static method() { import v from './decl-pos-import-class-decl-meth-static.js'; } }
-   |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                             ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/b7823f43201ce92d.js
@@ -29053,10 +30219,10 @@ error: In strict mode code, functions can only be declared at the top level or i
    |
 
 ✓ test/parser/suite/js/semantic/b88ab70205263170.module.js
-error: An export declaration can only be used at the top level of a module
+error: An export declaration can only be used at the top level of a module.
    |
  1 | {export {a};}
-   |  ^^^^^^^^^^^
+   |  ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/b89d22cd7965f5ae.module.js
@@ -29076,6 +30242,19 @@ error: 'use strict' directive cannot be used with non-simple parameter list
    |            ~~ non-simple parameter
  2 | 
    |
+
+✓ test/parser/suite/js/semantic/b8adc77c8e95ab71.js
+error: Duplicate identifier 'x'
+   |
+79 | class C {
+80 |   *method(...[x, x]) {
+   |                  ^
+   |               ~ 'x' was first declared as a parameter here
+   |                  ~ cannot be redeclared here
+81 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/b8adf4176a7a11d6.js
 error: Duplicate private name '#x'
@@ -29163,6 +30342,19 @@ error: 'yield' is a reserved word in strict mode and cannot be used as a binding
    |           ^^^^^
  6 |       throw new Test262Error();
    |
+
+✓ test/parser/suite/js/semantic/b93679f9269efe2d.js
+error: Duplicate identifier 'x'
+   |
+60 | class C {
+61 |   static async *method(...[x, x]) {
+   |                               ^
+   |                            ~ 'x' was first declared as a parameter here
+   |                               ~ cannot be redeclared here
+62 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/b9495c9a76ca63f4.js
 error: Cannot use an export declaration outside a module
@@ -29281,10 +30473,10 @@ error: In strict mode code, functions can only be declared at the top level or i
    |
 
 ✓ test/parser/suite/js/semantic/ba21e63736d8fd46.module.js
-error: In strict mode code, functions can only be declared at the top level or inside a block
+error: A label is not allowed here.
    |
  1 | a: function a(){}
-   |    ^^^^^^^^^^^^^^
+   | ^
    |
 
 ✓ test/parser/suite/js/semantic/ba2bfa1952f3e537.module.js
@@ -29324,10 +30516,10 @@ error: 'use strict' directive cannot be used with non-simple parameter list
    |
 
 ✓ test/parser/suite/js/semantic/ba53f86a67407deb.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | if (1) foo: bar: function foo(){}
-   |                  ^^^^^^^^^^^^^^^^
+   |             ^^^
  2 | 
    |
 
@@ -29480,10 +30672,10 @@ error: 'eval' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/bbf0c8d037eb1450.module.js
-error: In strict mode code, functions can only be declared at the top level or inside a block
+error: A label is not allowed here.
    |
  1 | label: function g() {}
-   |        ^^^^^^^^^^^^^^^
+   | ^^^^^
  2 | label1: label2: function f() {}
    |
 
@@ -29512,11 +30704,11 @@ error: Cannot assign to 'arguments' in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/bc112dda0a60ac88.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | for (let y of [])
  2 |   import v from './decl-pos-import-for-of-let.js';
-   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/bc1427c786e26c24.js
@@ -30020,6 +31212,19 @@ error: 'yield' is a reserved word in strict mode and cannot be used as a binding
  2 | var x = {};
    |
 
+✓ test/parser/suite/js/semantic/beafb887cfd0b53c.js
+error: Duplicate identifier 'x'
+   |
+60 | class C {
+61 |   static async *method(x, ...x) {
+   |                              ^
+   |                        ~ 'x' was first declared as a parameter here
+   |                              ~ cannot be redeclared here
+62 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/bec3f712393b52ca.module.js
 error: Duplicate identifier 'smoosh'
    |
@@ -30330,6 +31535,19 @@ error: Duplicate private name '#x'
  4 | }
    |
 
+✓ test/parser/suite/js/semantic/c081496c56a574f3.js
+error: Duplicate identifier 'x'
+   |
+59 | 0, {
+60 |   method(x, x, ...y) {
+   |             ^
+   |          ~ 'x' was first declared as a parameter here
+   |             ~ cannot be redeclared here
+61 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/c086a8a5c8ef2bb9.module.js
 error: 'yield' is a reserved word in strict mode and cannot be used as a binding identifier
    |
@@ -30583,6 +31801,19 @@ error: 'await' is a reserved word in async functions and modules and cannot be u
  5 |   }
    |
 
+✓ test/parser/suite/js/semantic/c1cfaf6f2bf10f58.js
+error: Duplicate identifier 'x'
+   |
+79 | class C {
+80 |   static *method(x = 0, x,) {
+   |                         ^
+   |                  ~ 'x' was first declared as a parameter here
+   |                         ~ cannot be redeclared here
+81 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/c1d89505a8ab5c5d.module.js
 error: 'with' statements are not allowed in strict mode
    |
@@ -30777,6 +32008,19 @@ error: Private field '#x' must be declared in an enclosing class
  7 |   }
    |
 
+✓ test/parser/suite/js/semantic/c31d175de397c2e3.js
+error: Duplicate identifier 'x'
+   |
+58 | var C = class {
+59 |   static async method(x, ...x) {
+   |                             ^
+   |                       ~ 'x' was first declared as a parameter here
+   |                             ~ cannot be redeclared here
+60 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/c320812fc6f27d05.module.js
 error: 'with' statements are not allowed in strict mode
    |
@@ -30825,6 +32069,19 @@ error: Cannot redeclare block-scoped variable 'x'
    |       ^
    |       ~ cannot be redeclared here
  3 | }
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
+✓ test/parser/suite/js/semantic/c36293673ac34786.js
+error: Duplicate identifier 'x'
+   |
+77 | 0, class {
+78 |   static method(x = 0, x,) {
+   |                        ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                        ~ cannot be redeclared here
+79 |     
    |
    = help: Rename or remove this declaration of 'x'
 
@@ -30968,10 +32225,10 @@ error: 'eval' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/c41e64d22f1661e5.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | class C { *method() { export default null; } }
-   |                       ^^^^^^^^^^^^^^^^^^^^
+   |                       ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/c424348ed10bf3b6.js
@@ -31004,11 +32261,11 @@ error: Cannot assign to 'eval' in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/c4469e08342b1423.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | for (const x = 0; false;)
  2 |   import v from './decl-pos-import-for-const.js';
-   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/c4736dfb6c20f876.module.js
@@ -31069,10 +32326,10 @@ error: 'let' is a reserved word in strict mode and cannot be used as a binding i
    |
 
 ✓ test/parser/suite/js/semantic/c4d97f4f063c1e27.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | class C { static method() { export default null; } }
-   |                             ^^^^^^^^^^^^^^^^^^^^
+   |                             ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/c4e665091d299228.js
@@ -31092,10 +32349,10 @@ error: Cannot use an import declaration outside a module
    |
 
 ✓ test/parser/suite/js/semantic/c4efa792f2d92770.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | ({ set m(x) { export default null; } });
-   |               ^^^^^^^^^^^^^^^^^^^^
+   |               ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/c4efbfac4e3dcca3.js
@@ -31124,10 +32381,10 @@ error: 'public' is a reserved word in strict mode and cannot be used as a bindin
    |
 
 ✓ test/parser/suite/js/semantic/c54830397bdd2597.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for(const a in b) d: function c(){}
-   |                      ^^^^^^^^^^^^^^
+   |                   ^
    |
 
 ✓ test/parser/suite/js/semantic/c55aa044bdb2a996.module.js
@@ -31263,10 +32520,10 @@ error: Cannot redeclare block-scoped variable 'a'
 
 
 ✓ test/parser/suite/js/semantic/c65965ebecf1ef7e.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | do import v from './decl-pos-import-do-while.js'; while (false)
-   |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |    ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/c66b2e3a1d5afad1.js
@@ -31395,6 +32652,19 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
  3 | }
    |
 
+✓ test/parser/suite/js/semantic/c72a53c2bbb9dd4f.js
+error: Duplicate identifier 'x'
+   |
+36 | 
+37 | 0, async function*(x, x, ...y) {
+   |                       ^
+   |                    ~ 'x' was first declared as a parameter here
+   |                       ~ cannot be redeclared here
+38 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/c72f9596b79252fa.module.js
 error: 'yield' is a reserved word in strict mode and cannot be used as an identifier
    |
@@ -31472,10 +32742,10 @@ error: In non-strict mode code, functions can only be declared at the top level,
    |
 
 ✓ test/parser/suite/js/semantic/c7bc04b283150acc.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | do label1: label2: function f() {} while (false)
-   |                    ^^^^^^^^^^^^^^^
+   |            ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/c7c957b827965c2f.js
@@ -31544,10 +32814,10 @@ error: Duplicate private name '#x'
    |
 
 ✓ test/parser/suite/js/semantic/c7fedbbc9ee9cd04.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | if (true) ; else label1: label2: function test262() {}
-   |                                  ^^^^^^^^^^^^^^^^^^^^^
+   |                          ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/c80033cd9dca9d4d.module.js
@@ -31653,11 +32923,11 @@ error: 'delete' cannot be called on an identifier in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/c8b8391fea166b58.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | try { } catch (err) {
  2 |   import v from './decl-pos-import-try-catch.js';
-   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
  3 | }
    |
 
@@ -31929,26 +33199,26 @@ error: 'with' statements are not allowed in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/c9aab649c4c2c92e.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | (class { static *method() { export default null; } });
-   |                             ^^^^^^^^^^^^^^^^^^^^
+   |                             ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/c9b25ef860df43b1.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | for (x = 0; false;)
  2 |   export default null;
-   |   ^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/c9c82949a99393dc.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | for (const y in [])
  2 |   import v from './decl-pos-import-for-in-const.js';
-   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/c9dfe7eb7bab223e.module.js
@@ -32277,6 +33547,19 @@ error: Cannot assign to 'arguments' in strict mode
  3 | }
    |
 
+✓ test/parser/suite/js/semantic/cc06ac8c6ce6c575.js
+error: Duplicate identifier 'x'
+   |
+57 | 
+58 | function* f(...[x, x]) {
+   |                    ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                    ~ cannot be redeclared here
+59 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/cc130687f0b79159.js
 error: 'static' is a reserved word in strict mode and cannot be used as a binding identifier
    |
@@ -32424,10 +33707,10 @@ error: 'public' is a reserved word in strict mode and cannot be used as a bindin
    |
 
 ✓ test/parser/suite/js/semantic/cd3fb3cdc020ea2a.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | function* g() { export default null; }
-   |                 ^^^^^^^^^^^^^^^^^^^^
+   |                 ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/cd3fe6b21fd0ae38.module.js
@@ -32446,6 +33729,19 @@ error: 'with' statements are not allowed in strict mode
    | ^
 12 | if (innerScope.x !== 2) {}
    |
+
+✓ test/parser/suite/js/semantic/cd4e19cb35a6d782.js
+error: Duplicate identifier 'x'
+   |
+56 | 
+57 | 0, function(x, x, ...y) {
+   |                ^
+   |             ~ 'x' was first declared as a parameter here
+   |                ~ cannot be redeclared here
+58 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/cd5b4e84c2668409.module.js
 error: 'arguments' cannot be used as a binding identifier in strict mode
@@ -32825,10 +34121,10 @@ error: In strict mode code, functions can only be declared at the top level or i
    |
 
 ✓ test/parser/suite/js/semantic/cf4ec8205001e331.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for(var a;;) c: function b(){}
-   |                 ^^^^^^^^^^^^^^
+   |              ^
    |
 
 ✓ test/parser/suite/js/semantic/cf53a0ed44fe985e.js
@@ -32881,10 +34177,10 @@ error: Super calls are not permitted outside constructors or in nested functions
 
 
 ✓ test/parser/suite/js/semantic/cf7c2ddf043c1446.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | ({ set m(x) { import v from './decl-pos-import-object-setter.js'; } });
-   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |               ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/cf870f0cab69588f.module.js
@@ -32901,6 +34197,19 @@ error: 'with' statements are not allowed in strict mode
  1 | with (a) { b = c }
    | ^^^^^^^^^^^^^^^^^^
    |
+
+✓ test/parser/suite/js/semantic/cf95b6cfbafc8385.js
+error: Duplicate identifier 'x'
+   |
+60 | 0, class {
+61 |   static async *method(x = 0, x,) {
+   |                               ^
+   |                        ~ 'x' was first declared as a parameter here
+   |                               ~ cannot be redeclared here
+62 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/cfabf8d704281927.js
 error: Cannot use 'export default' outside a module
@@ -32919,6 +34228,19 @@ error: Cannot redeclare block-scoped variable 'c'
    |                         ~ cannot be redeclared here
    |
    = help: Rename or remove this declaration of 'c'
+
+
+✓ test/parser/suite/js/semantic/cfdfd57512de87c7.js
+error: Duplicate identifier 'x'
+   |
+81 | 0, class {
+82 |   static *method(x = 0, x,) {
+   |                         ^
+   |                  ~ 'x' was first declared as a parameter here
+   |                         ~ cannot be redeclared here
+83 |     
+   |
+   = help: Rename or remove this declaration of 'x'
 
 
 ✓ test/parser/suite/js/semantic/cfe6b2a093699b82.module.js
@@ -32947,10 +34269,10 @@ error: 'yield' is a reserved word in strict mode and cannot be used as an identi
    |
 
 ✓ test/parser/suite/js/semantic/cfe8010997560eaf.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | with ({}) label1: label2: function test262() {}
-   |                           ^^^^^^^^^^^^^^^^^^^^^
+   |                   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/cfef10067ebf4d1a.js
@@ -33489,6 +34811,19 @@ error: 'delete' cannot be called on an identifier in strict mode
 56 |   var p4 = 'x4';
    |
 
+✓ test/parser/suite/js/semantic/d26b6730557b6bec.js
+error: Duplicate identifier 'x'
+   |
+57 | class C {
+58 |   static async method(x = 0, x,) {
+   |                              ^
+   |                       ~ 'x' was first declared as a parameter here
+   |                              ~ cannot be redeclared here
+59 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/d27b762618955eb4.module.js
 error: Octal literals are not allowed in strict mode
    |
@@ -33534,6 +34869,19 @@ error: Octal literals are not allowed in strict mode
    |        ^^
    |
    = help: Use the syntax '0o0'
+
+
+✓ test/parser/suite/js/semantic/d2de10361fb0ad57.js
+error: Duplicate identifier 'x'
+   |
+33 | 
+34 | (async function(x, x, ...y) {
+   |                    ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                    ~ cannot be redeclared here
+35 |   
+   |
+   = help: Rename or remove this declaration of 'x'
 
 
 ✓ test/parser/suite/js/semantic/d2de4d66807cd8a7.js
@@ -34005,6 +35353,19 @@ error: Cannot assign to 'arguments' in strict mode
    | ^^^^^^^^^
    |
 
+✓ test/parser/suite/js/semantic/d53ff61776fdbd01.js
+error: Duplicate identifier 'x'
+   |
+59 | class C {
+60 |   async *method(x, ...x) {
+   |                       ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                       ~ cannot be redeclared here
+61 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/d546153c6eebb0b5.module.js
 error: In strict mode code, functions can only be declared at the top level or inside a block
    |
@@ -34015,10 +35376,10 @@ error: In strict mode code, functions can only be declared at the top level or i
    |
 
 ✓ test/parser/suite/js/semantic/d54b2db4548f1d82.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | {import a from 'b';}
-   |  ^^^^^^^^^^^^^^^^^^
+   |  ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/d5537aa6b4e42a9e.module.js
@@ -34072,10 +35433,10 @@ error: A 'continue' statement can only jump to a label of an enclosing iteration
 
 
 ✓ test/parser/suite/js/semantic/d5c133ba80a290fc.module.js
-error: In strict mode code, functions can only be declared at the top level or inside a block
+error: A label is not allowed here.
    |
  1 | { l: function f() {} function f() {} }
-   |      ^^^^^^^^^^^^^^^
+   |   ^
  2 | { l: function g() {} l: function g() {} }
    |
 
@@ -34086,6 +35447,19 @@ error: 'yield' is a reserved word in strict mode and cannot be used as a binding
    |     ^^^^^
  2 | var result, x;
    |
+
+✓ test/parser/suite/js/semantic/d5ef376d650edfd2.js
+error: Duplicate identifier 'x'
+   |
+59 | class C {
+60 |   async *method(x, x, ...y) {
+   |                    ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                    ~ cannot be redeclared here
+61 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/d606589f107c93ef.js
 error: Private identifiers cannot be accessed on 'super'
@@ -34271,17 +35645,17 @@ error: 'with' statements are not allowed in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/d6ee122322a8065d.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for (x in {}) label1: label2: function f() {}
-   |                               ^^^^^^^^^^^^^^^
+   |                       ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/d7042e8a7fd00f8a.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | switch(0) { case 1: import v from './decl-pos-import-switch-case.js'; }
-   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                     ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/d7076912d1c9786c.js
@@ -34397,10 +35771,10 @@ error: Cannot use an export declaration outside a module
    |
 
 ✓ test/parser/suite/js/semantic/d760ae8c8b04b34d.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | function f() { export default null; }
-   |                ^^^^^^^^^^^^^^^^^^^^
+   |                ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/d76a6ab8347fca64.js
@@ -34503,19 +35877,19 @@ error: Cannot use an export declaration outside a module
    |
 
 ✓ test/parser/suite/js/semantic/d83b095618ef4c4f.js
-error: A class declaration without the 'default' modifier must have a name
+error: A class declaration without the 'default' modifier must have a name.
    |
  1 | class extends A{}
-   |       ^^^^^^^
+   | ^^^^^
    |
    = help: Add a name after 'class'
 
 
 ✓ test/parser/suite/js/semantic/d868cb3eba295d1c.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for(var a in b) d: function c(){}
-   |                    ^^^^^^^^^^^^^^
+   |                 ^
    |
 
 ✓ test/parser/suite/js/semantic/d86e79e7e21da9c1.module.js
@@ -34639,6 +36013,19 @@ error: The variable declaration of a 'for...of' statement cannot have an initial
    = help: Remove the initializer
 
 
+✓ test/parser/suite/js/semantic/d8fe6097e29e2e5b.js
+error: Duplicate identifier 'x'
+   |
+47 | 
+48 | (async (x, x, ...y) => {
+   |            ^
+   |         ~ 'x' was first declared as a parameter here
+   |            ~ cannot be redeclared here
+49 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/d9209df6a5f27c31.js
 error: 'use strict' directive cannot be used with non-simple parameter list
    |
@@ -34692,10 +36079,10 @@ error: 'yield' is a reserved word in strict mode and cannot be used as a binding
    |
 
 ✓ test/parser/suite/js/semantic/d9721e1a3254ffc5.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | switch(0) { default: export default null; }
-   |                      ^^^^^^^^^^^^^^^^^^^^
+   |                      ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/d996df1b3a8cc695.js
@@ -34974,16 +36361,12 @@ error: Cannot use an export declaration outside a module
    |
 
 ✓ test/parser/suite/js/semantic/dad2d3f09bb43e2d.js
-error: Duplicate identifier 'f'
+error: A label is not allowed here.
    |
  1 | { l: function f() {} let f; }
-   |                          ^
-   |               ~ 'f' was first declared as a function here
-   |                          ~ cannot be redeclared here
+   |   ^
  2 | { l: function g() {} var g; }
    |
-   = help: Rename or remove this declaration of 'f'
-
 
 ✓ test/parser/suite/js/semantic/daeef72b7ea968a8.module.js
 error: 'yield' is a reserved word in strict mode and cannot be used as an identifier
@@ -35233,12 +36616,25 @@ error: 'with' statements are not allowed in strict mode
 15 |     count++;
    |
 
+✓ test/parser/suite/js/semantic/dceed3fd9e6f0919.js
+error: Duplicate identifier 'x'
+   |
+76 | class C {
+77 |   method(...[x, x]) {
+   |                 ^
+   |              ~ 'x' was first declared as a parameter here
+   |                 ~ cannot be redeclared here
+78 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/dcf8e6949c091e18.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | for (var y in [])
  2 |   export default null;
-   |   ^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/dd333cc248403288.js
@@ -35300,10 +36696,10 @@ error: Duplicate private name '#m'
    |
 
 ✓ test/parser/suite/js/semantic/dda6572499311115.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | (function() { export default null; });
-   |               ^^^^^^^^^^^^^^^^^^^^
+   |               ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/dda81a4fb246ee0a.module.js
@@ -35642,11 +37038,24 @@ error: Cannot use an import declaration outside a module
    |
 
 ✓ test/parser/suite/js/semantic/defe4860b9af559d.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for ( ; false; ) label1: label2: function f() {}
-   |                                  ^^^^^^^^^^^^^^^
+   |                          ^^^^^^
    |
+
+✓ test/parser/suite/js/semantic/df219368e2861c8c.js
+error: Duplicate identifier 'x'
+   |
+33 | 
+34 | (async function(x, ...x) {
+   |                       ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                       ~ cannot be redeclared here
+35 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/df2d1be2c79e3626.js
 error: Cannot use an import declaration outside a module
@@ -35657,15 +37066,13 @@ error: Cannot use an import declaration outside a module
    |
 
 ✓ test/parser/suite/js/semantic/df3a78be463324e1.module.js
-error: A destructuring declaration must have an initializer
+error: A label is not allowed here.
    |
+ 1 | if (false) {
  2 |     L: let // ASI
+   |     ^
  3 |     {}
-   |     ^^
- 4 | }
    |
-   = help: Add an initializer with the value to destructure
-
 
 ✓ test/parser/suite/js/semantic/df56725bbfa3adcb.module.js
 error: 'with' statements are not allowed in strict mode
@@ -35994,11 +37401,11 @@ error: 'yield' is a reserved word in strict mode and cannot be used as a binding
    |
 
 ✓ test/parser/suite/js/semantic/e0b7d4db54f70f98.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | for (var y of [])
  2 |   export default null;
-   |   ^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/e0b8612220b52cac.module.js
@@ -36048,6 +37455,19 @@ error: In strict mode code, functions can only be declared at the top level or i
    |            ^^^^^^^^^^^^^^^^
  2 |   return 'declaration';
    |
+
+✓ test/parser/suite/js/semantic/e0ff19b97b77559b.js
+error: Duplicate identifier 'x'
+   |
+77 | 0, class {
+78 |   static method(...[x, x]) {
+   |                        ^
+   |                     ~ 'x' was first declared as a parameter here
+   |                        ~ cannot be redeclared here
+79 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/e1028688f43a9460.js
 error: 'super' can only be referenced in members of derived classes or object literal expressions
@@ -36118,6 +37538,32 @@ error: Duplicate identifier 'f'
    = help: Rename or remove this declaration of 'f'
 
 
+✓ test/parser/suite/js/semantic/e19a120e7a27d6b6.js
+error: Duplicate identifier 'x'
+   |
+55 | 
+56 | 0, (x, ...x) => {
+   |           ^
+   |     ~ 'x' was first declared as a parameter here
+   |           ~ cannot be redeclared here
+57 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
+✓ test/parser/suite/js/semantic/e1a0f6baa8159f69.js
+error: Duplicate identifier 'x'
+   |
+79 | class C {
+80 |   static *method(...[x, x]) {
+   |                         ^
+   |                      ~ 'x' was first declared as a parameter here
+   |                         ~ cannot be redeclared here
+81 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/e1a1a5a309610685.js
 error: Duplicate identifier 'x'
    |
@@ -36183,11 +37629,11 @@ error: 'with' statements are not allowed in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/e1cee7c855c80b8d.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | for (y of [])
  2 |   import v from './decl-pos-import-for-of-lhs.js';
-   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/e1d21a4692534bfe.js
@@ -36357,25 +37803,25 @@ error: Decimals with leading zeros are not allowed in strict mode
 
 
 ✓ test/parser/suite/js/semantic/e299aa99dc3d30e8.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for(const a of b) d: function c(){}
-   |                      ^^^^^^^^^^^^^^
+   |                   ^
    |
 
 ✓ test/parser/suite/js/semantic/e29f2a17e23a166e.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | for (let y in [])
  2 |   export default null;
-   |   ^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/e2ac39bca324482d.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | class C { static *method() { export default null; } }
-   |                              ^^^^^^^^^^^^^^^^^^^^
+   |                              ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/e2bb0818eff3da37.module.js
@@ -36489,10 +37935,10 @@ error: The operand of a 'delete' operator cannot be a private identifier
    |
 
 ✓ test/parser/suite/js/semantic/e32f4f4cde3d04a6.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for (let x in {}) label1: label2: function f() {}
-   |                                   ^^^^^^^^^^^^^^^
+   |                           ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/e338e8a0691b24af.js
@@ -36518,15 +37964,12 @@ error: Cannot assign to 'arguments' in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/e36863b18950d339.js
-error: Cannot find label 'LABEL_IN'
+error: A label is not allowed here.
    |
- 4 |    if(x===10)break;
- 5 |    continue LABEL_IN;
-   |    ^^^^^^^^^^^^^^^^^^
- 6 |    LABEL_IN_2 : y++;
+ 1 | LABEL_OUT : var x=0, y=0;
+   | ^^^^^^^^^
+ 2 | LABEL_DO_LOOP : do {
    |
-   = help: A 'continue' statement can only jump to a label of an enclosing iteration statement
-
 
 ✓ test/parser/suite/js/semantic/e3719fa7a05c047a.js
 error: Cannot use 'export default' outside a module
@@ -36629,6 +38072,19 @@ error: 'with' statements are not allowed in strict mode
 63 | result = f();
    |
 
+✓ test/parser/suite/js/semantic/e3b8f379d8914e28.js
+error: Duplicate identifier 'x'
+   |
+60 | 0, class {
+61 |   async *method(x, ...x) {
+   |                       ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                       ~ cannot be redeclared here
+62 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/e3b92e08451b0a79.js
 error: The operand of a 'delete' operator cannot be a private identifier
    |
@@ -36697,11 +38153,24 @@ error: Private field '#x' must be declared in an enclosing class
    |
 
 ✓ test/parser/suite/js/semantic/e421d953546800f5.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | if(1) ; else b: function a(){}
-   |                 ^^^^^^^^^^^^^^
+   |              ^
    |
+
+✓ test/parser/suite/js/semantic/e42fd12f8b0aa28a.js
+error: Duplicate identifier 'x'
+   |
+81 | 0, class {
+82 |   *method(...[x, x]) {
+   |                  ^
+   |               ~ 'x' was first declared as a parameter here
+   |                  ~ cannot be redeclared here
+83 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/e440123997ad59b3.module.js
 error: Cannot assign to 'eval' in strict mode
@@ -36750,10 +38219,10 @@ error: Cannot assign to 'arguments' in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/e462669423ea79e4.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | if (1) import "acorn";
-   |        ^^^^^^^^^^^^^^^
+   |        ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/e463dd3fae3b63bf.js
@@ -36853,6 +38322,19 @@ error: Cannot assign to 'arguments' in strict mode
  1 | 'use strict'; [arguments] = 1
    |                ^^^^^^^^^
    |
+
+✓ test/parser/suite/js/semantic/e527cdc0dea08f41.js
+error: Duplicate identifier 'x'
+   |
+60 | 0, class {
+61 |   async *method(x, x, ...y) {
+   |                    ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                    ~ cannot be redeclared here
+62 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/e5393f15b0e8585d.module.js
 error: 'let' is a reserved word in strict mode and cannot be used as an identifier
@@ -37124,11 +38606,11 @@ error: Private field '#x' must be declared in an enclosing class
    |
 
 ✓ test/parser/suite/js/semantic/e6cd0fb993b868bf.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | try { } catch (err) { } finally {
  2 |   import v from './decl-pos-import-try-catch-finally.js';
-   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
  3 | }
    |
 
@@ -37361,6 +38843,19 @@ error: 'yield' is a reserved word in strict mode and cannot be used as a binding
    |       ^^^^^^^^^^
    |
 
+✓ test/parser/suite/js/semantic/e85690f00a7d1642.js
+error: Duplicate identifier 'x'
+   |
+79 | class C {
+80 |   *method(x, ...x) {
+   |                 ^
+   |           ~ 'x' was first declared as a parameter here
+   |                 ~ cannot be redeclared here
+81 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/e8965527460cc699.js
 error: Cannot use 'export default' outside a module
    |
@@ -37544,6 +39039,19 @@ error: 'arguments' cannot be referenced in property initializers or class static
    |             ^^^^^^^^^
  3 | }
    |
+
+✓ test/parser/suite/js/semantic/ea1df62160c726d9.js
+error: Duplicate identifier 'x'
+   |
+33 | 
+34 | (async function f(x, ...x) {
+   |                         ^
+   |                   ~ 'x' was first declared as a parameter here
+   |                         ~ cannot be redeclared here
+35 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/ea2aee9183680a5b.js
 error: Duplicate identifier 'f'
@@ -37879,6 +39387,19 @@ error: 'yield' is a reserved word in strict mode and cannot be used as a binding
  6 |         throw new Test262Error();
    |
 
+✓ test/parser/suite/js/semantic/eb54c4d1c51a3d3a.js
+error: Duplicate identifier 'x'
+   |
+33 | 
+34 | async function f(...[x, x]) {
+   |                         ^
+   |                      ~ 'x' was first declared as a parameter here
+   |                         ~ cannot be redeclared here
+35 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/eb60cf929d81e775.module.js
 error: In strict mode code, functions can only be declared at the top level or inside a block
    |
@@ -38053,15 +39574,13 @@ error: 'let' is a reserved word in strict mode and cannot be used as an identifi
    |
 
 ✓ test/parser/suite/js/semantic/ec0cb67b469bfd66.js
-error: Cannot find label 'LABEL_IN'
+error: A label is not allowed here.
    |
- 6 |             return;
- 7 |         break LABEL_IN;
-   |         ^^^^^^^^^^^^^^^
- 8 |         LABEL_IN_2 : y++;
+ 1 | (function(){
+ 2 |     LABEL_OUT : var x=0, y=0;
+   |     ^^^^^^^^^
+ 3 |     LABEL_DO_LOOP : do {
    |
-   = help: A 'break' statement can only jump to a label of an enclosing statement
-
 
 ✓ test/parser/suite/js/semantic/ec1d6b1627f8897a.js
 error: Cannot use an export declaration outside a module
@@ -38069,6 +39588,19 @@ error: Cannot use an export declaration outside a module
  1 | export {x} from './error-export-from-named_FIXTURE.js';
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
    |
+
+✓ test/parser/suite/js/semantic/ec27b94459e08cd7.js
+error: Duplicate identifier 'x'
+   |
+58 | var C = class {
+59 |   static async method(x, ...x) {
+   |                             ^
+   |                       ~ 'x' was first declared as a parameter here
+   |                             ~ cannot be redeclared here
+60 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/ec42b1fbf530436e.module.js
 error: 'yield' is a reserved word in strict mode and cannot be used as a binding identifier
@@ -38157,11 +39689,11 @@ error: Cannot redeclare block-scoped variable 'x'
 
 
 ✓ test/parser/suite/js/semantic/ecc93aa20e0d848e.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | for (let x = 0; false;)
  2 |   export default null;
-   |   ^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/eccffd0de286a742.js
@@ -38336,10 +39868,10 @@ error: Private field '#x' must be declared in an enclosing class
    |
 
 ✓ test/parser/suite/js/semantic/edb15336bfbe0a8e.js
-error: A class declaration without the 'default' modifier must have a name
+error: A class declaration without the 'default' modifier must have a name.
    |
  1 | class {}
-   |       ^
+   | ^^^^^
    |
    = help: Add a name after 'class'
 
@@ -38388,10 +39920,10 @@ error: Cannot use an import declaration outside a module
    |
 
 ✓ test/parser/suite/js/semantic/ede0462cf3155e45.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | while (false) export default null;
-   |               ^^^^^^^^^^^^^^^^^^^^
+   |               ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/ede49b4b937681a2.module.js
@@ -38452,10 +39984,10 @@ error: 'yield' is a reserved word in strict mode and cannot be used as a binding
    |
 
 ✓ test/parser/suite/js/semantic/ee3bf6b50e45aa94.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | if(1) b: function a(){} else ;
-   |          ^^^^^^^^^^^^^^
+   |       ^
    |
 
 ✓ test/parser/suite/js/semantic/ee4375b43d56c1cc.module.js
@@ -38670,10 +40202,10 @@ error: The operand of a 'delete' operator cannot be a private identifier
    |
 
 ✓ test/parser/suite/js/semantic/efe0e7dcea3c9e78.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | for(a in b) d: function c(){}
-   |                ^^^^^^^^^^^^^^
+   |             ^
    |
 
 ✓ test/parser/suite/js/semantic/effd1d638183de6e.module.js
@@ -38726,10 +40258,10 @@ error: Cannot use an import declaration outside a module
    |
 
 ✓ test/parser/suite/js/semantic/f063969b23239390.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | while (1) export default 3
-   |           ^^^^^^^^^^^^^^^^
+   |           ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/f06998060dc66fa4.module.js
@@ -39035,10 +40567,10 @@ error: 'yield' is a reserved word in strict mode and cannot be used as an identi
    |
 
 ✓ test/parser/suite/js/semantic/f2210466e8c3056b.js
-error: In non-strict mode code, functions can only be declared at the top level, inside a block, or as the body of an 'if' statement
+error: A label is not allowed here.
    |
  1 | if (false) label1: label2: function test262() {} else ;
-   |                            ^^^^^^^^^^^^^^^^^^^^^
+   |                    ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/f222b34f70d50404.module.js
@@ -39199,13 +40731,39 @@ error: 'let' is a reserved word in strict mode and cannot be used as a binding i
  2 | 
    |
 
+✓ test/parser/suite/js/semantic/f2ef1c1ad152c562.js
+error: Duplicate identifier 'x'
+   |
+58 | var C = class {
+59 |   static async method(...[x, x]) {
+   |                              ^
+   |                           ~ 'x' was first declared as a parameter here
+   |                              ~ cannot be redeclared here
+60 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/f2f2156a318f799c.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | for (var y in [])
  2 |   import v from './decl-pos-import-for-in-var.js';
-   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
+
+✓ test/parser/suite/js/semantic/f2fe2303e4f9401c.js
+error: Duplicate identifier 'x'
+   |
+59 | class C {
+60 |   async *method(x = 0, x,) {
+   |                        ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                        ~ cannot be redeclared here
+61 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/f3122c10af3215d8.js
 error: Duplicate identifier 'f'
@@ -39228,10 +40786,10 @@ error: 'arguments' cannot be used as a binding identifier in strict mode
    |
 
 ✓ test/parser/suite/js/semantic/f3302a234a88fa8d.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A label is not allowed here.
    |
  1 | test262: export default null;
-   |          ^^^^^^^^^^^^^^^^^^^^
+   | ^^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/f33def25bcf45017.module.js
@@ -39473,6 +41031,19 @@ error: Cannot use an import declaration outside a module
  2 | 
    |
 
+✓ test/parser/suite/js/semantic/f5517d778742c73f.js
+error: Duplicate identifier 'x'
+   |
+63 | 0, {
+64 |   *method(x, x, ...y) {
+   |              ^
+   |           ~ 'x' was first declared as a parameter here
+   |              ~ cannot be redeclared here
+65 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/f582d0f7bf243a9e.module.js
 error: 'yield' is a reserved word in strict mode and cannot be used as an identifier
    |
@@ -39500,12 +41071,25 @@ error: Cannot redeclare block-scoped variable 'f'
    = help: Rename or remove this declaration of 'f'
 
 
+✓ test/parser/suite/js/semantic/f5969cd2fe43b4e9.js
+error: Duplicate identifier 'x'
+   |
+57 | 
+58 | function* f(x, x, ...y) {
+   |                ^
+   |             ~ 'x' was first declared as a parameter here
+   |                ~ cannot be redeclared here
+59 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/f596e34927ad8a5e.module.js
-error: An import declaration can only be used at the top level of a module
+error: An import declaration can only be used at the top level of a module.
    |
  1 | for (let y in [])
  2 |   import v from './decl-pos-import-for-in-let.js';
-   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/f5a9365f81d18ded.module.js
@@ -39515,6 +41099,19 @@ error: 'await' is a reserved word in async functions and modules and cannot be u
    |                               ^^^^^
  2 | 
    |
+
+✓ test/parser/suite/js/semantic/f5b02a40d2dbc75a.js
+error: Duplicate identifier 'x'
+   |
+33 | 
+34 | (async function(x = 0, x,) {
+   |                        ^
+   |                 ~ 'x' was first declared as a parameter here
+   |                        ~ cannot be redeclared here
+35 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/f5b6851967552862.js
 error: 'let' is not allowed to be used as a name in 'let' or 'const' declarations
@@ -40488,6 +42085,19 @@ error: 'eval' cannot be used as a binding identifier in strict mode
  2 | 
    |
 
+✓ test/parser/suite/js/semantic/fa9f838964ecc8bb.js
+error: Duplicate identifier 'x'
+   |
+41 | 0, {
+42 |   async *method(...[x, x]) {
+   |                        ^
+   |                     ~ 'x' was first declared as a parameter here
+   |                        ~ cannot be redeclared here
+43 |     
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/suite/js/semantic/faa70b9dc684bd8d.js
 error: Duplicate identifier 'f'
    |
@@ -41097,11 +42707,11 @@ error: 'use strict' directive cannot be used with non-simple parameter list
    |
 
 ✓ test/parser/suite/js/semantic/fe9dcd57eb7ab2e5.module.js
-error: A default export must be at the top level of a file or module declaration
+error: A default export must be at the top level of a file or module declaration.
    |
  1 | for (const x = 0; false;)
  2 |   export default null;
-   |   ^^^^^^^^^^^^^^^^^^^^
+   |   ^^^^^^
    |
 
 ✓ test/parser/suite/js/semantic/fec1cf128e540730.js
@@ -41113,6 +42723,19 @@ error: 'use strict' directive cannot be used with non-simple parameter list
    |   ^^^^^^^^^^^^^
  3 | }
    |
+
+✓ test/parser/suite/js/semantic/fec60ffe16830d97.js
+error: Duplicate identifier 'x'
+   |
+36 | 
+37 | async function* f(...[x, x]) {
+   |                          ^
+   |                       ~ 'x' was first declared as a parameter here
+   |                          ~ cannot be redeclared here
+38 |   
+   |
+   = help: Rename or remove this declaration of 'x'
+
 
 ✓ test/parser/suite/js/semantic/fed4ed931a435fa2.js
 error: Cannot use an import declaration outside a module

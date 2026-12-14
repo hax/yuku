@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       123/123 (100.00%)
+Passed:       192/192 (100.00%)
 Failed:       0
-AST mismatch: 0/123
+AST mismatch: 0/192
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -17,7 +17,7 @@ error: 'abstract' modifier cannot appear on a constructor declaration
 
 ✓ test/parser/misc/ts/abstract-declare-class.ts
 ✓ test/parser/misc/ts/ambient-class-implementations.ts
-error: An implementation cannot be declared in ambient contexts
+error: An implementation cannot be declared in ambient contexts.
    |
  3 | declare class Ambient {
  4 |   m() { }
@@ -27,8 +27,35 @@ error: An implementation cannot be declared in ambient contexts
    = help: Remove the body, or the surrounding 'declare' modifier
 
 
+✓ test/parser/misc/ts/ambient-const-initializer.ts
+error: A 'const' initializer in an ambient context must be a string or numeric literal or literal enum reference.
+   |
+ 7 | // tsc: TS1254 -- a call is not a literal
+ 8 | declare const call = foo();
+   |                      ^^^^^
+ 9 | 
+   |
+
+✓ test/parser/misc/ts/ambient-declare-global-nesting.module.ts
+error: A 'declare' modifier cannot be used in an already ambient context.
+   |
+ 5 | declare global {
+ 6 |   declare var directGlobal: number;       // tsc: TS1038
+   |   ^^^^^^^
+ 7 |   { declare var inGlobalBlock: number; }  // tsc: TS1036 and TS1184
+   |
+
+✓ test/parser/misc/ts/ambient-declare-placement.d.ts
+error: A 'declare' modifier cannot be used in an already ambient context.
+   |
+ 4 | declare namespace Declared {
+ 5 |   declare var a: number;      // tsc: TS1038
+   |   ^^^^^^^
+ 6 | }
+   |
+
 ✓ test/parser/misc/ts/ambient-file-declarations.module.d.ts
-error: Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier
+error: Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier.
    |
 10 | // declare or export modifier; tsc reports the first one only, on its first token
 11 | abstract class Local {}
@@ -38,9 +65,95 @@ error: Top-level declarations in .d.ts files must start with either a 'declare' 
    = help: Write 'declare' before the declaration, or export it
 
 
+✓ test/parser/misc/ts/ambient-file-export-assignment-legal.d.ts
+✓ test/parser/misc/ts/ambient-file-export-assignment.d.ts
+error: The expression of an export assignment must be an identifier or qualified name in an ambient context.
+   |
+ 3 | declare const A: number;
+ 4 | export = (A);                    // tsc: TS2714
+   |          ^^^
+ 5 | 
+   |
+
+✓ test/parser/misc/ts/ambient-file-export-default.d.ts
+error: Cannot use 'export default' outside a module
+   |
+ 2 | declare const A: number;
+ 3 | export default (A);              // tsc: TS2714
+   | ^^^^^^^^^^^^^^^^^^^
+ 4 | 
+   |
+
 ✓ test/parser/misc/ts/ambient-module-block.ts
+✓ test/parser/misc/ts/ambient-module-export-assignment.ts
+error: The expression of an export assignment must be an identifier or qualified name in an ambient context.
+   |
+15 | declare module "expression" {
+16 |   export = 1 + 1                             // tsc: TS2714
+   |            ^^^^^
+17 | }
+   |
+
+✓ test/parser/misc/ts/ambient-module-nesting-legal.ts
+error: A 'namespace' declaration should not be declared using the 'module' keyword. Please use the 'namespace' keyword instead.
+   |
+11 | declare namespace Named {
+12 |   module Named2 { }
+   |          ^^^^^^
+13 | }
+   |
+
+✓ test/parser/misc/ts/ambient-module-nesting.module.ts
+error: A 'declare' modifier cannot be used in an already ambient context.
+   |
+ 9 | declare module "outerZ" {
+10 |   declare module "ambZ" { }
+   |   ^^^^^^^
+11 | }
+   |
+
+✓ test/parser/misc/ts/ambient-namespace-placement.ts
+error: A namespace declaration is only allowed at the top level of a namespace or module.
+   |
+ 3 | // keyword rather than on the statement.
+ 4 | { namespace InBlock {} }                   // tsc: TS1235
+   |   ^^^^^^^^^
+ 5 | function inFunction() { namespace InFunction {} }        // tsc: TS1235
+   |
+
+✓ test/parser/misc/ts/ambient-nested-declare.ts
+error: A 'declare' modifier cannot be used in an already ambient context.
+   |
+ 5 | declare namespace Ambient {
+ 6 |   declare module "direct" { }            // tsc: TS1038 and TS2435
+   |   ^^^^^^^
+ 7 |   { declare module "inBlock" { } }       // tsc: TS1036 and TS1234
+   |
+
+✓ test/parser/misc/ts/ambient-quoted-module-external.module.ts
+error: Only ambient modules can use quoted names.
+   |
+ 4 | 
+ 5 | module "InExternalModule" {}              // tsc: TS1035
+   |        ^^^^^^^^^^^^^^^^^^
+ 6 | namespace Plain {
+   |
+   = help: Add 'declare' before the declaration, or name it with an identifier
+
+
+✓ test/parser/misc/ts/ambient-quoted-module.ts
+error: Only ambient modules can use quoted names.
+   |
+ 3 | // it already placed is only TS1234.
+ 4 | module "AtTop" {}                          // tsc: TS1035
+   |        ^^^^^^^
+ 5 | namespace Plain {
+   |
+   = help: Add 'declare' before the declaration, or name it with an identifier
+
+
 ✓ test/parser/misc/ts/ambient-redundant-declare.ts
-error: A 'declare' modifier cannot be used in an already ambient context
+error: A 'declare' modifier cannot be used in an already ambient context.
    |
  3 | declare module "m" {
  4 |   declare var a: number;
@@ -51,12 +164,41 @@ error: A 'declare' modifier cannot be used in an already ambient context
 ✓ test/parser/misc/ts/ambient-reserved-param.ts
 ✓ test/parser/misc/ts/ambient-scope-legal.module.ts
 ✓ test/parser/misc/ts/ambient-scope-placement.ts
-error: Augmentations for the global scope can only be directly nested in external modules or ambient module declarations
+error: Augmentations for the global scope should have 'declare' modifier unless they appear in already ambient context.
    |
- 2 | // tsc: TS2669
- 3 | declare global { }
-   |         ^^^^^^
- 4 | 
+ 5 | // tsc: TS2669 and TS2670
+ 6 | global { }
+   | ^^^^^^
+ 7 | 
+   |
+   = help: Add 'declare' before the declaration
+
+
+✓ test/parser/misc/ts/ambient-statements-declaration.d.ts
+error: Statements are not allowed in ambient contexts.
+   |
+ 2 | // statement container too.
+ 3 | 1 + 1;                                    // tsc: TS1036
+   | ^
+ 4 | 2 + 2;                                    // silent: the file already reported
+   |
+
+✓ test/parser/misc/ts/ambient-statements-module.module.ts
+error: Statements are not allowed in ambient contexts.
+   |
+ 5 | declare global {
+ 6 |   1 + 1;                                  // tsc: TS1036
+   |   ^
+ 7 |   2 + 2;                                  // silent: the module block already reported
+   |
+
+✓ test/parser/misc/ts/ambient-statements.ts
+error: Statements are not allowed in ambient contexts.
+   |
+ 5 | declare namespace Ambient {
+ 6 |   1 + 1;                                  // tsc: TS1036
+   |   ^
+ 7 |   2 + 2;                                  // silent: the module block already reported
    |
 
 ✓ test/parser/misc/ts/arrow-return-type-ternary-colon-steal.ts
@@ -73,6 +215,17 @@ error: The left-hand side of an assignment expression must be a variable or a pr
 
 
 ✓ test/parser/misc/ts/async-function-primary.ts
+✓ test/parser/misc/ts/binding-rest-not-last-recovery.ts
+error: A rest element must be last in a destructuring pattern
+   |
+ 7 | 
+ 8 | let [a, ...c, b] = [1, 2];
+   |         ^^^^
+ 9 | let { p, ...rest, q } = { p: 1 };
+   |
+   = help: Move the rest element to the end
+
+
 ✓ test/parser/misc/ts/catch-type-annotation.ts
 ✓ test/parser/misc/ts/class-abstract-implementation.ts
 error: Method 'method' cannot have an implementation because it is marked abstract
@@ -96,6 +249,17 @@ error: 'declare' modifier cannot appear on class elements of this kind
    = help: Remove 'declare'
 
 
+✓ test/parser/misc/ts/class-method-declare.ts
+error: 'declare' modifier cannot appear on class elements of this kind
+   |
+ 1 | class DeclaredMethod {
+ 2 |   declare m(): void;
+   |   ^^^^^^^
+ 3 | }
+   |
+   = help: Remove 'declare'
+
+
 ✓ test/parser/misc/ts/class-readonly-modifier.ts
 error: 'readonly' modifier can only appear on a property declaration or index signature
    |
@@ -105,6 +269,17 @@ error: 'readonly' modifier can only appear on a property declaration or index si
  9 |   readonly bodyless(): void;
    |
    = help: Remove 'readonly'
+
+
+✓ test/parser/misc/ts/codegen-method-declare.ts
+error: 'declare' modifier cannot appear on class elements of this kind
+   |
+ 4 | class DeclareMethod {
+ 5 |   declare m(): void; // tsc: TS1031
+   |   ^^^^^^^
+ 6 |   static declare s(): void; // tsc: TS1031
+   |
+   = help: Remove 'declare'
 
 
 ✓ test/parser/misc/ts/constructor-overloads.ts
@@ -134,8 +309,32 @@ error: Type parameters cannot appear on a constructor declaration
 ✓ test/parser/misc/ts/declaration-line-breaks-const-enum-line-comment.module.ts
 ✓ test/parser/misc/ts/declaration-line-breaks-const-enum-newline.module.ts
 ✓ test/parser/misc/ts/declaration-line-breaks-global-block-comment.module.ts
+error: Augmentations for the global scope can only be directly nested in external modules or ambient module declarations.
+   |
+ 1 | // accepts line breaks inside global augmentation heads
+ 2 | declare global /* marker
+   |         ^^^^^^
+ 3 |  continued */ { interface Foo {} }
+   |
+
 ✓ test/parser/misc/ts/declaration-line-breaks-global-line-comment.module.ts
+error: Augmentations for the global scope can only be directly nested in external modules or ambient module declarations.
+   |
+ 1 | // accepts line breaks inside global augmentation heads
+ 2 | declare global // marker
+   |         ^^^^^^
+ 3 | { interface Foo {} }
+   |
+
 ✓ test/parser/misc/ts/declaration-line-breaks-global-newline.module.ts
+error: Augmentations for the global scope can only be directly nested in external modules or ambient module declarations.
+   |
+ 1 | // accepts line breaks inside global augmentation heads
+ 2 | declare global
+   |         ^^^^^^
+ 3 | { interface Foo {} }
+   |
+
 ✓ test/parser/misc/ts/declaration-line-breaks-named-declaration-abstract-class-block-comment.module.ts
 ✓ test/parser/misc/ts/declaration-line-breaks-named-declaration-abstract-class-line-comment.module.ts
 ✓ test/parser/misc/ts/declaration-line-breaks-named-declaration-abstract-class-newline.module.ts
@@ -146,6 +345,36 @@ error: Type parameters cannot appear on a constructor declaration
 ✓ test/parser/misc/ts/declaration-line-breaks-named-declaration-ambient-function.module.ts
 ✓ test/parser/misc/ts/declaration-line-breaks-named-declaration-export-ambient-class.module.ts
 ✓ test/parser/misc/ts/declare-function-overloads.ts
+✓ test/parser/misc/ts/declare-global-augmentation-module-fact.module.ts
+error: Augmentations for the global scope can only be directly nested in external modules or ambient module declarations.
+   |
+11 | declare module "m" {
+12 |   global { }
+   |   ^^^^^^
+13 | }
+   |
+
+✓ test/parser/misc/ts/declare-global-augmentation-nested.ts
+error: An ambient module declaration is only allowed at the top level in a file.
+   |
+ 4 |   // tsc: TS1234 and TS2669
+ 5 |   declare module "m" {
+   |   ^^^^^^^
+ 6 |     global { }
+   |
+
+✓ test/parser/misc/ts/declare-global-augmentation-script-fact.ts
+✓ test/parser/misc/ts/declare-interface-heritage-index-access.ts
+error: An interface can only extend an identifier/qualified-name with optional type arguments.
+   |
+ 3 | // tsc: TS2499 over the whole heritage expression
+ 4 | interface I extends ns.A[0] { }
+   |                     ^^^^^^^
+ 5 | 
+   |
+   = help: Use a plain name, optionally qualified and with type arguments
+
+
 ✓ test/parser/misc/ts/decorated-abstract-class-expression-invalid.ts
 error: Expected 'class', but found 'abstract'
    |
@@ -186,7 +415,7 @@ error: Declarations with definite assignment assertions must also have type anno
 
 
 ✓ test/parser/misc/ts/dts-top-level-declarations.d.ts
-error: Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier
+error: Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier.
    |
  2 | // an interface, a type alias, and an import or export declaration (TS1046).
  3 | const a: number;
@@ -254,19 +483,70 @@ error: Expected an identifier, but found '1'
    = help: Identifiers start with a letter, '_', or '$'
 
 
+✓ test/parser/misc/ts/export-duplicate-default-anonymous.ts
+error: Cannot use 'export default' outside a module
+   |
+ 1 | // 2323 锚在出声明的名字上；匿名 `export default` 没有名字，tsc 锚 `export` 关键字。
+ 2 | export default function () {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ 3 | const Bar = 1;
+   |
+
 ✓ test/parser/misc/ts/export-duplicate-error.module.ts
-error: Duplicate export 'E1'
+error: Duplicate identifier 'E1'.
    |
  4 | // re-export + type re-export
  5 | export { E1 } from "./a";
-   |          ~~ first exported here
+   |          ^^
  6 | export type { E1 } from "./b";
-   |               ^^
-   |               ~~ exported again here
- 7 | 
    |
 
 ✓ test/parser/misc/ts/export-duplicate-merge.module.ts
+✓ test/parser/misc/ts/export-duplicate-redeclare-silent.module.ts
+error: Export declaration conflicts with exported declaration of 'I'.
+   |
+ 3 | export interface I {}
+ 4 | export { I };
+   |          ^
+ 5 | 
+   |
+
+✓ test/parser/misc/ts/export-duplicate-redeclare.module.ts
+error: Cannot redeclare exported variable 'a'.
+   |
+ 2 | // 说明符位另有 TS2484。
+ 3 | export var a = 1;
+   |            ^
+ 4 | export { a };
+   |
+
+✓ test/parser/misc/ts/export-duplicate-string-name.ts
+error: Cannot use an export declaration outside a module
+   |
+ 2 | // （带引号）。名字的第一个符号是声明时打印声明的写法。
+ 3 | export const a = 1;
+   | ^^^^^^^^^^^^^^^^^^^
+ 4 | export { a as "y" };
+   |
+
+✓ test/parser/misc/ts/export-global-nesting-script.ts
+error: 'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible.
+   |
+ 4 | namespace NonAmbient {
+ 5 |   export declare global { }                // tsc: TS2668 and TS2669
+   |   ^^^^^^
+ 6 |   export global { }                        // tsc: TS2668, TS2669 and TS2670
+   |
+
+✓ test/parser/misc/ts/export-global-nesting.module.ts
+error: 'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible.
+   |
+ 5 | 
+ 6 | export declare global { }                  // tsc: TS2668; a file's top level holds one
+   | ^^^^^^
+ 7 | declare global { }                         // legal: directly nested in a module
+   |
+
 ✓ test/parser/misc/ts/export-import-declaration.module.ts
 error: An import declaration cannot have modifiers
    |
@@ -276,6 +556,99 @@ error: An import declaration cannot have modifiers
    |
    = help: Re-export with 'export { name } from "m"' instead
 
+
+✓ test/parser/misc/ts/export-in-augmentation.module.ts
+error: Exports and export assignments are not permitted in module augmentations.
+   |
+ 5 | declare global {
+ 6 |   export {}                                  // tsc: TS2666
+   |   ^^^^^^
+ 7 |   export { missing }                         // tsc: TS2666
+   |
+
+✓ test/parser/misc/ts/export-placement.ts
+error: Export declarations are not permitted in a namespace.
+   |
+ 5 | namespace NamespaceForms {
+ 6 |   export {}                                  // tsc: TS1194
+   |   ^^^^^^^^^
+ 7 |   export { missing }                         // tsc: TS1194
+   |
+
+✓ test/parser/misc/ts/export-position.ts
+error: Modifiers cannot appear here.
+   |
+ 3 | // the forms that carry no declaration of their own.
+ 4 | { export class InBlock {} }                // tsc: TS1184
+   |   ^^^^^^
+ 5 | { export declare class InDeclareBlock {} } // tsc: TS1184
+   |
+   = help: Remove the modifier
+
+
+✓ test/parser/misc/ts/export-specifier-conflict-default-expression.module.ts
+error: Cannot redeclare exported variable 'default'.
+   |
+ 1 | // export default 表达式导出值面，与同名说明符冲突。
+ 2 | export default 1;
+   | ^^^^^^^^^^^^^^^^^
+ 3 | const value = 1;
+   |
+
+✓ test/parser/misc/ts/export-specifier-conflict-kinds.module.ts
+error: Cannot redeclare exported variable 'value'.
+   |
+ 1 | // TS2484：说明符与导出声明同名，说明符位报冲突。
+ 2 | export const value = 1;
+   |              ^^^^^
+ 3 | export { value };
+   |
+
+✓ test/parser/misc/ts/export-specifier-conflict-merged.module.ts
+error: Cannot redeclare exported variable 'value_name'.
+   |
+ 5 | 
+ 6 | export const value_name = 1;
+   |              ^^^^^^^^^^
+ 7 | interface value_name {}
+   |
+
+✓ test/parser/misc/ts/export-specifier-conflict-renamed.module.ts
+error: Cannot redeclare exported variable 'target'.
+   |
+ 1 | // 说明符可以换名导出：冲突看导出的名字，不看 local 的名字。
+ 2 | export const target = 1;
+   |              ^^^^^^
+ 3 | const source = 2;
+   |
+
+✓ test/parser/misc/ts/export-specifier-conflict-silent.module.ts
+✓ test/parser/misc/ts/export-specifier-namespace-silent.ts
+error: Export declarations are not permitted in a namespace.
+   |
+ 4 |   export var a = 1;
+ 5 |   export { local };
+   |   ^^^^^^^^^^^^^^^^^
+ 6 |   export { a as renamed };
+   |
+
+✓ test/parser/misc/ts/export-specifier-namespace.ts
+error: Export declarations are not permitted in a namespace.
+   |
+ 4 |   export var a = 1;
+ 5 |   export { a };
+   |   ^^^^^^^^^^^^^
+ 6 | }
+   |
+
+✓ test/parser/misc/ts/exported-ambient-module.module.ts
+error: 'export' modifier cannot be applied to ambient modules and module augmentations since they are always visible.
+   |
+ 8 | 
+ 9 | export declare module "topLevel" { }      // tsc: TS2664 and TS2668
+   | ^^^^^^
+10 | 
+   |
 
 ✓ test/parser/misc/ts/extends-fused-angle-type-args.ts
 ✓ test/parser/misc/ts/extends-non-null-assertion.ts
@@ -292,13 +665,14 @@ error: The variable declaration of a 'for...in' statement cannot have an initial
 ✓ test/parser/misc/ts/function-overloads.ts
 ✓ test/parser/misc/ts/function-type-lookahead.ts
 ✓ test/parser/misc/ts/generic-call-empty-type-arguments.ts
-error: Type argument list cannot be empty
+error: Expected ')' to close the call arguments, but found end of file
    |
  1 | h <>(
-   |    ^
+   |     ~ opened here
  2 | 
+   | ^
    |
-   = help: Remove the empty '<>'
+   = help: Separate the arguments with ','
 
 
 ✓ test/parser/misc/ts/generic-call-invalid-arguments.ts
@@ -337,7 +711,7 @@ error: An import alias cannot use 'import type'
    |
  3 | import Alias = Namespace.Member;
  4 | import type TypeAlias = Namespace.Member;
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
  5 | import type Shorthand = Local;
    |
    = help: Remove 'type', or use 'import type x from "m"'
@@ -378,6 +752,16 @@ error: Expected an identifier, but found '{'
    = help: Identifiers start with a letter, '_', or '$'
 
 
+✓ test/parser/misc/ts/interface-predefined-names.ts
+✓ test/parser/misc/ts/interface-reserved-name.ts
+error: 'void' is a reserved word and cannot be used as a binding identifier
+   |
+ 2 | // （TS2427），所以声明要进树，后面的接口也照常解析。
+ 3 | interface void {}
+   |           ^^^^
+ 4 | interface After {}
+   |
+
 ✓ test/parser/misc/ts/jsx-fused-angle-type-args.tsx
 ✓ test/parser/misc/ts/jsx-primary-expression.tsx
 error: JSX expressions must be parenthesized in this position in TypeScript
@@ -388,6 +772,15 @@ error: JSX expressions must be parenthesized in this position in TypeScript
    |
    = help: Wrap the JSX expression in parentheses
 
+
+✓ test/parser/misc/ts/label-placement.ts
+error: A label is not allowed here.
+   |
+ 2 | // 块本身是语句，块内的命名空间照常报 TS1235。
+ 3 | label1: abstract class AbstractClass {}      // tsc: TS1344
+   | ^^^^^^
+ 4 | label2: class ClassDeclaration {}            // tsc: TS1344
+   |
 
 ✓ test/parser/misc/ts/legacy-octal-literal-types.module.ts
 error: Octal literals are not allowed in strict mode
@@ -401,7 +794,7 @@ error: Octal literals are not allowed in strict mode
 
 
 ✓ test/parser/misc/ts/lookahead-keyword-lexical-error.ts
-error: An identifier or keyword cannot immediately follow a numeric literal
+error: An identifier or keyword cannot immediately follow a numeric literal.
    |
  6 | 
  7 | declare 1x
@@ -411,20 +804,110 @@ error: An identifier or keyword cannot immediately follow a numeric literal
    = help: Add a space between the number and the identifier
 
 
-✓ test/parser/misc/ts/module-declaration-body.ts
-error: A namespace declaration requires a body
+✓ test/parser/misc/ts/modifier-order-export-legal.module.ts
+✓ test/parser/misc/ts/modifier-order-export.ts
+error: 'export' modifier must precede 'abstract' modifier.
    |
- 6 | 
- 7 | namespace Bodyless;
-   | ^^^^^^^^^^^^^^^^^^
- 8 | namespace Qualified.Bodyless;
+ 3 | // `export class`，所以实现体还会报 TS1183）。
+ 4 | abstract export class A {}                   // tsc: TS1029
+   |          ^^^^^^
+ 5 | declare export class B {}                    // tsc: TS1029
    |
-   = help: Add a body after the name, such as '{}'
 
+✓ test/parser/misc/ts/module-declaration-body.ts
+error: A 'namespace' declaration should not be declared using the 'module' keyword. Please use the 'namespace' keyword instead.
+   |
+ 2 | namespace Qualified.Name {}
+ 3 | module ModuleKeyword {}
+   |        ^^^^^^^^^^^^^
+ 4 | declare module "ambient-external";
+   |
+
+✓ test/parser/misc/ts/module-keyword-name.ts
+error: A 'namespace' declaration should not be declared using the 'module' keyword. Please use the 'namespace' keyword instead.
+   |
+ 1 | // #34：用 `module` 关键字声明命名空间要换成 `namespace`（TS1540），点分名每一段各报一条。
+ 2 | module Legacy {}                             // tsc: TS1540
+   |        ^^^^^^
+ 3 | declare module LegacyAmbient {}              // tsc: TS1540
+   |
 
 ✓ test/parser/misc/ts/new-expression-non-null-callee.ts
+✓ test/parser/misc/ts/object-literal-duplicate-names-legal.ts
+error: Duplicate identifier 'm'
+   |
+10 | declare const k: string;
+11 | const computed = { m() { return 1; }, m() { return 2; }, [k]: 1, [k]: 2 };
+   |                    ^
+12 | const computedMethods = { n() { return 1; }, n() { return 2; }, [k]() { return 1; }, [k]() { return 2; } };
+   |
+
+✓ test/parser/misc/ts/object-literal-duplicate-names.ts
+error: Duplicate identifier 'm'
+   |
+ 5 | // method x method
+ 6 | const methods = { m() { return 1; }, m() { return 2; } };
+   |                   ^
+ 7 | 
+   |
+
 ✓ test/parser/misc/ts/optional-chain-call-fused-angle.ts
 ✓ test/parser/misc/ts/optional-chain-instantiation-fused-angle.ts
+✓ test/parser/misc/ts/optional-chain-write-assertion.ts
+error: ';' expected.
+   |
+ 8 | 
+ 9 | a?.b as any = v;
+   |             ^
+10 | a as any = v;
+   |
+   = help: A cast is not an assignment target; parenthesize the whole target
+
+
+✓ test/parser/misc/ts/optional-chain-write-for-in-of.ts
+error: The left-hand side of a 'for...of' statement may not be an optional property access
+   |
+ 8 | 
+ 9 | for (a?.b of xs) {}
+   |      ^^^^
+10 | for (a?.b in xs) {}
+   |
+   = help: Use '.' instead of '?.'
+
+
+✓ test/parser/misc/ts/optional-chain-write-parens.ts
+error: The left-hand side of an assignment expression may not be an optional property access
+   |
+ 8 | 
+ 9 | (a?.b) = v;
+   | ^^^^^^
+10 | ((a?.b)) = v;
+   |
+   = help: Use '.' instead of '?.'
+
+
+✓ test/parser/misc/ts/optional-chain-write-spans.ts
+error: The left-hand side of a 'for...of' statement may not be an optional property access
+   |
+ 7 | 
+ 8 | for (a?.b as any of xs) {}
+   |      ^^^^^^^^^^^
+ 9 | for (a?.b as any in xs) {}
+   |
+   = help: Use '.' instead of '?.'
+
+
+✓ test/parser/misc/ts/optional-chain-write-target.ts
+error: The left-hand side of an assignment expression may not be an optional property access
+   |
+ 6 | declare let v: any;
+ 7 | a?.b! = v;
+   | ^^^^^
+ 8 | a?.b!++;
+   |
+   = help: Use '.' instead of '?.'
+
+
 ✓ test/parser/misc/ts/parameter-modifier-outside-constructor.ts
 error: A parameter property is only allowed in a constructor implementation
    |
@@ -446,6 +929,15 @@ error: A parameter property may not be declared using a binding pattern
    = help: Use an identifier, then destructure it in the constructor body
 
 
+✓ test/parser/misc/ts/placement-label-declaration-order.ts
+error: A label is not allowed here.
+   |
+ 2 | // 的诊断先发（tsc 的 parse 诊断顺序如此）。这里挑的都是两侧逐条一致的形状。
+ 3 | label: declare function f(): void; // tsc: TS1344, then TS1184
+   | ^^^^^
+ 4 | labelInterface: interface I {} // tsc: TS1344
+   |
+
 ✓ test/parser/misc/ts/private-method-overloads.ts
 error: Duplicate private name '#f'
    |
@@ -455,6 +947,55 @@ error: Duplicate private name '#f'
 16 |   static #f() {}
    |   ^^^^^^^^^^^^^^
 17 |   #g(): void;
+   |
+
+✓ test/parser/misc/ts/redeclare-clodule-in-block-silent.ts
+error: A namespace declaration is only allowed at the top level of a namespace or module.
+   |
+ 4 |   class D { static z = 1; }
+ 5 |   namespace D { export var z = 2; }
+   |   ^^^^^^^^^
+ 6 | }
+   |
+
+✓ test/parser/misc/ts/redeclare-clodule-in-function.ts
+error: A namespace declaration is only allowed at the top level of a namespace or module.
+   |
+ 4 |   class D { static z = 1; }
+ 5 |   namespace D { export var z = 2; }
+   |   ^^^^^^^^^
+ 6 | }
+   |
+
+✓ test/parser/misc/ts/redeclare-clodule-silent.ts
+✓ test/parser/misc/ts/redeclare-clodule.ts
+error: Classes may not have a static property named 'prototype'
+   |
+23 | // 显式写出的静态 prototype 也是一条，两侧都报
+24 | class H { static prototype = 1; }
+   |                  ^^^^^^^^^
+25 | namespace H { export var prototype = 2; }
+   |
+   = help: Rename the property, or remove 'static'
+
+
+✓ test/parser/misc/ts/redeclare-endule.ts
+error: Duplicate identifier 'x'
+   |
+ 2 | // enum 成员同时占值面与类型面，命名空间导出类型也相撞。
+ 3 | enum E { x = 1 }
+   |          ^
+ 4 | namespace E { export var x = 2; }
+   |
+
+✓ test/parser/misc/ts/redeclare-enum-namespace-silent.ts
+✓ test/parser/misc/ts/redeclare-enum-namespace.ts
+error: A namespace declaration is only allowed at the top level of a namespace or module.
+   |
+ 6 |   const enum Inner { A }
+ 7 |   namespace Inner { export var B = 1; }
+   |   ^^^^^^^^^
+ 8 | }
    |
 
 ✓ test/parser/misc/ts/redeclare-error-ambient.ts
@@ -545,6 +1086,29 @@ error: Duplicate identifier 'A1'
    = help: Rename or remove this declaration of 'A1'
 
 
+✓ test/parser/misc/ts/redeclare-escaped-identifier-silent.ts
+error: Cannot use an export declaration outside a module
+   |
+ 4 | 
+ 5 | export const \u0079 = 1;
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+ 6 | export { other as y2 };
+   |
+
+✓ test/parser/misc/ts/redeclare-escaped-identifier.ts
+error: Cannot redeclare block-scoped variable 'a'
+   |
+14 |   static {
+15 |     let \u0061 = 1;
+   |         ~~~~~~ 'a' was first declared as a variable here
+16 |     var a = 2;
+   |         ^
+   |         ~ cannot be redeclared here
+17 |   }
+   |
+   = help: Rename or remove this declaration of 'a'
+
+
 ✓ test/parser/misc/ts/redeclare-merge-ambient.ts
 ✓ test/parser/misc/ts/redeclare-merge-class-interface.ts
 ✓ test/parser/misc/ts/redeclare-merge-cross-space.ts
@@ -566,14 +1130,46 @@ error: Duplicate identifier 'T7'
 ✓ test/parser/misc/ts/redeclare-merge-interfaces.ts
 ✓ test/parser/misc/ts/redeclare-merge-namespace.ts
 ✓ test/parser/misc/ts/redeclare-merge-overloads.ts
+✓ test/parser/misc/ts/redeclare-namespace-before-class.ts
+error: A namespace declaration cannot be located prior to a class or function with which it is merged.
+   |
+ 1 | // TS2434：实例化、非 ambient 的命名空间排在与之合并的 class 或函数声明之前。
+ 2 | namespace C { export var x = 1; }
+   |           ^
+ 3 | class C { static x = 2; }
+   |
+
+✓ test/parser/misc/ts/redeclare-overload-modifiers-silent.ts
+✓ test/parser/misc/ts/redeclare-overload-modifiers.ts
+error: Cannot use an export declaration outside a module
+   |
+12 | function exported(): void;
+13 | export function exported(): void {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+14 | 
+   |
+
+✓ test/parser/misc/ts/redeclare-static-block-var.ts
+error: Cannot redeclare block-scoped variable 'x'
+   |
+ 2 | // yuku 只在 var 位报一条，首位由 label 复原。
+ 3 | class A { static { let x; var x; } }
+   |                               ^
+   |                        ~ 'x' was first declared as a variable here
+   |                               ~ cannot be redeclared here
+ 4 | 
+   |
+   = help: Rename or remove this declaration of 'x'
+
+
 ✓ test/parser/misc/ts/redeclare-type-parameter-scope.ts
 ✓ test/parser/misc/ts/rest-parameter-trailing-comma-ambient.module.d.ts
 ✓ test/parser/misc/ts/rest-parameter-trailing-comma-invalid.ts
-error: A rest parameter cannot have a trailing comma
+error: A rest parameter or binding pattern may not have a trailing comma.
    |
  4 | 
  5 | function impl(...args: string[],): void {}
-   |               ^^^^^^^^^^^^^^^^^^
+   |                                ^
  6 | 
    |
    = help: Remove the trailing comma
@@ -588,6 +1184,17 @@ error: 'readonly' modifier can only appear on a property declaration or index si
  8 |   readonly generic<T>(value: T): T;
    |
    = help: Remove 'readonly'
+
+
+✓ test/parser/misc/ts/single-statement-placement.ts
+error: 'class' declarations can only be declared inside a block.
+   |
+ 2 | // 另有 let/const 报 TS1156，没有 body 的函数声明报 TS2391。
+ 3 | if (true) class ClassInIf {}                 // tsc: TS1156
+   |                 ^^^^^^^^^
+ 4 | while (true) class ClassInWhile {}           // tsc: TS1156
+   |
+   = help: Wrap the declaration in a block
 
 
 ✓ test/parser/misc/ts/template-literal-type-escapes.ts
@@ -632,5 +1239,14 @@ error: Expected a type, but found ')'
  1 | type A = B | () => void;
    |               ^
  2 | type UnionTail = Handler | () => void;
+   |
+
+✓ test/parser/misc/ts/with-statement-placement.ts
+error: Global module exports may only appear at top level.
+   |
+10 | 
+11 | with (obj) { export as namespace F }         // tsc: TS1316
+   |              ^^^^^^^^^^^^^^^^^^^^^
+12 | with (obj) { label: class A {} }             // tsc: TS1344
    |
 
