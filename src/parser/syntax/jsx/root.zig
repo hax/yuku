@@ -18,8 +18,10 @@ pub fn parseJsxExpression(parser: *Parser) Error!?ast.NodeIndex {
 }
 
 pub fn parseJsxElement(parser: *Parser, comptime context: ElementContext) Error!?ast.NodeIndex {
-    try parser.descend();
-    defer parser.ascend();
+    // 丢弃候选里的 JSX 主表达式可沿用自己的 Pratt 槽，不可再借用父元素的槽。
+    const own_depth = context != .top_level or !parser.discard_jsx_children or parser.jsx_shared_depth == parser.depth;
+    if (own_depth) try parser.descend();
+    defer if (own_depth) parser.ascend();
     const start = parser.current_token.span.start;
 
     // 在 JSX 目标下读 `<` 后的一个标记；`<>=</>` 的 `>` 不能和 `=` 拼起来。
@@ -306,7 +308,8 @@ fn readJsxBraces(
     defer journal.deinit(parser);
     const outer_discard = parser.discard_jsx_children;
     defer parser.discard_jsx_children = outer_discard;
-    if (recovering and place == .attribute and !is_spread and !parser.options.tokens and !parser.options.dialect) {
+    const discard = recovering and place == .attribute and !is_spread and !parser.options.dialect;
+    if (discard) {
         // 没有 `...` 的属性组不会成为 AST；完整的内层元素也不贡献恢复括号。
         parser.discard_jsx_children = true;
     }
@@ -317,10 +320,23 @@ fn readJsxBraces(
     const empty = !is_spread and parser.at(.right_brace);
     const expression = if (empty)
         null
-    else if (recovering and parser.tree.isTs())
-        try expressions.parseExpression(parser, ast.Precedence.Assignment, .{ .jsx_recovery = true })
-    else
-        try expressions.parseAssignment(parser);
+    else blk: {
+        // 必丢的属性组不加 AST 层，其首个表达式沿用所在元素的深度槽。
+        // 组内下潜仍照常计数；不把已回收的槽传给后面的属性或恢复循环。
+        const depth = parser.depth;
+        const outer_shared = parser.jsx_shared_depth;
+        if (discard) {
+            parser.jsx_shared_depth = depth;
+            parser.ascend();
+        }
+        defer if (discard) {
+            parser.depth = depth;
+            parser.jsx_shared_depth = outer_shared;
+        };
+        break :blk try expressions.parseExpression(parser, ast.Precedence.Assignment, .{
+            .jsx_recovery = recovering and parser.tree.isTs(),
+        });
+    };
     const valid = expression != null or empty;
     const expression_end = parser.current_token.span.start;
     if (recovering) {
@@ -478,6 +494,7 @@ fn discardJsxCandidate(parser: *Parser, start: Checkpoint) void {
     keep.lexer_mode = end.lexer_mode;
     keep.lexer_comments_len = end.lexer_comments_len;
     keep.tokens_len = end.tokens_len;
+    keep.recovery_tokens_len = end.recovery_tokens_len;
     parser.rewind(keep);
 }
 
@@ -485,15 +502,15 @@ const RecoveryTokens = struct {
     temporary_start: ?usize = null,
 
     fn init(parser: *Parser, recovering: bool) RecoveryTokens {
-        if (!recovering or parser.options.tokens or parser.jsx_recovery_frames) return .{};
-        // 私有日志只记录能改变恢复层级的标记；公开 token 不受这个投影影响。
+        if (!recovering or parser.jsx_recovery_frames) return .{};
+        // 两种模式共用恢复括号日志；公开 token 独立保留。
         parser.jsx_recovery_frames = true;
-        return .{ .temporary_start = parser.tokens.items.len };
+        return .{ .temporary_start = parser.recovery_tokens.items.len };
     }
 
     fn deinit(self: RecoveryTokens, parser: *Parser) void {
         if (self.temporary_start) |start| {
-            parser.tokens.shrinkRetainingCapacity(start);
+            parser.recovery_tokens.shrinkRetainingCapacity(start);
             parser.jsx_recovery_frames = false;
         }
     }
@@ -519,7 +536,7 @@ const RecoveryHead = struct {
     fn init(parser: *const Parser) RecoveryHead {
         return .{
             .offset = parser.current_token.span.start,
-            .tokens = parser.tokens.items.len,
+            .tokens = parser.recovery_tokens.items.len,
             .nodes = parser.tree.nodes.len,
         };
     }
@@ -575,7 +592,7 @@ fn recoverJsxEnd(
 }
 
 fn recordUnfinishedFrames(parser: *Parser, head: RecoveryHead, frames: *std.ArrayList(Frame)) Error!void {
-    var tokens = parser.tokens.items[head.tokens..];
+    var tokens = parser.recovery_tokens.items[head.tokens..];
     if (tokens.len == 0) return;
     var elements: std.ArrayList(ast.Span) = .empty;
     defer elements.deinit(parser.allocator());

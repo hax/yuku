@@ -131,7 +131,9 @@ pub const Parser = struct {
     await_reads: ?*AwaitContext.Set = null,
     jsx_recovery_head: bool = false,
     jsx_recovery_frames: bool = false,
+    recovery_tokens: std.ArrayList(Token) = .empty,
     discard_jsx_children: bool = false,
+    jsx_shared_depth: ?u32 = null,
     ts_context: TsContext = .{},
     state: ParserState = .{},
 
@@ -233,10 +235,15 @@ pub const Parser = struct {
     }
 
     inline fn commitToken(self: *Parser, token: Token) Error!void {
-        if (!self.options.tokens and !(self.jsx_recovery_frames and isRecoveryFrameToken(token.tag))) return;
-        // the initial placeholder or an empty jsx text run
+        // 初始占位符或空 JSX 文本不进入任何日志。
         if (token.span.start == token.span.end) return;
-        try self.appendToken(token);
+        if (self.options.tokens) try self.appendToken(token);
+        if (self.jsx_recovery_frames and isRecoveryFrameToken(token.tag)) try self.appendRecoveryToken(token);
+    }
+
+    noinline fn appendRecoveryToken(self: *Parser, token: Token) Error!void {
+        @branchHint(.cold);
+        try self.recovery_tokens.append(self.allocator(), token);
     }
 
     inline fn appendToken(self: *Parser, token: Token) Error!void {
@@ -408,6 +415,12 @@ pub const Parser = struct {
     }
 
     pub inline fn advanceWithoutEscapeCheck(self: *Parser) Error!?void {
+        // Debug 不把完整扫描器的临时值摊到每个递归调用者的栈帧里。
+        if (comptime @import("builtin").mode == .debug) return self.advanceDebug();
+        return self.advanceToken(null);
+    }
+
+    noinline fn advanceDebug(self: *Parser) Error!?void {
         return self.advanceToken(null);
     }
 
@@ -415,7 +428,7 @@ pub const Parser = struct {
         const frame = if (isRecoveryFrameToken(self.current_token.tag) and self.jsx_recovery_frames) self.current_token else null;
         self.prev_token_end = self.current_token.span.end;
         if (self.lexer.tryNextToken(&self.current_token)) {
-            if (frame) |token| try self.appendToken(token);
+            if (frame) |token| try self.appendRecoveryToken(token);
             return {};
         }
         return if (try self.advanceSlow(failed_string)) {} else null;
@@ -612,6 +625,7 @@ pub const Parser = struct {
             .extras_len = self.tree.extras.items.len,
             .diagnostics_len = self.diagnostics.items.len,
             .tokens_len = self.tokens.items.len,
+            .recovery_tokens_len = self.recovery_tokens.items.len,
             .rest_property_names_len = self.rest_property_names.items.len,
             .strings_extra_len = self.tree.strings.extra.items.len,
             .context = self.context,
@@ -633,17 +647,17 @@ pub const Parser = struct {
             .nodes = self.tree.nodes.len,
             .extras = self.tree.extras.items.len,
             .rest_properties = self.rest_property_names.items.len,
-            .frames = self.tokens.items.len,
+            .frames = self.recovery_tokens.items.len,
             .state = self.state,
         };
     }
 
     pub inline fn discardJsxChild(self: *Parser, cp: JsxChildCheckpoint) void {
-        std.debug.assert(self.jsx_recovery_frames and !self.options.tokens);
+        std.debug.assert(self.jsx_recovery_frames);
         self.tree.nodes.shrinkRetainingCapacity(cp.nodes);
         self.tree.extras.shrinkRetainingCapacity(cp.extras);
         self.rest_property_names.shrinkRetainingCapacity(cp.rest_properties);
-        self.tokens.shrinkRetainingCapacity(cp.frames);
+        self.recovery_tokens.shrinkRetainingCapacity(cp.frames);
         self.state = cp.state;
     }
 
@@ -659,6 +673,7 @@ pub const Parser = struct {
         self.tree.extras.shrinkRetainingCapacity(cp.extras_len);
         self.diagnostics.shrinkRetainingCapacity(cp.diagnostics_len);
         self.tokens.shrinkRetainingCapacity(cp.tokens_len);
+        self.recovery_tokens.shrinkRetainingCapacity(cp.recovery_tokens_len);
         // 试解析读出来的 `{ ...a: b }` 记录跟着一起回退：不然后面同一收尾位置的
         // 对象会拿到上一遍留下的重复记录
         self.rest_property_names.shrinkRetainingCapacity(cp.rest_property_names_len);
@@ -997,6 +1012,7 @@ pub const Checkpoint = struct {
     extras_len: usize,
     diagnostics_len: usize,
     tokens_len: usize,
+    recovery_tokens_len: usize,
     rest_property_names_len: usize,
     strings_extra_len: usize,
 
