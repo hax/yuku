@@ -30,6 +30,7 @@ const code = struct {
     const duplicate_accessor: u16 = 1118;
     const property_and_accessor: u16 = 1119;
     const duplicate_identifier: u16 = 2300;
+    const only_type_as_namespace: u16 = 2702;
     const redeclared_export: u16 = 2323;
     const overload_exported: u16 = 2383;
     const overload_ambient: u16 = 2384;
@@ -2772,6 +2773,91 @@ fn enumMergeReported(group: *const Merged.MergedGroup) bool {
 /// tsc 在 `checkVariableDeclaration` 里解析 `var` 的名字：解析到的符号不是 `var` 自己、是块级
 /// 变量，且它的声明不在函数体、模块体、模块或源文件这一层时，`var` 逃不出这块词法声明，报在
 /// `var` 的名字上。函数体里的 `let x; var x` 因此只有 2451。
+/// `import x = A.B` 的 head 解析到的成员表结论。
+const MemberTest = enum { absent, present, unknown };
+
+/// TS2702：`import x = A.B` 的 head 只表示类型，却被当成 namespace 用。
+///
+/// tsc 只在 head 的类型里找不到右边那个名字时才报这条；找得到时报的是 TS2713
+/// （`Cannot access 'A.B' because 'A' is a type, but not a namespace`）。成员表在本文件里
+/// 读不全的形态一律沉默：interface 会与别的声明合并、class 的实例成员还带参数属性、
+/// 别名指向的不是对象字面量 —— 那些都留给别的判定，宁可不报也不猜。
+pub fn checkImportAlias(
+    tree: *const ast.Tree,
+    allocator: Allocator,
+    symbols: *const binder.SymbolTracker,
+    aliases: *const std.StringHashMapUnmanaged(NodeIndex),
+    node: NodeIndex,
+    out: *std.ArrayList(ast.Diagnostic),
+) Error!void {
+    const alias = switch (tree.data(node)) {
+        .ts_import_equals_declaration => |alias| alias,
+        else => return,
+    };
+    var head = alias.module_reference;
+    var first_right: NodeIndex = .null;
+    var parts: u32 = 0;
+    while (tree.data(head) == .ts_qualified_name) {
+        const qualified = tree.data(head).ts_qualified_name;
+        if (parts == 0) first_right = qualified.right;
+        parts += 1;
+        head = qualified.left;
+    }
+    // `require("m")` 与更深的限定名（第二段之后要不要名字未建模）都不判
+    if (tree.data(head) != .identifier_reference or parts > 1) return;
+    const name = exportedNameText(tree, head);
+    if (name.len == 0) return;
+    const id = symbols.binding(scope.module_scope, name) orelse
+        symbols.binding(.root, name) orelse return;
+    const flags = symbols.symbol(id).flags;
+    // 只有顶层 type alias 的成员表在本文件里读得全
+    if (!flags.type_alias or flags.class or flags.interface) return;
+    const target = aliases.get(name) orelse return;
+    if (parts == 1) {
+        const member = typeLiteralMember(tree, target, exportedNameText(tree, first_right));
+        if (member != .absent) return;
+    }
+    const span = tree.span(head);
+    if (span.end - span.start != name.len) return;
+    try out.append(allocator, .{
+        .span = span,
+        .code = code.only_type_as_namespace,
+        .layer = .semantic,
+        .message = try allocator.print(
+            "'{s}' only refers to a type, but is being used as a namespace here.",
+            .{name},
+        ),
+    });
+}
+
+/// 对象字面量类型里有没有这个名字。表读不全（计算键、索引签名、别的节点）就算 unknown。
+fn typeLiteralMember(tree: *const ast.Tree, node: NodeIndex, name: []const u8) MemberTest {
+    const members = switch (tree.data(node)) {
+        .ts_type_literal => |literal| tree.extra(literal.members),
+        else => return .unknown,
+    };
+    for (members) |member| {
+        const key = switch (tree.data(member)) {
+            .ts_property_signature => |signature| signature.key,
+            .ts_method_signature => |signature| signature.key,
+            // 索引签名让任何名字都可能存在
+            .ts_index_signature => return .unknown,
+            .ts_call_signature_declaration, .ts_construct_signature_declaration => continue,
+            else => return .unknown,
+        };
+        switch (tree.data(key)) {
+            .identifier_name => |id| {
+                if (std.mem.eql(u8, tree.string(id.name), name)) return .present;
+            },
+            .string_literal => |literal| {
+                if (std.mem.eql(u8, tree.string(literal.value), name)) return .present;
+            },
+            else => return .unknown,
+        }
+    }
+    return .absent;
+}
+
 pub fn checkHoistingVar(
     tree: *ast.Tree,
     ctx: *const Ctx,

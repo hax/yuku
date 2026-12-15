@@ -40,6 +40,10 @@ pub const Checker = struct {
     parse_error: ?bool = null,
     module_syntax: ?bool = null,
     ts_module_exports: std.AutoArrayHashMapUnmanaged(NodeIndex, ts_rules.Exports) = .empty,
+    /// `import x = A.B` 的 head 要等整份文件读完才解析得到，判定归 ts_rules
+    ts_import_aliases: std.ArrayList(NodeIndex) = .empty,
+    /// 顶层 `type A = …` 的类型节点，供上面那条按成员表判 TS2702
+    ts_type_aliases: std.StringHashMapUnmanaged(NodeIndex) = .empty,
 
     const ExportForm = union(ts_rules.ExportKind) {
         alias,
@@ -643,6 +647,34 @@ pub const Checker = struct {
     ) Error!void {
         const form = defaultExportForm(ctx.tree, decl.declaration);
         try self.recordExportedName("default", node, ctx, form);
+    }
+
+    /// 顶层 `type A = …` 的类型节点：`import x = A.B` 要等文件读完后拿它与 `B` 比
+    pub fn enter_ts_type_alias_declaration(
+        self: *Self,
+        declaration: ast.TSTypeAliasDeclaration,
+        _: NodeIndex,
+        ctx: *Ctx,
+    ) Error!void {
+        if (!self.tsRulesOn(ctx)) return;
+        // 只有文件顶层的别名与 `import x = A.B` 的符号在同一个作用域里
+        const parent = ctx.path.parent() orelse return;
+        const owner = if (ctx.tree.data(parent) == .export_named_declaration)
+            ctx.path.ancestor(1) orelse return
+        else
+            parent;
+        if (owner != ctx.tree.root) return;
+        const name = ctx.tree.string(ctx.tree.data(declaration.id).binding_identifier.name);
+        try self.ts_type_aliases.put(self.allocator, name, declaration.type_annotation);
+    }
+
+    pub fn enter_ts_import_equals_declaration(
+        self: *Self,
+        _: ast.TSImportEqualsDeclaration,
+        node: NodeIndex,
+        ctx: *Ctx,
+    ) Error!void {
+        if (self.tsRulesOn(ctx)) try self.ts_import_aliases.append(self.allocator, node);
     }
 
     pub fn enter_ts_export_assignment(
@@ -1287,6 +1319,16 @@ pub const Checker = struct {
         if (self.tree.isTs()) {
             try ts_syntax.checkFilePlacement(self.tree, self.hasModuleSyntax(), &late);
             for (self.ts_module_exports.values()) |*exports| try exports.checkCollisions(self.tree, &late);
+            for (self.ts_import_aliases.items) |node| {
+                try ts_rules.checkImportAlias(
+                    self.tree,
+                    self.allocator,
+                    symbols,
+                    &self.ts_type_aliases,
+                    node,
+                    &late,
+                );
+            }
             try self.insertLateExportDiagnostics(late.items);
         }
         // 合并体在脚本里同样成立，先于模块判定

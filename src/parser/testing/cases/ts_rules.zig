@@ -618,3 +618,31 @@ test "the with statement reports its type rule beside the strict mode one" {
         try testing.expectEqual(shape.reports, reports);
     }
 }
+
+// TS2702：`import x = A.B` 的 head 只表示类型。tsc 在 head 的类型里找得到 `B` 时报的是
+// TS2713，所以这条只在成员表读得全、且确实没有那个名字时才发。
+test "an import alias whose head is a type answers for its target members" {
+    const shape = [_]Span{.{ .start = 24, .end = 25 }};
+    try expectCoded(
+        &.{ "空对象类型", "独立的一条 import x = A" },
+        &.{
+            "type A = {};\nimport x = A.B;\n",
+            "type A = {};\nimport x = A;\n",
+        },
+        2702,
+        &.{ &shape, &shape },
+    );
+    // 反例：类型里有这个名字（tsc 报 TS2713）；以及名字来自别的形态（interface / class /
+    // 不是对象字面量的别名），成员表在本文件里读不全，一律沉默
+    try expectCoded(
+        &.{ "成员在", "interface", "class", "别名不是对象字面量" },
+        &.{
+            "type A = { B: number };\nimport x = A.B;\n",
+            "interface A {}\nimport x = A.B;\n",
+            "class A {}\nimport x = A.B;\n",
+            "type A = number;\nimport x = A.B;\n",
+        },
+        2702,
+        &.{ &.{}, &.{}, &.{}, &.{} },
+    );
+}
