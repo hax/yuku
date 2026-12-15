@@ -745,7 +745,11 @@ pub const Checker = struct {
         const value = ctx.tree.data(method.value).function;
         // 名字总在 `this` 参数之前，先报 2378 才与 tsc 的源码顺序一致
         // tsc 的 checker 不进 `with` 的 body，那里的访问器规则一条都不报
-        if (self.tsRulesOn(ctx) and method.kind == .get and !insideWithBody(ctx, value.body)) {
+        // 2378 只对带 body 的访问器成立：没有 body 的是签名，缺 body 的报错归 parser 的
+        // grammar 规则；而缺失节点没有 span，拿它问 `with` 范围会越界
+        if (self.tsRulesOn(ctx) and method.kind == .get and value.body != .null and
+            !insideWithBody(ctx, value.body))
+        {
             try ts_rules.checkAccessorReturns(self.tree, method.key, method.value);
         }
         try self.checkAccessorThis(value.params, ctx);

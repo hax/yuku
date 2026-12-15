@@ -843,3 +843,41 @@ test "a get accessor must return a value" {
     };
     for (cases) |case| try expectDiagnostics(case);
 }
+
+// 无 body 的 class 访问器是签名，不是可以「掉出末尾」的实现：2378 只对带 body 的访问器
+// 成立，缺 body 的那条报错归 parser 的 `checkGrammarAccessor`。缺失节点没有 span，问它
+// `with` 范围会越界，所以这条判据必须先问 body 在不在。tsc 在自引用那条另有 TS2502、
+// 在没写返回类型的那条另有 TS7033，两者本仓都不建模，这里钉的是不崩、不发 2378、
+// 也不与 parser 的 grammar 规则重复报。
+test "a class getter without a body is a signature" {
+    const cases = [_]Case{
+        .{
+            .name = "an ambient getter whose return type refers to itself",
+            .source = "declare class C {\n    get foo(): typeof this.foo;\n}",
+            .expect = &.{},
+        },
+        .{
+            .name = "an ambient getter without a return type",
+            .source = "declare class C {\n    get foo();\n}",
+            .expect = &.{},
+        },
+        // ambient 的 `declare class` 之外，缺 body 只在 abstract 成员上合法
+        .{
+            .name = "an abstract getter keeps the signature",
+            .source = "abstract class C { abstract get foo(): number; }",
+            .expect = &.{},
+        },
+        // 非 ambient 的类没有省 body 的地方：tsc 报缺 `{`，锚在成员的最后一个字符上
+        .{
+            .name = "a getter without a body in a plain class",
+            .source = "class C {\n    get foo();\n}",
+            .expect = &.{.{ .code = 0, .start = 23, .end = 24, .message = "'{' expected." }},
+        },
+        .{
+            .name = "a getter without a body after a return type",
+            .source = "class C { get foo(): number; }",
+            .expect = &.{.{ .code = 0, .start = 27, .end = 28, .message = "'{' expected." }},
+        },
+    };
+    for (cases) |case| try expectDiagnostics(case);
+}
