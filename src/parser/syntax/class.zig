@@ -250,10 +250,15 @@ fn parseExtendsClause(
         return;
     }
 
-    const first = try parseExtendsEntry(parser) orelse return null;
+    const first = try parseExtendsEntry(parser);
+    const entry = first orelse {
+        // 表达式读不出来时 tsc 也留着声明（见 `recoverMissingSuperClass`）
+        if (try recoverMissingSuperClass(parser, heritage_end)) return;
+        return null;
+    };
     if (super_class.* == .null) {
-        super_class.* = first.expression;
-        super_type_arguments.* = first.type_arguments;
+        super_class.* = entry.expression;
+        super_type_arguments.* = entry.type_arguments;
     }
 
     while (true) {
@@ -291,7 +296,10 @@ fn parseExtendsClause(
         }
         // 公开 AST 只有一个 super 槽：后续项照样解析，不能浮成外层语句。
         const extra_start = parser.current_token.span;
-        _ = try parseExtendsEntry(parser) orelse return null;
+        if (try parseExtendsEntry(parser) == null) {
+            if (try recoverMissingSuperClass(parser, heritage_end)) return;
+            return null;
+        }
         // tsc 的锚点是多出来那条的第一个标记，不是整条表达式：`ns.B` 只盖住 `ns`
         try rules.add(extra_start, .single_super_class);
     }
@@ -435,6 +443,26 @@ fn parseExtendsEntry(parser: *Parser) Error!?ExtendsEntry {
         },
     };
     return .{ .expression = expression, .type_arguments = type_arguments };
+}
+
+/// `class C extends <T>x` 的 `<` 不是表达式的起点，但 tsc 的
+/// `parseExpressionWithTypeArguments` 只把「缺表达式」报出来，随后照样读类型实参：
+/// 声明留在树里，body 缺了也不再另报一条（`<T>` 后面的 `x {}` 归语句层）。
+/// 恢复照这个形状：`<T>` 归这次失败，类体期望让位给恢复停下的位置。
+///
+/// 只在 `.ts` / `.d.ts` 成立：`.tsx` / `.jsx` 的 `<` 是 JSX 元素，
+/// `parsePrimaryExpression` 在读表达式时就已经收下它，到不了这里。
+fn recoverMissingSuperClass(
+    parser: *Parser,
+    heritage_end: *ts_decl.HeritageIndexEnd,
+) Error!bool {
+    if (!parser.tree.isTs() or parser.tree.isJsx()) return false;
+    if (!parser.at(.less_than)) return false;
+    // 失败停在 `<` 上：表达式一个标记都没读走，上一条诊断解释的就是这个位置
+    if (!reportedHere(parser, parser.current_token.span)) return false;
+    _ = try ts.parseTypeArguments(parser);
+    heritage_end.charged = parser.current_token.span;
+    return true;
 }
 
 pub fn isClassModifiersNext(parser: *Parser) bool {

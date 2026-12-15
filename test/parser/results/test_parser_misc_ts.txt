@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       193/193 (100.00%)
+Passed:       195/195 (100.00%)
 Failed:       0
-AST mismatch: 0/193
+AST mismatch: 0/195
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -249,6 +249,15 @@ error: 'declare' modifier cannot appear on class elements of this kind.
    = help: Remove 'declare'
 
 
+✓ test/parser/misc/ts/class-extends-missing-super.ts
+error: Expected an expression, but found '<'
+   |
+ 1 | class Assertion extends <T>x {}
+   |                         ^
+ 2 | class Extra extends Base, <T>x {}
+   |
+
+✓ test/parser/misc/ts/class-extends-parenthesized-super.ts
 ✓ test/parser/misc/ts/class-method-declare.ts
 error: 'declare' modifier cannot appear on class elements of this kind.
    |
