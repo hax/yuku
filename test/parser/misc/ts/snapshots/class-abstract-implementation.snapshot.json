@@ -906,6 +906,15 @@
       "end": 631,
       "labels": [],
       "help": "Remove the initializer, or remove the 'abstract' modifier"
+    },
+    {
+      "severity": "error",
+      "message": "A 'get' accessor must return a value.",
+      "path": null,
+      "start": 261,
+      "end": 267,
+      "labels": [],
+      "help": null
     }
   ]
 }

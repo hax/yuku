@@ -551,6 +551,15 @@
       "end": 341,
       "labels": [],
       "help": "Remove 'declare'"
+    },
+    {
+      "severity": "error",
+      "message": "A 'get' accessor must return a value.",
+      "path": null,
+      "start": 204,
+      "end": 210,
+      "labels": [],
+      "help": null
     }
   ]
 }

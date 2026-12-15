@@ -442,6 +442,15 @@
       "end": 177,
       "labels": [],
       "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A 'get' accessor must return a value.",
+      "path": null,
+      "start": 202,
+      "end": 208,
+      "labels": [],
+      "help": null
     }
   ]
 }
