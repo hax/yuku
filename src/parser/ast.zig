@@ -56,6 +56,11 @@ pub const Diagnostic = struct {
     /// 这条是真实的解析/词法错误，tsc 会把它放进 `parseDiagnostics`；它触发上面那条
     /// 让位。直接报解析错误的发射点也要打这个标记，不能靠码反推。
     parse_error: bool = false,
+    /// tsc 会不会用 `@ts-ignore` / `@ts-expect-error` 抑制这条诊断：语义诊断会，解析诊断
+    /// 不会。标记单独一条是因为严格模式下数字字面量的那几条早期错误由检查层判定、
+    /// 却落在 tsc 的 `parseDiagnostics` 里——它们打不上 `parse_error`（那个标记决定
+    /// grammar 让位，按设计只在解析结束时定下来，检查阶段改动会让让位看遍历顺序）。
+    suppressible: bool = true,
 };
 
 /// Source type of a JavaScript or TypeScript file.

@@ -291,3 +291,124 @@ const Walk = struct {
         return a.start < b.start;
     }
 };
+
+/// `@ts-ignore` / `@ts-expect-error` 压掉紧跟其后的语义诊断。tsc 只压语义诊断，解析/词法
+/// 诊断照报，判据是 `parse_error`，再加上 `suppressible`（由检查层判、tsc 却按解析诊断
+/// 报的那几条）。两条指令在抑制上等价，差别只在 `@ts-expect-error` 未命中时 tsc 另报
+/// TS2578——那要拿全文件的类型诊断来算，yuku 这一层没有那些诊断，交给上层。
+///
+/// 口径（tsc 7.1.1-rc 实测）：指令按注释的**结束行**入表，同一结束行只留一条（后出现的
+/// 覆盖前面的）；诊断从自身行的上一行向上走，途经的行只能是空行或 `//` 注释行，别的行
+/// （含块注释行）就地打断；命中即抑制该行全部语义诊断。行首表算一次，走查只做二分与
+/// 有限的向上步进。
+pub fn suppressDirectives(tree: *ast.Tree) Error!void {
+    if (tree.comments.len == 0) return;
+    const gpa = tree.allocator();
+    var directives: std.AutoHashMapUnmanaged(u32, void) = .empty;
+    defer directives.deinit(gpa);
+    var starts: std.ArrayList(u32) = .empty;
+    defer starts.deinit(gpa);
+    for (tree.comments) |comment| {
+        if (!isDirective(tree, comment)) continue;
+        if (starts.items.len == 0) try lineStarts(&starts, gpa, tree.source);
+        try directives.put(gpa, lineOf(starts.items, comment.span.end), {});
+    }
+    if (directives.count() == 0) return;
+
+    const diagnostics = &tree.diagnostics;
+    var kept: usize = 0;
+    for (diagnostics.items) |diagnostic| {
+        if (diagnostic.suppressible and !diagnostic.parse_error and
+            suppressed(&directives, starts.items, tree.source, diagnostic.span.start)) continue;
+        diagnostics.items[kept] = diagnostic;
+        kept += 1;
+    }
+    diagnostics.shrinkRetainingCapacity(kept);
+}
+
+fn isDirective(tree: *const ast.Tree, comment: ast.Comment) bool {
+    // 手工加的注释没有 span，不来自源码，也就不是指令
+    if (comment.span.end <= comment.span.start) return false;
+    return switch (comment.type) {
+        // `///` 与 `//` 一样算，值里因此会多一个斜杠
+        .line => {
+            var text = tree.string(comment.value);
+            if (text.len > 0 and text[0] == '/') text = text[1..];
+            return isDirectiveText(std.mem.trimStart(u8, text, " \t"));
+        },
+        // 块注释只看最后一行：`/*\n @ts-ignore */` 算，`/*\n @ts-ignore\n*/` 不算
+        .block => {
+            const raw = tree.source[comment.span.start..comment.span.end];
+            return isDirectiveText(std.mem.trimStart(u8, raw[lastLineStart(raw)..], "/* \t"));
+        },
+    };
+}
+
+/// 指令名按前缀认，后面跟什么都不影响（tsc 的 `commentDirectiveRegEx*` 也只看前缀）。
+fn isDirectiveText(text: []const u8) bool {
+    return std.mem.startsWith(u8, text, "@ts-ignore") or
+        std.mem.startsWith(u8, text, "@ts-expect-error");
+}
+
+fn suppressed(
+    directives: *const std.AutoHashMapUnmanaged(u32, void),
+    starts: []const u32,
+    source: []const u8,
+    at: u32,
+) bool {
+    var line = lineOf(starts, at);
+    while (line > 0) {
+        line -= 1;
+        if (directives.contains(line)) return true;
+        if (!blankOrComment(source, starts, line)) return false;
+    }
+    return false;
+}
+
+/// 指令和诊断之间只允许空行与 `//` 注释行，块注释行（哪怕只有 `*/`）也算打断。
+fn blankOrComment(source: []const u8, starts: []const u32, line: u32) bool {
+    const from = starts[line];
+    const to = if (line + 1 < starts.len) starts[line + 1] else source.len;
+    const text = std.mem.trim(u8, source[from..to], " \t\r\n");
+    return text.len == 0 or std.mem.startsWith(u8, text, "//");
+}
+
+fn lineStarts(out: *std.ArrayList(u32), gpa: std.mem.Allocator, source: []const u8) Error!void {
+    try out.append(gpa, 0);
+    var at: usize = 0;
+    while (at < source.len) {
+        const len = lineBreakLen(source, at);
+        if (len == 0) {
+            at += 1;
+            continue;
+        }
+        at += len;
+        try out.append(gpa, @intCast(at));
+    }
+}
+
+/// 最后一个行首在 `text` 内的偏移。
+fn lastLineStart(text: []const u8) usize {
+    var start: usize = 0;
+    var at: usize = 0;
+    while (at < text.len) {
+        const len = lineBreakLen(text, at);
+        if (len == 0) {
+            at += 1;
+            continue;
+        }
+        at += len;
+        start = at;
+    }
+    return start;
+}
+
+fn lineOf(starts: []const u32, at: u32) u32 {
+    var low: usize = 0;
+    var high = starts.len;
+    while (low + 1 < high) {
+        const mid = low + (high - low) / 2;
+        if (starts[mid] <= at) low = mid else high = mid;
+    }
+    return @intCast(low);
+}

@@ -13,6 +13,7 @@ test {
     _ = @import("cases/ts_rules.zig");
     _ = @import("cases/ts_rules_leftovers.zig");
     _ = @import("cases/ts_placement.zig");
+    _ = @import("cases/ts_directives.zig");
     _ = @import("cases/recovery.zig");
     _ = @import("cases/await_identifier.zig");
     _ = @import("cases/resolve_names.zig");
