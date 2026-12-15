@@ -53,7 +53,7 @@ const decl_cases = [_]Case{
     .{ .name = "decl/block-none-class-class", .source = "{\n  class x {}\n  class x {}\n}\nexport {};\n", .expect = &.{.{ .start = 23, .end = 24 }} },
     .{ .name = "decl/block-none-class-const", .source = "{\n  class x {}\n  const x = 1;\n}\nexport {};\n", .expect = &.{.{ .start = 23, .end = 24 }} },
     .{ .name = "decl/block-none-class-enum", .source = "{\n  class x {}\n  enum x { A }\n}\nexport {};\n", .expect = &.{.{ .start = 22, .end = 23 }} },
-    .{ .name = "decl/block-none-class-fn", .source = "{\n  class x {}\n  function x() {}\n}\nexport {};\n", .expect = &.{.{ .start = 26, .end = 27 }} },
+    .{ .name = "decl/block-none-class-fn", .source = "{\n  class x {}\n  function x() {}\n}\nexport {};\n", .expect = &.{ .{ .start = 10, .end = 11 }, .{ .start = 26, .end = 27 }, .{ .start = 26, .end = 27 } } },
     .{ .name = "decl/block-none-class-iface", .source = "{\n  class x {}\n  interface x {}\n}\nexport {};\n", .expect = &.{} },
     .{ .name = "decl/block-none-class-let", .source = "{\n  class x {}\n  let x;\n}\nexport {};\n", .expect = &.{.{ .start = 21, .end = 22 }} },
     .{ .name = "decl/block-none-class-ns", .source = "{\n  class x {}\n  namespace x {}\n}\nexport {};\n", .expect = &.{.{ .start = 17, .end = 26 }} },
@@ -77,7 +77,7 @@ const decl_cases = [_]Case{
     .{ .name = "decl/block-none-enum-ns", .source = "{\n  enum x { A }\n  namespace x {}\n}\nexport {};\n", .expect = &.{.{ .start = 19, .end = 28 }} },
     .{ .name = "decl/block-none-enum-type", .source = "{\n  enum x { A }\n  type x = number;\n}\nexport {};\n", .expect = &.{.{ .start = 24, .end = 25 }} },
     .{ .name = "decl/block-none-enum-var", .source = "{\n  enum x { A }\n  var x;\n}\nexport {};\n", .expect = &.{} },
-    .{ .name = "decl/block-none-fn-class", .source = "{\n  function x() {}\n  class x {}\n}\nexport {};\n", .expect = &.{.{ .start = 28, .end = 29 }} },
+    .{ .name = "decl/block-none-fn-class", .source = "{\n  function x() {}\n  class x {}\n}\nexport {};\n", .expect = &.{ .{ .start = 13, .end = 14 }, .{ .start = 28, .end = 29 }, .{ .start = 28, .end = 29 } } },
     .{ .name = "decl/block-none-fn-const", .source = "{\n  function x() {}\n  const x = 1;\n}\nexport {};\n", .expect = &.{.{ .start = 28, .end = 29 }} },
     .{ .name = "decl/block-none-fn-enum", .source = "{\n  function x() {}\n  enum x { A }\n}\nexport {};\n", .expect = &.{.{ .start = 27, .end = 28 }} },
     .{ .name = "decl/block-none-fn-fn", .source = "{\n  function x() {}\n  function x() {}\n}\nexport {};\n", .expect = &.{ .{ .start = 13, .end = 14 }, .{ .start = 31, .end = 32 } } },
@@ -134,7 +134,7 @@ const decl_cases = [_]Case{
     .{ .name = "decl/catch-none-class-class", .source = "try {} catch (e) {\n  class x {}\n  class x {}\n}\nexport {};\n", .expect = &.{.{ .start = 40, .end = 41 }} },
     .{ .name = "decl/catch-none-class-const", .source = "try {} catch (e) {\n  class x {}\n  const x = 1;\n}\nexport {};\n", .expect = &.{.{ .start = 40, .end = 41 }} },
     .{ .name = "decl/catch-none-class-enum", .source = "try {} catch (e) {\n  class x {}\n  enum x { A }\n}\nexport {};\n", .expect = &.{.{ .start = 39, .end = 40 }} },
-    .{ .name = "decl/catch-none-class-fn", .source = "try {} catch (e) {\n  class x {}\n  function x() {}\n}\nexport {};\n", .expect = &.{.{ .start = 43, .end = 44 }} },
+    .{ .name = "decl/catch-none-class-fn", .source = "try {} catch (e) {\n  class x {}\n  function x() {}\n}\nexport {};\n", .expect = &.{ .{ .start = 27, .end = 28 }, .{ .start = 43, .end = 44 }, .{ .start = 43, .end = 44 } } },
     .{ .name = "decl/catch-none-class-iface", .source = "try {} catch (e) {\n  class x {}\n  interface x {}\n}\nexport {};\n", .expect = &.{} },
     .{ .name = "decl/catch-none-class-let", .source = "try {} catch (e) {\n  class x {}\n  let x;\n}\nexport {};\n", .expect = &.{.{ .start = 38, .end = 39 }} },
     .{ .name = "decl/catch-none-class-ns", .source = "try {} catch (e) {\n  class x {}\n  namespace x {}\n}\nexport {};\n", .expect = &.{.{ .start = 34, .end = 43 }} },
@@ -158,7 +158,7 @@ const decl_cases = [_]Case{
     .{ .name = "decl/catch-none-enum-ns", .source = "try {} catch (e) {\n  enum x { A }\n  namespace x {}\n}\nexport {};\n", .expect = &.{.{ .start = 36, .end = 45 }} },
     .{ .name = "decl/catch-none-enum-type", .source = "try {} catch (e) {\n  enum x { A }\n  type x = number;\n}\nexport {};\n", .expect = &.{.{ .start = 41, .end = 42 }} },
     .{ .name = "decl/catch-none-enum-var", .source = "try {} catch (e) {\n  enum x { A }\n  var x;\n}\nexport {};\n", .expect = &.{} },
-    .{ .name = "decl/catch-none-fn-class", .source = "try {} catch (e) {\n  function x() {}\n  class x {}\n}\nexport {};\n", .expect = &.{.{ .start = 45, .end = 46 }} },
+    .{ .name = "decl/catch-none-fn-class", .source = "try {} catch (e) {\n  function x() {}\n  class x {}\n}\nexport {};\n", .expect = &.{ .{ .start = 30, .end = 31 }, .{ .start = 45, .end = 46 }, .{ .start = 45, .end = 46 } } },
     .{ .name = "decl/catch-none-fn-const", .source = "try {} catch (e) {\n  function x() {}\n  const x = 1;\n}\nexport {};\n", .expect = &.{.{ .start = 45, .end = 46 }} },
     .{ .name = "decl/catch-none-fn-enum", .source = "try {} catch (e) {\n  function x() {}\n  enum x { A }\n}\nexport {};\n", .expect = &.{.{ .start = 44, .end = 45 }} },
     .{ .name = "decl/catch-none-fn-fn", .source = "try {} catch (e) {\n  function x() {}\n  function x() {}\n}\nexport {};\n", .expect = &.{ .{ .start = 30, .end = 31 }, .{ .start = 48, .end = 49 } } },
@@ -215,7 +215,7 @@ const decl_cases = [_]Case{
     .{ .name = "decl/fn-none-class-class", .source = "function f() {\n  class x {}\n  class x {}\n}\nexport {};\n", .expect = &.{.{ .start = 36, .end = 37 }} },
     .{ .name = "decl/fn-none-class-const", .source = "function f() {\n  class x {}\n  const x = 1;\n}\nexport {};\n", .expect = &.{.{ .start = 36, .end = 37 }} },
     .{ .name = "decl/fn-none-class-enum", .source = "function f() {\n  class x {}\n  enum x { A }\n}\nexport {};\n", .expect = &.{.{ .start = 35, .end = 36 }} },
-    .{ .name = "decl/fn-none-class-fn", .source = "function f() {\n  class x {}\n  function x() {}\n}\nexport {};\n", .expect = &.{.{ .start = 39, .end = 40 }} },
+    .{ .name = "decl/fn-none-class-fn", .source = "function f() {\n  class x {}\n  function x() {}\n}\nexport {};\n", .expect = &.{ .{ .start = 23, .end = 24 }, .{ .start = 39, .end = 40 }, .{ .start = 39, .end = 40 } } },
     .{ .name = "decl/fn-none-class-iface", .source = "function f() {\n  class x {}\n  interface x {}\n}\nexport {};\n", .expect = &.{} },
     .{ .name = "decl/fn-none-class-let", .source = "function f() {\n  class x {}\n  let x;\n}\nexport {};\n", .expect = &.{.{ .start = 34, .end = 35 }} },
     .{ .name = "decl/fn-none-class-ns", .source = "function f() {\n  class x {}\n  namespace x {}\n}\nexport {};\n", .expect = &.{.{ .start = 30, .end = 39 }} },
@@ -239,7 +239,7 @@ const decl_cases = [_]Case{
     .{ .name = "decl/fn-none-enum-ns", .source = "function f() {\n  enum x { A }\n  namespace x {}\n}\nexport {};\n", .expect = &.{.{ .start = 32, .end = 41 }} },
     .{ .name = "decl/fn-none-enum-type", .source = "function f() {\n  enum x { A }\n  type x = number;\n}\nexport {};\n", .expect = &.{.{ .start = 37, .end = 38 }} },
     .{ .name = "decl/fn-none-enum-var", .source = "function f() {\n  enum x { A }\n  var x;\n}\nexport {};\n", .expect = &.{} },
-    .{ .name = "decl/fn-none-fn-class", .source = "function f() {\n  function x() {}\n  class x {}\n}\nexport {};\n", .expect = &.{.{ .start = 41, .end = 42 }} },
+    .{ .name = "decl/fn-none-fn-class", .source = "function f() {\n  function x() {}\n  class x {}\n}\nexport {};\n", .expect = &.{ .{ .start = 26, .end = 27 }, .{ .start = 41, .end = 42 }, .{ .start = 41, .end = 42 } } },
     .{ .name = "decl/fn-none-fn-const", .source = "function f() {\n  function x() {}\n  const x = 1;\n}\nexport {};\n", .expect = &.{.{ .start = 41, .end = 42 }} },
     .{ .name = "decl/fn-none-fn-enum", .source = "function f() {\n  function x() {}\n  enum x { A }\n}\nexport {};\n", .expect = &.{.{ .start = 40, .end = 41 }} },
     .{ .name = "decl/fn-none-fn-fn", .source = "function f() {\n  function x() {}\n  function x() {}\n}\nexport {};\n", .expect = &.{ .{ .start = 26, .end = 27 }, .{ .start = 44, .end = 45 } } },
@@ -296,7 +296,7 @@ const decl_cases = [_]Case{
     .{ .name = "decl/module-both-class-class", .source = "\n  export class x {}\n  export class x {}\n\nexport {};\n", .expect = &.{.{ .start = 36, .end = 37 }} },
     .{ .name = "decl/module-both-class-const", .source = "\n  export class x {}\n  export const x = 1;\n\nexport {};\n", .expect = &.{.{ .start = 36, .end = 37 }} },
     .{ .name = "decl/module-both-class-enum", .source = "\n  export class x {}\n  export enum x { A }\n\nexport {};\n", .expect = &.{.{ .start = 35, .end = 36 }} },
-    .{ .name = "decl/module-both-class-fn", .source = "\n  export class x {}\n  export function x() {}\n\nexport {};\n", .expect = &.{.{ .start = 39, .end = 40 }} },
+    .{ .name = "decl/module-both-class-fn", .source = "\n  export class x {}\n  export function x() {}\n\nexport {};\n", .expect = &.{ .{ .start = 16, .end = 17 }, .{ .start = 39, .end = 40 }, .{ .start = 39, .end = 40 } } },
     .{ .name = "decl/module-both-class-iface", .source = "\n  export class x {}\n  export interface x {}\n\nexport {};\n", .expect = &.{} },
     .{ .name = "decl/module-both-class-let", .source = "\n  export class x {}\n  export let x;\n\nexport {};\n", .expect = &.{.{ .start = 34, .end = 35 }} },
     .{ .name = "decl/module-both-class-ns", .source = "\n  export class x {}\n  export namespace x {}\n\nexport {};\n", .expect = &.{} },
@@ -320,7 +320,7 @@ const decl_cases = [_]Case{
     .{ .name = "decl/module-both-enum-ns", .source = "\n  export enum x { A }\n  export namespace x {}\n\nexport {};\n", .expect = &.{} },
     .{ .name = "decl/module-both-enum-type", .source = "\n  export enum x { A }\n  export type x = number;\n\nexport {};\n", .expect = &.{.{ .start = 37, .end = 38 }} },
     .{ .name = "decl/module-both-enum-var", .source = "\n  export enum x { A }\n  export var x;\n\nexport {};\n", .expect = &.{.{ .start = 36, .end = 37 }} },
-    .{ .name = "decl/module-both-fn-class", .source = "\n  export function x() {}\n  export class x {}\n\nexport {};\n", .expect = &.{.{ .start = 41, .end = 42 }} },
+    .{ .name = "decl/module-both-fn-class", .source = "\n  export function x() {}\n  export class x {}\n\nexport {};\n", .expect = &.{ .{ .start = 19, .end = 20 }, .{ .start = 41, .end = 42 }, .{ .start = 41, .end = 42 } } },
     .{ .name = "decl/module-both-fn-const", .source = "\n  export function x() {}\n  export const x = 1;\n\nexport {};\n", .expect = &.{.{ .start = 41, .end = 42 }} },
     .{ .name = "decl/module-both-fn-enum", .source = "\n  export function x() {}\n  export enum x { A }\n\nexport {};\n", .expect = &.{.{ .start = 40, .end = 41 }} },
     .{ .name = "decl/module-both-fn-fn", .source = "\n  export function x() {}\n  export function x() {}\n\nexport {};\n", .expect = &.{ .{ .start = 19, .end = 20 }, .{ .start = 44, .end = 45 }, .{ .start = 19, .end = 20 }, .{ .start = 44, .end = 45 } } },
@@ -377,7 +377,7 @@ const decl_cases = [_]Case{
     .{ .name = "decl/module-first-class-class", .source = "\n  export class x {}\n  class x {}\n\nexport {};\n", .expect = &.{.{ .start = 29, .end = 30 }} },
     .{ .name = "decl/module-first-class-const", .source = "\n  export class x {}\n  const x = 1;\n\nexport {};\n", .expect = &.{.{ .start = 29, .end = 30 }} },
     .{ .name = "decl/module-first-class-enum", .source = "\n  export class x {}\n  enum x { A }\n\nexport {};\n", .expect = &.{.{ .start = 28, .end = 29 }} },
-    .{ .name = "decl/module-first-class-fn", .source = "\n  export class x {}\n  function x() {}\n\nexport {};\n", .expect = &.{.{ .start = 32, .end = 33 }} },
+    .{ .name = "decl/module-first-class-fn", .source = "\n  export class x {}\n  function x() {}\n\nexport {};\n", .expect = &.{ .{ .start = 16, .end = 17 }, .{ .start = 32, .end = 33 }, .{ .start = 32, .end = 33 } } },
     .{ .name = "decl/module-first-class-iface", .source = "\n  export class x {}\n  interface x {}\n\nexport {};\n", .expect = &.{ .{ .start = 16, .end = 17 }, .{ .start = 33, .end = 34 } } },
     .{ .name = "decl/module-first-class-let", .source = "\n  export class x {}\n  let x;\n\nexport {};\n", .expect = &.{.{ .start = 27, .end = 28 }} },
     .{ .name = "decl/module-first-class-ns", .source = "\n  export class x {}\n  namespace x {}\n\nexport {};\n", .expect = &.{} },
@@ -458,7 +458,7 @@ const decl_cases = [_]Case{
     .{ .name = "decl/module-none-class-class", .source = "\n  class x {}\n  class x {}\n\nexport {};\n", .expect = &.{.{ .start = 22, .end = 23 }} },
     .{ .name = "decl/module-none-class-const", .source = "\n  class x {}\n  const x = 1;\n\nexport {};\n", .expect = &.{.{ .start = 22, .end = 23 }} },
     .{ .name = "decl/module-none-class-enum", .source = "\n  class x {}\n  enum x { A }\n\nexport {};\n", .expect = &.{.{ .start = 21, .end = 22 }} },
-    .{ .name = "decl/module-none-class-fn", .source = "\n  class x {}\n  function x() {}\n\nexport {};\n", .expect = &.{.{ .start = 25, .end = 26 }} },
+    .{ .name = "decl/module-none-class-fn", .source = "\n  class x {}\n  function x() {}\n\nexport {};\n", .expect = &.{ .{ .start = 9, .end = 10 }, .{ .start = 25, .end = 26 }, .{ .start = 25, .end = 26 } } },
     .{ .name = "decl/module-none-class-iface", .source = "\n  class x {}\n  interface x {}\n\nexport {};\n", .expect = &.{} },
     .{ .name = "decl/module-none-class-let", .source = "\n  class x {}\n  let x;\n\nexport {};\n", .expect = &.{.{ .start = 20, .end = 21 }} },
     .{ .name = "decl/module-none-class-ns", .source = "\n  class x {}\n  namespace x {}\n\nexport {};\n", .expect = &.{} },
@@ -482,7 +482,7 @@ const decl_cases = [_]Case{
     .{ .name = "decl/module-none-enum-ns", .source = "\n  enum x { A }\n  namespace x {}\n\nexport {};\n", .expect = &.{} },
     .{ .name = "decl/module-none-enum-type", .source = "\n  enum x { A }\n  type x = number;\n\nexport {};\n", .expect = &.{.{ .start = 23, .end = 24 }} },
     .{ .name = "decl/module-none-enum-var", .source = "\n  enum x { A }\n  var x;\n\nexport {};\n", .expect = &.{.{ .start = 22, .end = 23 }} },
-    .{ .name = "decl/module-none-fn-class", .source = "\n  function x() {}\n  class x {}\n\nexport {};\n", .expect = &.{.{ .start = 27, .end = 28 }} },
+    .{ .name = "decl/module-none-fn-class", .source = "\n  function x() {}\n  class x {}\n\nexport {};\n", .expect = &.{ .{ .start = 12, .end = 13 }, .{ .start = 27, .end = 28 }, .{ .start = 27, .end = 28 } } },
     .{ .name = "decl/module-none-fn-const", .source = "\n  function x() {}\n  const x = 1;\n\nexport {};\n", .expect = &.{.{ .start = 27, .end = 28 }} },
     .{ .name = "decl/module-none-fn-enum", .source = "\n  function x() {}\n  enum x { A }\n\nexport {};\n", .expect = &.{.{ .start = 26, .end = 27 }} },
     .{ .name = "decl/module-none-fn-fn", .source = "\n  function x() {}\n  function x() {}\n\nexport {};\n", .expect = &.{ .{ .start = 12, .end = 13 }, .{ .start = 30, .end = 31 } } },
@@ -563,7 +563,7 @@ const decl_cases = [_]Case{
     .{ .name = "decl/module-second-enum-ns", .source = "\n  enum x { A }\n  export namespace x {}\n\nexport {};\n", .expect = &.{ .{ .start = 8, .end = 9 }, .{ .start = 35, .end = 36 } } },
     .{ .name = "decl/module-second-enum-type", .source = "\n  enum x { A }\n  export type x = number;\n\nexport {};\n", .expect = &.{.{ .start = 30, .end = 31 }} },
     .{ .name = "decl/module-second-enum-var", .source = "\n  enum x { A }\n  export var x;\n\nexport {};\n", .expect = &.{.{ .start = 29, .end = 30 }} },
-    .{ .name = "decl/module-second-fn-class", .source = "\n  function x() {}\n  export class x {}\n\nexport {};\n", .expect = &.{.{ .start = 34, .end = 35 }} },
+    .{ .name = "decl/module-second-fn-class", .source = "\n  function x() {}\n  export class x {}\n\nexport {};\n", .expect = &.{ .{ .start = 12, .end = 13 }, .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 } } },
     .{ .name = "decl/module-second-fn-const", .source = "\n  function x() {}\n  export const x = 1;\n\nexport {};\n", .expect = &.{.{ .start = 34, .end = 35 }} },
     .{ .name = "decl/module-second-fn-enum", .source = "\n  function x() {}\n  export enum x { A }\n\nexport {};\n", .expect = &.{.{ .start = 33, .end = 34 }} },
     .{ .name = "decl/module-second-fn-fn", .source = "\n  function x() {}\n  export function x() {}\n\nexport {};\n", .expect = &.{ .{ .start = 12, .end = 13 }, .{ .start = 37, .end = 38 } } },
@@ -944,7 +944,7 @@ const decl_cases = [_]Case{
     .{ .name = "decl/script-none-class-class", .source = "class x {}\nclass x {}\n", .expect = &.{.{ .start = 17, .end = 18 }} },
     .{ .name = "decl/script-none-class-const", .source = "class x {}\nconst x = 1;\n", .expect = &.{.{ .start = 17, .end = 18 }} },
     .{ .name = "decl/script-none-class-enum", .source = "class x {}\nenum x { A }\n", .expect = &.{.{ .start = 16, .end = 17 }} },
-    .{ .name = "decl/script-none-class-fn", .source = "class x {}\nfunction x() {}\n", .expect = &.{.{ .start = 20, .end = 21 }} },
+    .{ .name = "decl/script-none-class-fn", .source = "class x {}\nfunction x() {}\n", .expect = &.{ .{ .start = 6, .end = 7 }, .{ .start = 20, .end = 21 }, .{ .start = 20, .end = 21 } } },
     .{ .name = "decl/script-none-class-iface", .source = "class x {}\ninterface x {}\n", .expect = &.{} },
     .{ .name = "decl/script-none-class-let", .source = "class x {}\nlet x;\n", .expect = &.{.{ .start = 15, .end = 16 }} },
     .{ .name = "decl/script-none-class-ns", .source = "class x {}\nnamespace x {}\n", .expect = &.{} },
@@ -968,7 +968,7 @@ const decl_cases = [_]Case{
     .{ .name = "decl/script-none-enum-ns", .source = "enum x { A }\nnamespace x {}\n", .expect = &.{} },
     .{ .name = "decl/script-none-enum-type", .source = "enum x { A }\ntype x = number;\n", .expect = &.{.{ .start = 18, .end = 19 }} },
     .{ .name = "decl/script-none-enum-var", .source = "enum x { A }\nvar x;\n", .expect = &.{.{ .start = 17, .end = 18 }} },
-    .{ .name = "decl/script-none-fn-class", .source = "function x() {}\nclass x {}\n", .expect = &.{.{ .start = 22, .end = 23 }} },
+    .{ .name = "decl/script-none-fn-class", .source = "function x() {}\nclass x {}\n", .expect = &.{ .{ .start = 9, .end = 10 }, .{ .start = 22, .end = 23 }, .{ .start = 22, .end = 23 } } },
     .{ .name = "decl/script-none-fn-const", .source = "function x() {}\nconst x = 1;\n", .expect = &.{.{ .start = 22, .end = 23 }} },
     .{ .name = "decl/script-none-fn-enum", .source = "function x() {}\nenum x { A }\n", .expect = &.{.{ .start = 21, .end = 22 }} },
     .{ .name = "decl/script-none-fn-fn", .source = "function x() {}\nfunction x() {}\n", .expect = &.{ .{ .start = 9, .end = 10 }, .{ .start = 25, .end = 26 } } },
@@ -1025,7 +1025,7 @@ const decl_cases = [_]Case{
     .{ .name = "decl/static-none-class-class", .source = "class C { static {\n  class x {}\n  class x {}\n} }\n", .expect = &.{.{ .start = 40, .end = 41 }} },
     .{ .name = "decl/static-none-class-const", .source = "class C { static {\n  class x {}\n  const x = 1;\n} }\n", .expect = &.{.{ .start = 40, .end = 41 }} },
     .{ .name = "decl/static-none-class-enum", .source = "class C { static {\n  class x {}\n  enum x { A }\n} }\n", .expect = &.{.{ .start = 39, .end = 40 }} },
-    .{ .name = "decl/static-none-class-fn", .source = "class C { static {\n  class x {}\n  function x() {}\n} }\n", .expect = &.{.{ .start = 43, .end = 44 }} },
+    .{ .name = "decl/static-none-class-fn", .source = "class C { static {\n  class x {}\n  function x() {}\n} }\n", .expect = &.{ .{ .start = 27, .end = 28 }, .{ .start = 43, .end = 44 }, .{ .start = 43, .end = 44 } } },
     .{ .name = "decl/static-none-class-iface", .source = "class C { static {\n  class x {}\n  interface x {}\n} }\n", .expect = &.{} },
     .{ .name = "decl/static-none-class-let", .source = "class C { static {\n  class x {}\n  let x;\n} }\n", .expect = &.{.{ .start = 38, .end = 39 }} },
     .{ .name = "decl/static-none-class-ns", .source = "class C { static {\n  class x {}\n  namespace x {}\n} }\n", .expect = &.{.{ .start = 34, .end = 43 }} },
@@ -1049,7 +1049,7 @@ const decl_cases = [_]Case{
     .{ .name = "decl/static-none-enum-ns", .source = "class C { static {\n  enum x { A }\n  namespace x {}\n} }\n", .expect = &.{.{ .start = 36, .end = 45 }} },
     .{ .name = "decl/static-none-enum-type", .source = "class C { static {\n  enum x { A }\n  type x = number;\n} }\n", .expect = &.{.{ .start = 41, .end = 42 }} },
     .{ .name = "decl/static-none-enum-var", .source = "class C { static {\n  enum x { A }\n  var x;\n} }\n", .expect = &.{.{ .start = 40, .end = 41 }} },
-    .{ .name = "decl/static-none-fn-class", .source = "class C { static {\n  function x() {}\n  class x {}\n} }\n", .expect = &.{.{ .start = 45, .end = 46 }} },
+    .{ .name = "decl/static-none-fn-class", .source = "class C { static {\n  function x() {}\n  class x {}\n} }\n", .expect = &.{ .{ .start = 30, .end = 31 }, .{ .start = 45, .end = 46 }, .{ .start = 45, .end = 46 } } },
     .{ .name = "decl/static-none-fn-const", .source = "class C { static {\n  function x() {}\n  const x = 1;\n} }\n", .expect = &.{.{ .start = 45, .end = 46 }} },
     .{ .name = "decl/static-none-fn-enum", .source = "class C { static {\n  function x() {}\n  enum x { A }\n} }\n", .expect = &.{.{ .start = 44, .end = 45 }} },
     .{ .name = "decl/static-none-fn-fn", .source = "class C { static {\n  function x() {}\n  function x() {}\n} }\n", .expect = &.{ .{ .start = 30, .end = 31 }, .{ .start = 48, .end = 49 } } },
@@ -1106,7 +1106,7 @@ const decl_cases = [_]Case{
     .{ .name = "decl/switch-none-class-class", .source = "switch (1) { case 1:\n  class x {}\n  class x {}\n}\nexport {};\n", .expect = &.{.{ .start = 42, .end = 43 }} },
     .{ .name = "decl/switch-none-class-const", .source = "switch (1) { case 1:\n  class x {}\n  const x = 1;\n}\nexport {};\n", .expect = &.{.{ .start = 42, .end = 43 }} },
     .{ .name = "decl/switch-none-class-enum", .source = "switch (1) { case 1:\n  class x {}\n  enum x { A }\n}\nexport {};\n", .expect = &.{.{ .start = 41, .end = 42 }} },
-    .{ .name = "decl/switch-none-class-fn", .source = "switch (1) { case 1:\n  class x {}\n  function x() {}\n}\nexport {};\n", .expect = &.{.{ .start = 45, .end = 46 }} },
+    .{ .name = "decl/switch-none-class-fn", .source = "switch (1) { case 1:\n  class x {}\n  function x() {}\n}\nexport {};\n", .expect = &.{ .{ .start = 29, .end = 30 }, .{ .start = 45, .end = 46 }, .{ .start = 45, .end = 46 } } },
     .{ .name = "decl/switch-none-class-iface", .source = "switch (1) { case 1:\n  class x {}\n  interface x {}\n}\nexport {};\n", .expect = &.{} },
     .{ .name = "decl/switch-none-class-let", .source = "switch (1) { case 1:\n  class x {}\n  let x;\n}\nexport {};\n", .expect = &.{.{ .start = 40, .end = 41 }} },
     .{ .name = "decl/switch-none-class-ns", .source = "switch (1) { case 1:\n  class x {}\n  namespace x {}\n}\nexport {};\n", .expect = &.{.{ .start = 36, .end = 45 }} },
@@ -1130,7 +1130,7 @@ const decl_cases = [_]Case{
     .{ .name = "decl/switch-none-enum-ns", .source = "switch (1) { case 1:\n  enum x { A }\n  namespace x {}\n}\nexport {};\n", .expect = &.{.{ .start = 38, .end = 47 }} },
     .{ .name = "decl/switch-none-enum-type", .source = "switch (1) { case 1:\n  enum x { A }\n  type x = number;\n}\nexport {};\n", .expect = &.{.{ .start = 43, .end = 44 }} },
     .{ .name = "decl/switch-none-enum-var", .source = "switch (1) { case 1:\n  enum x { A }\n  var x;\n}\nexport {};\n", .expect = &.{} },
-    .{ .name = "decl/switch-none-fn-class", .source = "switch (1) { case 1:\n  function x() {}\n  class x {}\n}\nexport {};\n", .expect = &.{.{ .start = 47, .end = 48 }} },
+    .{ .name = "decl/switch-none-fn-class", .source = "switch (1) { case 1:\n  function x() {}\n  class x {}\n}\nexport {};\n", .expect = &.{ .{ .start = 32, .end = 33 }, .{ .start = 47, .end = 48 }, .{ .start = 47, .end = 48 } } },
     .{ .name = "decl/switch-none-fn-const", .source = "switch (1) { case 1:\n  function x() {}\n  const x = 1;\n}\nexport {};\n", .expect = &.{.{ .start = 47, .end = 48 }} },
     .{ .name = "decl/switch-none-fn-enum", .source = "switch (1) { case 1:\n  function x() {}\n  enum x { A }\n}\nexport {};\n", .expect = &.{.{ .start = 46, .end = 47 }} },
     .{ .name = "decl/switch-none-fn-fn", .source = "switch (1) { case 1:\n  function x() {}\n  function x() {}\n}\nexport {};\n", .expect = &.{ .{ .start = 32, .end = 33 }, .{ .start = 50, .end = 51 } } },
@@ -1199,15 +1199,15 @@ const default_cases = [_]Case{
     .{ .name = "default/2-class-anon-class-anon", .source = "const x = 1;\nexport default class {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 } } },
     .{ .name = "default/2-class-anon-class-named", .source = "const x = 1;\nexport default class {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 58, .end = 59 } } },
     .{ .name = "default/2-class-anon-expr", .source = "const x = 1;\nexport default class {}\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 54 } } },
-    .{ .name = "default/2-class-anon-fn-anon", .source = "const x = 1;\nexport default class {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 } } },
-    .{ .name = "default/2-class-anon-fn-named", .source = "const x = 1;\nexport default class {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 61, .end = 62 } } },
+    .{ .name = "default/2-class-anon-fn-anon", .source = "const x = 1;\nexport default class {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 37, .end = 43 } } },
+    .{ .name = "default/2-class-anon-fn-named", .source = "const x = 1;\nexport default class {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 61, .end = 62 }, .{ .start = 61, .end = 62 } } },
     .{ .name = "default/2-class-anon-iface", .source = "const x = 1;\nexport default class {}\nexport default interface I {}\n", .expect = &.{} },
     .{ .name = "default/2-class-named-alias", .source = "const x = 1;\nexport default class A {}\nexport { x as default };\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 48, .end = 60 }, .{ .start = 48, .end = 60 } } },
     .{ .name = "default/2-class-named-class-anon", .source = "const x = 1;\nexport default class A {}\nexport default class {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 } } },
     .{ .name = "default/2-class-named-class-named", .source = "const x = 1;\nexport default class A {}\nexport default class A {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 60, .end = 61 }, .{ .start = 60, .end = 61 } } },
     .{ .name = "default/2-class-named-expr", .source = "const x = 1;\nexport default class A {}\nexport default 0;\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 56 } } },
-    .{ .name = "default/2-class-named-fn-anon", .source = "const x = 1;\nexport default class A {}\nexport default function () {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 } } },
-    .{ .name = "default/2-class-named-fn-named", .source = "const x = 1;\nexport default class A {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 63, .end = 64 } } },
+    .{ .name = "default/2-class-named-fn-anon", .source = "const x = 1;\nexport default class A {}\nexport default function () {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 39, .end = 45 } } },
+    .{ .name = "default/2-class-named-fn-named", .source = "const x = 1;\nexport default class A {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 63, .end = 64 }, .{ .start = 63, .end = 64 } } },
     .{ .name = "default/2-class-named-iface", .source = "const x = 1;\nexport default class A {}\nexport default interface I {}\n", .expect = &.{} },
     .{ .name = "default/2-expr-alias", .source = "const x = 1;\nexport default 0;\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 40, .end = 52 }, .{ .start = 40, .end = 52 } } },
     .{ .name = "default/2-expr-class-anon", .source = "const x = 1;\nexport default 0;\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 31, .end = 37 } } },
@@ -1217,15 +1217,15 @@ const default_cases = [_]Case{
     .{ .name = "default/2-expr-fn-named", .source = "const x = 1;\nexport default 0;\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 55, .end = 56 } } },
     .{ .name = "default/2-expr-iface", .source = "const x = 1;\nexport default 0;\nexport default interface I {}\n", .expect = &.{} },
     .{ .name = "default/2-fn-anon-alias", .source = "const x = 1;\nexport default function () {}\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 52, .end = 64 }, .{ .start = 52, .end = 64 } } },
-    .{ .name = "default/2-fn-anon-class-anon", .source = "const x = 1;\nexport default function () {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 } } },
-    .{ .name = "default/2-fn-anon-class-named", .source = "const x = 1;\nexport default function () {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 64, .end = 65 } } },
+    .{ .name = "default/2-fn-anon-class-anon", .source = "const x = 1;\nexport default function () {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 43, .end = 49 } } },
+    .{ .name = "default/2-fn-anon-class-named", .source = "const x = 1;\nexport default function () {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 64, .end = 65 }, .{ .start = 64, .end = 65 } } },
     .{ .name = "default/2-fn-anon-expr", .source = "const x = 1;\nexport default function () {}\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 60 } } },
     .{ .name = "default/2-fn-anon-fn-anon", .source = "const x = 1;\nexport default function () {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 } } },
     .{ .name = "default/2-fn-anon-fn-named", .source = "const x = 1;\nexport default function () {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 67, .end = 68 }, .{ .start = 13, .end = 19 }, .{ .start = 67, .end = 68 } } },
     .{ .name = "default/2-fn-anon-iface", .source = "const x = 1;\nexport default function () {}\nexport default interface I {}\n", .expect = &.{} },
     .{ .name = "default/2-fn-named-alias", .source = "const x = 1;\nexport default function f() {}\nexport { x as default };\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 53, .end = 65 }, .{ .start = 53, .end = 65 } } },
-    .{ .name = "default/2-fn-named-class-anon", .source = "const x = 1;\nexport default function f() {}\nexport default class {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 } } },
-    .{ .name = "default/2-fn-named-class-named", .source = "const x = 1;\nexport default function f() {}\nexport default class A {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 65, .end = 66 } } },
+    .{ .name = "default/2-fn-named-class-anon", .source = "const x = 1;\nexport default function f() {}\nexport default class {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 44, .end = 50 } } },
+    .{ .name = "default/2-fn-named-class-named", .source = "const x = 1;\nexport default function f() {}\nexport default class A {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 65, .end = 66 }, .{ .start = 65, .end = 66 } } },
     .{ .name = "default/2-fn-named-expr", .source = "const x = 1;\nexport default function f() {}\nexport default 0;\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 61 } } },
     .{ .name = "default/2-fn-named-fn-anon", .source = "const x = 1;\nexport default function f() {}\nexport default function () {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 } } },
     .{ .name = "default/2-fn-named-fn-named", .source = "const x = 1;\nexport default function f() {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 68, .end = 69 }, .{ .start = 37, .end = 38 }, .{ .start = 68, .end = 69 } } },
@@ -1248,15 +1248,15 @@ const default_cases = [_]Case{
     .{ .name = "default/3-alias-class-anon-class-anon", .source = "const x = 1;\nexport { x as default };\nexport default class {}\nexport default class {}\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 62, .end = 68 } } },
     .{ .name = "default/3-alias-class-anon-class-named", .source = "const x = 1;\nexport { x as default };\nexport default class {}\nexport default class A {}\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 83, .end = 84 } } },
     .{ .name = "default/3-alias-class-anon-expr", .source = "const x = 1;\nexport { x as default };\nexport default class {}\nexport default 0;\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 62, .end = 79 } } },
-    .{ .name = "default/3-alias-class-anon-fn-anon", .source = "const x = 1;\nexport { x as default };\nexport default class {}\nexport default function () {}\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 62, .end = 68 } } },
-    .{ .name = "default/3-alias-class-anon-fn-named", .source = "const x = 1;\nexport { x as default };\nexport default class {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 86, .end = 87 } } },
+    .{ .name = "default/3-alias-class-anon-fn-anon", .source = "const x = 1;\nexport { x as default };\nexport default class {}\nexport default function () {}\n", .expect = &.{ .{ .start = 38, .end = 44 }, .{ .start = 62, .end = 68 }, .{ .start = 22, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 62, .end = 68 } } },
+    .{ .name = "default/3-alias-class-anon-fn-named", .source = "const x = 1;\nexport { x as default };\nexport default class {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 38, .end = 44 }, .{ .start = 86, .end = 87 }, .{ .start = 22, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 86, .end = 87 } } },
     .{ .name = "default/3-alias-class-anon-iface", .source = "const x = 1;\nexport { x as default };\nexport default class {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 87, .end = 88 }, .{ .start = 22, .end = 34 } } },
     .{ .name = "default/3-alias-class-named-alias", .source = "const x = 1;\nexport { x as default };\nexport default class A {}\nexport { x as default };\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 59, .end = 60 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 59, .end = 60 }, .{ .start = 78, .end = 85 } } },
     .{ .name = "default/3-alias-class-named-class-anon", .source = "const x = 1;\nexport { x as default };\nexport default class A {}\nexport default class {}\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 59, .end = 60 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 59, .end = 60 }, .{ .start = 64, .end = 70 } } },
     .{ .name = "default/3-alias-class-named-class-named", .source = "const x = 1;\nexport { x as default };\nexport default class A {}\nexport default class A {}\n", .expect = &.{ .{ .start = 85, .end = 86 }, .{ .start = 22, .end = 34 }, .{ .start = 59, .end = 60 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 59, .end = 60 }, .{ .start = 85, .end = 86 } } },
     .{ .name = "default/3-alias-class-named-expr", .source = "const x = 1;\nexport { x as default };\nexport default class A {}\nexport default 0;\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 59, .end = 60 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 59, .end = 60 }, .{ .start = 64, .end = 81 } } },
-    .{ .name = "default/3-alias-class-named-fn-anon", .source = "const x = 1;\nexport { x as default };\nexport default class A {}\nexport default function () {}\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 59, .end = 60 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 59, .end = 60 }, .{ .start = 64, .end = 70 } } },
-    .{ .name = "default/3-alias-class-named-fn-named", .source = "const x = 1;\nexport { x as default };\nexport default class A {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 59, .end = 60 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 59, .end = 60 }, .{ .start = 88, .end = 89 } } },
+    .{ .name = "default/3-alias-class-named-fn-anon", .source = "const x = 1;\nexport { x as default };\nexport default class A {}\nexport default function () {}\n", .expect = &.{ .{ .start = 59, .end = 60 }, .{ .start = 64, .end = 70 }, .{ .start = 22, .end = 34 }, .{ .start = 59, .end = 60 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 59, .end = 60 }, .{ .start = 64, .end = 70 } } },
+    .{ .name = "default/3-alias-class-named-fn-named", .source = "const x = 1;\nexport { x as default };\nexport default class A {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 59, .end = 60 }, .{ .start = 88, .end = 89 }, .{ .start = 22, .end = 34 }, .{ .start = 59, .end = 60 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 59, .end = 60 }, .{ .start = 88, .end = 89 } } },
     .{ .name = "default/3-alias-class-named-iface", .source = "const x = 1;\nexport { x as default };\nexport default class A {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 59, .end = 60 }, .{ .start = 89, .end = 90 }, .{ .start = 22, .end = 34 } } },
     .{ .name = "default/3-alias-expr-alias", .source = "const x = 1;\nexport { x as default };\nexport default 0;\nexport { x as default };\n", .expect = &.{ .{ .start = 27, .end = 34 }, .{ .start = 38, .end = 55 }, .{ .start = 70, .end = 77 } } },
     .{ .name = "default/3-alias-expr-class-anon", .source = "const x = 1;\nexport { x as default };\nexport default 0;\nexport default class {}\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 56, .end = 62 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 38, .end = 55 } } },
@@ -1266,15 +1266,15 @@ const default_cases = [_]Case{
     .{ .name = "default/3-alias-expr-fn-named", .source = "const x = 1;\nexport { x as default };\nexport default 0;\nexport default function f() {}\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 80, .end = 81 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 38, .end = 55 } } },
     .{ .name = "default/3-alias-expr-iface", .source = "const x = 1;\nexport { x as default };\nexport default 0;\nexport default interface I {}\n", .expect = &.{ .{ .start = 27, .end = 34 }, .{ .start = 38, .end = 55 } } },
     .{ .name = "default/3-alias-fn-anon-alias", .source = "const x = 1;\nexport { x as default };\nexport default function () {}\nexport { x as default };\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 82, .end = 89 } } },
-    .{ .name = "default/3-alias-fn-anon-class-anon", .source = "const x = 1;\nexport { x as default };\nexport default function () {}\nexport default class {}\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 68, .end = 74 } } },
-    .{ .name = "default/3-alias-fn-anon-class-named", .source = "const x = 1;\nexport { x as default };\nexport default function () {}\nexport default class A {}\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 89, .end = 90 } } },
+    .{ .name = "default/3-alias-fn-anon-class-anon", .source = "const x = 1;\nexport { x as default };\nexport default function () {}\nexport default class {}\n", .expect = &.{ .{ .start = 38, .end = 44 }, .{ .start = 68, .end = 74 }, .{ .start = 22, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 68, .end = 74 } } },
+    .{ .name = "default/3-alias-fn-anon-class-named", .source = "const x = 1;\nexport { x as default };\nexport default function () {}\nexport default class A {}\n", .expect = &.{ .{ .start = 38, .end = 44 }, .{ .start = 89, .end = 90 }, .{ .start = 22, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 89, .end = 90 } } },
     .{ .name = "default/3-alias-fn-anon-expr", .source = "const x = 1;\nexport { x as default };\nexport default function () {}\nexport default 0;\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 68, .end = 85 } } },
     .{ .name = "default/3-alias-fn-anon-fn-anon", .source = "const x = 1;\nexport { x as default };\nexport default function () {}\nexport default function () {}\n", .expect = &.{ .{ .start = 38, .end = 44 }, .{ .start = 68, .end = 74 }, .{ .start = 22, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 68, .end = 74 }, .{ .start = 22, .end = 34 } } },
     .{ .name = "default/3-alias-fn-anon-fn-named", .source = "const x = 1;\nexport { x as default };\nexport default function () {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 38, .end = 44 }, .{ .start = 92, .end = 93 }, .{ .start = 22, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 92, .end = 93 }, .{ .start = 22, .end = 34 } } },
     .{ .name = "default/3-alias-fn-anon-iface", .source = "const x = 1;\nexport { x as default };\nexport default function () {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 38, .end = 44 }, .{ .start = 93, .end = 94 }, .{ .start = 22, .end = 34 } } },
     .{ .name = "default/3-alias-fn-named-alias", .source = "const x = 1;\nexport { x as default };\nexport default function f() {}\nexport { x as default };\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 62, .end = 63 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 62, .end = 63 }, .{ .start = 83, .end = 90 } } },
-    .{ .name = "default/3-alias-fn-named-class-anon", .source = "const x = 1;\nexport { x as default };\nexport default function f() {}\nexport default class {}\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 62, .end = 63 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 62, .end = 63 }, .{ .start = 69, .end = 75 } } },
-    .{ .name = "default/3-alias-fn-named-class-named", .source = "const x = 1;\nexport { x as default };\nexport default function f() {}\nexport default class A {}\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 62, .end = 63 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 62, .end = 63 }, .{ .start = 90, .end = 91 } } },
+    .{ .name = "default/3-alias-fn-named-class-anon", .source = "const x = 1;\nexport { x as default };\nexport default function f() {}\nexport default class {}\n", .expect = &.{ .{ .start = 62, .end = 63 }, .{ .start = 69, .end = 75 }, .{ .start = 22, .end = 34 }, .{ .start = 62, .end = 63 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 62, .end = 63 }, .{ .start = 69, .end = 75 } } },
+    .{ .name = "default/3-alias-fn-named-class-named", .source = "const x = 1;\nexport { x as default };\nexport default function f() {}\nexport default class A {}\n", .expect = &.{ .{ .start = 62, .end = 63 }, .{ .start = 90, .end = 91 }, .{ .start = 22, .end = 34 }, .{ .start = 62, .end = 63 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 62, .end = 63 }, .{ .start = 90, .end = 91 } } },
     .{ .name = "default/3-alias-fn-named-expr", .source = "const x = 1;\nexport { x as default };\nexport default function f() {}\nexport default 0;\n", .expect = &.{ .{ .start = 22, .end = 34 }, .{ .start = 62, .end = 63 }, .{ .start = 22, .end = 34 }, .{ .start = 27, .end = 34 }, .{ .start = 62, .end = 63 }, .{ .start = 69, .end = 86 } } },
     .{ .name = "default/3-alias-fn-named-fn-anon", .source = "const x = 1;\nexport { x as default };\nexport default function f() {}\nexport default function () {}\n", .expect = &.{ .{ .start = 62, .end = 63 }, .{ .start = 69, .end = 75 }, .{ .start = 22, .end = 34 }, .{ .start = 62, .end = 63 }, .{ .start = 69, .end = 75 }, .{ .start = 22, .end = 34 } } },
     .{ .name = "default/3-alias-fn-named-fn-named", .source = "const x = 1;\nexport { x as default };\nexport default function f() {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 62, .end = 63 }, .{ .start = 93, .end = 94 }, .{ .start = 22, .end = 34 }, .{ .start = 62, .end = 63 }, .{ .start = 93, .end = 94 }, .{ .start = 22, .end = 34 } } },
@@ -1290,99 +1290,99 @@ const default_cases = [_]Case{
     .{ .name = "default/3-class-anon-alias-class-anon", .source = "const x = 1;\nexport default class {}\nexport { x as default };\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 46, .end = 58 }, .{ .start = 46, .end = 58 }, .{ .start = 51, .end = 58 }, .{ .start = 62, .end = 68 } } },
     .{ .name = "default/3-class-anon-alias-class-named", .source = "const x = 1;\nexport default class {}\nexport { x as default };\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 46, .end = 58 }, .{ .start = 46, .end = 58 }, .{ .start = 51, .end = 58 }, .{ .start = 83, .end = 84 } } },
     .{ .name = "default/3-class-anon-alias-expr", .source = "const x = 1;\nexport default class {}\nexport { x as default };\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 46, .end = 58 }, .{ .start = 46, .end = 58 }, .{ .start = 51, .end = 58 }, .{ .start = 62, .end = 79 } } },
-    .{ .name = "default/3-class-anon-alias-fn-anon", .source = "const x = 1;\nexport default class {}\nexport { x as default };\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 46, .end = 58 }, .{ .start = 46, .end = 58 }, .{ .start = 51, .end = 58 }, .{ .start = 62, .end = 68 } } },
-    .{ .name = "default/3-class-anon-alias-fn-named", .source = "const x = 1;\nexport default class {}\nexport { x as default };\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 46, .end = 58 }, .{ .start = 46, .end = 58 }, .{ .start = 51, .end = 58 }, .{ .start = 86, .end = 87 } } },
+    .{ .name = "default/3-class-anon-alias-fn-anon", .source = "const x = 1;\nexport default class {}\nexport { x as default };\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 62, .end = 68 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 46, .end = 58 }, .{ .start = 46, .end = 58 }, .{ .start = 51, .end = 58 }, .{ .start = 62, .end = 68 } } },
+    .{ .name = "default/3-class-anon-alias-fn-named", .source = "const x = 1;\nexport default class {}\nexport { x as default };\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 86, .end = 87 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 46, .end = 58 }, .{ .start = 46, .end = 58 }, .{ .start = 51, .end = 58 }, .{ .start = 86, .end = 87 } } },
     .{ .name = "default/3-class-anon-alias-iface", .source = "const x = 1;\nexport default class {}\nexport { x as default };\nexport default interface I {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 46, .end = 58 }, .{ .start = 87, .end = 88 }, .{ .start = 46, .end = 58 } } },
     .{ .name = "default/3-class-anon-class-anon-alias", .source = "const x = 1;\nexport default class {}\nexport default class {}\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 70, .end = 82 }, .{ .start = 70, .end = 82 } } },
     .{ .name = "default/3-class-anon-class-anon-class-anon", .source = "const x = 1;\nexport default class {}\nexport default class {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 61, .end = 67 } } },
     .{ .name = "default/3-class-anon-class-anon-class-named", .source = "const x = 1;\nexport default class {}\nexport default class {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 82, .end = 83 } } },
     .{ .name = "default/3-class-anon-class-anon-expr", .source = "const x = 1;\nexport default class {}\nexport default class {}\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 61, .end = 78 } } },
-    .{ .name = "default/3-class-anon-class-anon-fn-anon", .source = "const x = 1;\nexport default class {}\nexport default class {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 61, .end = 67 } } },
-    .{ .name = "default/3-class-anon-class-anon-fn-named", .source = "const x = 1;\nexport default class {}\nexport default class {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 85, .end = 86 } } },
+    .{ .name = "default/3-class-anon-class-anon-fn-anon", .source = "const x = 1;\nexport default class {}\nexport default class {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 61, .end = 67 }, .{ .start = 61, .end = 67 } } },
+    .{ .name = "default/3-class-anon-class-anon-fn-named", .source = "const x = 1;\nexport default class {}\nexport default class {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 85, .end = 86 }, .{ .start = 85, .end = 86 } } },
     .{ .name = "default/3-class-anon-class-anon-iface", .source = "const x = 1;\nexport default class {}\nexport default class {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 } } },
     .{ .name = "default/3-class-anon-class-named-alias", .source = "const x = 1;\nexport default class {}\nexport default class A {}\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 58, .end = 59 }, .{ .start = 72, .end = 84 }, .{ .start = 72, .end = 84 } } },
     .{ .name = "default/3-class-anon-class-named-class-anon", .source = "const x = 1;\nexport default class {}\nexport default class A {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 58, .end = 59 }, .{ .start = 63, .end = 69 } } },
     .{ .name = "default/3-class-anon-class-named-class-named", .source = "const x = 1;\nexport default class {}\nexport default class A {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 58, .end = 59 }, .{ .start = 84, .end = 85 }, .{ .start = 84, .end = 85 } } },
     .{ .name = "default/3-class-anon-class-named-expr", .source = "const x = 1;\nexport default class {}\nexport default class A {}\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 58, .end = 59 }, .{ .start = 63, .end = 80 } } },
-    .{ .name = "default/3-class-anon-class-named-fn-anon", .source = "const x = 1;\nexport default class {}\nexport default class A {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 58, .end = 59 }, .{ .start = 63, .end = 69 } } },
-    .{ .name = "default/3-class-anon-class-named-fn-named", .source = "const x = 1;\nexport default class {}\nexport default class A {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 58, .end = 59 }, .{ .start = 87, .end = 88 } } },
+    .{ .name = "default/3-class-anon-class-named-fn-anon", .source = "const x = 1;\nexport default class {}\nexport default class A {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 58, .end = 59 }, .{ .start = 63, .end = 69 }, .{ .start = 63, .end = 69 } } },
+    .{ .name = "default/3-class-anon-class-named-fn-named", .source = "const x = 1;\nexport default class {}\nexport default class A {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 58, .end = 59 }, .{ .start = 87, .end = 88 }, .{ .start = 87, .end = 88 } } },
     .{ .name = "default/3-class-anon-class-named-iface", .source = "const x = 1;\nexport default class {}\nexport default class A {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 58, .end = 59 } } },
     .{ .name = "default/3-class-anon-expr-alias", .source = "const x = 1;\nexport default class {}\nexport default 0;\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 54 }, .{ .start = 64, .end = 76 }, .{ .start = 64, .end = 76 } } },
     .{ .name = "default/3-class-anon-expr-class-anon", .source = "const x = 1;\nexport default class {}\nexport default 0;\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 54 }, .{ .start = 55, .end = 61 } } },
     .{ .name = "default/3-class-anon-expr-class-named", .source = "const x = 1;\nexport default class {}\nexport default 0;\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 54 }, .{ .start = 76, .end = 77 } } },
     .{ .name = "default/3-class-anon-expr-expr", .source = "const x = 1;\nexport default class {}\nexport default 0;\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 54 }, .{ .start = 55, .end = 72 } } },
-    .{ .name = "default/3-class-anon-expr-fn-anon", .source = "const x = 1;\nexport default class {}\nexport default 0;\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 54 }, .{ .start = 55, .end = 61 } } },
-    .{ .name = "default/3-class-anon-expr-fn-named", .source = "const x = 1;\nexport default class {}\nexport default 0;\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 54 }, .{ .start = 79, .end = 80 } } },
+    .{ .name = "default/3-class-anon-expr-fn-anon", .source = "const x = 1;\nexport default class {}\nexport default 0;\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 54 }, .{ .start = 55, .end = 61 }, .{ .start = 55, .end = 61 } } },
+    .{ .name = "default/3-class-anon-expr-fn-named", .source = "const x = 1;\nexport default class {}\nexport default 0;\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 54 }, .{ .start = 79, .end = 80 }, .{ .start = 79, .end = 80 } } },
     .{ .name = "default/3-class-anon-expr-iface", .source = "const x = 1;\nexport default class {}\nexport default 0;\nexport default interface I {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 54 } } },
-    .{ .name = "default/3-class-anon-fn-anon-alias", .source = "const x = 1;\nexport default class {}\nexport default function () {}\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 76, .end = 88 }, .{ .start = 76, .end = 88 } } },
-    .{ .name = "default/3-class-anon-fn-anon-class-anon", .source = "const x = 1;\nexport default class {}\nexport default function () {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 67, .end = 73 } } },
-    .{ .name = "default/3-class-anon-fn-anon-class-named", .source = "const x = 1;\nexport default class {}\nexport default function () {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 88, .end = 89 } } },
-    .{ .name = "default/3-class-anon-fn-anon-expr", .source = "const x = 1;\nexport default class {}\nexport default function () {}\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 67, .end = 84 } } },
-    .{ .name = "default/3-class-anon-fn-anon-fn-anon", .source = "const x = 1;\nexport default class {}\nexport default function () {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 37, .end = 43 }, .{ .start = 67, .end = 73 }, .{ .start = 67, .end = 73 } } },
-    .{ .name = "default/3-class-anon-fn-anon-fn-named", .source = "const x = 1;\nexport default class {}\nexport default function () {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 37, .end = 43 }, .{ .start = 91, .end = 92 }, .{ .start = 91, .end = 92 } } },
-    .{ .name = "default/3-class-anon-fn-anon-iface", .source = "const x = 1;\nexport default class {}\nexport default function () {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 } } },
-    .{ .name = "default/3-class-anon-fn-named-alias", .source = "const x = 1;\nexport default class {}\nexport default function f() {}\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 61, .end = 62 }, .{ .start = 77, .end = 89 }, .{ .start = 77, .end = 89 } } },
-    .{ .name = "default/3-class-anon-fn-named-class-anon", .source = "const x = 1;\nexport default class {}\nexport default function f() {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 61, .end = 62 }, .{ .start = 68, .end = 74 } } },
-    .{ .name = "default/3-class-anon-fn-named-class-named", .source = "const x = 1;\nexport default class {}\nexport default function f() {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 61, .end = 62 }, .{ .start = 89, .end = 90 } } },
-    .{ .name = "default/3-class-anon-fn-named-expr", .source = "const x = 1;\nexport default class {}\nexport default function f() {}\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 61, .end = 62 }, .{ .start = 68, .end = 85 } } },
-    .{ .name = "default/3-class-anon-fn-named-fn-anon", .source = "const x = 1;\nexport default class {}\nexport default function f() {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 61, .end = 62 }, .{ .start = 61, .end = 62 }, .{ .start = 68, .end = 74 }, .{ .start = 68, .end = 74 } } },
-    .{ .name = "default/3-class-anon-fn-named-fn-named", .source = "const x = 1;\nexport default class {}\nexport default function f() {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 61, .end = 62 }, .{ .start = 61, .end = 62 }, .{ .start = 92, .end = 93 }, .{ .start = 92, .end = 93 } } },
-    .{ .name = "default/3-class-anon-fn-named-iface", .source = "const x = 1;\nexport default class {}\nexport default function f() {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 61, .end = 62 } } },
+    .{ .name = "default/3-class-anon-fn-anon-alias", .source = "const x = 1;\nexport default class {}\nexport default function () {}\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 76, .end = 88 }, .{ .start = 76, .end = 88 } } },
+    .{ .name = "default/3-class-anon-fn-anon-class-anon", .source = "const x = 1;\nexport default class {}\nexport default function () {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 37, .end = 43 }, .{ .start = 67, .end = 73 } } },
+    .{ .name = "default/3-class-anon-fn-anon-class-named", .source = "const x = 1;\nexport default class {}\nexport default function () {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 37, .end = 43 }, .{ .start = 88, .end = 89 } } },
+    .{ .name = "default/3-class-anon-fn-anon-expr", .source = "const x = 1;\nexport default class {}\nexport default function () {}\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 37, .end = 43 }, .{ .start = 67, .end = 84 } } },
+    .{ .name = "default/3-class-anon-fn-anon-fn-anon", .source = "const x = 1;\nexport default class {}\nexport default function () {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 37, .end = 43 }, .{ .start = 37, .end = 43 }, .{ .start = 67, .end = 73 }, .{ .start = 67, .end = 73 }, .{ .start = 67, .end = 73 } } },
+    .{ .name = "default/3-class-anon-fn-anon-fn-named", .source = "const x = 1;\nexport default class {}\nexport default function () {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 37, .end = 43 }, .{ .start = 37, .end = 43 }, .{ .start = 91, .end = 92 }, .{ .start = 91, .end = 92 }, .{ .start = 91, .end = 92 } } },
+    .{ .name = "default/3-class-anon-fn-anon-iface", .source = "const x = 1;\nexport default class {}\nexport default function () {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 37, .end = 43 }, .{ .start = 37, .end = 43 } } },
+    .{ .name = "default/3-class-anon-fn-named-alias", .source = "const x = 1;\nexport default class {}\nexport default function f() {}\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 61, .end = 62 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 61, .end = 62 }, .{ .start = 77, .end = 89 }, .{ .start = 77, .end = 89 } } },
+    .{ .name = "default/3-class-anon-fn-named-class-anon", .source = "const x = 1;\nexport default class {}\nexport default function f() {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 61, .end = 62 }, .{ .start = 61, .end = 62 }, .{ .start = 68, .end = 74 } } },
+    .{ .name = "default/3-class-anon-fn-named-class-named", .source = "const x = 1;\nexport default class {}\nexport default function f() {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 61, .end = 62 }, .{ .start = 61, .end = 62 }, .{ .start = 89, .end = 90 } } },
+    .{ .name = "default/3-class-anon-fn-named-expr", .source = "const x = 1;\nexport default class {}\nexport default function f() {}\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 61, .end = 62 }, .{ .start = 61, .end = 62 }, .{ .start = 68, .end = 85 } } },
+    .{ .name = "default/3-class-anon-fn-named-fn-anon", .source = "const x = 1;\nexport default class {}\nexport default function f() {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 61, .end = 62 }, .{ .start = 61, .end = 62 }, .{ .start = 61, .end = 62 }, .{ .start = 68, .end = 74 }, .{ .start = 68, .end = 74 }, .{ .start = 68, .end = 74 } } },
+    .{ .name = "default/3-class-anon-fn-named-fn-named", .source = "const x = 1;\nexport default class {}\nexport default function f() {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 61, .end = 62 }, .{ .start = 61, .end = 62 }, .{ .start = 61, .end = 62 }, .{ .start = 92, .end = 93 }, .{ .start = 92, .end = 93 }, .{ .start = 92, .end = 93 } } },
+    .{ .name = "default/3-class-anon-fn-named-iface", .source = "const x = 1;\nexport default class {}\nexport default function f() {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 61, .end = 62 }, .{ .start = 61, .end = 62 } } },
     .{ .name = "default/3-class-anon-iface-alias", .source = "const x = 1;\nexport default class {}\nexport default interface I {}\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 62, .end = 63 }, .{ .start = 76, .end = 88 }, .{ .start = 76, .end = 88 } } },
     .{ .name = "default/3-class-anon-iface-class-anon", .source = "const x = 1;\nexport default class {}\nexport default interface I {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 62, .end = 63 }, .{ .start = 67, .end = 73 } } },
     .{ .name = "default/3-class-anon-iface-class-named", .source = "const x = 1;\nexport default class {}\nexport default interface I {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 62, .end = 63 }, .{ .start = 88, .end = 89 } } },
     .{ .name = "default/3-class-anon-iface-expr", .source = "const x = 1;\nexport default class {}\nexport default interface I {}\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 62, .end = 63 }, .{ .start = 67, .end = 84 } } },
-    .{ .name = "default/3-class-anon-iface-fn-anon", .source = "const x = 1;\nexport default class {}\nexport default interface I {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 62, .end = 63 }, .{ .start = 67, .end = 73 } } },
-    .{ .name = "default/3-class-anon-iface-fn-named", .source = "const x = 1;\nexport default class {}\nexport default interface I {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 62, .end = 63 }, .{ .start = 91, .end = 92 } } },
+    .{ .name = "default/3-class-anon-iface-fn-anon", .source = "const x = 1;\nexport default class {}\nexport default interface I {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 62, .end = 63 }, .{ .start = 67, .end = 73 }, .{ .start = 67, .end = 73 } } },
+    .{ .name = "default/3-class-anon-iface-fn-named", .source = "const x = 1;\nexport default class {}\nexport default interface I {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 62, .end = 63 }, .{ .start = 91, .end = 92 }, .{ .start = 91, .end = 92 } } },
     .{ .name = "default/3-class-anon-iface-iface", .source = "const x = 1;\nexport default class {}\nexport default interface I {}\nexport default interface I {}\n", .expect = &.{} },
     .{ .name = "default/3-class-named-alias-alias", .source = "const x = 1;\nexport default class A {}\nexport { x as default };\nexport { x as default };\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 48, .end = 60 }, .{ .start = 48, .end = 60 }, .{ .start = 53, .end = 60 }, .{ .start = 78, .end = 85 } } },
     .{ .name = "default/3-class-named-alias-class-anon", .source = "const x = 1;\nexport default class A {}\nexport { x as default };\nexport default class {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 48, .end = 60 }, .{ .start = 48, .end = 60 }, .{ .start = 53, .end = 60 }, .{ .start = 64, .end = 70 } } },
     .{ .name = "default/3-class-named-alias-class-named", .source = "const x = 1;\nexport default class A {}\nexport { x as default };\nexport default class A {}\n", .expect = &.{ .{ .start = 85, .end = 86 }, .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 48, .end = 60 }, .{ .start = 48, .end = 60 }, .{ .start = 53, .end = 60 }, .{ .start = 85, .end = 86 } } },
     .{ .name = "default/3-class-named-alias-expr", .source = "const x = 1;\nexport default class A {}\nexport { x as default };\nexport default 0;\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 48, .end = 60 }, .{ .start = 48, .end = 60 }, .{ .start = 53, .end = 60 }, .{ .start = 64, .end = 81 } } },
-    .{ .name = "default/3-class-named-alias-fn-anon", .source = "const x = 1;\nexport default class A {}\nexport { x as default };\nexport default function () {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 48, .end = 60 }, .{ .start = 48, .end = 60 }, .{ .start = 53, .end = 60 }, .{ .start = 64, .end = 70 } } },
-    .{ .name = "default/3-class-named-alias-fn-named", .source = "const x = 1;\nexport default class A {}\nexport { x as default };\nexport default function f() {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 48, .end = 60 }, .{ .start = 48, .end = 60 }, .{ .start = 53, .end = 60 }, .{ .start = 88, .end = 89 } } },
+    .{ .name = "default/3-class-named-alias-fn-anon", .source = "const x = 1;\nexport default class A {}\nexport { x as default };\nexport default function () {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 64, .end = 70 }, .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 48, .end = 60 }, .{ .start = 48, .end = 60 }, .{ .start = 53, .end = 60 }, .{ .start = 64, .end = 70 } } },
+    .{ .name = "default/3-class-named-alias-fn-named", .source = "const x = 1;\nexport default class A {}\nexport { x as default };\nexport default function f() {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 88, .end = 89 }, .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 48, .end = 60 }, .{ .start = 48, .end = 60 }, .{ .start = 53, .end = 60 }, .{ .start = 88, .end = 89 } } },
     .{ .name = "default/3-class-named-alias-iface", .source = "const x = 1;\nexport default class A {}\nexport { x as default };\nexport default interface I {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 48, .end = 60 }, .{ .start = 89, .end = 90 }, .{ .start = 48, .end = 60 } } },
     .{ .name = "default/3-class-named-class-anon-alias", .source = "const x = 1;\nexport default class A {}\nexport default class {}\nexport { x as default };\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 72, .end = 84 }, .{ .start = 72, .end = 84 } } },
     .{ .name = "default/3-class-named-class-anon-class-anon", .source = "const x = 1;\nexport default class A {}\nexport default class {}\nexport default class {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 63, .end = 69 } } },
     .{ .name = "default/3-class-named-class-anon-class-named", .source = "const x = 1;\nexport default class A {}\nexport default class {}\nexport default class A {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 84, .end = 85 }, .{ .start = 84, .end = 85 } } },
     .{ .name = "default/3-class-named-class-anon-expr", .source = "const x = 1;\nexport default class A {}\nexport default class {}\nexport default 0;\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 63, .end = 80 } } },
-    .{ .name = "default/3-class-named-class-anon-fn-anon", .source = "const x = 1;\nexport default class A {}\nexport default class {}\nexport default function () {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 63, .end = 69 } } },
-    .{ .name = "default/3-class-named-class-anon-fn-named", .source = "const x = 1;\nexport default class A {}\nexport default class {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 87, .end = 88 } } },
+    .{ .name = "default/3-class-named-class-anon-fn-anon", .source = "const x = 1;\nexport default class A {}\nexport default class {}\nexport default function () {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 63, .end = 69 }, .{ .start = 63, .end = 69 } } },
+    .{ .name = "default/3-class-named-class-anon-fn-named", .source = "const x = 1;\nexport default class A {}\nexport default class {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 87, .end = 88 }, .{ .start = 87, .end = 88 } } },
     .{ .name = "default/3-class-named-class-anon-iface", .source = "const x = 1;\nexport default class A {}\nexport default class {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 } } },
     .{ .name = "default/3-class-named-class-named-alias", .source = "const x = 1;\nexport default class A {}\nexport default class A {}\nexport { x as default };\n", .expect = &.{ .{ .start = 60, .end = 61 }, .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 60, .end = 61 }, .{ .start = 74, .end = 86 }, .{ .start = 74, .end = 86 } } },
     .{ .name = "default/3-class-named-class-named-class-anon", .source = "const x = 1;\nexport default class A {}\nexport default class A {}\nexport default class {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 60, .end = 61 }, .{ .start = 60, .end = 61 }, .{ .start = 65, .end = 71 } } },
     .{ .name = "default/3-class-named-class-named-class-named", .source = "const x = 1;\nexport default class A {}\nexport default class A {}\nexport default class A {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 60, .end = 61 }, .{ .start = 60, .end = 61 }, .{ .start = 86, .end = 87 }, .{ .start = 86, .end = 87 } } },
     .{ .name = "default/3-class-named-class-named-expr", .source = "const x = 1;\nexport default class A {}\nexport default class A {}\nexport default 0;\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 60, .end = 61 }, .{ .start = 60, .end = 61 }, .{ .start = 65, .end = 82 } } },
-    .{ .name = "default/3-class-named-class-named-fn-anon", .source = "const x = 1;\nexport default class A {}\nexport default class A {}\nexport default function () {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 60, .end = 61 }, .{ .start = 60, .end = 61 }, .{ .start = 65, .end = 71 } } },
-    .{ .name = "default/3-class-named-class-named-fn-named", .source = "const x = 1;\nexport default class A {}\nexport default class A {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 60, .end = 61 }, .{ .start = 60, .end = 61 }, .{ .start = 89, .end = 90 } } },
+    .{ .name = "default/3-class-named-class-named-fn-anon", .source = "const x = 1;\nexport default class A {}\nexport default class A {}\nexport default function () {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 65, .end = 71 }, .{ .start = 60, .end = 61 }, .{ .start = 60, .end = 61 }, .{ .start = 65, .end = 71 } } },
+    .{ .name = "default/3-class-named-class-named-fn-named", .source = "const x = 1;\nexport default class A {}\nexport default class A {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 89, .end = 90 }, .{ .start = 60, .end = 61 }, .{ .start = 60, .end = 61 }, .{ .start = 89, .end = 90 } } },
     .{ .name = "default/3-class-named-class-named-iface", .source = "const x = 1;\nexport default class A {}\nexport default class A {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 60, .end = 61 }, .{ .start = 60, .end = 61 } } },
     .{ .name = "default/3-class-named-expr-alias", .source = "const x = 1;\nexport default class A {}\nexport default 0;\nexport { x as default };\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 56 }, .{ .start = 66, .end = 78 }, .{ .start = 66, .end = 78 } } },
     .{ .name = "default/3-class-named-expr-class-anon", .source = "const x = 1;\nexport default class A {}\nexport default 0;\nexport default class {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 56 }, .{ .start = 57, .end = 63 } } },
     .{ .name = "default/3-class-named-expr-class-named", .source = "const x = 1;\nexport default class A {}\nexport default 0;\nexport default class A {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 56 }, .{ .start = 78, .end = 79 }, .{ .start = 78, .end = 79 } } },
     .{ .name = "default/3-class-named-expr-expr", .source = "const x = 1;\nexport default class A {}\nexport default 0;\nexport default 0;\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 56 }, .{ .start = 57, .end = 74 } } },
-    .{ .name = "default/3-class-named-expr-fn-anon", .source = "const x = 1;\nexport default class A {}\nexport default 0;\nexport default function () {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 56 }, .{ .start = 57, .end = 63 } } },
-    .{ .name = "default/3-class-named-expr-fn-named", .source = "const x = 1;\nexport default class A {}\nexport default 0;\nexport default function f() {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 56 }, .{ .start = 81, .end = 82 } } },
+    .{ .name = "default/3-class-named-expr-fn-anon", .source = "const x = 1;\nexport default class A {}\nexport default 0;\nexport default function () {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 56 }, .{ .start = 57, .end = 63 }, .{ .start = 57, .end = 63 } } },
+    .{ .name = "default/3-class-named-expr-fn-named", .source = "const x = 1;\nexport default class A {}\nexport default 0;\nexport default function f() {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 56 }, .{ .start = 81, .end = 82 }, .{ .start = 81, .end = 82 } } },
     .{ .name = "default/3-class-named-expr-iface", .source = "const x = 1;\nexport default class A {}\nexport default 0;\nexport default interface I {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 56 } } },
-    .{ .name = "default/3-class-named-fn-anon-alias", .source = "const x = 1;\nexport default class A {}\nexport default function () {}\nexport { x as default };\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 78, .end = 90 }, .{ .start = 78, .end = 90 } } },
-    .{ .name = "default/3-class-named-fn-anon-class-anon", .source = "const x = 1;\nexport default class A {}\nexport default function () {}\nexport default class {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 69, .end = 75 } } },
-    .{ .name = "default/3-class-named-fn-anon-class-named", .source = "const x = 1;\nexport default class A {}\nexport default function () {}\nexport default class A {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 90, .end = 91 }, .{ .start = 90, .end = 91 } } },
-    .{ .name = "default/3-class-named-fn-anon-expr", .source = "const x = 1;\nexport default class A {}\nexport default function () {}\nexport default 0;\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 69, .end = 86 } } },
-    .{ .name = "default/3-class-named-fn-anon-fn-anon", .source = "const x = 1;\nexport default class A {}\nexport default function () {}\nexport default function () {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 39, .end = 45 }, .{ .start = 69, .end = 75 }, .{ .start = 69, .end = 75 } } },
-    .{ .name = "default/3-class-named-fn-anon-fn-named", .source = "const x = 1;\nexport default class A {}\nexport default function () {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 39, .end = 45 }, .{ .start = 93, .end = 94 }, .{ .start = 93, .end = 94 } } },
-    .{ .name = "default/3-class-named-fn-anon-iface", .source = "const x = 1;\nexport default class A {}\nexport default function () {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 } } },
-    .{ .name = "default/3-class-named-fn-named-alias", .source = "const x = 1;\nexport default class A {}\nexport default function f() {}\nexport { x as default };\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 63, .end = 64 }, .{ .start = 79, .end = 91 }, .{ .start = 79, .end = 91 } } },
-    .{ .name = "default/3-class-named-fn-named-class-anon", .source = "const x = 1;\nexport default class A {}\nexport default function f() {}\nexport default class {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 63, .end = 64 }, .{ .start = 70, .end = 76 } } },
-    .{ .name = "default/3-class-named-fn-named-class-named", .source = "const x = 1;\nexport default class A {}\nexport default function f() {}\nexport default class A {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 63, .end = 64 }, .{ .start = 91, .end = 92 }, .{ .start = 91, .end = 92 } } },
-    .{ .name = "default/3-class-named-fn-named-expr", .source = "const x = 1;\nexport default class A {}\nexport default function f() {}\nexport default 0;\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 63, .end = 64 }, .{ .start = 70, .end = 87 } } },
-    .{ .name = "default/3-class-named-fn-named-fn-anon", .source = "const x = 1;\nexport default class A {}\nexport default function f() {}\nexport default function () {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 63, .end = 64 }, .{ .start = 63, .end = 64 }, .{ .start = 70, .end = 76 }, .{ .start = 70, .end = 76 } } },
-    .{ .name = "default/3-class-named-fn-named-fn-named", .source = "const x = 1;\nexport default class A {}\nexport default function f() {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 63, .end = 64 }, .{ .start = 63, .end = 64 }, .{ .start = 94, .end = 95 }, .{ .start = 94, .end = 95 } } },
-    .{ .name = "default/3-class-named-fn-named-iface", .source = "const x = 1;\nexport default class A {}\nexport default function f() {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 63, .end = 64 } } },
+    .{ .name = "default/3-class-named-fn-anon-alias", .source = "const x = 1;\nexport default class A {}\nexport default function () {}\nexport { x as default };\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 78, .end = 90 }, .{ .start = 78, .end = 90 } } },
+    .{ .name = "default/3-class-named-fn-anon-class-anon", .source = "const x = 1;\nexport default class A {}\nexport default function () {}\nexport default class {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 39, .end = 45 }, .{ .start = 69, .end = 75 } } },
+    .{ .name = "default/3-class-named-fn-anon-class-named", .source = "const x = 1;\nexport default class A {}\nexport default function () {}\nexport default class A {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 39, .end = 45 }, .{ .start = 90, .end = 91 }, .{ .start = 90, .end = 91 } } },
+    .{ .name = "default/3-class-named-fn-anon-expr", .source = "const x = 1;\nexport default class A {}\nexport default function () {}\nexport default 0;\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 39, .end = 45 }, .{ .start = 69, .end = 86 } } },
+    .{ .name = "default/3-class-named-fn-anon-fn-anon", .source = "const x = 1;\nexport default class A {}\nexport default function () {}\nexport default function () {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 39, .end = 45 }, .{ .start = 39, .end = 45 }, .{ .start = 69, .end = 75 }, .{ .start = 69, .end = 75 }, .{ .start = 69, .end = 75 } } },
+    .{ .name = "default/3-class-named-fn-anon-fn-named", .source = "const x = 1;\nexport default class A {}\nexport default function () {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 39, .end = 45 }, .{ .start = 39, .end = 45 }, .{ .start = 93, .end = 94 }, .{ .start = 93, .end = 94 }, .{ .start = 93, .end = 94 } } },
+    .{ .name = "default/3-class-named-fn-anon-iface", .source = "const x = 1;\nexport default class A {}\nexport default function () {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 39, .end = 45 }, .{ .start = 39, .end = 45 } } },
+    .{ .name = "default/3-class-named-fn-named-alias", .source = "const x = 1;\nexport default class A {}\nexport default function f() {}\nexport { x as default };\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 63, .end = 64 }, .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 63, .end = 64 }, .{ .start = 79, .end = 91 }, .{ .start = 79, .end = 91 } } },
+    .{ .name = "default/3-class-named-fn-named-class-anon", .source = "const x = 1;\nexport default class A {}\nexport default function f() {}\nexport default class {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 63, .end = 64 }, .{ .start = 63, .end = 64 }, .{ .start = 70, .end = 76 } } },
+    .{ .name = "default/3-class-named-fn-named-class-named", .source = "const x = 1;\nexport default class A {}\nexport default function f() {}\nexport default class A {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 63, .end = 64 }, .{ .start = 63, .end = 64 }, .{ .start = 91, .end = 92 }, .{ .start = 91, .end = 92 } } },
+    .{ .name = "default/3-class-named-fn-named-expr", .source = "const x = 1;\nexport default class A {}\nexport default function f() {}\nexport default 0;\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 63, .end = 64 }, .{ .start = 63, .end = 64 }, .{ .start = 70, .end = 87 } } },
+    .{ .name = "default/3-class-named-fn-named-fn-anon", .source = "const x = 1;\nexport default class A {}\nexport default function f() {}\nexport default function () {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 63, .end = 64 }, .{ .start = 63, .end = 64 }, .{ .start = 63, .end = 64 }, .{ .start = 70, .end = 76 }, .{ .start = 70, .end = 76 }, .{ .start = 70, .end = 76 } } },
+    .{ .name = "default/3-class-named-fn-named-fn-named", .source = "const x = 1;\nexport default class A {}\nexport default function f() {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 63, .end = 64 }, .{ .start = 63, .end = 64 }, .{ .start = 63, .end = 64 }, .{ .start = 94, .end = 95 }, .{ .start = 94, .end = 95 }, .{ .start = 94, .end = 95 } } },
+    .{ .name = "default/3-class-named-fn-named-iface", .source = "const x = 1;\nexport default class A {}\nexport default function f() {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 63, .end = 64 }, .{ .start = 63, .end = 64 } } },
     .{ .name = "default/3-class-named-iface-alias", .source = "const x = 1;\nexport default class A {}\nexport default interface I {}\nexport { x as default };\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 64, .end = 65 }, .{ .start = 78, .end = 90 }, .{ .start = 78, .end = 90 } } },
     .{ .name = "default/3-class-named-iface-class-anon", .source = "const x = 1;\nexport default class A {}\nexport default interface I {}\nexport default class {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 64, .end = 65 }, .{ .start = 69, .end = 75 } } },
     .{ .name = "default/3-class-named-iface-class-named", .source = "const x = 1;\nexport default class A {}\nexport default interface I {}\nexport default class A {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 64, .end = 65 }, .{ .start = 90, .end = 91 }, .{ .start = 90, .end = 91 } } },
     .{ .name = "default/3-class-named-iface-expr", .source = "const x = 1;\nexport default class A {}\nexport default interface I {}\nexport default 0;\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 64, .end = 65 }, .{ .start = 69, .end = 86 } } },
-    .{ .name = "default/3-class-named-iface-fn-anon", .source = "const x = 1;\nexport default class A {}\nexport default interface I {}\nexport default function () {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 64, .end = 65 }, .{ .start = 69, .end = 75 } } },
-    .{ .name = "default/3-class-named-iface-fn-named", .source = "const x = 1;\nexport default class A {}\nexport default interface I {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 64, .end = 65 }, .{ .start = 93, .end = 94 } } },
+    .{ .name = "default/3-class-named-iface-fn-anon", .source = "const x = 1;\nexport default class A {}\nexport default interface I {}\nexport default function () {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 64, .end = 65 }, .{ .start = 69, .end = 75 }, .{ .start = 69, .end = 75 } } },
+    .{ .name = "default/3-class-named-iface-fn-named", .source = "const x = 1;\nexport default class A {}\nexport default interface I {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 34, .end = 35 }, .{ .start = 34, .end = 35 }, .{ .start = 64, .end = 65 }, .{ .start = 93, .end = 94 }, .{ .start = 93, .end = 94 } } },
     .{ .name = "default/3-class-named-iface-iface", .source = "const x = 1;\nexport default class A {}\nexport default interface I {}\nexport default interface I {}\n", .expect = &.{} },
     .{ .name = "default/3-expr-alias-alias", .source = "const x = 1;\nexport default 0;\nexport { x as default };\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 13, .end = 30 }, .{ .start = 40, .end = 52 }, .{ .start = 40, .end = 52 }, .{ .start = 45, .end = 52 }, .{ .start = 70, .end = 77 } } },
     .{ .name = "default/3-expr-alias-class-anon", .source = "const x = 1;\nexport default 0;\nexport { x as default };\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 13, .end = 30 }, .{ .start = 40, .end = 52 }, .{ .start = 40, .end = 52 }, .{ .start = 45, .end = 52 }, .{ .start = 56, .end = 62 } } },
@@ -1395,15 +1395,15 @@ const default_cases = [_]Case{
     .{ .name = "default/3-expr-class-anon-class-anon", .source = "const x = 1;\nexport default 0;\nexport default class {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 31, .end = 37 }, .{ .start = 55, .end = 61 } } },
     .{ .name = "default/3-expr-class-anon-class-named", .source = "const x = 1;\nexport default 0;\nexport default class {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 31, .end = 37 }, .{ .start = 76, .end = 77 } } },
     .{ .name = "default/3-expr-class-anon-expr", .source = "const x = 1;\nexport default 0;\nexport default class {}\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 31, .end = 37 }, .{ .start = 55, .end = 72 } } },
-    .{ .name = "default/3-expr-class-anon-fn-anon", .source = "const x = 1;\nexport default 0;\nexport default class {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 31, .end = 37 }, .{ .start = 55, .end = 61 } } },
-    .{ .name = "default/3-expr-class-anon-fn-named", .source = "const x = 1;\nexport default 0;\nexport default class {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 31, .end = 37 }, .{ .start = 79, .end = 80 } } },
+    .{ .name = "default/3-expr-class-anon-fn-anon", .source = "const x = 1;\nexport default 0;\nexport default class {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 31, .end = 37 }, .{ .start = 31, .end = 37 }, .{ .start = 55, .end = 61 }, .{ .start = 55, .end = 61 } } },
+    .{ .name = "default/3-expr-class-anon-fn-named", .source = "const x = 1;\nexport default 0;\nexport default class {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 31, .end = 37 }, .{ .start = 31, .end = 37 }, .{ .start = 79, .end = 80 }, .{ .start = 79, .end = 80 } } },
     .{ .name = "default/3-expr-class-anon-iface", .source = "const x = 1;\nexport default 0;\nexport default class {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 31, .end = 37 } } },
     .{ .name = "default/3-expr-class-named-alias", .source = "const x = 1;\nexport default 0;\nexport default class A {}\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 13, .end = 30 }, .{ .start = 52, .end = 53 }, .{ .start = 66, .end = 78 }, .{ .start = 66, .end = 78 } } },
     .{ .name = "default/3-expr-class-named-class-anon", .source = "const x = 1;\nexport default 0;\nexport default class A {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 52, .end = 53 }, .{ .start = 57, .end = 63 } } },
     .{ .name = "default/3-expr-class-named-class-named", .source = "const x = 1;\nexport default 0;\nexport default class A {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 52, .end = 53 }, .{ .start = 78, .end = 79 }, .{ .start = 78, .end = 79 } } },
     .{ .name = "default/3-expr-class-named-expr", .source = "const x = 1;\nexport default 0;\nexport default class A {}\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 52, .end = 53 }, .{ .start = 57, .end = 74 } } },
-    .{ .name = "default/3-expr-class-named-fn-anon", .source = "const x = 1;\nexport default 0;\nexport default class A {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 52, .end = 53 }, .{ .start = 57, .end = 63 } } },
-    .{ .name = "default/3-expr-class-named-fn-named", .source = "const x = 1;\nexport default 0;\nexport default class A {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 52, .end = 53 }, .{ .start = 81, .end = 82 } } },
+    .{ .name = "default/3-expr-class-named-fn-anon", .source = "const x = 1;\nexport default 0;\nexport default class A {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 52, .end = 53 }, .{ .start = 52, .end = 53 }, .{ .start = 57, .end = 63 }, .{ .start = 57, .end = 63 } } },
+    .{ .name = "default/3-expr-class-named-fn-named", .source = "const x = 1;\nexport default 0;\nexport default class A {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 52, .end = 53 }, .{ .start = 52, .end = 53 }, .{ .start = 81, .end = 82 }, .{ .start = 81, .end = 82 } } },
     .{ .name = "default/3-expr-class-named-iface", .source = "const x = 1;\nexport default 0;\nexport default class A {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 52, .end = 53 } } },
     .{ .name = "default/3-expr-expr-alias", .source = "const x = 1;\nexport default 0;\nexport default 0;\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 13, .end = 30 }, .{ .start = 31, .end = 48 }, .{ .start = 58, .end = 70 }, .{ .start = 58, .end = 70 } } },
     .{ .name = "default/3-expr-expr-class-anon", .source = "const x = 1;\nexport default 0;\nexport default 0;\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 31, .end = 48 }, .{ .start = 49, .end = 55 } } },
@@ -1413,15 +1413,15 @@ const default_cases = [_]Case{
     .{ .name = "default/3-expr-expr-fn-named", .source = "const x = 1;\nexport default 0;\nexport default 0;\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 31, .end = 48 }, .{ .start = 73, .end = 74 } } },
     .{ .name = "default/3-expr-expr-iface", .source = "const x = 1;\nexport default 0;\nexport default 0;\nexport default interface I {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 31, .end = 48 } } },
     .{ .name = "default/3-expr-fn-anon-alias", .source = "const x = 1;\nexport default 0;\nexport default function () {}\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 13, .end = 30 }, .{ .start = 31, .end = 37 }, .{ .start = 70, .end = 82 }, .{ .start = 70, .end = 82 } } },
-    .{ .name = "default/3-expr-fn-anon-class-anon", .source = "const x = 1;\nexport default 0;\nexport default function () {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 31, .end = 37 }, .{ .start = 61, .end = 67 } } },
-    .{ .name = "default/3-expr-fn-anon-class-named", .source = "const x = 1;\nexport default 0;\nexport default function () {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 31, .end = 37 }, .{ .start = 82, .end = 83 } } },
+    .{ .name = "default/3-expr-fn-anon-class-anon", .source = "const x = 1;\nexport default 0;\nexport default function () {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 31, .end = 37 }, .{ .start = 31, .end = 37 }, .{ .start = 61, .end = 67 }, .{ .start = 61, .end = 67 } } },
+    .{ .name = "default/3-expr-fn-anon-class-named", .source = "const x = 1;\nexport default 0;\nexport default function () {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 31, .end = 37 }, .{ .start = 31, .end = 37 }, .{ .start = 82, .end = 83 }, .{ .start = 82, .end = 83 } } },
     .{ .name = "default/3-expr-fn-anon-expr", .source = "const x = 1;\nexport default 0;\nexport default function () {}\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 31, .end = 37 }, .{ .start = 61, .end = 78 } } },
     .{ .name = "default/3-expr-fn-anon-fn-anon", .source = "const x = 1;\nexport default 0;\nexport default function () {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 31, .end = 37 }, .{ .start = 31, .end = 37 }, .{ .start = 61, .end = 67 }, .{ .start = 61, .end = 67 } } },
     .{ .name = "default/3-expr-fn-anon-fn-named", .source = "const x = 1;\nexport default 0;\nexport default function () {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 31, .end = 37 }, .{ .start = 31, .end = 37 }, .{ .start = 85, .end = 86 }, .{ .start = 85, .end = 86 } } },
     .{ .name = "default/3-expr-fn-anon-iface", .source = "const x = 1;\nexport default 0;\nexport default function () {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 31, .end = 37 } } },
     .{ .name = "default/3-expr-fn-named-alias", .source = "const x = 1;\nexport default 0;\nexport default function f() {}\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 13, .end = 30 }, .{ .start = 55, .end = 56 }, .{ .start = 71, .end = 83 }, .{ .start = 71, .end = 83 } } },
-    .{ .name = "default/3-expr-fn-named-class-anon", .source = "const x = 1;\nexport default 0;\nexport default function f() {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 55, .end = 56 }, .{ .start = 62, .end = 68 } } },
-    .{ .name = "default/3-expr-fn-named-class-named", .source = "const x = 1;\nexport default 0;\nexport default function f() {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 55, .end = 56 }, .{ .start = 83, .end = 84 } } },
+    .{ .name = "default/3-expr-fn-named-class-anon", .source = "const x = 1;\nexport default 0;\nexport default function f() {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 55, .end = 56 }, .{ .start = 55, .end = 56 }, .{ .start = 62, .end = 68 }, .{ .start = 62, .end = 68 } } },
+    .{ .name = "default/3-expr-fn-named-class-named", .source = "const x = 1;\nexport default 0;\nexport default function f() {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 55, .end = 56 }, .{ .start = 55, .end = 56 }, .{ .start = 83, .end = 84 }, .{ .start = 83, .end = 84 } } },
     .{ .name = "default/3-expr-fn-named-expr", .source = "const x = 1;\nexport default 0;\nexport default function f() {}\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 55, .end = 56 }, .{ .start = 62, .end = 79 } } },
     .{ .name = "default/3-expr-fn-named-fn-anon", .source = "const x = 1;\nexport default 0;\nexport default function f() {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 55, .end = 56 }, .{ .start = 55, .end = 56 }, .{ .start = 62, .end = 68 }, .{ .start = 62, .end = 68 } } },
     .{ .name = "default/3-expr-fn-named-fn-named", .source = "const x = 1;\nexport default 0;\nexport default function f() {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 55, .end = 56 }, .{ .start = 55, .end = 56 }, .{ .start = 86, .end = 87 }, .{ .start = 86, .end = 87 } } },
@@ -1434,99 +1434,99 @@ const default_cases = [_]Case{
     .{ .name = "default/3-expr-iface-fn-named", .source = "const x = 1;\nexport default 0;\nexport default interface I {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 30 }, .{ .start = 56, .end = 57 }, .{ .start = 85, .end = 86 } } },
     .{ .name = "default/3-expr-iface-iface", .source = "const x = 1;\nexport default 0;\nexport default interface I {}\nexport default interface I {}\n", .expect = &.{} },
     .{ .name = "default/3-fn-anon-alias-alias", .source = "const x = 1;\nexport default function () {}\nexport { x as default };\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 52, .end = 64 }, .{ .start = 52, .end = 64 }, .{ .start = 57, .end = 64 }, .{ .start = 82, .end = 89 } } },
-    .{ .name = "default/3-fn-anon-alias-class-anon", .source = "const x = 1;\nexport default function () {}\nexport { x as default };\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 52, .end = 64 }, .{ .start = 52, .end = 64 }, .{ .start = 57, .end = 64 }, .{ .start = 68, .end = 74 } } },
-    .{ .name = "default/3-fn-anon-alias-class-named", .source = "const x = 1;\nexport default function () {}\nexport { x as default };\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 52, .end = 64 }, .{ .start = 52, .end = 64 }, .{ .start = 57, .end = 64 }, .{ .start = 89, .end = 90 } } },
+    .{ .name = "default/3-fn-anon-alias-class-anon", .source = "const x = 1;\nexport default function () {}\nexport { x as default };\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 68, .end = 74 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 52, .end = 64 }, .{ .start = 52, .end = 64 }, .{ .start = 57, .end = 64 }, .{ .start = 68, .end = 74 } } },
+    .{ .name = "default/3-fn-anon-alias-class-named", .source = "const x = 1;\nexport default function () {}\nexport { x as default };\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 89, .end = 90 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 52, .end = 64 }, .{ .start = 52, .end = 64 }, .{ .start = 57, .end = 64 }, .{ .start = 89, .end = 90 } } },
     .{ .name = "default/3-fn-anon-alias-expr", .source = "const x = 1;\nexport default function () {}\nexport { x as default };\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 52, .end = 64 }, .{ .start = 52, .end = 64 }, .{ .start = 57, .end = 64 }, .{ .start = 68, .end = 85 } } },
     .{ .name = "default/3-fn-anon-alias-fn-anon", .source = "const x = 1;\nexport default function () {}\nexport { x as default };\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 68, .end = 74 }, .{ .start = 13, .end = 19 }, .{ .start = 52, .end = 64 }, .{ .start = 68, .end = 74 }, .{ .start = 52, .end = 64 } } },
     .{ .name = "default/3-fn-anon-alias-fn-named", .source = "const x = 1;\nexport default function () {}\nexport { x as default };\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 92, .end = 93 }, .{ .start = 13, .end = 19 }, .{ .start = 52, .end = 64 }, .{ .start = 92, .end = 93 }, .{ .start = 52, .end = 64 } } },
     .{ .name = "default/3-fn-anon-alias-iface", .source = "const x = 1;\nexport default function () {}\nexport { x as default };\nexport default interface I {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 52, .end = 64 }, .{ .start = 93, .end = 94 }, .{ .start = 52, .end = 64 } } },
-    .{ .name = "default/3-fn-anon-class-anon-alias", .source = "const x = 1;\nexport default function () {}\nexport default class {}\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 76, .end = 88 }, .{ .start = 76, .end = 88 } } },
-    .{ .name = "default/3-fn-anon-class-anon-class-anon", .source = "const x = 1;\nexport default function () {}\nexport default class {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 67, .end = 73 } } },
-    .{ .name = "default/3-fn-anon-class-anon-class-named", .source = "const x = 1;\nexport default function () {}\nexport default class {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 88, .end = 89 } } },
-    .{ .name = "default/3-fn-anon-class-anon-expr", .source = "const x = 1;\nexport default function () {}\nexport default class {}\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 67, .end = 84 } } },
-    .{ .name = "default/3-fn-anon-class-anon-fn-anon", .source = "const x = 1;\nexport default function () {}\nexport default class {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 67, .end = 73 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 67, .end = 73 } } },
-    .{ .name = "default/3-fn-anon-class-anon-fn-named", .source = "const x = 1;\nexport default function () {}\nexport default class {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 91, .end = 92 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 91, .end = 92 } } },
-    .{ .name = "default/3-fn-anon-class-anon-iface", .source = "const x = 1;\nexport default function () {}\nexport default class {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 } } },
-    .{ .name = "default/3-fn-anon-class-named-alias", .source = "const x = 1;\nexport default function () {}\nexport default class A {}\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 64, .end = 65 }, .{ .start = 78, .end = 90 }, .{ .start = 78, .end = 90 } } },
-    .{ .name = "default/3-fn-anon-class-named-class-anon", .source = "const x = 1;\nexport default function () {}\nexport default class A {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 64, .end = 65 }, .{ .start = 69, .end = 75 } } },
-    .{ .name = "default/3-fn-anon-class-named-class-named", .source = "const x = 1;\nexport default function () {}\nexport default class A {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 64, .end = 65 }, .{ .start = 90, .end = 91 }, .{ .start = 90, .end = 91 } } },
-    .{ .name = "default/3-fn-anon-class-named-expr", .source = "const x = 1;\nexport default function () {}\nexport default class A {}\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 64, .end = 65 }, .{ .start = 69, .end = 86 } } },
-    .{ .name = "default/3-fn-anon-class-named-fn-anon", .source = "const x = 1;\nexport default function () {}\nexport default class A {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 69, .end = 75 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 64, .end = 65 }, .{ .start = 69, .end = 75 } } },
-    .{ .name = "default/3-fn-anon-class-named-fn-named", .source = "const x = 1;\nexport default function () {}\nexport default class A {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 93, .end = 94 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 64, .end = 65 }, .{ .start = 93, .end = 94 } } },
-    .{ .name = "default/3-fn-anon-class-named-iface", .source = "const x = 1;\nexport default function () {}\nexport default class A {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 64, .end = 65 } } },
+    .{ .name = "default/3-fn-anon-class-anon-alias", .source = "const x = 1;\nexport default function () {}\nexport default class {}\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 76, .end = 88 }, .{ .start = 76, .end = 88 } } },
+    .{ .name = "default/3-fn-anon-class-anon-class-anon", .source = "const x = 1;\nexport default function () {}\nexport default class {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 43, .end = 49 }, .{ .start = 67, .end = 73 } } },
+    .{ .name = "default/3-fn-anon-class-anon-class-named", .source = "const x = 1;\nexport default function () {}\nexport default class {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 43, .end = 49 }, .{ .start = 88, .end = 89 } } },
+    .{ .name = "default/3-fn-anon-class-anon-expr", .source = "const x = 1;\nexport default function () {}\nexport default class {}\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 43, .end = 49 }, .{ .start = 67, .end = 84 } } },
+    .{ .name = "default/3-fn-anon-class-anon-fn-anon", .source = "const x = 1;\nexport default function () {}\nexport default class {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 67, .end = 73 }, .{ .start = 67, .end = 73 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 67, .end = 73 } } },
+    .{ .name = "default/3-fn-anon-class-anon-fn-named", .source = "const x = 1;\nexport default function () {}\nexport default class {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 91, .end = 92 }, .{ .start = 91, .end = 92 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 91, .end = 92 } } },
+    .{ .name = "default/3-fn-anon-class-anon-iface", .source = "const x = 1;\nexport default function () {}\nexport default class {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 43, .end = 49 } } },
+    .{ .name = "default/3-fn-anon-class-named-alias", .source = "const x = 1;\nexport default function () {}\nexport default class A {}\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 64, .end = 65 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 64, .end = 65 }, .{ .start = 78, .end = 90 }, .{ .start = 78, .end = 90 } } },
+    .{ .name = "default/3-fn-anon-class-named-class-anon", .source = "const x = 1;\nexport default function () {}\nexport default class A {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 64, .end = 65 }, .{ .start = 64, .end = 65 }, .{ .start = 69, .end = 75 } } },
+    .{ .name = "default/3-fn-anon-class-named-class-named", .source = "const x = 1;\nexport default function () {}\nexport default class A {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 64, .end = 65 }, .{ .start = 64, .end = 65 }, .{ .start = 90, .end = 91 }, .{ .start = 90, .end = 91 } } },
+    .{ .name = "default/3-fn-anon-class-named-expr", .source = "const x = 1;\nexport default function () {}\nexport default class A {}\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 64, .end = 65 }, .{ .start = 64, .end = 65 }, .{ .start = 69, .end = 86 } } },
+    .{ .name = "default/3-fn-anon-class-named-fn-anon", .source = "const x = 1;\nexport default function () {}\nexport default class A {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 64, .end = 65 }, .{ .start = 69, .end = 75 }, .{ .start = 69, .end = 75 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 64, .end = 65 }, .{ .start = 69, .end = 75 } } },
+    .{ .name = "default/3-fn-anon-class-named-fn-named", .source = "const x = 1;\nexport default function () {}\nexport default class A {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 64, .end = 65 }, .{ .start = 93, .end = 94 }, .{ .start = 93, .end = 94 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 64, .end = 65 }, .{ .start = 93, .end = 94 } } },
+    .{ .name = "default/3-fn-anon-class-named-iface", .source = "const x = 1;\nexport default function () {}\nexport default class A {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 64, .end = 65 }, .{ .start = 64, .end = 65 } } },
     .{ .name = "default/3-fn-anon-expr-alias", .source = "const x = 1;\nexport default function () {}\nexport default 0;\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 60 }, .{ .start = 70, .end = 82 }, .{ .start = 70, .end = 82 } } },
-    .{ .name = "default/3-fn-anon-expr-class-anon", .source = "const x = 1;\nexport default function () {}\nexport default 0;\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 60 }, .{ .start = 61, .end = 67 } } },
-    .{ .name = "default/3-fn-anon-expr-class-named", .source = "const x = 1;\nexport default function () {}\nexport default 0;\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 60 }, .{ .start = 82, .end = 83 } } },
+    .{ .name = "default/3-fn-anon-expr-class-anon", .source = "const x = 1;\nexport default function () {}\nexport default 0;\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 60 }, .{ .start = 61, .end = 67 }, .{ .start = 61, .end = 67 } } },
+    .{ .name = "default/3-fn-anon-expr-class-named", .source = "const x = 1;\nexport default function () {}\nexport default 0;\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 60 }, .{ .start = 82, .end = 83 }, .{ .start = 82, .end = 83 } } },
     .{ .name = "default/3-fn-anon-expr-expr", .source = "const x = 1;\nexport default function () {}\nexport default 0;\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 60 }, .{ .start = 61, .end = 78 } } },
     .{ .name = "default/3-fn-anon-expr-fn-anon", .source = "const x = 1;\nexport default function () {}\nexport default 0;\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 61, .end = 67 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 60 }, .{ .start = 61, .end = 67 } } },
     .{ .name = "default/3-fn-anon-expr-fn-named", .source = "const x = 1;\nexport default function () {}\nexport default 0;\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 85, .end = 86 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 60 }, .{ .start = 85, .end = 86 } } },
     .{ .name = "default/3-fn-anon-expr-iface", .source = "const x = 1;\nexport default function () {}\nexport default 0;\nexport default interface I {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 60 } } },
     .{ .name = "default/3-fn-anon-fn-anon-alias", .source = "const x = 1;\nexport default function () {}\nexport default function () {}\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 82, .end = 94 }, .{ .start = 82, .end = 94 } } },
-    .{ .name = "default/3-fn-anon-fn-anon-class-anon", .source = "const x = 1;\nexport default function () {}\nexport default function () {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 43, .end = 49 }, .{ .start = 73, .end = 79 } } },
-    .{ .name = "default/3-fn-anon-fn-anon-class-named", .source = "const x = 1;\nexport default function () {}\nexport default function () {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 43, .end = 49 }, .{ .start = 94, .end = 95 } } },
+    .{ .name = "default/3-fn-anon-fn-anon-class-anon", .source = "const x = 1;\nexport default function () {}\nexport default function () {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 43, .end = 49 }, .{ .start = 73, .end = 79 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 43, .end = 49 }, .{ .start = 73, .end = 79 } } },
+    .{ .name = "default/3-fn-anon-fn-anon-class-named", .source = "const x = 1;\nexport default function () {}\nexport default function () {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 43, .end = 49 }, .{ .start = 94, .end = 95 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 43, .end = 49 }, .{ .start = 94, .end = 95 } } },
     .{ .name = "default/3-fn-anon-fn-anon-expr", .source = "const x = 1;\nexport default function () {}\nexport default function () {}\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 43, .end = 49 }, .{ .start = 73, .end = 90 } } },
     .{ .name = "default/3-fn-anon-fn-anon-fn-anon", .source = "const x = 1;\nexport default function () {}\nexport default function () {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 73, .end = 79 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 73, .end = 79 } } },
     .{ .name = "default/3-fn-anon-fn-anon-fn-named", .source = "const x = 1;\nexport default function () {}\nexport default function () {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 97, .end = 98 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 97, .end = 98 } } },
     .{ .name = "default/3-fn-anon-fn-anon-iface", .source = "const x = 1;\nexport default function () {}\nexport default function () {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 13, .end = 19 }, .{ .start = 43, .end = 49 }, .{ .start = 98, .end = 99 } } },
     .{ .name = "default/3-fn-anon-fn-named-alias", .source = "const x = 1;\nexport default function () {}\nexport default function f() {}\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 67, .end = 68 }, .{ .start = 13, .end = 19 }, .{ .start = 67, .end = 68 }, .{ .start = 83, .end = 95 }, .{ .start = 83, .end = 95 } } },
-    .{ .name = "default/3-fn-anon-fn-named-class-anon", .source = "const x = 1;\nexport default function () {}\nexport default function f() {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 67, .end = 68 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 67, .end = 68 }, .{ .start = 67, .end = 68 }, .{ .start = 74, .end = 80 } } },
-    .{ .name = "default/3-fn-anon-fn-named-class-named", .source = "const x = 1;\nexport default function () {}\nexport default function f() {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 67, .end = 68 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 67, .end = 68 }, .{ .start = 67, .end = 68 }, .{ .start = 95, .end = 96 } } },
+    .{ .name = "default/3-fn-anon-fn-named-class-anon", .source = "const x = 1;\nexport default function () {}\nexport default function f() {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 67, .end = 68 }, .{ .start = 67, .end = 68 }, .{ .start = 74, .end = 80 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 67, .end = 68 }, .{ .start = 67, .end = 68 }, .{ .start = 74, .end = 80 } } },
+    .{ .name = "default/3-fn-anon-fn-named-class-named", .source = "const x = 1;\nexport default function () {}\nexport default function f() {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 67, .end = 68 }, .{ .start = 67, .end = 68 }, .{ .start = 95, .end = 96 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 67, .end = 68 }, .{ .start = 67, .end = 68 }, .{ .start = 95, .end = 96 } } },
     .{ .name = "default/3-fn-anon-fn-named-expr", .source = "const x = 1;\nexport default function () {}\nexport default function f() {}\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 67, .end = 68 }, .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 67, .end = 68 }, .{ .start = 67, .end = 68 }, .{ .start = 74, .end = 91 } } },
     .{ .name = "default/3-fn-anon-fn-named-fn-anon", .source = "const x = 1;\nexport default function () {}\nexport default function f() {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 67, .end = 68 }, .{ .start = 74, .end = 80 }, .{ .start = 13, .end = 19 }, .{ .start = 67, .end = 68 }, .{ .start = 74, .end = 80 } } },
     .{ .name = "default/3-fn-anon-fn-named-fn-named", .source = "const x = 1;\nexport default function () {}\nexport default function f() {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 67, .end = 68 }, .{ .start = 98, .end = 99 }, .{ .start = 13, .end = 19 }, .{ .start = 67, .end = 68 }, .{ .start = 98, .end = 99 } } },
     .{ .name = "default/3-fn-anon-fn-named-iface", .source = "const x = 1;\nexport default function () {}\nexport default function f() {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 67, .end = 68 }, .{ .start = 13, .end = 19 }, .{ .start = 67, .end = 68 }, .{ .start = 99, .end = 100 } } },
     .{ .name = "default/3-fn-anon-iface-alias", .source = "const x = 1;\nexport default function () {}\nexport default interface I {}\nexport { x as default };\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 68, .end = 69 }, .{ .start = 82, .end = 94 }, .{ .start = 82, .end = 94 } } },
-    .{ .name = "default/3-fn-anon-iface-class-anon", .source = "const x = 1;\nexport default function () {}\nexport default interface I {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 68, .end = 69 }, .{ .start = 73, .end = 79 } } },
-    .{ .name = "default/3-fn-anon-iface-class-named", .source = "const x = 1;\nexport default function () {}\nexport default interface I {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 68, .end = 69 }, .{ .start = 94, .end = 95 } } },
+    .{ .name = "default/3-fn-anon-iface-class-anon", .source = "const x = 1;\nexport default function () {}\nexport default interface I {}\nexport default class {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 68, .end = 69 }, .{ .start = 73, .end = 79 }, .{ .start = 73, .end = 79 } } },
+    .{ .name = "default/3-fn-anon-iface-class-named", .source = "const x = 1;\nexport default function () {}\nexport default interface I {}\nexport default class A {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 13, .end = 19 }, .{ .start = 68, .end = 69 }, .{ .start = 94, .end = 95 }, .{ .start = 94, .end = 95 } } },
     .{ .name = "default/3-fn-anon-iface-expr", .source = "const x = 1;\nexport default function () {}\nexport default interface I {}\nexport default 0;\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 68, .end = 69 }, .{ .start = 73, .end = 90 } } },
     .{ .name = "default/3-fn-anon-iface-fn-anon", .source = "const x = 1;\nexport default function () {}\nexport default interface I {}\nexport default function () {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 73, .end = 79 }, .{ .start = 13, .end = 19 }, .{ .start = 68, .end = 69 }, .{ .start = 73, .end = 79 } } },
     .{ .name = "default/3-fn-anon-iface-fn-named", .source = "const x = 1;\nexport default function () {}\nexport default interface I {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 13, .end = 19 }, .{ .start = 97, .end = 98 }, .{ .start = 13, .end = 19 }, .{ .start = 68, .end = 69 }, .{ .start = 97, .end = 98 } } },
     .{ .name = "default/3-fn-anon-iface-iface", .source = "const x = 1;\nexport default function () {}\nexport default interface I {}\nexport default interface I {}\n", .expect = &.{} },
     .{ .name = "default/3-fn-named-alias-alias", .source = "const x = 1;\nexport default function f() {}\nexport { x as default };\nexport { x as default };\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 53, .end = 65 }, .{ .start = 53, .end = 65 }, .{ .start = 58, .end = 65 }, .{ .start = 83, .end = 90 } } },
-    .{ .name = "default/3-fn-named-alias-class-anon", .source = "const x = 1;\nexport default function f() {}\nexport { x as default };\nexport default class {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 53, .end = 65 }, .{ .start = 53, .end = 65 }, .{ .start = 58, .end = 65 }, .{ .start = 69, .end = 75 } } },
-    .{ .name = "default/3-fn-named-alias-class-named", .source = "const x = 1;\nexport default function f() {}\nexport { x as default };\nexport default class A {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 53, .end = 65 }, .{ .start = 53, .end = 65 }, .{ .start = 58, .end = 65 }, .{ .start = 90, .end = 91 } } },
+    .{ .name = "default/3-fn-named-alias-class-anon", .source = "const x = 1;\nexport default function f() {}\nexport { x as default };\nexport default class {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 69, .end = 75 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 53, .end = 65 }, .{ .start = 53, .end = 65 }, .{ .start = 58, .end = 65 }, .{ .start = 69, .end = 75 } } },
+    .{ .name = "default/3-fn-named-alias-class-named", .source = "const x = 1;\nexport default function f() {}\nexport { x as default };\nexport default class A {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 90, .end = 91 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 53, .end = 65 }, .{ .start = 53, .end = 65 }, .{ .start = 58, .end = 65 }, .{ .start = 90, .end = 91 } } },
     .{ .name = "default/3-fn-named-alias-expr", .source = "const x = 1;\nexport default function f() {}\nexport { x as default };\nexport default 0;\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 53, .end = 65 }, .{ .start = 53, .end = 65 }, .{ .start = 58, .end = 65 }, .{ .start = 69, .end = 86 } } },
     .{ .name = "default/3-fn-named-alias-fn-anon", .source = "const x = 1;\nexport default function f() {}\nexport { x as default };\nexport default function () {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 69, .end = 75 }, .{ .start = 37, .end = 38 }, .{ .start = 53, .end = 65 }, .{ .start = 69, .end = 75 }, .{ .start = 53, .end = 65 } } },
     .{ .name = "default/3-fn-named-alias-fn-named", .source = "const x = 1;\nexport default function f() {}\nexport { x as default };\nexport default function f() {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 93, .end = 94 }, .{ .start = 37, .end = 38 }, .{ .start = 53, .end = 65 }, .{ .start = 93, .end = 94 }, .{ .start = 53, .end = 65 } } },
     .{ .name = "default/3-fn-named-alias-iface", .source = "const x = 1;\nexport default function f() {}\nexport { x as default };\nexport default interface I {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 53, .end = 65 }, .{ .start = 94, .end = 95 }, .{ .start = 53, .end = 65 } } },
-    .{ .name = "default/3-fn-named-class-anon-alias", .source = "const x = 1;\nexport default function f() {}\nexport default class {}\nexport { x as default };\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 77, .end = 89 }, .{ .start = 77, .end = 89 } } },
-    .{ .name = "default/3-fn-named-class-anon-class-anon", .source = "const x = 1;\nexport default function f() {}\nexport default class {}\nexport default class {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 68, .end = 74 } } },
-    .{ .name = "default/3-fn-named-class-anon-class-named", .source = "const x = 1;\nexport default function f() {}\nexport default class {}\nexport default class A {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 89, .end = 90 } } },
-    .{ .name = "default/3-fn-named-class-anon-expr", .source = "const x = 1;\nexport default function f() {}\nexport default class {}\nexport default 0;\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 68, .end = 85 } } },
-    .{ .name = "default/3-fn-named-class-anon-fn-anon", .source = "const x = 1;\nexport default function f() {}\nexport default class {}\nexport default function () {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 68, .end = 74 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 68, .end = 74 } } },
-    .{ .name = "default/3-fn-named-class-anon-fn-named", .source = "const x = 1;\nexport default function f() {}\nexport default class {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 92, .end = 93 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 92, .end = 93 } } },
-    .{ .name = "default/3-fn-named-class-anon-iface", .source = "const x = 1;\nexport default function f() {}\nexport default class {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 } } },
-    .{ .name = "default/3-fn-named-class-named-alias", .source = "const x = 1;\nexport default function f() {}\nexport default class A {}\nexport { x as default };\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 65, .end = 66 }, .{ .start = 79, .end = 91 }, .{ .start = 79, .end = 91 } } },
-    .{ .name = "default/3-fn-named-class-named-class-anon", .source = "const x = 1;\nexport default function f() {}\nexport default class A {}\nexport default class {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 65, .end = 66 }, .{ .start = 70, .end = 76 } } },
-    .{ .name = "default/3-fn-named-class-named-class-named", .source = "const x = 1;\nexport default function f() {}\nexport default class A {}\nexport default class A {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 65, .end = 66 }, .{ .start = 91, .end = 92 }, .{ .start = 91, .end = 92 } } },
-    .{ .name = "default/3-fn-named-class-named-expr", .source = "const x = 1;\nexport default function f() {}\nexport default class A {}\nexport default 0;\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 65, .end = 66 }, .{ .start = 70, .end = 87 } } },
-    .{ .name = "default/3-fn-named-class-named-fn-anon", .source = "const x = 1;\nexport default function f() {}\nexport default class A {}\nexport default function () {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 70, .end = 76 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 65, .end = 66 }, .{ .start = 70, .end = 76 } } },
-    .{ .name = "default/3-fn-named-class-named-fn-named", .source = "const x = 1;\nexport default function f() {}\nexport default class A {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 94, .end = 95 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 65, .end = 66 }, .{ .start = 94, .end = 95 } } },
-    .{ .name = "default/3-fn-named-class-named-iface", .source = "const x = 1;\nexport default function f() {}\nexport default class A {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 65, .end = 66 } } },
+    .{ .name = "default/3-fn-named-class-anon-alias", .source = "const x = 1;\nexport default function f() {}\nexport default class {}\nexport { x as default };\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 77, .end = 89 }, .{ .start = 77, .end = 89 } } },
+    .{ .name = "default/3-fn-named-class-anon-class-anon", .source = "const x = 1;\nexport default function f() {}\nexport default class {}\nexport default class {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 44, .end = 50 }, .{ .start = 68, .end = 74 } } },
+    .{ .name = "default/3-fn-named-class-anon-class-named", .source = "const x = 1;\nexport default function f() {}\nexport default class {}\nexport default class A {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 44, .end = 50 }, .{ .start = 89, .end = 90 } } },
+    .{ .name = "default/3-fn-named-class-anon-expr", .source = "const x = 1;\nexport default function f() {}\nexport default class {}\nexport default 0;\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 44, .end = 50 }, .{ .start = 68, .end = 85 } } },
+    .{ .name = "default/3-fn-named-class-anon-fn-anon", .source = "const x = 1;\nexport default function f() {}\nexport default class {}\nexport default function () {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 68, .end = 74 }, .{ .start = 68, .end = 74 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 68, .end = 74 } } },
+    .{ .name = "default/3-fn-named-class-anon-fn-named", .source = "const x = 1;\nexport default function f() {}\nexport default class {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 92, .end = 93 }, .{ .start = 92, .end = 93 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 92, .end = 93 } } },
+    .{ .name = "default/3-fn-named-class-anon-iface", .source = "const x = 1;\nexport default function f() {}\nexport default class {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 44, .end = 50 } } },
+    .{ .name = "default/3-fn-named-class-named-alias", .source = "const x = 1;\nexport default function f() {}\nexport default class A {}\nexport { x as default };\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 65, .end = 66 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 65, .end = 66 }, .{ .start = 79, .end = 91 }, .{ .start = 79, .end = 91 } } },
+    .{ .name = "default/3-fn-named-class-named-class-anon", .source = "const x = 1;\nexport default function f() {}\nexport default class A {}\nexport default class {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 65, .end = 66 }, .{ .start = 65, .end = 66 }, .{ .start = 70, .end = 76 } } },
+    .{ .name = "default/3-fn-named-class-named-class-named", .source = "const x = 1;\nexport default function f() {}\nexport default class A {}\nexport default class A {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 65, .end = 66 }, .{ .start = 65, .end = 66 }, .{ .start = 91, .end = 92 }, .{ .start = 91, .end = 92 } } },
+    .{ .name = "default/3-fn-named-class-named-expr", .source = "const x = 1;\nexport default function f() {}\nexport default class A {}\nexport default 0;\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 65, .end = 66 }, .{ .start = 65, .end = 66 }, .{ .start = 70, .end = 87 } } },
+    .{ .name = "default/3-fn-named-class-named-fn-anon", .source = "const x = 1;\nexport default function f() {}\nexport default class A {}\nexport default function () {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 65, .end = 66 }, .{ .start = 70, .end = 76 }, .{ .start = 70, .end = 76 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 65, .end = 66 }, .{ .start = 70, .end = 76 } } },
+    .{ .name = "default/3-fn-named-class-named-fn-named", .source = "const x = 1;\nexport default function f() {}\nexport default class A {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 65, .end = 66 }, .{ .start = 94, .end = 95 }, .{ .start = 94, .end = 95 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 65, .end = 66 }, .{ .start = 94, .end = 95 } } },
+    .{ .name = "default/3-fn-named-class-named-iface", .source = "const x = 1;\nexport default function f() {}\nexport default class A {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 65, .end = 66 }, .{ .start = 65, .end = 66 } } },
     .{ .name = "default/3-fn-named-expr-alias", .source = "const x = 1;\nexport default function f() {}\nexport default 0;\nexport { x as default };\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 61 }, .{ .start = 71, .end = 83 }, .{ .start = 71, .end = 83 } } },
-    .{ .name = "default/3-fn-named-expr-class-anon", .source = "const x = 1;\nexport default function f() {}\nexport default 0;\nexport default class {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 61 }, .{ .start = 62, .end = 68 } } },
-    .{ .name = "default/3-fn-named-expr-class-named", .source = "const x = 1;\nexport default function f() {}\nexport default 0;\nexport default class A {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 61 }, .{ .start = 83, .end = 84 } } },
+    .{ .name = "default/3-fn-named-expr-class-anon", .source = "const x = 1;\nexport default function f() {}\nexport default 0;\nexport default class {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 61 }, .{ .start = 62, .end = 68 }, .{ .start = 62, .end = 68 } } },
+    .{ .name = "default/3-fn-named-expr-class-named", .source = "const x = 1;\nexport default function f() {}\nexport default 0;\nexport default class A {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 61 }, .{ .start = 83, .end = 84 }, .{ .start = 83, .end = 84 } } },
     .{ .name = "default/3-fn-named-expr-expr", .source = "const x = 1;\nexport default function f() {}\nexport default 0;\nexport default 0;\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 61 }, .{ .start = 62, .end = 79 } } },
     .{ .name = "default/3-fn-named-expr-fn-anon", .source = "const x = 1;\nexport default function f() {}\nexport default 0;\nexport default function () {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 62, .end = 68 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 61 }, .{ .start = 62, .end = 68 } } },
     .{ .name = "default/3-fn-named-expr-fn-named", .source = "const x = 1;\nexport default function f() {}\nexport default 0;\nexport default function f() {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 86, .end = 87 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 61 }, .{ .start = 86, .end = 87 } } },
     .{ .name = "default/3-fn-named-expr-iface", .source = "const x = 1;\nexport default function f() {}\nexport default 0;\nexport default interface I {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 61 } } },
     .{ .name = "default/3-fn-named-fn-anon-alias", .source = "const x = 1;\nexport default function f() {}\nexport default function () {}\nexport { x as default };\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 83, .end = 95 }, .{ .start = 83, .end = 95 } } },
-    .{ .name = "default/3-fn-named-fn-anon-class-anon", .source = "const x = 1;\nexport default function f() {}\nexport default function () {}\nexport default class {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 44, .end = 50 }, .{ .start = 74, .end = 80 } } },
-    .{ .name = "default/3-fn-named-fn-anon-class-named", .source = "const x = 1;\nexport default function f() {}\nexport default function () {}\nexport default class A {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 44, .end = 50 }, .{ .start = 95, .end = 96 } } },
+    .{ .name = "default/3-fn-named-fn-anon-class-anon", .source = "const x = 1;\nexport default function f() {}\nexport default function () {}\nexport default class {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 44, .end = 50 }, .{ .start = 74, .end = 80 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 44, .end = 50 }, .{ .start = 74, .end = 80 } } },
+    .{ .name = "default/3-fn-named-fn-anon-class-named", .source = "const x = 1;\nexport default function f() {}\nexport default function () {}\nexport default class A {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 44, .end = 50 }, .{ .start = 95, .end = 96 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 44, .end = 50 }, .{ .start = 95, .end = 96 } } },
     .{ .name = "default/3-fn-named-fn-anon-expr", .source = "const x = 1;\nexport default function f() {}\nexport default function () {}\nexport default 0;\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 44, .end = 50 }, .{ .start = 74, .end = 91 } } },
     .{ .name = "default/3-fn-named-fn-anon-fn-anon", .source = "const x = 1;\nexport default function f() {}\nexport default function () {}\nexport default function () {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 74, .end = 80 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 74, .end = 80 } } },
     .{ .name = "default/3-fn-named-fn-anon-fn-named", .source = "const x = 1;\nexport default function f() {}\nexport default function () {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 98, .end = 99 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 98, .end = 99 } } },
     .{ .name = "default/3-fn-named-fn-anon-iface", .source = "const x = 1;\nexport default function f() {}\nexport default function () {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 37, .end = 38 }, .{ .start = 44, .end = 50 }, .{ .start = 99, .end = 100 } } },
     .{ .name = "default/3-fn-named-fn-named-alias", .source = "const x = 1;\nexport default function f() {}\nexport default function f() {}\nexport { x as default };\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 68, .end = 69 }, .{ .start = 37, .end = 38 }, .{ .start = 68, .end = 69 }, .{ .start = 84, .end = 96 }, .{ .start = 84, .end = 96 } } },
-    .{ .name = "default/3-fn-named-fn-named-class-anon", .source = "const x = 1;\nexport default function f() {}\nexport default function f() {}\nexport default class {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 68, .end = 69 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 68, .end = 69 }, .{ .start = 68, .end = 69 }, .{ .start = 75, .end = 81 } } },
-    .{ .name = "default/3-fn-named-fn-named-class-named", .source = "const x = 1;\nexport default function f() {}\nexport default function f() {}\nexport default class A {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 68, .end = 69 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 68, .end = 69 }, .{ .start = 68, .end = 69 }, .{ .start = 96, .end = 97 } } },
+    .{ .name = "default/3-fn-named-fn-named-class-anon", .source = "const x = 1;\nexport default function f() {}\nexport default function f() {}\nexport default class {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 68, .end = 69 }, .{ .start = 68, .end = 69 }, .{ .start = 75, .end = 81 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 68, .end = 69 }, .{ .start = 68, .end = 69 }, .{ .start = 75, .end = 81 } } },
+    .{ .name = "default/3-fn-named-fn-named-class-named", .source = "const x = 1;\nexport default function f() {}\nexport default function f() {}\nexport default class A {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 68, .end = 69 }, .{ .start = 68, .end = 69 }, .{ .start = 96, .end = 97 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 68, .end = 69 }, .{ .start = 68, .end = 69 }, .{ .start = 96, .end = 97 } } },
     .{ .name = "default/3-fn-named-fn-named-expr", .source = "const x = 1;\nexport default function f() {}\nexport default function f() {}\nexport default 0;\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 68, .end = 69 }, .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 68, .end = 69 }, .{ .start = 68, .end = 69 }, .{ .start = 75, .end = 92 } } },
     .{ .name = "default/3-fn-named-fn-named-fn-anon", .source = "const x = 1;\nexport default function f() {}\nexport default function f() {}\nexport default function () {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 68, .end = 69 }, .{ .start = 75, .end = 81 }, .{ .start = 37, .end = 38 }, .{ .start = 68, .end = 69 }, .{ .start = 75, .end = 81 } } },
     .{ .name = "default/3-fn-named-fn-named-fn-named", .source = "const x = 1;\nexport default function f() {}\nexport default function f() {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 68, .end = 69 }, .{ .start = 99, .end = 100 }, .{ .start = 37, .end = 38 }, .{ .start = 68, .end = 69 }, .{ .start = 99, .end = 100 } } },
     .{ .name = "default/3-fn-named-fn-named-iface", .source = "const x = 1;\nexport default function f() {}\nexport default function f() {}\nexport default interface I {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 68, .end = 69 }, .{ .start = 37, .end = 38 }, .{ .start = 68, .end = 69 }, .{ .start = 100, .end = 101 } } },
     .{ .name = "default/3-fn-named-iface-alias", .source = "const x = 1;\nexport default function f() {}\nexport default interface I {}\nexport { x as default };\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 69, .end = 70 }, .{ .start = 83, .end = 95 }, .{ .start = 83, .end = 95 } } },
-    .{ .name = "default/3-fn-named-iface-class-anon", .source = "const x = 1;\nexport default function f() {}\nexport default interface I {}\nexport default class {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 69, .end = 70 }, .{ .start = 74, .end = 80 } } },
-    .{ .name = "default/3-fn-named-iface-class-named", .source = "const x = 1;\nexport default function f() {}\nexport default interface I {}\nexport default class A {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 69, .end = 70 }, .{ .start = 95, .end = 96 } } },
+    .{ .name = "default/3-fn-named-iface-class-anon", .source = "const x = 1;\nexport default function f() {}\nexport default interface I {}\nexport default class {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 69, .end = 70 }, .{ .start = 74, .end = 80 }, .{ .start = 74, .end = 80 } } },
+    .{ .name = "default/3-fn-named-iface-class-named", .source = "const x = 1;\nexport default function f() {}\nexport default interface I {}\nexport default class A {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 37, .end = 38 }, .{ .start = 69, .end = 70 }, .{ .start = 95, .end = 96 }, .{ .start = 95, .end = 96 } } },
     .{ .name = "default/3-fn-named-iface-expr", .source = "const x = 1;\nexport default function f() {}\nexport default interface I {}\nexport default 0;\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 69, .end = 70 }, .{ .start = 74, .end = 91 } } },
     .{ .name = "default/3-fn-named-iface-fn-anon", .source = "const x = 1;\nexport default function f() {}\nexport default interface I {}\nexport default function () {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 74, .end = 80 }, .{ .start = 37, .end = 38 }, .{ .start = 69, .end = 70 }, .{ .start = 74, .end = 80 } } },
     .{ .name = "default/3-fn-named-iface-fn-named", .source = "const x = 1;\nexport default function f() {}\nexport default interface I {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 37, .end = 38 }, .{ .start = 98, .end = 99 }, .{ .start = 37, .end = 38 }, .{ .start = 69, .end = 70 }, .{ .start = 98, .end = 99 } } },
@@ -1542,15 +1542,15 @@ const default_cases = [_]Case{
     .{ .name = "default/3-iface-class-anon-class-anon", .source = "const x = 1;\nexport default interface I {}\nexport default class {}\nexport default class {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 43, .end = 49 }, .{ .start = 67, .end = 73 } } },
     .{ .name = "default/3-iface-class-anon-class-named", .source = "const x = 1;\nexport default interface I {}\nexport default class {}\nexport default class A {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 43, .end = 49 }, .{ .start = 88, .end = 89 } } },
     .{ .name = "default/3-iface-class-anon-expr", .source = "const x = 1;\nexport default interface I {}\nexport default class {}\nexport default 0;\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 43, .end = 49 }, .{ .start = 67, .end = 84 } } },
-    .{ .name = "default/3-iface-class-anon-fn-anon", .source = "const x = 1;\nexport default interface I {}\nexport default class {}\nexport default function () {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 43, .end = 49 }, .{ .start = 67, .end = 73 } } },
-    .{ .name = "default/3-iface-class-anon-fn-named", .source = "const x = 1;\nexport default interface I {}\nexport default class {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 43, .end = 49 }, .{ .start = 91, .end = 92 } } },
+    .{ .name = "default/3-iface-class-anon-fn-anon", .source = "const x = 1;\nexport default interface I {}\nexport default class {}\nexport default function () {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 43, .end = 49 }, .{ .start = 43, .end = 49 }, .{ .start = 67, .end = 73 }, .{ .start = 67, .end = 73 } } },
+    .{ .name = "default/3-iface-class-anon-fn-named", .source = "const x = 1;\nexport default interface I {}\nexport default class {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 43, .end = 49 }, .{ .start = 43, .end = 49 }, .{ .start = 91, .end = 92 }, .{ .start = 91, .end = 92 } } },
     .{ .name = "default/3-iface-class-anon-iface", .source = "const x = 1;\nexport default interface I {}\nexport default class {}\nexport default interface I {}\n", .expect = &.{} },
     .{ .name = "default/3-iface-class-named-alias", .source = "const x = 1;\nexport default interface I {}\nexport default class A {}\nexport { x as default };\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 64, .end = 65 }, .{ .start = 78, .end = 90 }, .{ .start = 78, .end = 90 } } },
     .{ .name = "default/3-iface-class-named-class-anon", .source = "const x = 1;\nexport default interface I {}\nexport default class A {}\nexport default class {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 64, .end = 65 }, .{ .start = 69, .end = 75 } } },
     .{ .name = "default/3-iface-class-named-class-named", .source = "const x = 1;\nexport default interface I {}\nexport default class A {}\nexport default class A {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 64, .end = 65 }, .{ .start = 90, .end = 91 }, .{ .start = 90, .end = 91 } } },
     .{ .name = "default/3-iface-class-named-expr", .source = "const x = 1;\nexport default interface I {}\nexport default class A {}\nexport default 0;\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 64, .end = 65 }, .{ .start = 69, .end = 86 } } },
-    .{ .name = "default/3-iface-class-named-fn-anon", .source = "const x = 1;\nexport default interface I {}\nexport default class A {}\nexport default function () {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 64, .end = 65 }, .{ .start = 69, .end = 75 } } },
-    .{ .name = "default/3-iface-class-named-fn-named", .source = "const x = 1;\nexport default interface I {}\nexport default class A {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 64, .end = 65 }, .{ .start = 93, .end = 94 } } },
+    .{ .name = "default/3-iface-class-named-fn-anon", .source = "const x = 1;\nexport default interface I {}\nexport default class A {}\nexport default function () {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 64, .end = 65 }, .{ .start = 64, .end = 65 }, .{ .start = 69, .end = 75 }, .{ .start = 69, .end = 75 } } },
+    .{ .name = "default/3-iface-class-named-fn-named", .source = "const x = 1;\nexport default interface I {}\nexport default class A {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 64, .end = 65 }, .{ .start = 64, .end = 65 }, .{ .start = 93, .end = 94 }, .{ .start = 93, .end = 94 } } },
     .{ .name = "default/3-iface-class-named-iface", .source = "const x = 1;\nexport default interface I {}\nexport default class A {}\nexport default interface I {}\n", .expect = &.{} },
     .{ .name = "default/3-iface-expr-alias", .source = "const x = 1;\nexport default interface I {}\nexport default 0;\nexport { x as default };\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 43, .end = 60 } } },
     .{ .name = "default/3-iface-expr-class-anon", .source = "const x = 1;\nexport default interface I {}\nexport default 0;\nexport default class {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 43, .end = 60 } } },
@@ -1560,15 +1560,15 @@ const default_cases = [_]Case{
     .{ .name = "default/3-iface-expr-fn-named", .source = "const x = 1;\nexport default interface I {}\nexport default 0;\nexport default function f() {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 43, .end = 60 } } },
     .{ .name = "default/3-iface-expr-iface", .source = "const x = 1;\nexport default interface I {}\nexport default 0;\nexport default interface I {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 43, .end = 60 } } },
     .{ .name = "default/3-iface-fn-anon-alias", .source = "const x = 1;\nexport default interface I {}\nexport default function () {}\nexport { x as default };\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 43, .end = 49 }, .{ .start = 82, .end = 94 }, .{ .start = 82, .end = 94 } } },
-    .{ .name = "default/3-iface-fn-anon-class-anon", .source = "const x = 1;\nexport default interface I {}\nexport default function () {}\nexport default class {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 43, .end = 49 }, .{ .start = 73, .end = 79 } } },
-    .{ .name = "default/3-iface-fn-anon-class-named", .source = "const x = 1;\nexport default interface I {}\nexport default function () {}\nexport default class A {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 43, .end = 49 }, .{ .start = 94, .end = 95 } } },
+    .{ .name = "default/3-iface-fn-anon-class-anon", .source = "const x = 1;\nexport default interface I {}\nexport default function () {}\nexport default class {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 43, .end = 49 }, .{ .start = 43, .end = 49 }, .{ .start = 73, .end = 79 }, .{ .start = 73, .end = 79 } } },
+    .{ .name = "default/3-iface-fn-anon-class-named", .source = "const x = 1;\nexport default interface I {}\nexport default function () {}\nexport default class A {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 43, .end = 49 }, .{ .start = 43, .end = 49 }, .{ .start = 94, .end = 95 }, .{ .start = 94, .end = 95 } } },
     .{ .name = "default/3-iface-fn-anon-expr", .source = "const x = 1;\nexport default interface I {}\nexport default function () {}\nexport default 0;\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 43, .end = 49 }, .{ .start = 73, .end = 90 } } },
     .{ .name = "default/3-iface-fn-anon-fn-anon", .source = "const x = 1;\nexport default interface I {}\nexport default function () {}\nexport default function () {}\n", .expect = &.{ .{ .start = 43, .end = 49 }, .{ .start = 73, .end = 79 }, .{ .start = 38, .end = 39 }, .{ .start = 43, .end = 49 }, .{ .start = 73, .end = 79 } } },
     .{ .name = "default/3-iface-fn-anon-fn-named", .source = "const x = 1;\nexport default interface I {}\nexport default function () {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 43, .end = 49 }, .{ .start = 97, .end = 98 }, .{ .start = 38, .end = 39 }, .{ .start = 43, .end = 49 }, .{ .start = 97, .end = 98 } } },
     .{ .name = "default/3-iface-fn-anon-iface", .source = "const x = 1;\nexport default interface I {}\nexport default function () {}\nexport default interface I {}\n", .expect = &.{} },
     .{ .name = "default/3-iface-fn-named-alias", .source = "const x = 1;\nexport default interface I {}\nexport default function f() {}\nexport { x as default };\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 67, .end = 68 }, .{ .start = 83, .end = 95 }, .{ .start = 83, .end = 95 } } },
-    .{ .name = "default/3-iface-fn-named-class-anon", .source = "const x = 1;\nexport default interface I {}\nexport default function f() {}\nexport default class {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 67, .end = 68 }, .{ .start = 74, .end = 80 } } },
-    .{ .name = "default/3-iface-fn-named-class-named", .source = "const x = 1;\nexport default interface I {}\nexport default function f() {}\nexport default class A {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 67, .end = 68 }, .{ .start = 95, .end = 96 } } },
+    .{ .name = "default/3-iface-fn-named-class-anon", .source = "const x = 1;\nexport default interface I {}\nexport default function f() {}\nexport default class {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 67, .end = 68 }, .{ .start = 67, .end = 68 }, .{ .start = 74, .end = 80 }, .{ .start = 74, .end = 80 } } },
+    .{ .name = "default/3-iface-fn-named-class-named", .source = "const x = 1;\nexport default interface I {}\nexport default function f() {}\nexport default class A {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 67, .end = 68 }, .{ .start = 67, .end = 68 }, .{ .start = 95, .end = 96 }, .{ .start = 95, .end = 96 } } },
     .{ .name = "default/3-iface-fn-named-expr", .source = "const x = 1;\nexport default interface I {}\nexport default function f() {}\nexport default 0;\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 67, .end = 68 }, .{ .start = 74, .end = 91 } } },
     .{ .name = "default/3-iface-fn-named-fn-anon", .source = "const x = 1;\nexport default interface I {}\nexport default function f() {}\nexport default function () {}\n", .expect = &.{ .{ .start = 67, .end = 68 }, .{ .start = 74, .end = 80 }, .{ .start = 38, .end = 39 }, .{ .start = 67, .end = 68 }, .{ .start = 74, .end = 80 } } },
     .{ .name = "default/3-iface-fn-named-fn-named", .source = "const x = 1;\nexport default interface I {}\nexport default function f() {}\nexport default function f() {}\n", .expect = &.{ .{ .start = 67, .end = 68 }, .{ .start = 98, .end = 99 }, .{ .start = 38, .end = 39 }, .{ .start = 67, .end = 68 }, .{ .start = 98, .end = 99 } } },
@@ -1721,7 +1721,7 @@ const spec_cases = [_]Case{
     .{ .name = "spec/after-enum-ns", .source = "enum x { A }\nexport namespace x {}\nexport { x };\n", .expect = &.{ .{ .start = 5, .end = 6 }, .{ .start = 30, .end = 31 }, .{ .start = 44, .end = 45 } } },
     .{ .name = "spec/after-enum-type", .source = "enum x { A }\nexport type x = number;\nexport { x };\n", .expect = &.{ .{ .start = 25, .end = 26 }, .{ .start = 46, .end = 47 } } },
     .{ .name = "spec/after-enum-var", .source = "enum x { A }\nexport var x;\nexport { x };\n", .expect = &.{ .{ .start = 24, .end = 25 }, .{ .start = 24, .end = 25 }, .{ .start = 36, .end = 37 }, .{ .start = 36, .end = 37 } } },
-    .{ .name = "spec/after-fn-class", .source = "function x() {}\nexport class x {}\nexport { x };\n", .expect = &.{ .{ .start = 29, .end = 30 }, .{ .start = 29, .end = 30 }, .{ .start = 43, .end = 44 }, .{ .start = 43, .end = 44 } } },
+    .{ .name = "spec/after-fn-class", .source = "function x() {}\nexport class x {}\nexport { x };\n", .expect = &.{ .{ .start = 9, .end = 10 }, .{ .start = 29, .end = 30 }, .{ .start = 29, .end = 30 }, .{ .start = 29, .end = 30 }, .{ .start = 43, .end = 44 }, .{ .start = 43, .end = 44 } } },
     .{ .name = "spec/after-fn-const", .source = "function x() {}\nexport const x = 1;\nexport { x };\n", .expect = &.{ .{ .start = 29, .end = 30 }, .{ .start = 29, .end = 30 }, .{ .start = 45, .end = 46 }, .{ .start = 45, .end = 46 } } },
     .{ .name = "spec/after-fn-enum", .source = "function x() {}\nexport enum x { A }\nexport { x };\n", .expect = &.{ .{ .start = 28, .end = 29 }, .{ .start = 45, .end = 46 } } },
     .{ .name = "spec/after-fn-fn", .source = "function x() {}\nexport function x() {}\nexport { x };\n", .expect = &.{ .{ .start = 9, .end = 10 }, .{ .start = 32, .end = 33 }, .{ .start = 32, .end = 33 }, .{ .start = 48, .end = 49 }, .{ .start = 48, .end = 49 } } },
@@ -1802,7 +1802,7 @@ const spec_cases = [_]Case{
     .{ .name = "spec/between-enum-ns", .source = "enum x { A }\nexport { x };\nexport namespace x {}\n", .expect = &.{ .{ .start = 5, .end = 6 }, .{ .start = 22, .end = 23 }, .{ .start = 44, .end = 45 } } },
     .{ .name = "spec/between-enum-type", .source = "enum x { A }\nexport { x };\nexport type x = number;\n", .expect = &.{ .{ .start = 39, .end = 40 }, .{ .start = 22, .end = 23 } } },
     .{ .name = "spec/between-enum-var", .source = "enum x { A }\nexport { x };\nexport var x;\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 22, .end = 23 }, .{ .start = 38, .end = 39 }, .{ .start = 22, .end = 23 } } },
-    .{ .name = "spec/between-fn-class", .source = "function x() {}\nexport { x };\nexport class x {}\n", .expect = &.{ .{ .start = 43, .end = 44 }, .{ .start = 25, .end = 26 }, .{ .start = 43, .end = 44 }, .{ .start = 25, .end = 26 } } },
+    .{ .name = "spec/between-fn-class", .source = "function x() {}\nexport { x };\nexport class x {}\n", .expect = &.{ .{ .start = 9, .end = 10 }, .{ .start = 43, .end = 44 }, .{ .start = 43, .end = 44 }, .{ .start = 25, .end = 26 }, .{ .start = 43, .end = 44 }, .{ .start = 25, .end = 26 } } },
     .{ .name = "spec/between-fn-const", .source = "function x() {}\nexport { x };\nexport const x = 1;\n", .expect = &.{ .{ .start = 43, .end = 44 }, .{ .start = 25, .end = 26 }, .{ .start = 43, .end = 44 }, .{ .start = 25, .end = 26 } } },
     .{ .name = "spec/between-fn-enum", .source = "function x() {}\nexport { x };\nexport enum x { A }\n", .expect = &.{ .{ .start = 42, .end = 43 }, .{ .start = 25, .end = 26 } } },
     .{ .name = "spec/between-fn-fn", .source = "function x() {}\nexport { x };\nexport function x() {}\n", .expect = &.{ .{ .start = 9, .end = 10 }, .{ .start = 46, .end = 47 }, .{ .start = 25, .end = 26 }, .{ .start = 46, .end = 47 }, .{ .start = 25, .end = 26 } } },
@@ -2090,6 +2090,8 @@ const binding_only_identifier =
 const default_export = "A default export must be at the top level of a file or module" ++
     " declaration.";
 
+const with_not_supported =
+    "The 'with' statement is not supported. All symbols in a 'with' block will have type 'any'.";
 const with_strict = "'with' statements are not allowed in strict mode.";
 
 const ambient_statement = "Statements are not allowed in ambient contexts.";
@@ -2359,26 +2361,26 @@ const parser_code_cases = [_]CodedCase{
         .name = "ts2670/with-body",
         .source = "with (o) { global { } }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 23, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 23, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 23, .message = with_not_supported }},
     },
     .{
         .name = "ts2670/with-body-single",
         .source = "with (o) global { }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 19, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 19, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 19, .message = with_not_supported }},
     },
     .{
         // namespace 的 module block 才是第二个报告点：2669 与 2670 在那里都不报
         .name = "ts2670/with-body-module-block",
         .source = "with (o) { namespace N { global { } } }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 39, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 39, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 39, .message = with_not_supported }},
     },
     .{
         .name = "ts2670/with-body-ambient-module-block",
         .source = "with (o) { declare namespace N { global { } } }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 47, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 47, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 47, .message = with_not_supported }},
     },
     .{
         // 反面：body 里的 `global` 照样被解析，声明体上的 parse 错误照报
@@ -2387,7 +2389,7 @@ const parser_code_cases = [_]CodedCase{
         .module = true,
         .expect = &.{
             .{ .code = 0, .start = 30, .end = 31, .message = "Expected an expression, but found ';'" },
-            .{ .code = 0, .start = 0, .end = 35, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 35, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 35, .message = with_not_supported },
         },
     },
     .{
@@ -2397,7 +2399,7 @@ const parser_code_cases = [_]CodedCase{
         .module = true,
         .expect = &.{
             .{ .code = 0, .start = 46, .end = 47, .message = "Expected an expression, but found ';'" },
-            .{ .code = 0, .start = 0, .end = 51, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 51, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 51, .message = with_not_supported },
         },
     },
 
@@ -2511,7 +2513,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "ts18024/with-body",
         .source = "with (o) { enum E { #p = 1 } }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 30, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 30, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 30, .message = with_not_supported }},
     },
     .{
         // 反面：同一个成员名判定的下一个成员照报数字名字（parse 级规则），
@@ -2526,33 +2528,33 @@ const parser_code_cases = [_]CodedCase{
                 .end = 31,
                 .message = "An enum member cannot have a numeric name.",
             },
-            .{ .code = 0, .start = 0, .end = 39, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 39, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 39, .message = with_not_supported },
         },
     },
     .{
         .name = "ts18024/with-body-block",
         .source = "with (o) { { enum E { #p = 1 } } }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 34, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 34, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 34, .message = with_not_supported }},
     },
     .{
         .name = "ts18024/with-body-function",
         .source = "with (o) { function f() { enum E { #p = 1 } } }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 47, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 47, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 47, .message = with_not_supported }},
     },
     .{
         .name = "ts18024/with-body-namespace",
         .source = "with (o) { namespace N { enum E { #p = 1 } } }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 46, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 46, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 46, .message = with_not_supported }},
     },
     .{
         .name = "ts18024/with-body-nested",
         .source = "with (o) { with (p) { enum E { #p = 1 } } }\n",
         .module = true,
         .expect = &.{
-            .{ .code = 0, .start = 0, .end = 43, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 43, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 43, .message = with_not_supported },
             .{ .code = 0, .start = 11, .end = 41, .message = with_strict },
         },
     },
@@ -2759,20 +2761,20 @@ const parser_code_cases = [_]CodedCase{
         .name = "ts1258/with-body",
         .source = "with (o) { export default 1; }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 30, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 30, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 30, .message = with_not_supported }},
     },
     .{
         // nested block 与函数体在 body 里同样是 binder 不进的地方
         .name = "ts1258/with-body-block",
         .source = "with (o) { { export default 1; } }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 34, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 34, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 34, .message = with_not_supported }},
     },
     .{
         .name = "ts1258/with-body-function",
         .source = "with (o) { function f() { export default 1; } }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 47, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 47, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 47, .message = with_not_supported }},
     },
     .{
         // 反面：body 里的 `export default` 照样被解析，表达式上的 parse 错误照报——
@@ -2787,7 +2789,7 @@ const parser_code_cases = [_]CodedCase{
                 .end = 29,
                 .message = "Expected ',' or ')' in the parenthesized expression, but found ';'",
             },
-            .{ .code = 0, .start = 0, .end = 31, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 31, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 31, .message = with_not_supported },
         },
     },
     .{
@@ -2795,7 +2797,7 @@ const parser_code_cases = [_]CodedCase{
         .source = "with (o) { export default 1; }\n",
         .lang = .js,
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 30, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 30, .message = with_strict },},
     },
     .{
         // 锚语句的第一个标记：`declare` 是修饰符，不是整条语句
@@ -2935,37 +2937,37 @@ const parser_code_cases = [_]CodedCase{
         .name = "ts2779/with-body",
         .source = "with (o) { a?.b = 1; }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 22, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 22, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 22, .message = with_not_supported }},
     },
     .{
         .name = "ts2779/with-body-parenthesized",
         .source = "with (o) { (a?.b) = c; }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 24, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 24, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 24, .message = with_not_supported }},
     },
     .{
         .name = "ts2779/with-body-non-null",
         .source = "with (o) { (a?.b)! = c; }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 25, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 25, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 25, .message = with_not_supported }},
     },
     .{
         .name = "ts2779/with-body-compound",
         .source = "with (o) { a?.b += 1; }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 23, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 23, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 23, .message = with_not_supported }},
     },
     .{
         .name = "ts2779/with-body-array-pattern",
         .source = "with (o) { [a?.b] = c; }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 24, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 24, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 24, .message = with_not_supported }},
     },
     .{
         .name = "ts2779/with-body-object-pattern",
         .source = "with (o) { ({ x: a?.b } = c); }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 31, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 31, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 31, .message = with_not_supported }},
     },
     .{
         // 嵌套的 with 仍是 body；两条 1101 的顺序是外层先报
@@ -2973,7 +2975,7 @@ const parser_code_cases = [_]CodedCase{
         .source = "with (o) { with (p) { a?.b = 1; } }\n",
         .module = true,
         .expect = &.{
-            .{ .code = 0, .start = 0, .end = 35, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 35, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 35, .message = with_not_supported },
             .{ .code = 0, .start = 11, .end = 33, .message = with_strict },
         },
     },
@@ -2981,7 +2983,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "ts2779/with-body-function",
         .source = "with (o) { function f() { a?.b = 1; } }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 39, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 39, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 39, .message = with_not_supported }},
     },
     .{
         // 同一条赋值目标规则（2364）在 body 里也不报：tsc 对 `1 = 2` 与 `f() = 1`
@@ -2989,7 +2991,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "ts2779/with-body-assignment-target",
         .source = "with (o) { f() = 1; }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 21, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 21, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 21, .message = with_not_supported }},
     },
     .{
         // 反面：body 里的赋值照样被解析，右值上的 parse 错误照报
@@ -3003,7 +3005,7 @@ const parser_code_cases = [_]CodedCase{
                 .end = 21,
                 .message = "Expected ',' or ')' in the parenthesized expression, but found ';'",
             },
-            .{ .code = 0, .start = 0, .end = 23, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 23, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 23, .message = with_not_supported },
         },
     },
     .{
@@ -3011,7 +3013,7 @@ const parser_code_cases = [_]CodedCase{
         .source = "with (o) { a?.b = 1; }\n",
         .lang = .js,
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 22, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 22, .message = with_strict },},
     },
 
     // ---- TS2777：自增自减的操作数不能是可选链 ----
@@ -3039,26 +3041,26 @@ const parser_code_cases = [_]CodedCase{
         .name = "ts2777/with-body",
         .source = "with (o) { a?.b++; a?.b--; ++a?.b; --a?.b; (a?.b)++; (a?.b as any)++; }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 71, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 71, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 71, .message = with_not_supported }},
     },
     .{
         .name = "ts2777/with-body-operand-rule",
         .source = "with (o) { f()++; 1++; }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 24, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 24, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 24, .message = with_not_supported }},
     },
     .{
         .name = "ts2777/with-body-block-function",
         .source = "with (o) { { a?.b++; } function f() { a?.b++; } }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 49, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 49, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 49, .message = with_not_supported }},
     },
     .{
         .name = "ts2777/with-body-nested",
         .source = "with (o) { with (p) { a?.b++; } }\n",
         .module = true,
         .expect = &.{
-            .{ .code = 0, .start = 0, .end = 33, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 33, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 33, .message = with_not_supported },
             .{ .code = 0, .start = 11, .end = 31, .message = with_strict },
         },
     },
@@ -3085,7 +3087,7 @@ const parser_code_cases = [_]CodedCase{
                 .end = 22,
                 .message = "Expected ',' or ')' in the parenthesized expression, but found ';'",
             },
-            .{ .code = 0, .start = 0, .end = 24, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 24, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 24, .message = with_not_supported },
         },
     },
     .{
@@ -3111,7 +3113,7 @@ const parser_code_cases = [_]CodedCase{
         .expect = &.{
             .{ .code = 0, .start = 13, .end = 17, .message = optional_binding_write },
             .{ .code = 0, .start = 28, .end = 29, .message = binding_only_identifier },
-            .{ .code = 0, .start = 0, .end = 39, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 39, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 39, .message = with_not_supported },
         },
     },
     .{
@@ -3122,7 +3124,7 @@ const parser_code_cases = [_]CodedCase{
         .module = true,
         .expect = &.{
             .{ .code = 0, .start = 23, .end = 27, .message = optional_binding_write },
-            .{ .code = 0, .start = 0, .end = 37, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 37, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 37, .message = with_not_supported },
         },
     },
     .{
@@ -3133,7 +3135,7 @@ const parser_code_cases = [_]CodedCase{
         .expect = &.{
             .{ .code = 0, .start = 15, .end = 19, .message = optional_binding_write },
             .{ .code = 0, .start = 47, .end = 48, .message = binding_only_identifier },
-            .{ .code = 0, .start = 0, .end = 60, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 60, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 60, .message = with_not_supported },
         },
     },
     .{
@@ -3187,7 +3189,7 @@ const parser_code_cases = [_]CodedCase{
         .module = true,
         .expect = &.{
             .{ .code = 1183, .start = 70, .end = 71, .message = ambient_implementation },
-            .{ .code = 0, .start = 0, .end = 42, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 42, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 42, .message = with_not_supported },
         },
     },
     .{
@@ -3198,9 +3200,9 @@ const parser_code_cases = [_]CodedCase{
             "with (o) { declare namespace N { function k(): void {} } }\n",
         .module = true,
         .expect = &.{
-            .{ .code = 0, .start = 0, .end = 63, .message = with_strict },
-            .{ .code = 0, .start = 64, .end = 110, .message = with_strict },
-            .{ .code = 0, .start = 111, .end = 169, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 63, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 63, .message = with_not_supported },
+            .{ .code = 0, .start = 64, .end = 110, .message = with_strict }, .{ .code = 2410, .start = 64, .end = 110, .message = with_not_supported },
+            .{ .code = 0, .start = 111, .end = 169, .message = with_strict }, .{ .code = 2410, .start = 111, .end = 169, .message = with_not_supported },
         },
     },
     .{
@@ -3319,7 +3321,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "ts2779/with-body",
         .source = "with (o) { ({p: a?.b = 1} = {}); [a?.b = 1] = []; }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 51, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 51, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 51, .message = with_not_supported }},
     },
 
     // ---- TS2780 / TS2781：for 头的可选链写位 ----
@@ -3379,33 +3381,33 @@ const parser_code_cases = [_]CodedCase{
         .name = "ts2780/with-body",
         .source = "with (o) { for (a?.b in xs) {} for (a?.b of xs) {} }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 52, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 52, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 52, .message = with_not_supported }},
     },
     .{
         .name = "ts2780/with-body-paren",
         .source = "with (o) { for ((a?.b) in xs) {} for (a?.b.c of xs) {} }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 56, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 56, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 56, .message = with_not_supported }},
     },
     .{
         // 解构头走 `expressionToPattern`，那条路早先已按同一语境让位
         .name = "ts2780/with-body-destructuring",
         .source = "with (o) { for ([a?.b] in xs) {} for ({x: a?.b} of xs) {} }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 59, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 59, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 59, .message = with_not_supported }},
     },
     .{
         .name = "ts2781/with-body-block-function",
         .source = "with (o) { { for (a?.b in xs) {} } function f() { for (a?.b of xs) {} } }\n",
         .module = true,
-        .expect = &.{.{ .code = 0, .start = 0, .end = 73, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 73, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 73, .message = with_not_supported }},
     },
     .{
         .name = "ts2781/with-body-nested",
         .source = "with (o) { with (p) { for (a?.b of xs) {} } }\n",
         .module = true,
         .expect = &.{
-            .{ .code = 0, .start = 0, .end = 45, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 45, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 45, .message = with_not_supported },
             .{ .code = 0, .start = 11, .end = 43, .message = with_strict },
         },
     },
@@ -3481,7 +3483,7 @@ const parser_code_cases = [_]CodedCase{
         .source = "with (o) { class C { *[x: string]: any } }\n",
         .expect = &.{
             .{ .code = 0, .start = 24, .end = 25, .message = computed_name },
-            .{ .code = 0, .start = 0, .end = 42, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 42, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 42, .message = with_not_supported },
         },
     },
     .{
@@ -3514,7 +3516,7 @@ const parser_code_cases = [_]CodedCase{
         .module = true,
         .expect = &.{
             .{ .code = 0, .start = 27, .end = 28, .message = computed_name },
-            .{ .code = 0, .start = 0, .end = 78, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 78, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 78, .message = with_not_supported },
         },
     },
     .{
@@ -3525,7 +3527,7 @@ const parser_code_cases = [_]CodedCase{
             "with (o) { class C { async [x: string]: any } }\n",
         .expect = &.{
             .{ .code = 0, .start = 10, .end = 17, .message = index_signature_modifiers },
-            .{ .code = 0, .start = 35, .end = 82, .message = with_strict },
+            .{ .code = 0, .start = 35, .end = 82, .message = with_strict }, .{ .code = 2410, .start = 35, .end = 82, .message = with_not_supported },
         },
     },
     .{
@@ -3536,7 +3538,7 @@ const parser_code_cases = [_]CodedCase{
             "with (o) { class C { @dec [x: string]: any } }\n",
         .expect = &.{
             .{ .code = 0, .start = 10, .end = 14, .message = index_signature_decorator },
-            .{ .code = 0, .start = 34, .end = 80, .message = with_strict },
+            .{ .code = 0, .start = 34, .end = 80, .message = with_strict }, .{ .code = 2410, .start = 34, .end = 80, .message = with_not_supported },
         },
     },
 
@@ -3605,7 +3607,7 @@ const parser_code_cases = [_]CodedCase{
         .source = "with (o) { for (let a!: number = 0;;); }\n",
         .expect = &.{
             .{ .code = 1005, .start = 21, .end = 22, .message = for_head_comma },
-            .{ .code = 0, .start = 0, .end = 40, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 40, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 40, .message = with_not_supported },
         },
     },
     .{
@@ -3615,7 +3617,7 @@ const parser_code_cases = [_]CodedCase{
         .source = "let a!: number = 1;\nwith (o) { let a!: number = 1; }\n",
         .expect = &.{
             .{ .code = 0, .start = 4, .end = 5, .message = definite_with_initializer },
-            .{ .code = 0, .start = 20, .end = 52, .message = with_strict },
+            .{ .code = 0, .start = 20, .end = 52, .message = with_strict }, .{ .code = 2410, .start = 20, .end = 52, .message = with_not_supported },
         },
     },
     .{
@@ -3625,7 +3627,7 @@ const parser_code_cases = [_]CodedCase{
         .source = "class C { a!: number = 1 }\nwith (o) { class C { a!: number = 1 } }\n",
         .expect = &.{
             .{ .code = 0, .start = 10, .end = 11, .message = definite_with_initializer },
-            .{ .code = 0, .start = 27, .end = 66, .message = with_strict },
+            .{ .code = 0, .start = 27, .end = 66, .message = with_strict }, .{ .code = 2410, .start = 27, .end = 66, .message = with_not_supported },
         },
     },
     .{
@@ -3743,10 +3745,10 @@ const parser_code_cases = [_]CodedCase{
             "class C { m() { with ({}) import.bogus; } }\n" ++
             "namespace N { with ({}) import.bogus; }\n",
         .expect = &.{
-            .{ .code = 0, .start = 0, .end = 31, .message = with_strict },
-            .{ .code = 0, .start = 47, .end = 70, .message = with_strict },
-            .{ .code = 0, .start = 89, .end = 112, .message = with_strict },
-            .{ .code = 0, .start = 131, .end = 154, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 31, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 31, .message = with_not_supported },
+            .{ .code = 0, .start = 47, .end = 70, .message = with_strict }, .{ .code = 2410, .start = 47, .end = 70, .message = with_not_supported },
+            .{ .code = 0, .start = 89, .end = 112, .message = with_strict }, .{ .code = 2410, .start = 89, .end = 112, .message = with_not_supported },
+            .{ .code = 0, .start = 131, .end = 154, .message = with_strict }, .{ .code = 2410, .start = 131, .end = 154, .message = with_not_supported },
         },
     },
     .{
@@ -3757,7 +3759,7 @@ const parser_code_cases = [_]CodedCase{
         .source = "with ({}) { with ({}) import.bogus; } import.outside;\n",
         .expect = &.{
             .{ .code = 17012, .start = 45, .end = 52, .message = outside_property },
-            .{ .code = 0, .start = 0, .end = 37, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 37, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 37, .message = with_not_supported },
             .{ .code = 0, .start = 12, .end = 35, .message = with_strict },
         },
     },
@@ -3768,7 +3770,7 @@ const parser_code_cases = [_]CodedCase{
         .source = "with (import.bogus) {}\n",
         .expect = &.{
             .{ .code = 17012, .start = 13, .end = 18, .message = bogus_property },
-            .{ .code = 0, .start = 0, .end = 22, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 22, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 22, .message = with_not_supported },
         },
     },
     .{
@@ -3776,7 +3778,8 @@ const parser_code_cases = [_]CodedCase{
         .name = "meta/property-with-body-script",
         .source = "with ({}) import.bogus;\n",
         .module = false,
-        .expect = &.{},
+        // 脚本不严格：TS1101 不来，TS2410 与严格模式无关，照报
+        .expect = &.{.{ .code = 2410, .start = 0, .end = 23, .message = with_not_supported }},
     },
     .{
         // JS 的文法规则不受 with body 闸门约束。
@@ -3793,6 +3796,7 @@ const parser_code_cases = [_]CodedCase{
         .module = false,
         .expect = &.{
             .{ .code = 17012, .start = 13, .end = 18, .message = bogus_property },
+            .{ .code = 2410, .start = 0, .end = 22, .message = with_not_supported },
         },
     },
     .{
@@ -3801,7 +3805,7 @@ const parser_code_cases = [_]CodedCase{
         .module = true,
         .source = "with ({}) { const a = new.target; }\nnew.target;\n",
         .expect = &.{
-            .{ .code = 0, .start = 0, .end = 35, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 35, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 35, .message = with_not_supported },
             .{ .code = 0, .start = 36, .end = 46, .message = new_target_placement },
         },
     },
@@ -3817,7 +3821,7 @@ const parser_code_cases = [_]CodedCase{
                 .end = 20,
                 .message = "'}' is not a valid meta-property for keyword 'import'",
             },
-            .{ .code = 0, .start = 0, .end = 23, .message = with_strict },
+            .{ .code = 0, .start = 0, .end = 23, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 23, .message = with_not_supported },
         },
     },
     // ---- heritage 子句的顺序与条数：tsc 两种顺序都读进树，规则在 checker 层 ----
@@ -3861,14 +3865,14 @@ const parser_code_cases = [_]CodedCase{
             "with (o) { class D implements B extends A {} }\n",
         .expect = &.{
             .{ .code = 1173, .start = 21, .end = 28, .message = extends_after_implements },
-            .{ .code = 0, .start = 34, .end = 80, .message = with_strict },
+            .{ .code = 0, .start = 34, .end = 80, .message = with_strict }, .{ .code = 2410, .start = 34, .end = 80, .message = with_not_supported },
         },
     },
     .{
         .name = "heritage/extends-after-implements-with-body",
         .module = true,
         .source = "with (o) { class C implements B extends A {} }\n",
-        .expect = &.{.{ .code = 0, .start = 0, .end = 46, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 46, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 46, .message = with_not_supported }},
     },
     .{
         // 第二条 `extends` 子句：tsc 先报 already seen，不再叠 single class
@@ -3930,7 +3934,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "heritage/extends-list-with-body",
         .module = true,
         .source = "with (o) { class C extends A, B {} }\n",
-        .expect = &.{.{ .code = 0, .start = 0, .end = 36, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 36, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 36, .message = with_not_supported }},
     },
     .{
         // `extends` 是 JS 语法，这条规则在 `.js` 里也成立
@@ -4051,7 +4055,7 @@ const parser_code_cases = [_]CodedCase{
             "with (o) { class D extends B, {} }\n",
         .expect = &.{
             .{ .code = 1009, .start = 17, .end = 18, .message = trailing_comma_not_allowed },
-            .{ .code = 0, .start = 22, .end = 56, .message = with_strict },
+            .{ .code = 0, .start = 22, .end = 56, .message = with_strict }, .{ .code = 2410, .start = 22, .end = 56, .message = with_not_supported },
         },
     },
     .{
@@ -4081,7 +4085,7 @@ const parser_code_cases = [_]CodedCase{
         .name = "heritage/alternating-clauses-with-body",
         .module = true,
         .source = "with (o) { class C implements I extends A implements J {} }\n",
-        .expect = &.{.{ .code = 0, .start = 0, .end = 59, .message = with_strict }},
+        .expect = &.{.{ .code = 0, .start = 0, .end = 59, .message = with_strict }, .{ .code = 2410, .start = 0, .end = 59, .message = with_not_supported }},
     },
 
     // ---- 让位闸门：解析错误压掉 checker grammar，反向不压 ----
@@ -5006,7 +5010,8 @@ test "a with body keeps the assignment write silent and the binding write loud" 
     const element = tree.extra(tree.data(param).array_pattern.elements)[0];
     try expectNodeTag(&tree, element, .chain_expression);
 
-    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    // `with` 自己那两条（严格模式与 TS2410）排在 body 里的诊断之后
+    try testing.expectEqual(@as(usize, 3), tree.diagnostics.items.len);
     try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
     try testing.expect(std.mem.eql(u8, tree.diagnostics.items[0].message, optional_binding_write));
     try testing.expect(std.mem.endsWith(
@@ -5014,6 +5019,7 @@ test "a with body keeps the assignment write silent and the binding write loud" 
         tree.diagnostics.items[1].message,
         "not allowed in strict mode.",
     ));
+    try testing.expectEqual(@as(u16, 2410), tree.diagnostics.items[2].code);
 }
 
 // 门只压诊断不压解析：`with` 的 body 里 `declare function` 照样解析出函数体，同一个文件
@@ -5037,7 +5043,7 @@ test "a with body still parses the declare function it stays silent on" {
     try testing.expect(declaration.declare);
     try expectNodeTag(&tree, declaration.body, .function_body);
 
-    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 3), tree.diagnostics.items.len);
     try testing.expectEqual(@as(u16, 1183), tree.diagnostics.items[0].code);
     try testing.expectEqual(@as(u32, 70), tree.diagnostics.items[0].span.start);
     try testing.expect(std.mem.endsWith(
@@ -5045,6 +5051,7 @@ test "a with body still parses the declare function it stays silent on" {
         tree.diagnostics.items[1].message,
         "not allowed in strict mode.",
     ));
+    try testing.expectEqual(@as(u16, 2410), tree.diagnostics.items[2].code);
 }
 
 // 去重只压那一条重复：默认值节点确实转成了 `assignment_pattern`、左值还是链节点，
@@ -5103,7 +5110,7 @@ test "a with body still builds the index signature it stays silent on" {
     const outside = tree.extra(tree.data(tree.data(statements[1]).class.body).class_body.body);
     try expectNodeTag(&tree, outside[0], .ts_index_signature);
 
-    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 3), tree.diagnostics.items.len);
     try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
     try testing.expect(std.mem.eql(
         u8,
@@ -5144,7 +5151,7 @@ test "a for head keeps the assertion out of its declarator" {
     const inside = tree.extra(tree.data(inner[0]).variable_declaration.declarators);
     try testing.expect(tree.data(inside[0]).variable_declarator.definite);
 
-    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 3), tree.diagnostics.items.len);
     try testing.expectEqual(@as(u16, 1005), tree.diagnostics.items[0].code);
     try testing.expect(std.mem.eql(u8, tree.diagnostics.items[0].message, for_head_comma));
     try testing.expect(std.mem.endsWith(
@@ -5263,7 +5270,9 @@ test "a with body keeps the meta property it stays silent on" {
     defer tree.deinit();
     _ = try parser.semantic.analyze(&tree, .{ .check = true });
     try testing.expectEqual(@as(usize, 1), countMetaProperties(&tree));
-    try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+    // 脚本不严格，TS1101 不来；TS2410 与严格模式无关，照报
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 2410), tree.diagnostics.items[0].code);
 
     var outside = try parser.parse(testing.allocator, "import.bogus;\n", .{ .lang = .ts });
     defer outside.deinit();
@@ -5282,9 +5291,11 @@ test "a with body keeps the new target it stays silent on" {
     defer tree.deinit();
     _ = try parser.semantic.analyze(&tree, .{ .check = true });
     try testing.expectEqual(@as(usize, 2), countMetaProperties(&tree));
-    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
-    try testing.expectEqual(@as(u32, 26), tree.diagnostics.items[0].span.start);
-    try testing.expectEqual(@as(u32, 36), tree.diagnostics.items[0].span.end);
+    // body 里那条被门压掉，body 外那条照报，`with` 自己的 TS2410 另外一条
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 2410), tree.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 26), tree.diagnostics.items[1].span.start);
+    try testing.expectEqual(@as(u32, 36), tree.diagnostics.items[1].span.end);
 }
 
 // 模块记录里的 `import.meta` 信号只认合法形态：`import` 关键字本身不是它，合法的那份

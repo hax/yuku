@@ -35,6 +35,8 @@ const code = struct {
     const overload_ambient: u16 = 2384;
     const overload_accessibility: u16 = 2385;
     const overload_optional: u16 = 2386;
+    const overload_static: u16 = 2387;
+    const overload_not_static: u16 = 2388;
     const implementation_name: u16 = 2389;
     const implementation_missing: u16 = 2391;
     const duplicate_implementation: u16 = 2393;
@@ -46,6 +48,8 @@ const code = struct {
     const export_conflict: u16 = 2484;
     const duplicate_default: u16 = 2528;
     const enum_merge: u16 = 2567;
+    const class_implements_overloads: u16 = 2813;
+    const function_merges_class: u16 = 2814;
 };
 
 /// The name a member contributes, as tsc's effective name: a number names its value, so
@@ -483,13 +487,23 @@ fn checkContainer(
     // a container of no overload set, or of one implementation, reports nothing
     var declarations: u32 = 0;
     var bodyless = false;
-    search: for (lists) |list| for (list.children) |child| {
+    var classes: std.ArrayList(ClassDeclaration) = .empty;
+    defer classes.deinit(allocator);
+    // 一次读完整张子表：class 声明可能与函数合并（TS2813/2814），早退的判据要用到它
+    for (lists) |list| for (list.children) |child| {
+        if (classDeclarationOf(tree, child)) |class| {
+            try classes.append(allocator, class);
+            continue;
+        }
         const declaration = overloadOf(tree, child) orelse continue;
         declarations += 1;
         bodyless = bodyless or !declaration.has_body;
-        if (declarations > 1) break :search;
     };
-    if (declarations == 0 or (declarations == 1 and !bodyless)) return;
+    if (declarations == 0) return;
+    // 函数与同名 class 的合并（TS2813/2814）只有一条声明也算一个合并体
+    var class_merge = false;
+    if (classes.items.len != 0) class_merge = classMergesFunction(tree, lists, classes.items);
+    if (declarations == 1 and !bodyless and !class_merge) return;
 
     const ambient = ambientContext(ctx);
     const implicitly_exported = ambient and overloadExportContext(ctx);
@@ -501,6 +515,10 @@ fn checkContainer(
     }
     var reports: std.ArrayList(OverloadReport) = .empty;
     defer reports.deinit(allocator);
+    // 静态修饰符的重载一致性（TS2387/2388）只在类体里成立
+    const in_class_body = if (ctx.path.ancestor(0)) |container| tree.data(container) == .class_body else false;
+    var static_states: std.HashMapUnmanaged(Name, StaticState, NameContext, std.hash_map.default_max_load_percentage) = .empty;
+    defer static_states.deinit(allocator);
 
     for (lists, 0..) |list, list_index| {
         for (list.children, 0..) |child, item_index| {
@@ -508,6 +526,7 @@ fn checkContainer(
             declaration.exported = isExportedChild(tree, child) or
                 (implicitly_exported and !declaration.ambient);
             declaration.ambient = declaration.ambient or ambient;
+            if (in_class_body) try queueStaticMismatches(tree, allocator, &reports, &static_states, declaration);
 
             // `export default` 的声明 tsc 记在 `default` 符号上；具名的一条同时进它自己的符号
             var names: [2]Name = undefined;
@@ -568,6 +587,7 @@ fn checkContainer(
         if (last.declaration.has_body or last.declaration.abstract or last.declaration.optional) continue;
         try queueImplementationExpected(tree, allocator, &reports, lists, last);
     }
+    if (classes.items.len != 0) try queueClassMerges(tree, allocator, &reports, &groups, classes.items, ambient);
 
     std.mem.sort(OverloadReport, reports.items, {}, OverloadReport.lessThan);
     for (reports.items, 0..) |entry, index| {
@@ -588,8 +608,228 @@ fn checkContainer(
     }
 }
 
-fn queueDuplicateImplementations(
+/// 静态修饰符一致性（TS2387/2388）看的是同名字符号里相邻的两条声明：tsc 从第一条
+/// 签名往下走，遇到实现位就停，所以实现位之后的声明不再比。
+const StaticState = struct {
+    /// 上一条声明的 static
+    previous: bool,
+    /// 这个名字已经有实现位
+    stopped: bool = false,
+};
+
+/// TS2387/2388：重载集合里一条声明的 static 与它前一条不同。报在后一条上，锚它的名字。
+fn queueStaticMismatches(
     tree: *const ast.Tree,
+    allocator: Allocator,
+    reports: *std.ArrayList(OverloadReport),
+    states: *std.HashMapUnmanaged(Name, StaticState, NameContext, std.hash_map.default_max_load_percentage),
+    declaration: Overload,
+) Error!void {
+    // ambient 里的重载不查这条：`declare class` 的两条签名 tsc 一条都不报
+    if (declaration.ambient) return;
+    const name = declaration.name orelse return;
+    const entry = try states.getOrPut(allocator, name);
+    if (!entry.found_existing) {
+        entry.value_ptr.* = .{ .previous = declaration.static };
+        if (declaration.has_body) entry.value_ptr.stopped = true;
+        return;
+    }
+    const state = entry.value_ptr;
+    if (state.stopped) return;
+    if (state.previous != declaration.static) {
+        const span = anchorOf(tree, declaration);
+        const is_static = declaration.static;
+        try reports.append(allocator, .{
+            .start = span.start,
+            .end = span.end,
+            .message = if (is_static)
+                "Function overload must not be static."
+            else
+                "Function overload must be static.",
+            .code = if (is_static) code.overload_not_static else code.overload_static,
+        });
+    }
+    state.previous = declaration.static;
+    if (declaration.has_body) state.stopped = true;
+}
+
+/// 容器里的一条 class 声明，TS2813/2814 拿它与同名函数合并体比对。
+const ClassDeclaration = struct {
+    /// 参与合并的名字：类自己的名字，`export default` 的类另有 `default` 符号
+    names: [2]Name,
+    name_count: u8,
+    /// 报 TS2813 时打印的名字
+    display: []const u8,
+    /// 报 TS2813 的锚：具名类锚名字，匿名的默认导出锚 `export` 关键字
+    span: ast.Span,
+    /// 源码位置，同一名字只报最早的 class
+    start: u32,
+    /// 类自己写了 `declare`
+    declare: bool,
+    /// 外面那层导出：具名导出把这个类导到它自己的名字上，默认导出导到 `default` 上
+    export_kind: ClassExport,
+};
+
+const ClassExport = enum { none, named, default };
+
+/// 这个类的这个名字是否就是它被导出的名字。
+fn classExportsName(class: ClassDeclaration, name: Name) bool {
+    return switch (class.export_kind) {
+        .none => false,
+        .named => class.name_count != 0 and NameContext.eql(.{}, class.names[0], name),
+        .default => class.name_count != 0 and
+            NameContext.eql(.{}, class.names[class.name_count - 1], name) and
+            name == .default_export,
+    };
+}
+
+/// 容器子节点贡献的 class 声明，或 `null`。
+fn classDeclarationOf(tree: *const ast.Tree, child: NodeIndex) ?ClassDeclaration {
+    var node = child;
+    var default_exported = false;
+    switch (tree.data(child)) {
+        .export_named_declaration => |decl| {
+            if (decl.declaration == .null) return null;
+            node = decl.declaration;
+        },
+        .export_default_declaration => |decl| {
+            node = decl.declaration;
+            default_exported = true;
+        },
+        else => {},
+    }
+    const class = switch (tree.data(node)) {
+        .class => |class| class,
+        else => return null,
+    };
+    if (class.type != .class_declaration) return null;
+    const name_span = tree.span(node);
+    // 匿名的默认导出没有名字可锚，tsc 锚这条声明的 `export` 关键字
+    const export_start = tree.span(child).start;
+    var out: ClassDeclaration = .{
+        .names = undefined,
+        .name_count = 0,
+        .display = "default",
+        .span = .{ .start = export_start, .end = export_start + @as(u32, "export".len) },
+        .start = name_span.start,
+        .declare = class.declare,
+        .export_kind = if (default_exported)
+            .default
+        else if (tree.data(child) == .export_named_declaration)
+            .named
+        else
+            .none,
+    };
+    if (class.id != .null) {
+        const id = tree.span(class.id);
+        out.display = tree.source[id.start..id.end];
+        out.span = id;
+        out.names[out.name_count] = .{ .text = tree.string(tree.data(class.id).binding_identifier.name) };
+        out.name_count += 1;
+    }
+    if (default_exported) {
+        out.names[out.name_count] = .default_export;
+        out.name_count += 1;
+    }
+    // 既没名字又不是默认导出的类没有符号可合并
+    if (out.name_count == 0) return null;
+    return out;
+}
+
+fn classHasName(class: ClassDeclaration, name: Name) bool {
+    for (class.names[0..class.name_count]) |candidate| {
+        if (NameContext.eql(.{}, candidate, name)) return true;
+    }
+    return false;
+}
+
+/// 容器里有没有一条函数声明与某条 class 声明同名：tsc 把两者并进同一个符号。
+fn classMergesFunction(
+    tree: *const ast.Tree,
+    lists: []const DeclarationList,
+    classes: []const ClassDeclaration,
+) bool {
+    for (lists) |list| {
+        for (list.children) |child| {
+            const declaration = overloadOf(tree, child) orelse continue;
+            if (declaration.name) |name| {
+                for (classes) |item| {
+                    if (classHasName(item, name)) return true;
+                }
+            }
+            if (declaration.default_exported) {
+                for (classes) |item| {
+                    if (classHasName(item, .default_export)) return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+/// TS2813/2814：函数与同名 class 并进同一个符号。class 不是 ambient 时 tsc 两条都报：
+/// 每条函数声明一条 2814，同名的第一条 class 一条 2813（打印那个符号的名字）。
+fn queueClassMerges(
+    tree: *const ast.Tree,
+    allocator: Allocator,
+    reports: *std.ArrayList(OverloadReport),
+    groups: *const std.HashMapUnmanaged(OverloadKey, OverloadGroup, OverloadKeyContext, std.hash_map.default_max_load_percentage),
+    classes: []const ClassDeclaration,
+    ambient: bool,
+) Error!void {
+    for (classes, 0..) |class, index| {
+        for (class.names[0..class.name_count]) |name| {
+            // 合并的另一半必须是一条真实存在的非 ambient class
+            var mergeable = false;
+            for (classes) |other| {
+                if (!classHasName(other, name)) continue;
+                if (other.declare or ambient) continue;
+                mergeable = true;
+                break;
+            }
+            if (!mergeable) continue;
+            const group = groups.get(.{ .name = name, .static = false }) orelse continue;
+            if (!classExportsName(class, name)) {
+                // class 不在这个符号名下（本地，或只作 `default` 导出），而函数导出了它：
+                // tsc 只报导出混用（TS2395 / TS2652），class 合并这两条不报
+                var exported = false;
+                for (group.compared.items) |position| {
+                    exported = exported or position.declaration.exported;
+                }
+                if (exported) continue;
+            }
+            const message = "Function with bodies can only merge with classes that are ambient.";
+            for (group.compared.items) |position| {
+                const span = anchorOf(tree, position.declaration);
+                try reports.append(allocator, .{
+                    .start = span.start,
+                    .end = span.end,
+                    .message = message,
+                    .code = code.function_merges_class,
+                });
+            }
+            if (hasEarlierClassNamed(classes[0..index], name)) continue;
+            try reports.append(allocator, .{
+                .start = class.span.start,
+                .end = class.span.end,
+                .message = try allocator.print(
+                    "Class declaration cannot implement overload list for '{s}'.",
+                    .{class.display},
+                ),
+                .code = code.class_implements_overloads,
+            });
+        }
+    }
+}
+
+fn hasEarlierClassNamed(classes: []const ClassDeclaration, name: Name) bool {
+    for (classes) |class| {
+        if (classHasName(class, name)) return true;
+    }
+    return false;
+}
+
+fn queueDuplicateImplementations(    tree: *const ast.Tree,
     allocator: Allocator,
     reports: *std.ArrayList(OverloadReport),
     group: *const OverloadGroup,
@@ -1949,6 +2189,56 @@ pub const Merged = struct {
                 .message = message,
                 .diagnostic_code = code.export_conflict,
             });
+        }
+        try checkSpecifierDuplicates(tree, allocator, group, &names, reports);
+    }
+
+    /// TS2300：同一个导出名由两条以上的 `export { … }` 说明符写出，而 namespace 的 body
+    /// 没有导出过这个名字。tsc 给每条说明符各报一条，文案打印说明符自己写的导出名。
+    ///
+    /// body 导出过这个名字时由 TS2484 接管：那是「说明符撞上已有导出声明」，不是同一个导出表
+    /// 里的重名，两条规则的判据因此互斥。
+    fn checkSpecifierDuplicates(
+        tree: *const ast.Tree,
+        allocator: Allocator,
+        group: *const MergedGroup,
+        names: *const std.StringHashMapUnmanaged(NameOccurrence),
+        reports: *std.ArrayList(MergedReport),
+    ) Error!void {
+        var counted: std.StringHashMapUnmanaged(u32) = .empty;
+        defer counted.deinit(allocator);
+        for (group.declarations.items) |declaration| {
+            if (declaration.kind != .namespace) continue;
+            for (declaration.specifiers.items) |specifier| {
+                const entry = try counted.getOrPut(allocator, specifier.name);
+                entry.value_ptr.* = if (entry.found_existing) entry.value_ptr.* + 1 else 1;
+            }
+        }
+        if (counted.count() == 0) return;
+        for (group.declarations.items) |declaration| {
+            if (declaration.kind != .namespace) continue;
+            for (declaration.specifiers.items) |specifier| {
+                const total = counted.get(specifier.name) orelse continue;
+                if (total < 2) continue;
+                if (names.get(specifier.name)) |known| {
+                    if (known.declared) continue;
+                }
+                // tsc 锚说明符写出的导出名（`a as b` 在那条 `b` 上），不是整个说明符
+                const exported = switch (tree.data(specifier.node)) {
+                    .export_specifier => |entry| entry.exported,
+                    else => continue,
+                };
+                const span = tree.span(exported);
+                try reports.append(allocator, .{
+                    .node = exported,
+                    .start = span.start,
+                    .message = try allocator.print(
+                        "Duplicate identifier '{s}'.",
+                        .{specifier.display},
+                    ),
+                    .diagnostic_code = code.duplicate_identifier,
+                });
+            }
         }
     }
 

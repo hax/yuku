@@ -701,6 +701,13 @@ pub const Checker = struct {
         if (isStrict(ctx)) {
             try self.report(node, "'with' statements are not allowed in strict mode.", .{});
         }
+        // tsc 另有一条与严格模式无关的：`with` 的 body 里符号都是 any。body 里的 `with`
+        // 不进这条 —— 那条语句在 body 范围内，tsc 的 checker 不进去（只有 1101 照报）。
+        if (self.tsRulesOn(ctx) and !insideWithBody(ctx, node)) {
+            const message = "The 'with' statement is not supported. All symbols in a" ++
+                " 'with' block will have type 'any'.";
+            try self.report(node, message, .{ .code = 2410 });
+        }
     }
 
     /// https://tc39.es/ecma262/#sec-for-in-and-for-of-statements-static-semantics-early-errors
@@ -1380,6 +1387,8 @@ pub const Checker = struct {
         /// Every rule here needs the symbols and scopes the binder built, so it
         /// belongs to the semantic layer unless its site says otherwise.
         layer: ast.Layer = .semantic,
+        /// 规则对应的 tsc 编号；没有编号的自有诊断留 0。
+        code: u16 = 0,
     };
 
     fn report(self: *Self, node: NodeIndex, message: []const u8, details: Details) Error!void {
@@ -1389,6 +1398,7 @@ pub const Checker = struct {
             .help = details.help,
             .labels = details.labels,
             .layer = details.layer,
+            .code = details.code,
         });
     }
 

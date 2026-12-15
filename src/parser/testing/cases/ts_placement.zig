@@ -20,6 +20,10 @@ const Diag = struct {
     message: []const u8,
 };
 
+/// `with` 语句自己那条类型规则（TS2410），与严格的 TS1101 各一条
+const with_not_supported =
+    "The 'with' statement is not supported. All symbols in a 'with' block will have type 'any'.";
+
 fn printDiagnostics(tree: *const ast.Tree) void {
     for (tree.diagnostics.items) |d| {
         std.debug.print("  {d}..{d} code={d} {s}\n", .{ d.span.start, d.span.end, d.code, d.message });
@@ -663,7 +667,10 @@ test "a declared default export after a decorator is an expression" {
         "decorated variable declaration in a with body",
         "with ({}) { @d var x = 1; }\n",
         .{ .lang = .ts, .source_type = .module },
-        &.{.{ .start = 0, .end = 27, .code = 0, .message = "'with' statements are not allowed in strict mode." }},
+        &.{
+            .{ .start = 0, .end = 27, .code = 0, .message = "'with' statements are not allowed in strict mode." },
+            .{ .start = 0, .end = 27, .code = 2410, .message = with_not_supported },
+        },
     );
     // 缺分号收尾的那条语句把 parse error 记到下一条语句上：它在 .d.ts 里的声明起始
     // 规则（TS1046）让位，干净文件里同一条 class 照报
@@ -1336,13 +1343,16 @@ test "the with body keeps only the parser placement rules" {
         defer tree.deinit();
         _ = try parser.semantic.analyze(&tree, .{ .check = true });
         // 只有 with 自己的那条；位置规则一条都没进来
-        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        // `with` 自己那两条：TS1101 与 TS2410，body 里的规则一条都没进来
+        try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
         try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
         try testing.expect(std.mem.endsWith(
             u8,
             tree.diagnostics.items[0].message,
             "not allowed in strict mode.",
         ));
+        try testing.expectEqual(@as(u16, 2410), tree.diagnostics.items[1].code);
+        try testing.expectEqualStrings(with_not_supported, tree.diagnostics.items[1].message);
     }
 
     // 正例：同一条 1038 与初值规则在没有 `with` 时照报——同一批判定，差别只在容器
@@ -1457,7 +1467,9 @@ test "the with body still parses the declarations it silences" {
     );
     defer tree.deinit();
     _ = try parser.semantic.analyze(&tree, .{ .check = true });
-    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 2410), tree.diagnostics.items[1].code);
+    try testing.expectEqual(@as(u16, 2410), tree.diagnostics.items[1].code);
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .ts_module_declaration));
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .ts_import_equals_declaration));
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .ts_module_block));
@@ -1511,6 +1523,7 @@ test "the with body keeps the export on an ambient module" {
         &.{
             .{ .start = 12, .end = 18, .code = 2668, .message = exported_ambient_module },
             .{ .start = 0, .end = 42, .code = 0, .message = strict_mode },
+            .{ .start = 0, .end = 42, .code = 2410, .message = with_not_supported },
         },
     );
     try expectCheckedDiagnostics(
@@ -1520,6 +1533,7 @@ test "the with body keeps the export on an ambient module" {
         &.{
             .{ .start = 26, .end = 32, .code = 2668, .message = exported_ambient_module },
             .{ .start = 0, .end = 58, .code = 0, .message = strict_mode },
+            .{ .start = 0, .end = 58, .code = 2410, .message = with_not_supported },
         },
     );
 }
@@ -1726,8 +1740,9 @@ test "declare on an import alias reports TS1079" {
     );
     defer with_tree.deinit();
     _ = try parser.semantic.analyze(&with_tree, .{ .check = true });
-    try testing.expectEqual(@as(usize, 1), with_tree.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 2), with_tree.diagnostics.items.len);
     try testing.expectEqual(@as(u16, 0), with_tree.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u16, 2410), with_tree.diagnostics.items[1].code);
 }
 
 // 别名的 `type` 只能用在 `import type x from "m"`：tsc 在整条语句上报 TS1392，
@@ -2044,13 +2059,16 @@ test "the with body drops the class member rules" {
         defer tree.deinit();
         _ = try parser.semantic.analyze(&tree, .{ .check = true });
         // 只剩 with 自己那条
-        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        // `with` 自己那两条：TS1101 与 TS2410，body 里的规则一条都没进来
+        try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
         try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
         try testing.expect(std.mem.endsWith(
             u8,
             tree.diagnostics.items[0].message,
             "not allowed in strict mode.",
         ));
+        try testing.expectEqual(@as(u16, 2410), tree.diagnostics.items[1].code);
+        try testing.expectEqualStrings(with_not_supported, tree.diagnostics.items[1].message);
     }
 
     // 嵌套的 with：里外两层都是同一个 body 语境
@@ -2061,9 +2079,11 @@ test "the with body drops the class member rules" {
     );
     defer nested.deinit();
     _ = try parser.semantic.analyze(&nested, .{ .check = true });
-    try testing.expectEqual(@as(usize, 2), nested.diagnostics.items.len);
-    for (nested.diagnostics.items) |diagnostic| {
-        try testing.expectEqual(@as(u16, 0), diagnostic.code);
+    // 外层 with 两条（TS1101 + TS2410），内层在自己的 body 里只剩 TS1101
+    try testing.expectEqual(@as(usize, 3), nested.diagnostics.items.len);
+    for (nested.diagnostics.items, [_]u16{ 0, 2410, 0 }) |diagnostic, expected| {
+        try testing.expectEqual(expected, diagnostic.code);
+        if (expected != 0) continue;
         try testing.expect(std.mem.endsWith(u8, diagnostic.message, "not allowed in strict mode."));
     }
 }
@@ -2078,7 +2098,8 @@ test "the with body still parses the members it silences" {
     );
     defer tree.deinit();
     _ = try parser.semantic.analyze(&tree, .{ .check = true });
-    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 2410), tree.diagnostics.items[1].code);
 
     var class_node: ast.NodeIndex = .null;
     var i: u32 = 0;
@@ -2106,7 +2127,8 @@ test "the with body still parses the members it silences" {
     );
     defer nameless.deinit();
     _ = try parser.semantic.analyze(&nameless, .{ .check = true });
-    try testing.expectEqual(@as(usize, 1), nameless.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 2), nameless.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 2410), nameless.diagnostics.items[1].code);
     var found = false;
     var index: u32 = 0;
     while (index < nameless.nodes.len) : (index += 1) {
@@ -2141,14 +2163,15 @@ test "a static prototype name is reported outside a with body and silent inside"
     );
     defer tree.deinit();
     _ = try parser.semantic.analyze(&tree, .{ .check = true });
-    // 只剩 with 自己那条
-    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    // 只剩 with 自己那两条
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
     try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
     try testing.expect(std.mem.endsWith(
         u8,
         tree.diagnostics.items[0].message,
         "not allowed in strict mode.",
     ));
+    try testing.expectEqual(@as(u16, 2410), tree.diagnostics.items[1].code);
 
     var class_node: ast.NodeIndex = .null;
     var index: u32 = 0;
@@ -2186,6 +2209,12 @@ test "the with body still reports a constructor field spelled as an identifier" 
                 .end = 67,
                 .code = 0,
                 .message = "'with' statements are not allowed in strict mode.",
+            },
+            .{
+                .start = 0,
+                .end = 67,
+                .code = 2410,
+                .message = with_not_supported,
             },
         },
     );
@@ -2771,6 +2800,12 @@ test "the with body keeps the class parse errors" {
                 .code = 0,
                 .message = "'with' statements are not allowed in strict mode.",
             },
+            .{
+                .start = 0,
+                .end = 38,
+                .code = 2410,
+                .message = with_not_supported,
+            },
         },
     );
     try expectCheckedDiagnostics(
@@ -2790,6 +2825,12 @@ test "the with body keeps the class parse errors" {
                 .code = 0,
                 .message = "'with' statements are not allowed in strict mode.",
             },
+            .{
+                .start = 0,
+                .end = 33,
+                .code = 2410,
+                .message = with_not_supported,
+            },
         },
     );
     try expectCheckedDiagnostics(
@@ -2808,6 +2849,12 @@ test "the with body keeps the class parse errors" {
                 .end = 48,
                 .code = 0,
                 .message = "'with' statements are not allowed in strict mode.",
+            },
+            .{
+                .start = 0,
+                .end = 48,
+                .code = 2410,
+                .message = with_not_supported,
             },
         },
     );
@@ -2888,13 +2935,16 @@ test "the with body drops the definite assignment rules" {
         var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
         defer tree.deinit();
         _ = try parser.semantic.analyze(&tree, .{ .check = true });
-        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        // `with` 自己那两条：TS1101 与 TS2410，body 里的规则一条都没进来
+        try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
         try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
         try testing.expect(std.mem.endsWith(
             u8,
             tree.diagnostics.items[0].message,
             "not allowed in strict mode.",
         ));
+        try testing.expectEqual(@as(u16, 2410), tree.diagnostics.items[1].code);
+        try testing.expectEqualStrings(with_not_supported, tree.diagnostics.items[1].message);
     }
 
     // 嵌套 with：里层也是同一个 body 语境
@@ -2905,9 +2955,11 @@ test "the with body drops the definite assignment rules" {
     );
     defer nested.deinit();
     _ = try parser.semantic.analyze(&nested, .{ .check = true });
-    try testing.expectEqual(@as(usize, 2), nested.diagnostics.items.len);
-    for (nested.diagnostics.items) |diagnostic| {
-        try testing.expectEqual(@as(u16, 0), diagnostic.code);
+    // 外层 with 两条（TS1101 + TS2410），内层在自己的 body 里只剩 TS1101
+    try testing.expectEqual(@as(usize, 3), nested.diagnostics.items.len);
+    for (nested.diagnostics.items, [_]u16{ 0, 2410, 0 }) |diagnostic, expected| {
+        try testing.expectEqual(expected, diagnostic.code);
+        if (expected != 0) continue;
         try testing.expect(std.mem.endsWith(u8, diagnostic.message, "not allowed in strict mode."));
     }
 }
@@ -2922,12 +2974,13 @@ test "the with body still builds the declarators it silences" {
     );
     defer tree.deinit();
     _ = try parser.semantic.analyze(&tree, .{ .check = true });
-    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
     try testing.expect(std.mem.endsWith(
         u8,
         tree.diagnostics.items[0].message,
         "not allowed in strict mode.",
     ));
+    try testing.expectEqual(@as(u16, 2410), tree.diagnostics.items[1].code);
 
     var class_members: usize = 0;
     var definite_declarators: usize = 0;
@@ -3047,13 +3100,16 @@ test "the with body drops the accessor arity rules" {
         var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
         defer tree.deinit();
         _ = try parser.semantic.analyze(&tree, .{ .check = true });
-        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        // `with` 自己那两条：TS1101 与 TS2410，body 里的规则一条都没进来
+        try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
         try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
         try testing.expect(std.mem.endsWith(
             u8,
             tree.diagnostics.items[0].message,
             "not allowed in strict mode.",
         ));
+        try testing.expectEqual(@as(u16, 2410), tree.diagnostics.items[1].code);
+        try testing.expectEqualStrings(with_not_supported, tree.diagnostics.items[1].message);
     }
 }
 
@@ -3068,12 +3124,13 @@ test "the with body still builds the accessors it silences" {
     );
     defer tree.deinit();
     _ = try parser.semantic.analyze(&tree, .{ .check = true });
-    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
     try testing.expect(std.mem.endsWith(
         u8,
         tree.diagnostics.items[0].message,
         "not allowed in strict mode.",
     ));
+    try testing.expectEqual(@as(u16, 2410), tree.diagnostics.items[1].code);
 
     var class_accessors: usize = 0;
     var object_accessors: usize = 0;

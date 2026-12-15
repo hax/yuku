@@ -458,3 +458,163 @@ test "an ambient field initializer answers by its type annotation" {
         try testing.expectEqual(shape.code, found orelse 0);
     }
 }
+
+/// 一条诊断的位置。
+const Span = struct { start: u32, end: u32 };
+
+/// 每条码一条，`expect` 是这条码在本文件上的位置列表；同组的正例证明判定确实走到了，
+/// 反例沉默才是规则不成立而不是没跑。
+fn expectCoded(
+    labels: []const []const u8,
+    sources: []const []const u8,
+    diagnostic_code: u16,
+    expect: []const []const Span,
+) !void {
+    for (sources, labels, expect) |source, label, spans| {
+        var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+        defer tree.deinit();
+        _ = try parser.semantic.analyze(&tree, .{ .check = true });
+        var found: usize = 0;
+        for (tree.diagnostics.items) |diagnostic| {
+            if (diagnostic.code != diagnostic_code) continue;
+            if (found >= spans.len) {
+                std.debug.print("{s}: extra {d} at {d}\n", .{ label, diagnostic_code, diagnostic.span.start });
+                return error.UnexpectedDiagnostic;
+            }
+            try testing.expectEqual(spans[found].start, diagnostic.span.start);
+            try testing.expectEqual(spans[found].end, diagnostic.span.end);
+            found += 1;
+        }
+        if (found != spans.len) {
+            std.debug.print("{s}: {d} reports, expected {d}\n", .{ label, found, spans.len });
+            for (tree.diagnostics.items) |d| {
+                std.debug.print("  {d} {d}..{d} {s}\n", .{ d.code, d.span.start, d.span.end, d.message });
+            }
+            return error.UnexpectedDiagnostic;
+        }
+    }
+}
+
+// TS2387/2388：重载集合里相邻两条声明的 static 不一致。报在后一条上，锚它的名字；
+// 实现位之后不再比（tsc 走到实现位就停），ambient 里一条都不报。
+test "a class compares the static modifier of adjacent overload declarations" {
+    const spans = [_]Span{.{ .start = 28, .end = 29 }};
+    try expectCoded(
+        &.{ "static 签名 + 实例实现", "实例签名 + static 实现" },
+        &.{
+            "class C { static m(): void; m(): void {} }\n",
+            "class C { m(): void; static m(): void {} }\n",
+        },
+        2387,
+        &.{&spans, &.{}},
+    );
+    const not_static = [_]Span{.{ .start = 28, .end = 29 }};
+    try expectCoded(
+        &.{ "实例签名 + static 实现" },
+        &.{"class C { m(): void; static m(): void {} }\n"},
+        2388,
+        &.{&not_static},
+    );
+    // 反例：全 static 的合法重载集合（同一组声明进同一个符号，判定跑到了但没有可比的差异）、
+    // 实现位之后的声明、以及 ambient 里的同形声明都不报
+    try expectCoded(
+        &.{ "合法重载集合", "实现位之后的声明", "ambient 里的重载集合" },
+        &.{
+            "class C { static m(): void; static m(): void {} }\n",
+            "class C { static m(): void { return; }\n  m(): void; }\n",
+            "declare class C { static m(): void; m(): void }\n",
+        },
+        2387,
+        &.{ &.{}, &.{}, &.{} },
+    );
+}
+
+// TS2813/2814：同名函数与 class 并进一个符号，class 不是 ambient 时两条都报。
+test "a class and a function of one name answer as one symbol" {
+    const merged = [_]Span{.{ .start = 35, .end = 41 }};
+    try expectCoded(
+        &.{"默认导出的签名与匿名 class"},
+        &.{"export default function f(): void;\nexport default class {}\n"},
+        2813,
+        &.{&merged},
+    );
+    const function_side = [_]Span{.{ .start = 24, .end = 25 }};
+    try expectCoded(
+        &.{"默认导出的签名与匿名 class"},
+        &.{"export default function f(): void;\nexport default class {}\n"},
+        2814,
+        &.{&function_side},
+    );
+    // 反例：两边都 ambient 的 .d.ts 形态（同一条判定，只在 ambient 处沉默）、
+    // 以及 class 在本地而函数导出了这个名字的形态（tsc 只报导出混用）
+    try expectCoded(
+        &.{ "两边都 ambient", "class 本地、函数导出" },
+        &.{
+            "declare function f(): void;\ndeclare class f {}\n",
+            "class x {}\nexport function x() {}\n",
+        },
+        2813,
+        &.{ &.{}, &.{} },
+    );
+    try expectCoded(
+        &.{ "两边都 ambient", "class 本地、函数导出" },
+        &.{
+            "declare function f(): void;\ndeclare class f {}\n",
+            "class x {}\nexport function x() {}\n",
+        },
+        2814,
+        &.{ &.{}, &.{} },
+    );
+}
+
+// TS2300：同一个导出名由两条以上 `export { … }` 说明符写出。锚说明符写出的导出名。
+test "a namespace export table reports duplicate specifier names" {
+    const duplicated = [_]Span{
+        .{ .start = 36, .end = 37 },
+        .{ .start = 39, .end = 40 },
+    };
+    try expectCoded(
+        &.{"同一个名字导出两次"},
+        &.{"namespace N { const a = 1; export { a, a }; }\n"},
+        2300,
+        &.{&duplicated},
+    );
+    // 反例：两个不同的导出名；以及 body 已经导出这个名字（由 TS2484 接管，不是导出表重名）
+    try expectCoded(
+        &.{ "两个导出名", "body 已导出这个名字" },
+        &.{
+            "namespace N { const a = 1; const b = 2; export { a, b }; }\n",
+            "namespace N { export const a = 1; export { a, a }; }\n",
+        },
+        2300,
+        &.{ &.{}, &.{} },
+    );
+}
+
+// TS2410：`with` 的 body 里符号都是 any。与严格的 TS1101 各一条，body 里的 `with` 不再报。
+test "the with statement reports its type rule beside the strict mode one" {
+    const shapes = [_]struct { source: []const u8, lang: parser.ast.Lang, reports: usize }{
+        .{ .source = "with ({}) {}\n", .lang = .ts, .reports = 1 },
+        .{ .source = "with (a) { with (b) {} }\n", .lang = .ts, .reports = 1 },
+        // .js 里 `with` 是运行时支持的东西，tsc 不报这条
+        .{ .source = "with ({}) {}\n", .lang = .js, .reports = 0 },
+        .{ .source = "const o = 1;\n", .lang = .ts, .reports = 0 },
+    };
+    for (shapes) |shape| {
+        var tree = try parser.parse(testing.allocator, shape.source, .{ .lang = shape.lang });
+        defer tree.deinit();
+        _ = try parser.semantic.analyze(&tree, .{ .check = true });
+        var reports: usize = 0;
+        for (tree.diagnostics.items) |diagnostic| {
+            if (diagnostic.code != 2410) continue;
+            reports += 1;
+            try testing.expectEqual(@as(u32, 0), diagnostic.span.start);
+            try testing.expect(std.mem.endsWith(
+                u8,
+                diagnostic.message,
+                "will have type 'any'.",
+            ));
+        }
+        try testing.expectEqual(shape.reports, reports);
+    }
+}
