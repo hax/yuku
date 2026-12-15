@@ -723,6 +723,45 @@ pub const Checker = struct {
         }
     }
 
+    /// TS2784：`get` / `set` 访问器不能声明 `this` 参数。class 与对象字面量共用一个判定，
+    /// 访问器的参数个数归 parser 的 grammar 规则，两条互不影响。
+    pub fn enter_method_definition(
+        self: *Self,
+        method: ast.MethodDefinition,
+        _: NodeIndex,
+        ctx: *Ctx,
+    ) Error!void {
+        if (method.kind != .get and method.kind != .set) return;
+        const params = ctx.tree.data(method.value).function.params;
+        try self.checkAccessorThis(params, ctx);
+    }
+
+    pub fn enter_object_property(
+        self: *Self,
+        property: ast.ObjectProperty,
+        _: NodeIndex,
+        ctx: *Ctx,
+    ) Error!void {
+        if (property.kind != .get and property.kind != .set) return;
+        if (ctx.tree.data(property.value) != .function) return;
+        const params = ctx.tree.data(property.value).function.params;
+        try self.checkAccessorThis(params, ctx);
+    }
+
+    fn checkAccessorThis(self: *Self, params: NodeIndex, ctx: *Ctx) Error!void {
+        if (!self.tsRulesOn(ctx)) return;
+        const tree = self.tree;
+        for (tree.extra(tree.data(params).formal_parameters.items)) |item| {
+            const pattern = tree.data(item).formal_parameter.pattern;
+            if (tree.data(pattern) != .ts_this_parameter) continue;
+            // tsc 的 checker 不进 `with` 的 body
+            if (insideWithBody(ctx, pattern)) return;
+            const message = "'get' and 'set' accessors cannot declare 'this' parameters.";
+            try self.report(pattern, message, .{ .code = 2784 });
+            return;
+        }
+    }
+
     /// https://tc39.es/ecma262/#sec-with-statement-static-semantics-early-errors
     pub fn enter_with_statement(
         self: *Self,

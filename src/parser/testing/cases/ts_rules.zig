@@ -646,3 +646,38 @@ test "an import alias whose head is a type answers for its target members" {
         &.{ &.{}, &.{}, &.{}, &.{} },
     );
 }
+
+// TS2784：`get` / `set` 访问器不能声明 `this` 参数。class 与对象字面量同一条判定，锚那个
+// `this` 参数；普通函数与方法的 `this` 参数是合法的。
+test "an accessor cannot declare a this parameter" {
+    const class_get = [_]Span{.{ .start = 16, .end = 23 }};
+    try expectCoded(
+        &.{ "class getter", "class setter" },
+        &.{
+            "class C { get a(this: C): number { return 1 } }\n",
+            "class C { set d(this: C, v: number) {} }\n",
+        },
+        2784,
+        &.{ &class_get, &class_get },
+    );
+    const object_set = [_]Span{.{ .start = 18, .end = 27 }};
+    try expectCoded(
+        &.{ "对象字面量 setter", "对象字面量 getter" },
+        &.{
+            "const o = { set d(this: any, v: number) {} };\n",
+            "const o = { get a(this: any): number { return 1 } };\n",
+        },
+        2784,
+        &.{ &object_set, &object_set },
+    );
+    // 反例：函数与方法的 `this` 参数是合法的
+    try expectCoded(
+        &.{ "普通函数", "方法" },
+        &.{
+            "function f(this: number) {}\n",
+            "class C { m(this: C) {} }\n",
+        },
+        2784,
+        &.{ &.{}, &.{} },
+    );
+}
