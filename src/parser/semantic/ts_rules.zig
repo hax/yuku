@@ -488,23 +488,24 @@ fn checkContainer(
     // a container of no overload set, or of one implementation, reports nothing
     var declarations: u32 = 0;
     var bodyless = false;
-    var classes: std.ArrayList(ClassDeclaration) = .empty;
+    var single: ?Overload = null;
+    // 一次读完整张子表，class 名字进一张按名字建的表：合并判定（TS2813/2814）只对真有
+    // 同名函数的名字做，两边各扫一遍，不出现 class × 子表的交叉
+    var classes: std.HashMapUnmanaged(Name, ClassMerge, NameContext, std.hash_map.default_max_load_percentage) = .empty;
     defer classes.deinit(allocator);
-    // 一次读完整张子表：class 声明可能与函数合并（TS2813/2814），早退的判据要用到它
     for (lists) |list| for (list.children) |child| {
         if (classDeclarationOf(tree, child)) |class| {
-            try classes.append(allocator, class);
+            try recordClass(allocator, &classes, class);
             continue;
         }
         const declaration = overloadOf(tree, child) orelse continue;
         declarations += 1;
         bodyless = bodyless or !declaration.has_body;
+        single = declaration;
     };
     if (declarations == 0) return;
-    // 函数与同名 class 的合并（TS2813/2814）只有一条声明也算一个合并体
-    var class_merge = false;
-    if (classes.items.len != 0) class_merge = classMergesFunction(tree, lists, classes.items);
-    if (declarations == 1 and !bodyless and !class_merge) return;
+    // 只有一条实现位时才早退；它与某条 class 同名时仍是一个合并体
+    if (declarations == 1 and !bodyless and !mergesWithClass(single.?, &classes)) return;
 
     const ambient = ambientContext(ctx);
     const implicitly_exported = ambient and overloadExportContext(ctx);
@@ -588,7 +589,7 @@ fn checkContainer(
         if (last.declaration.has_body or last.declaration.abstract or last.declaration.optional) continue;
         try queueImplementationExpected(tree, allocator, &reports, lists, last);
     }
-    if (classes.items.len != 0) try queueClassMerges(tree, allocator, &reports, &groups, classes.items, ambient);
+    if (classes.count() != 0) try queueClassMerges(tree, allocator, &reports, &groups, &classes, ambient);
 
     std.mem.sort(OverloadReport, reports.items, {}, OverloadReport.lessThan);
     for (reports.items, 0..) |entry, index| {
@@ -663,8 +664,6 @@ const ClassDeclaration = struct {
     display: []const u8,
     /// 报 TS2813 的锚：具名类锚名字，匿名的默认导出锚 `export` 关键字
     span: ast.Span,
-    /// 源码位置，同一名字只报最早的 class
-    start: u32,
     /// 类自己写了 `declare`
     declare: bool,
     /// 外面那层导出：具名导出把这个类导到它自己的名字上，默认导出导到 `default` 上
@@ -704,7 +703,6 @@ fn classDeclarationOf(tree: *const ast.Tree, child: NodeIndex) ?ClassDeclaration
         else => return null,
     };
     if (class.type != .class_declaration) return null;
-    const name_span = tree.span(node);
     // 匿名的默认导出没有名字可锚，tsc 锚这条声明的 `export` 关键字
     const export_start = tree.span(child).start;
     var out: ClassDeclaration = .{
@@ -712,7 +710,6 @@ fn classDeclarationOf(tree: *const ast.Tree, child: NodeIndex) ?ClassDeclaration
         .name_count = 0,
         .display = "default",
         .span = .{ .start = export_start, .end = export_start + @as(u32, "export".len) },
-        .start = name_span.start,
         .declare = class.declare,
         .export_kind = if (default_exported)
             .default
@@ -737,97 +734,85 @@ fn classDeclarationOf(tree: *const ast.Tree, child: NodeIndex) ?ClassDeclaration
     return out;
 }
 
-fn classHasName(class: ClassDeclaration, name: Name) bool {
-    for (class.names[0..class.name_count]) |candidate| {
-        if (NameContext.eql(.{}, candidate, name)) return true;
+/// 一个名字上的 class 合并判据；同名只留最早的那条 class 当报告锚。
+const ClassMerge = struct {
+    declaration: ClassDeclaration,
+    /// 这个名下有没写 `declare` 的 class（容器自己的 ambient 在报告时再算）
+    real: bool = false,
+};
+
+fn recordClass(
+    allocator: Allocator,
+    classes: *std.HashMapUnmanaged(Name, ClassMerge, NameContext, std.hash_map.default_max_load_percentage),
+    class: ClassDeclaration,
+) Error!void {
+    for (class.names[0..class.name_count]) |name| {
+        const entry = try classes.getOrPut(allocator, name);
+        if (!entry.found_existing) entry.value_ptr.* = .{ .declaration = class };
+        if (!class.declare) entry.value_ptr.real = true;
     }
-    return false;
 }
 
-/// 容器里有没有一条函数声明与某条 class 声明同名：tsc 把两者并进同一个符号。
-fn classMergesFunction(
-    tree: *const ast.Tree,
-    lists: []const DeclarationList,
-    classes: []const ClassDeclaration,
+/// 一条函数声明是否与某条 class 同名：tsc 把两者并进同一个符号。
+fn mergesWithClass(
+    declaration: Overload,
+    classes: *const std.HashMapUnmanaged(Name, ClassMerge, NameContext, std.hash_map.default_max_load_percentage),
 ) bool {
-    for (lists) |list| {
-        for (list.children) |child| {
-            const declaration = overloadOf(tree, child) orelse continue;
-            if (declaration.name) |name| {
-                for (classes) |item| {
-                    if (classHasName(item, name)) return true;
-                }
-            }
-            if (declaration.default_exported) {
-                for (classes) |item| {
-                    if (classHasName(item, .default_export)) return true;
-                }
-            }
-        }
+    if (declaration.name) |name| {
+        if (classes.contains(name)) return true;
     }
-    return false;
+    return declaration.default_exported and classes.contains(.default_export);
 }
 
 /// TS2813/2814：函数与同名 class 并进同一个符号。class 不是 ambient 时 tsc 两条都报：
 /// 每条函数声明一条 2814，同名的第一条 class 一条 2813（打印那个符号的名字）。
+///
+/// 判定只走名字表：每个名字一次，查完 groups 里有没有同名函数就结束。
 fn queueClassMerges(
     tree: *const ast.Tree,
     allocator: Allocator,
     reports: *std.ArrayList(OverloadReport),
     groups: *const std.HashMapUnmanaged(OverloadKey, OverloadGroup, OverloadKeyContext, std.hash_map.default_max_load_percentage),
-    classes: []const ClassDeclaration,
+    classes: *const std.HashMapUnmanaged(Name, ClassMerge, NameContext, std.hash_map.default_max_load_percentage),
     ambient: bool,
 ) Error!void {
-    for (classes, 0..) |class, index| {
-        for (class.names[0..class.name_count]) |name| {
-            // 合并的另一半必须是一条真实存在的非 ambient class
-            var mergeable = false;
-            for (classes) |other| {
-                if (!classHasName(other, name)) continue;
-                if (other.declare or ambient) continue;
-                mergeable = true;
-                break;
-            }
-            if (!mergeable) continue;
-            const group = groups.get(.{ .name = name, .static = false }) orelse continue;
-            if (!classExportsName(class, name)) {
-                // class 不在这个符号名下（本地，或只作 `default` 导出），而函数导出了它：
-                // tsc 只报导出混用（TS2395 / TS2652），class 合并这两条不报
-                var exported = false;
-                for (group.compared.items) |position| {
-                    exported = exported or position.declaration.exported;
-                }
-                if (exported) continue;
-            }
-            const message = "Function with bodies can only merge with classes that are ambient.";
+    // 整张容器在 ambient 里时两边都不算合并失败
+    if (ambient) return;
+    var entries = classes.iterator();
+    while (entries.next()) |entry| {
+        const name = entry.key_ptr.*;
+        const merge = entry.value_ptr.*;
+        if (!merge.real) continue;
+        const group = groups.get(.{ .name = name, .static = false }) orelse continue;
+        // class 不在这个符号名下（本地，或只作 `default` 导出），而函数导出了它：
+        // tsc 只报导出混用（TS2395 / TS2652），class 合并这两条不报
+        if (!classExportsName(merge.declaration, name)) {
+            var exported = false;
             for (group.compared.items) |position| {
-                const span = anchorOf(tree, position.declaration);
-                try reports.append(allocator, .{
-                    .start = span.start,
-                    .end = span.end,
-                    .message = message,
-                    .code = code.function_merges_class,
-                });
+                exported = exported or position.declaration.exported;
             }
-            if (hasEarlierClassNamed(classes[0..index], name)) continue;
+            if (exported) continue;
+        }
+        const message = "Function with bodies can only merge with classes that are ambient.";
+        for (group.compared.items) |position| {
+            const span = anchorOf(tree, position.declaration);
             try reports.append(allocator, .{
-                .start = class.span.start,
-                .end = class.span.end,
-                .message = try allocator.print(
-                    "Class declaration cannot implement overload list for '{s}'.",
-                    .{class.display},
-                ),
-                .code = code.class_implements_overloads,
+                .start = span.start,
+                .end = span.end,
+                .message = message,
+                .code = code.function_merges_class,
             });
         }
+        try reports.append(allocator, .{
+            .start = merge.declaration.span.start,
+            .end = merge.declaration.span.end,
+            .message = try allocator.print(
+                "Class declaration cannot implement overload list for '{s}'.",
+                .{merge.declaration.display},
+            ),
+            .code = code.class_implements_overloads,
+        });
     }
-}
-
-fn hasEarlierClassNamed(classes: []const ClassDeclaration, name: Name) bool {
-    for (classes) |class| {
-        if (classHasName(class, name)) return true;
-    }
-    return false;
 }
 
 fn queueDuplicateImplementations(    tree: *const ast.Tree,
