@@ -250,6 +250,7 @@ pub const Checker = struct {
         if (spec.escapes.hasOctalEscape(self.tree.source[span.start..span.end])) {
             try self.report(node, "Octal escape sequences are not allowed in strict mode", .{
                 .help = "Use a hexadecimal escape instead, such as '\\x07'",
+                .suppressible = false,
             });
         }
     }
@@ -276,10 +277,12 @@ pub const Checker = struct {
             const digits = if (trimmed.len == 0) "0" else trimmed;
             try self.report(node, "Octal literals are not allowed in strict mode", .{
                 .help = try self.fmt("Use the syntax '0o{s}'", .{digits}),
+                .suppressible = false,
             });
         } else {
             try self.report(node, "Decimals with leading zeros are not allowed in strict mode", .{
                 .help = "Remove the leading zeros, or use a '0o', '0x', or '0b' prefix",
+                .suppressible = false,
             });
         }
     }
@@ -1473,6 +1476,8 @@ pub const Checker = struct {
         layer: ast.Layer = .semantic,
         /// 规则对应的 tsc 编号；没有编号的自有诊断留 0。
         code: u16 = 0,
+        /// tsc 把这条放进 `parseDiagnostics`，所以注释指令抑制不了它。
+        suppressible: bool = true,
     };
 
     fn report(self: *Self, node: NodeIndex, message: []const u8, details: Details) Error!void {
@@ -1483,6 +1488,7 @@ pub const Checker = struct {
             .labels = details.labels,
             .layer = details.layer,
             .code = details.code,
+            .suppressible = details.suppressible,
         });
     }
 
