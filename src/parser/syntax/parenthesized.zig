@@ -133,6 +133,7 @@ pub fn identifierToArrowFunction(
 pub fn reportArrowLineTerminator(parser: *Parser) Error!void {
     try parser.report(parser.current_token.span, "Line terminator not permitted before arrow.", .{
         .help = "Move '=>' to the line of the parameters",
+        .code = 1200,
     });
 }
 

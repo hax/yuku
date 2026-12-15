@@ -2096,7 +2096,7 @@ test "a line break before an arrow preserves the parenthesized arrow declaration
         if (case.line_break) {
             const diagnostic = tree.diagnostics.items[0];
             try testing.expectEqual(arrow.span, diagnostic.span);
-            try testing.expectEqual(@as(u16, 0), diagnostic.code);
+            try testing.expectEqual(@as(u16, 1200), diagnostic.code);
             try testing.expectEqualStrings("Line terminator not permitted before arrow.", diagnostic.message);
         }
     }
@@ -2107,6 +2107,7 @@ test "a broken arrow head or missing body keeps the existing line break diagnost
         var tree = try parseRecovering(source);
         defer tree.deinit();
         try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        try testing.expectEqual(@as(u16, 1200), tree.diagnostics.items[0].code);
         try testing.expectEqualStrings("Line terminator not permitted before arrow.", tree.diagnostics.items[0].message);
     }
 }
