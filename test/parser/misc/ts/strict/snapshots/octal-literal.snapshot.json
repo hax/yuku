@@ -1,0 +1,74 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 91,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExpressionStatement",
+        "start": 0,
+        "end": 0,
+        "expression": {
+          "type": "Literal",
+          "start": 0,
+          "end": 0,
+          "value": "use strict",
+          "raw": ""
+        },
+        "directive": "use strict"
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 78,
+        "end": 90,
+        "kind": "var",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 82,
+            "end": 89,
+            "id": {
+              "type": "Identifier",
+              "start": 82,
+              "end": 83,
+              "name": "n",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 86,
+              "end": 89,
+              "value": 8,
+              "raw": "010"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " tsc reports TS1121 with its own wording; this pins yuku's message and help",
+      "start": 0,
+      "end": 77
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Octal literals are not allowed in strict mode",
+      "path": null,
+      "start": 86,
+      "end": 89,
+      "labels": [],
+      "help": "Use the syntax '0o10'"
+    }
+  ]
+}

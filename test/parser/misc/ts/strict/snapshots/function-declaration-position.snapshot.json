@@ -1,0 +1,85 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 111,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExpressionStatement",
+        "start": 0,
+        "end": 0,
+        "expression": {
+          "type": "Literal",
+          "start": 0,
+          "end": 0,
+          "value": "use strict",
+          "raw": ""
+        },
+        "directive": "use strict"
+      },
+      {
+        "type": "IfStatement",
+        "start": 88,
+        "end": 110,
+        "test": {
+          "type": "Identifier",
+          "start": 92,
+          "end": 93,
+          "name": "x",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "consequent": {
+          "type": "FunctionDeclaration",
+          "start": 95,
+          "end": 110,
+          "id": {
+            "type": "Identifier",
+            "start": 104,
+            "end": 105,
+            "name": "f",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "generator": false,
+          "async": false,
+          "params": [],
+          "body": {
+            "type": "BlockStatement",
+            "start": 108,
+            "end": 110,
+            "body": []
+          },
+          "expression": false,
+          "typeParameters": null,
+          "returnType": null,
+          "declare": false
+        },
+        "alternate": null
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " tsc 7 is silent here even in strict mode; yuku reports the strict-mode position rule",
+      "start": 0,
+      "end": 87
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "In strict mode code, functions can only be declared at the top level or inside a block",
+      "path": null,
+      "start": 95,
+      "end": 110,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

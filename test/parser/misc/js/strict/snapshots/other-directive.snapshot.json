@@ -1,0 +1,85 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 106,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExpressionStatement",
+        "start": 0,
+        "end": 0,
+        "expression": {
+          "type": "Literal",
+          "start": 0,
+          "end": 0,
+          "value": "use strict",
+          "raw": ""
+        },
+        "directive": "use strict"
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 75,
+        "end": 85,
+        "expression": {
+          "type": "Literal",
+          "start": 75,
+          "end": 84,
+          "value": "use asm",
+          "raw": "\"use asm\""
+        },
+        "directive": "use asm"
+      },
+      {
+        "type": "WithStatement",
+        "start": 86,
+        "end": 105,
+        "object": {
+          "type": "Identifier",
+          "start": 92,
+          "end": 95,
+          "name": "obj"
+        },
+        "body": {
+          "type": "BlockStatement",
+          "start": 97,
+          "end": 105,
+          "body": [
+            {
+              "type": "ExpressionStatement",
+              "start": 101,
+              "end": 103,
+              "expression": {
+                "type": "Identifier",
+                "start": 101,
+                "end": 102,
+                "name": "x"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " `use asm` is a directive but not this one, so `strict` prepends its own",
+      "start": 0,
+      "end": 74
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "'with' statements are not allowed in strict mode.",
+      "path": null,
+      "start": 86,
+      "end": 105,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

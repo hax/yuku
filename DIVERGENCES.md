@@ -39,7 +39,7 @@ tsc 7 把 alwaysStrict 变成不可关，脚本也按严格模式读。yuku 按�
 
 **量级**：`ts/pass` 的 8541 个文件里有 91 个在 script 模式沉默、module 模式报（`arguments` 作绑定名 77、`delete` 调标识符 34、`await` 保留字 20、严格保留字 TS1212/TS1213 族 30 余）。
 
-**已知限制**：yuku 目前**没有**独立的强制 strict 开关。`ast.SourceType` 只有 `script` / `module` / `commonjs` 三档，要严格只能走 `sourceType: "module"`（会连带改模块语义：顶层 `import`/`export` 合法、顶层 `return` 非法、顶层 `await`），或者在源码里加 `"use strict"` 指令。要不要补一个独立的开关是另一个决定。
+**强制严格读一份脚本**：`strict` 选项（JS 的 `strict`，Zig 的 `parser.Options.strict`）在 program prologue 注入一条 `"use strict"`，module 下 no-op，prologue 已有该指令则不重复；默认 `false`，上面的默认行为差异因此仍在。它不改 `ast.SourceType` 的三档，也不改模块语义。
 
 ## 恢复形态：赋值目标带类型断言时 yuku 合成一条语句
 

@@ -129,6 +129,18 @@ const suites: TestSuite[] = [
     options: { sourceType: "commonjs", semanticErrors: true },
   },
   {
+    path: `${MISC_DIR}/js/strict`,
+    expect: "snapshot",
+    lang: ["js"],
+    options: { strict: true, semanticErrors: true },
+  },
+  {
+    path: `${MISC_DIR}/ts/strict`,
+    expect: "snapshot",
+    lang: ["ts"],
+    options: { strict: true, semanticErrors: true },
+  },
+  {
     path: `${MISC_DIR}/comments`,
     expect: "snapshot",
     lang: ["js", "ts", "tsx"],

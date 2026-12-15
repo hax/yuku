@@ -43,6 +43,7 @@ The tree lives in one arena, which `tree.deinit()` frees, and borrows `source`, 
 | `lang`                               | `.js`      | `.js`, `.ts`, `.jsx`, `.tsx`, or `.dts`                                                                           |
 | `preserve_parens`                    | `true`     | Keep `parenthesized_expression` nodes                                                                             |
 | `allow_optional_chaining_assignment` | `false`    | Accept an optional chain as the target of a write, such as `a?.b = 1` or `a?.b++`, which JavaScript rejects today |
+| `strict`                             | `false`    | Add a `"use strict"` directive to a script's program prologue; a module, and a script that already has one, are unchanged |
 | `comments`                           | `.collect` | `.none`, `.collect`, or `.attach`, see [Comments](/parser/ast/#comments)                                          |
 | `tokens`                             | `false`    | Keep every token, see [Tokens](/parser/ast/#tokens)                                                               |
 

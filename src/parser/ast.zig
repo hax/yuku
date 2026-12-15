@@ -1201,6 +1201,12 @@ pub const Directive = struct {
     value: String = .empty,
 };
 
+/// 是否 `"use strict"` 指令：比对引号之间的原文，转义写法不解码。
+pub fn isUseStrict(tree: *const Tree, node: NodeData) bool {
+    return node == .directive and
+        std.mem.eql(u8, tree.string(node.directive.value), "use strict");
+}
+
 /// The `ts_*` forms have no body, as in overloads and ambient declarations.
 pub const FunctionType = enum {
     function_declaration,

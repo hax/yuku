@@ -18,6 +18,7 @@ const dialect = 1 << 10;
 const ts_rules_set = 1 << 11;
 const ts_rules_value = 1 << 12;
 const allow_optional_chaining_assignment = 1 << 13;
+const strict = 1 << 14;
 
 const print_minify = 1 << 1;
 const print_compact = 1 << 2;
@@ -145,6 +146,7 @@ fn parseOptions(flags: u32) error{InvalidTree}!parser.Options {
         .tokens = flags & tokens != 0,
         .dialect = flags & dialect != 0,
         .allow_optional_chaining_assignment = flags & allow_optional_chaining_assignment != 0,
+        .strict = flags & strict != 0,
     };
 }
 
