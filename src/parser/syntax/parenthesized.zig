@@ -130,6 +130,12 @@ pub fn identifierToArrowFunction(
     return buildArrowFunction(parser, params, is_async, start, .null, .null, options);
 }
 
+pub fn reportArrowLineTerminator(parser: *Parser) Error!void {
+    try parser.report(parser.current_token.span, "Line terminator not permitted before arrow.", .{
+        .help = "Move '=>' to the line of the parameters",
+    });
+}
+
 pub fn buildArrowFunction(
     parser: *Parser,
     params: ast.NodeIndex,

@@ -2,7 +2,7 @@
   "program": {
     "type": "Program",
     "start": 0,
-    "end": 78,
+    "end": 116,
     "sourceType": "script",
     "hashbang": null,
     "body": [
@@ -34,17 +34,67 @@
       {
         "type": "VariableDeclaration",
         "start": 12,
-        "end": 25,
+        "end": 30,
         "kind": "let",
         "declarations": [
           {
             "type": "VariableDeclarator",
             "start": 16,
-            "end": 24,
+            "end": 28,
             "id": {
               "type": "Identifier",
               "start": 16,
-              "end": 20,
+              "end": 26,
+              "name": "missingLet",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": null,
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 31,
+        "end": 49,
+        "kind": "var",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 35,
+            "end": 47,
+            "id": {
+              "type": "Identifier",
+              "start": 35,
+              "end": 45,
+              "name": "missingVar",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": null,
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 50,
+        "end": 63,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 54,
+            "end": 62,
+            "id": {
+              "type": "Identifier",
+              "start": 54,
+              "end": 58,
               "name": "tail",
               "decorators": [],
               "typeAnnotation": null,
@@ -52,8 +102,8 @@
             },
             "init": {
               "type": "Literal",
-              "start": 23,
-              "end": 24,
+              "start": 61,
+              "end": 62,
               "value": 1,
               "raw": "1"
             },
@@ -64,12 +114,12 @@
       },
       {
         "type": "FunctionDeclaration",
-        "start": 26,
-        "end": 77,
+        "start": 64,
+        "end": 115,
         "id": {
           "type": "Identifier",
-          "start": 35,
-          "end": 36,
+          "start": 73,
+          "end": 74,
           "name": "f",
           "decorators": [],
           "typeAnnotation": null,
@@ -80,23 +130,23 @@
         "params": [],
         "body": {
           "type": "BlockStatement",
-          "start": 39,
-          "end": 77,
+          "start": 77,
+          "end": 115,
           "body": [
             {
               "type": "VariableDeclaration",
-              "start": 45,
-              "end": 56,
+              "start": 83,
+              "end": 94,
               "kind": "const",
               "declarations": [
                 {
                   "type": "VariableDeclarator",
-                  "start": 51,
-                  "end": 54,
+                  "start": 89,
+                  "end": 92,
                   "id": {
                     "type": "Identifier",
-                    "start": 51,
-                    "end": 52,
+                    "start": 89,
+                    "end": 90,
                     "name": "y",
                     "decorators": [],
                     "typeAnnotation": null,
@@ -110,18 +160,18 @@
             },
             {
               "type": "VariableDeclaration",
-              "start": 61,
-              "end": 75,
+              "start": 99,
+              "end": 113,
               "kind": "let",
               "declarations": [
                 {
                   "type": "VariableDeclarator",
-                  "start": 65,
-                  "end": 74,
+                  "start": 103,
+                  "end": 112,
                   "id": {
                     "type": "Identifier",
-                    "start": 65,
-                    "end": 70,
+                    "start": 103,
+                    "end": 108,
                     "name": "inner",
                     "decorators": [],
                     "typeAnnotation": null,
@@ -129,8 +179,8 @@
                   },
                   "init": {
                     "type": "Literal",
-                    "start": 73,
-                    "end": 74,
+                    "start": 111,
+                    "end": 112,
                     "value": 1,
                     "raw": "1"
                   },
@@ -163,8 +213,26 @@
       "severity": "error",
       "message": "Expected an expression, but found ';'",
       "path": null,
-      "start": 55,
-      "end": 56,
+      "start": 29,
+      "end": 30,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found ';'",
+      "path": null,
+      "start": 48,
+      "end": 49,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found ';'",
+      "path": null,
+      "start": 93,
+      "end": 94,
       "labels": [],
       "help": null
     }

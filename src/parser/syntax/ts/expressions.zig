@@ -296,11 +296,10 @@ fn finishArrowFromParameters(
     if (!parser.at(.arrow)) {
         return parser.failExpected("Expected '=>' after the arrow function parameters", .{});
     }
-    if (parser.current_token.hasLineTerminatorBefore()) return parser.fail(
-        parser.current_token.span,
-        "Line terminator not permitted before arrow.",
-        .{ .help = "Move '=>' to the line of the parameters" },
-    );
+    if (parser.current_token.hasLineTerminatorBefore()) {
+        try parenthesized.reportArrowLineTerminator(parser);
+        return null;
+    }
     return parenthesized.buildArrowFunction(
         parser,
         params,
@@ -522,20 +521,24 @@ pub fn readParenthesizedHead(
     if (!parser.at(.right_paren)) return finishCover(parser, start, items, end, cover_trailing, .null);
     const close_end = parser.current_token.span.end;
     try parser.advance() orelse return .failed;
-    if (parser.at(.arrow) and !parser.current_token.hasLineTerminatorBefore()) {
-        const params = try functions.completeFormalParameters(
-            parser,
-            .{ .start = start, .end = close_end },
-            items,
-            comma,
-            null,
-            .null,
-            null,
-        );
-        return if (try parenthesized.buildArrowFunction(parser, params, is_async, arrow_start, .null, .null, options)) |arrow|
-            .{ .arrow = arrow }
-        else
-            .arrow_failed;
+    if (parser.at(.arrow)) {
+        const line_break = parser.current_token.hasLineTerminatorBefore();
+        if (!line_break or (!is_async and cover_trailing == null and canKeepLineBrokenArrow(parser, items))) {
+            const params = try functions.completeFormalParameters(
+                parser,
+                .{ .start = start, .end = close_end },
+                items,
+                comma,
+                null,
+                .null,
+                null,
+            );
+            if (line_break) try parenthesized.reportArrowLineTerminator(parser);
+            return if (try parenthesized.buildArrowFunction(parser, params, is_async, arrow_start, .null, .null, options)) |arrow|
+                .{ .arrow = arrow }
+            else
+                .arrow_failed;
+        }
     }
     if (parser.at(.colon)) {
         const suffix = parser.checkpoint();
@@ -572,6 +575,18 @@ pub fn readParenthesizedHead(
         .end = close_end,
         .trailing_comma = cover_trailing,
     } };
+}
+
+fn canKeepLineBrokenArrow(parser: *Parser, items: Parser.List) bool {
+    @branchHint(.cold);
+    // 只恢复共读出的普通名字。空表、rest 或需要重新解释的图案可能各有诊断；
+    // 没有箭身起点时也留给原恢复路径，不能多报一次缺表达式。
+    const elements = items.items();
+    if (elements.len == 0) return false;
+    for (elements) |element| {
+        if (parser.tree.data(element) != .identifier_reference) return false;
+    }
+    return isStartOfExpression(parser.peekAhead().tag);
 }
 
 fn failedAtTypedElement(parser: *Parser, suffix: parser_module.Checkpoint) Error!ParenthesizedHead {
