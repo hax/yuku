@@ -1,0 +1,59 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 89,
+    "sourceType": "module",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "WithStatement",
+        "start": 69,
+        "end": 88,
+        "object": {
+          "type": "Identifier",
+          "start": 75,
+          "end": 78,
+          "name": "obj"
+        },
+        "body": {
+          "type": "BlockStatement",
+          "start": 80,
+          "end": 88,
+          "body": [
+            {
+              "type": "ExpressionStatement",
+              "start": 84,
+              "end": 86,
+              "expression": {
+                "type": "Identifier",
+                "start": 84,
+                "end": 85,
+                "name": "x"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " a module is already strict, so `strict` leaves the prologue alone",
+      "start": 0,
+      "end": 68
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "'with' statements are not allowed in strict mode.",
+      "path": null,
+      "start": 69,
+      "end": 88,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

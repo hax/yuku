@@ -18,6 +18,10 @@ pub const CommentMode = enum { none, collect, attach };
 pub const Options = struct {
     /// How the source is parsed. `.commonjs` treats the top level as a function body.
     source_type: ast.SourceType = .module,
+    /// Whether a script gets a `"use strict"` directive in its program prologue, so the
+    /// whole program is strict mode code. A module is already strict and is left as is,
+    /// and so is a prologue that already carries the directive.
+    strict: bool = false,
     /// Language variant that decides which syntax features are enabled.
     lang: ast.Lang = .js,
     /// Whether parenthesized expressions are kept as `ParenthesizedExpression` nodes.
@@ -188,6 +192,7 @@ pub const Parser = struct {
         try self.ensureCapacity();
 
         const body = try self.parseBodyFrom(null, .program, leading_string);
+        const strict_directive = if (self.options.strict) try self.strictDirective(body) else null;
         if (self.state.cover_init_names > 0) try grammar.reportCoverInitializedNames(self);
         // 记录只在解析期有意义，转换在 parseBody 里已经走完；诊断表紧接着会被压缩，
         // 留着这些下标只会变成悬空引用
@@ -214,7 +219,44 @@ pub const Parser = struct {
         if (self.options.comments == .attach) try comments.attach(&self.tree, collected);
         self.tree.comments = collected;
         if (collect_tokens) self.tree.tokens = self.tokens.items;
+        // 合成节点没有源码，源码里的注释不该挂到它身上（首个注释会被零宽 span 吸走），
+        // 所以等注释归属完成后再拼接 prologue
+        if (strict_directive) |directive| try self.prependToProgram(directive);
         return self.tree;
+    }
+
+    /// `Options.strict` 时给 program prologue 补一条 `"use strict"`。它得是语义层遍历
+    /// 到的第一条语句，根作用域才会在别的语句之前打开 strict；module 本来严格，已有指令
+    /// 则保持原样。合成的指令没有源码，span 取零宽，不动任何既有位置。
+    fn strictDirective(self: *Parser, body: ast.IndexRange) Error!?ast.NodeIndex {
+        if (self.tree.source_type == .module) return null;
+        for (self.tree.extra(body)) |statement| {
+            const data = self.tree.data(statement);
+            if (data != .directive) break;
+            if (ast.isUseStrict(&self.tree, data)) return null;
+        }
+
+        const value = try self.tree.addString("use strict");
+        const raw = try self.tree.addString("\"use strict\"");
+        const literal = try self.tree.addNode(.{ .string_literal = .{
+            .value = value,
+            .raw = raw,
+        } }, .{ .start = 0, .end = 0 });
+        const directive: ?ast.NodeIndex = try self.tree.addNode(.{ .directive = .{
+            .expression = literal,
+            .value = value,
+        } }, .{ .start = 0, .end = 0 });
+        return directive;
+    }
+
+    fn prependToProgram(self: *Parser, directive: ast.NodeIndex) Error!void {
+        var program = self.tree.data(self.tree.root).program;
+        const old = self.tree.extra(program.body);
+        const children = try self.tree.allocator().alloc(ast.NodeIndex, old.len + 1);
+        children[0] = directive;
+        @memcpy(children[1..], old);
+        program.body = try self.tree.addExtra(children);
+        self.tree.setData(self.tree.root, .{ .program = program });
     }
 
     /// 整份文件有没有解析/词法错误。tsc 的判据是 `file.parseDiagnostics` 非空，对应

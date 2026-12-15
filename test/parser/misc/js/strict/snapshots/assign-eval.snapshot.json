@@ -1,0 +1,60 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 10,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExpressionStatement",
+        "start": 0,
+        "end": 0,
+        "expression": {
+          "type": "Literal",
+          "start": 0,
+          "end": 0,
+          "value": "use strict",
+          "raw": ""
+        },
+        "directive": "use strict"
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 0,
+        "end": 9,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 0,
+          "end": 8,
+          "left": {
+            "type": "Identifier",
+            "start": 0,
+            "end": 4,
+            "name": "eval"
+          },
+          "right": {
+            "type": "Literal",
+            "start": 7,
+            "end": 8,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "="
+        }
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Cannot assign to 'eval' in strict mode",
+      "path": null,
+      "start": 0,
+      "end": 4,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

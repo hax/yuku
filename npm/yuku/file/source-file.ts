@@ -57,6 +57,12 @@ export interface FileOptions {
    * this option also accepts an update operand and a loop head. @default false
    */
   allowOptionalChainingAssignment?: boolean;
+  /**
+   * Read a script as strict mode code by adding a `"use strict"` directive to the
+   * program prologue. A module is already strict, so it is unchanged, and a script
+   * whose prologue already has the directive keeps its own. @default false
+   */
+  strict?: boolean;
 }
 
 export interface ParseOptions extends FileOptions {

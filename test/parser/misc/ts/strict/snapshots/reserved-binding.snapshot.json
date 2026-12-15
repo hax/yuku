@@ -1,0 +1,80 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 86,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExpressionStatement",
+        "start": 0,
+        "end": 0,
+        "expression": {
+          "type": "Literal",
+          "start": 0,
+          "end": 0,
+          "value": "use strict",
+          "raw": ""
+        },
+        "directive": "use strict"
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 67,
+        "end": 85,
+        "id": {
+          "type": "Identifier",
+          "start": 76,
+          "end": 77,
+          "name": "f",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "Identifier",
+            "start": 78,
+            "end": 81,
+            "name": "let",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 83,
+          "end": 85,
+          "body": []
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " TS1212, the message tsc reports for a strict-mode reserved word",
+      "start": 0,
+      "end": 66
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Identifier expected. 'let' is a reserved word in strict mode.",
+      "path": null,
+      "start": 78,
+      "end": 81,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

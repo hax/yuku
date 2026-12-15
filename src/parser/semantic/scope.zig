@@ -179,7 +179,7 @@ pub const ScopeTracker = struct {
         data: ast.NodeData,
     ) Allocator.Error!void {
         switch (tag) {
-            .directive => if (isUseStrict(self.tree, data)) {
+            .directive => if (ast.isUseStrict(self.tree, data)) {
                 self.scopes.items[@backingInt(self.current)].flags.strict = true;
             },
             .function => {
@@ -305,13 +305,9 @@ pub const ScopeTracker = struct {
         for (self.tree.extra(body.function_body.body)) |statement| {
             const data = self.tree.data(statement);
             if (data != .directive) break;
-            if (isUseStrict(self.tree, data)) return true;
+            if (ast.isUseStrict(self.tree, data)) return true;
         }
         return false;
-    }
-
-    fn isUseStrict(tree: *const ast.Tree, directive: ast.NodeData) bool {
-        return std.mem.eql(u8, tree.string(directive.directive.value), "use strict");
     }
 
     /// The scope with the given id.

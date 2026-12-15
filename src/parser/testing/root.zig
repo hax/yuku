@@ -21,4 +21,5 @@ test {
     _ = @import("cases/stray_else_recovery.zig");
     _ = @import("cases/split_tail_recovery.zig");
     _ = @import("cases/parameter_postorder.zig");
+    _ = @import("cases/strict.zig");
 }
