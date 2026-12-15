@@ -437,27 +437,90 @@ const DeclarationList = struct {
 /// TS2371：参数初始化器只允许出现在函数或构造器的实现里。tsc 的判据是包含它的
 /// `getContainingFunction(node).body` 缺失，所以重载签名、接口、类型位置与 `declare`
 /// 里的参数都算，实现位里的不算。
+///
+/// 初始化器有两种写法：参数自己的 `= v`，锚在参数整体；解构里的绑定元素 `{ a = 0 }`，
+/// 每个元素各报一条、锚在元素的名字上。`{ a = 0 } = {}` 两处都报，参数那条在前。
 pub fn checkParameterInitializer(
     tree: *ast.Tree,
     node: NodeIndex,
     pattern: NodeIndex,
     ctx: *const Ctx,
 ) Error!void {
-    if (tree.data(pattern) != .assignment_pattern) return;
     const has_body = signatureHasBody(ctx) orelse return;
     if (has_body) return;
-    try tree.addDiagnostic(.{
-        .span = tree.span(node),
-        .message = "A parameter initializer is only allowed in a function or constructor implementation.",
-        .code = code.parameter_initializer,
-        .layer = .semantic,
-    });
+    if (tree.data(pattern) == .assignment_pattern) {
+        try tree.addDiagnostic(.{
+            .span = tree.span(node),
+            .message = "A parameter initializer is only allowed in a function or constructor implementation.",
+            .code = code.parameter_initializer,
+            .layer = .semantic,
+        });
+    }
+    // 参数自己的初始化器已报过，解构里的元素从它的左值往下找
+    const root = switch (tree.data(pattern)) {
+        .assignment_pattern => |assignment| assignment.left,
+        else => pattern,
+    };
+    try checkBindingInitializers(tree, root, false, 0);
 }
+
+/// 解构模式里带初始化器的绑定元素。深度预算见 `max_pattern_depth`。
+fn checkBindingInitializers(
+    tree: *ast.Tree,
+    pattern: NodeIndex,
+    renamed: bool,
+    depth: u32,
+) Error!void {
+    if (depth == max_pattern_depth) return;
+    switch (tree.data(pattern)) {
+        .assignment_pattern => |assignment| {
+            // 签名里重命名绑定到标识符的元素，tsc 报 TS2842（`unused renaming`）后早退，
+            // 2371 让位；名字是解构模式的元素没有这条，照报。本仓不建模 2842。
+            const shadowed = renamed and tree.data(assignment.left) == .binding_identifier;
+            if (!shadowed) {
+                try tree.addDiagnostic(.{
+                    .span = nameSpan(tree, assignment.left),
+                    .message = "A parameter initializer is only allowed in a function or constructor implementation.",
+                    .code = code.parameter_initializer,
+                    .layer = .semantic,
+                });
+            }
+            try checkBindingInitializers(tree, assignment.left, false, depth + 1);
+        },
+        .object_pattern => |object| {
+            for (tree.extra(object.properties)) |property| {
+                const binding = tree.data(property).binding_property;
+                try checkBindingInitializers(tree, binding.value, !binding.shorthand, depth + 1);
+            }
+            if (object.rest != .null) {
+                try checkBindingInitializers(tree, object.rest, false, depth + 1);
+            }
+        },
+        .array_pattern => |array| {
+            for (tree.extra(array.elements)) |element| {
+                if (element == .null) continue;
+                try checkBindingInitializers(tree, element, false, depth + 1);
+            }
+            if (array.rest != .null) try checkBindingInitializers(tree, array.rest, false, depth + 1);
+        },
+        .binding_rest_element => |rest| try checkBindingInitializers(tree, rest.argument, false, depth + 1),
+        else => {},
+    }
+}
+
+/// 解构模式的深度预算。解析器缺省把嵌套停在 256，更深的树进不了这里；预算同量级取，
+/// 命中即分析受限：更深的元素不报，也不把「没走到」当成已证明。
+const max_pattern_depth: u32 = 256;
 
 /// TS2378：getter 必须返回值。tsc 判的是 CFA 的两条事实——函数体末尾可达（`HasImplicitReturn`）
 /// 且整段没有任何 `return`（`return;` 也算 `HasExplicitReturn`）。走不到末尾的 `throw` 与
 /// 常真死循环因此不报；`if (c) return;` 这类只走了一条路的也算有 return，同样不报。
-pub fn checkAccessorReturns(tree: *ast.Tree, key: NodeIndex, value: NodeIndex) Error!void {
+pub fn checkAccessorReturns(
+    tree: *ast.Tree,
+    key: NodeIndex,
+    computed: bool,
+    value: NodeIndex,
+) Error!void {
     const func = switch (tree.data(value)) {
         .function => |func| func,
         else => return,
@@ -466,11 +529,81 @@ pub fn checkAccessorReturns(tree: *ast.Tree, key: NodeIndex, value: NodeIndex) E
     if (hasOwnReturn(tree, func.body)) return;
     if (!mayCompleteNormally(tree, func.body)) return;
     try tree.addDiagnostic(.{
-        .span = tree.span(key),
+        .span = accessorNameSpan(tree, key, computed),
         .message = "A 'get' accessor must return a value.",
         .code = code.getter_returns,
         .layer = .semantic,
     });
+}
+
+/// tsc 锚在 `node.name` 上：非计算键就是键节点自己的范围，计算键是整个 `[expr]`。
+/// 解析器只留下括号里的表达式，括号是记号、位置没进 AST；括号与键之间只可能隔着
+/// trivia，按这一点把它找回来（同 `defaultKeywordSpan`）。找不到就退回键节点本身，
+/// 不会比没有这段更差。让 parser 记下括号位置要动 `parsePropertyKey` 的四个调用点和
+/// 四个 AST 结构、还有 FFI 的 transfer schema，为一个 span 不值。
+fn accessorNameSpan(tree: *const ast.Tree, key: NodeIndex, computed: bool) ast.Span {
+    const inner = tree.span(key);
+    if (!computed) return inner;
+    const start = bracketBefore(tree, inner.start) orelse return inner;
+    const end = bracketAfter(tree, inner.end) orelse return inner;
+    return .{ .start = start, .end = end };
+}
+
+fn bracketBefore(tree: *const ast.Tree, at: u32) ?u32 {
+    const source = tree.source;
+    var index = at;
+    while (index > 0) {
+        if (commentAt(tree, index - 1)) |comment| {
+            index = comment.start;
+            continue;
+        }
+        const byte = source[index - 1];
+        // 括号与键之间只有 trivia：多字节字符要么是注释（上面已按注释表跳到开头），
+        // 要么是非 ASCII 空白，所以整字节跳过是安全的
+        if (std.ascii.isWhitespace(byte) or byte >= 0x80) {
+            index -= 1;
+            continue;
+        }
+        break;
+    }
+    if (index == 0 or source[index - 1] != '[') return null;
+    return index - 1;
+}
+
+fn bracketAfter(tree: *const ast.Tree, at: u32) ?u32 {
+    const source = tree.source;
+    var index = at;
+    while (index < source.len) {
+        if (commentAt(tree, index)) |comment| {
+            index = comment.end;
+            continue;
+        }
+        const byte = source[index];
+        if (std.ascii.isWhitespace(byte) or byte >= 0x80) {
+            index += 1;
+            continue;
+        }
+        break;
+    }
+    if (index == source.len or source[index] != ']') return null;
+    return index + 1;
+}
+
+/// 位置所在的注释。注释与记号不重叠，按起点升序，可以二分。括号回扫依赖这张表：
+/// `parse` 缺省收集注释，括号之间夹着注释也能定位；调用方把 `CommentMode` 关成
+/// `.none` 时表是空的，夹了注释的括号会定位不到而退回键节点本身。
+fn commentAt(tree: *const ast.Tree, pos: u32) ?ast.Span {
+    const comments = tree.comments;
+    var low: usize = 0;
+    var high: usize = comments.len;
+    while (low < high) {
+        const mid = low + (high - low) / 2;
+        if (comments[mid].span.start <= pos) low = mid + 1 else high = mid;
+    }
+    if (low == 0) return null;
+    const span = comments[low - 1].span;
+    if (pos < span.end) return span;
+    return null;
 }
 
 /// 最近的函数位有没有 body。参数只落在函数与各种签名上，两者都不会再嵌套。
