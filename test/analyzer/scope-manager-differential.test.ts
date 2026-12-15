@@ -302,10 +302,6 @@ const KNOWN: Known = {
       "function@963: yuku strict false",
       "function@979: yuku strict false",
     ],
-    [`${SUITE}/d5bb4642c7ffd192.ts`]: [
-      "function@734: yuku strict false",
-      "function@771: yuku strict false",
-    ],
   },
   "typescript-estree reads `<!--` in a script as operators, not an HTML-like comment": {
     "test/parser/suite/js/pass/58dc2b44b1958390.js": ["bar@8: no yuku reference"],

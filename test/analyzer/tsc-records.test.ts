@@ -485,22 +485,6 @@ const KNOWN: Known = {
       'import yuku only: ["dynamic",null,null,"a",false,null]',
     ],
   },
-  "tsc rejects `declare import`": {
-    [`${SUITE}/7158dfb3b9420822.ts`]: ["a@34 Ambient: yuku false"],
-  },
-  "tsc rejects `global` without `declare`, which stays ambient": {
-    [`${SUITE}/8ea0d1d485714be4.ts`]: ["Array@63 Ambient: yuku true", "T@69 Ambient: yuku true"],
-    [`${SUITE}/95e3afef0093e6a4.module.ts`]: [
-      "Array@111 Ambient: yuku true",
-      "T@117 Ambient: yuku true",
-    ],
-    [`${SUITE}/ec55cf0b0ee51f09.ts`]: ["Array@86 Ambient: yuku true", "T@92 Ambient: yuku true"],
-  },
-  "tsc rejects `export` on an ambient module": {
-    [`${SUITE}/93fb16865e3bdeb3.module.ts`]: [
-      'import tsc only: ["augmentation",null,null,"M",true,null]',
-    ],
-  },
   "tsc instantiates a namespace for its `export type { x }`, which emits nothing": {
     "test/projects/svelte/packages/svelte/src/compiler/types/template.d.ts": [
       "AST@696 ValueModule: yuku false",
