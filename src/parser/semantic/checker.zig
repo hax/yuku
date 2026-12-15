@@ -40,6 +40,8 @@ pub const Checker = struct {
     parse_error: ?bool = null,
     module_syntax: ?bool = null,
     ts_module_exports: std.AutoArrayHashMapUnmanaged(NodeIndex, ts_rules.Exports) = .empty,
+    /// namespace 体的导出表，只喂 TS2395；tsc 的导出与本地符号只在同一个体里合并
+    ts_namespace_exports: std.AutoHashMapUnmanaged(NodeIndex, ts_rules.Exports) = .empty,
     /// `import x = A.B` 的 head 要等整份文件读完才解析得到，判定归 ts_rules
     ts_import_aliases: std.ArrayList(NodeIndex) = .empty,
     /// 顶层 `type A = …` 的类型节点，供上面那条按成员表判 TS2702
@@ -86,10 +88,16 @@ pub const Checker = struct {
 
         switch (ctx.symbols.export_state) {
             .named => try self.recordExportedName(name, node, ctx, exportForm(flags, ctx)),
-            .none => if (ctx.tree.isTs() and self.tsRulesOn(ctx) and ctx.symbols.pending.scope == scope.module_scope and ctx.tree.isModule()) {
-                try self.ts_exports.recordLocal(self.allocator, name, node, ctx.symbols.pending);
+            .none => if (ctx.tree.isTs() and self.tsRulesOn(ctx)) {
+                if (ctx.symbols.pending.scope == scope.module_scope and ctx.tree.isModule()) {
+                    try self.ts_exports.recordLocal(self.allocator, name, node, ctx.symbols.pending);
+                } else {
+                    try self.recordNamespaceLocal(name, node, ctx);
+                }
             },
-            .default => {},
+            .default => if (ctx.tree.isTs() and self.tsRulesOn(ctx)) {
+                try self.recordDefaultDeclaration(name, node, ctx);
+            },
         }
     }
 
@@ -183,17 +191,19 @@ pub const Checker = struct {
         }
     }
 
+    /// tsc 用同两条事实挑消息尾巴：所在类体（1213）、外部模块（1214），其余 1212。
+    /// ambient 里的标识符 tsc 的 binder 不判，返回 null 表示不报。
+    fn strictIdentifierContext(self: *Self, ctx: *const Ctx) ?literals.StrictIdentifierContext {
+        const scope_context = strictTypeContext(ctx) orelse return null;
+        if (scope_context == .class) return .class;
+        return if (self.hasModuleSyntax()) .module else .strict;
+    }
+
     fn checkTypeIdentifier(self: *Self, name: []const u8, node: NodeIndex, ctx: *const Ctx) Error!void {
         // TS7 的类型名走严格模式保留字规则，不走表达式位的 [Await] / [Yield]。
         const tag = literals.strictReservedTag(name) orelse return;
         if (self.hasParseError() or insideWithBody(ctx, node)) return;
-        const type_context = strictTypeContext(ctx) orelse return;
-        const context: literals.StrictIdentifierContext = if (type_context == .class)
-            .class
-        else if (self.hasModuleSyntax())
-            .module
-        else
-            .strict;
+        const context = self.strictIdentifierContext(ctx) orelse return;
         const diagnostic = try literals.strictIdentifierDiagnostic(self.allocator, tag, context);
         try self.tree.addDiagnostic(.{
             .span = self.tree.span(node),
@@ -732,8 +742,33 @@ pub const Checker = struct {
         ctx: *Ctx,
     ) Error!void {
         if (method.kind != .get and method.kind != .set) return;
-        const params = ctx.tree.data(method.value).function.params;
-        try self.checkAccessorThis(params, ctx);
+        const value = ctx.tree.data(method.value).function;
+        // 名字总在 `this` 参数之前，先报 2378 才与 tsc 的源码顺序一致
+        // tsc 的 checker 不进 `with` 的 body，那里的访问器规则一条都不报
+        if (self.tsRulesOn(ctx) and method.kind == .get and !insideWithBody(ctx, value.body)) {
+            try ts_rules.checkAccessorReturns(self.tree, method.key, method.value);
+        }
+        try self.checkAccessorThis(value.params, ctx);
+    }
+
+    pub fn enter_formal_parameter(
+        self: *Self,
+        parameter: ast.FormalParameter,
+        node: NodeIndex,
+        ctx: *Ctx,
+    ) Error!void {
+        if (!self.tsRulesOn(ctx) or insideWithBody(ctx, node)) return;
+        try ts_rules.checkParameterInitializer(self.tree, node, parameter.pattern, ctx);
+    }
+
+    pub fn enter_ts_parameter_property(
+        self: *Self,
+        property: ast.TSParameterProperty,
+        node: NodeIndex,
+        ctx: *Ctx,
+    ) Error!void {
+        if (!self.tsRulesOn(ctx) or insideWithBody(ctx, node)) return;
+        try ts_rules.checkParameterInitializer(self.tree, node, property.parameter, ctx);
     }
 
     pub fn enter_object_property(
@@ -744,8 +779,12 @@ pub const Checker = struct {
     ) Error!void {
         if (property.kind != .get and property.kind != .set) return;
         if (ctx.tree.data(property.value) != .function) return;
-        const params = ctx.tree.data(property.value).function.params;
-        try self.checkAccessorThis(params, ctx);
+        if (self.tsRulesOn(ctx) and property.kind == .get and
+            !insideWithBody(ctx, ctx.tree.data(property.value).function.body))
+        {
+            try ts_rules.checkAccessorReturns(self.tree, property.key, property.value);
+        }
+        try self.checkAccessorThis(ctx.tree.data(property.value).function.params, ctx);
     }
 
     fn checkAccessorThis(self: *Self, params: NodeIndex, ctx: *Ctx) Error!void {
@@ -1068,6 +1107,18 @@ pub const Checker = struct {
         if (self.tsRulesOn(ctx)) try ts_rules.checkOverloads(self.tree, self.allocator, ctx, ctx.tree.extra(block.body));
     }
 
+    pub fn enter_ts_interface_body(self: *Self, body: ast.TSInterfaceBody, _: NodeIndex, ctx: *Ctx) Error!void {
+        if (self.tsRulesOn(ctx)) {
+            try ts_rules.checkSignatureOverloads(self.tree, self.allocator, ctx, ctx.tree.extra(body.body));
+        }
+    }
+
+    pub fn enter_ts_type_literal(self: *Self, literal: ast.TSTypeLiteral, _: NodeIndex, ctx: *Ctx) Error!void {
+        if (self.tsRulesOn(ctx)) {
+            try ts_rules.checkSignatureOverloads(self.tree, self.allocator, ctx, ctx.tree.extra(literal.members));
+        }
+    }
+
     pub fn enter_ts_module_block(self: *Self, block: ast.TSModuleBlock, _: NodeIndex, ctx: *Ctx) Error!void {
         if (self.tsRulesOn(ctx)) try ts_rules.checkOverloads(self.tree, self.allocator, ctx, ctx.tree.extra(block.body));
     }
@@ -1080,7 +1131,20 @@ pub const Checker = struct {
         comptime as_what: []const u8,
     ) Error!void {
         if (!isStrict(ctx)) return;
-        _ = literals.strictReservedTag(name) orelse return;
+        const tag = literals.strictReservedTag(name) orelse return;
+        // 同一个名字 tsc 只有一个 binder 判据（`checkContextualIdentifier`），绑定、引用、
+        // 标签三处都报 1212/1213/1214，不区分所在位置；类体与外部模块各换一条尾巴。
+        // 它同样只对“整份文件没有解析错误”生效，所以与类型位读同一份事实。
+        if (self.tsRulesOn(ctx)) {
+            if (self.hasParseError()) return;
+            const context = self.strictIdentifierContext(ctx) orelse return;
+            const diagnostic = try literals.strictIdentifierDiagnostic(self.allocator, tag, context);
+            try self.report(node, diagnostic.message, .{
+                .code = diagnostic.code,
+                .checker_grammar = true,
+            });
+            return;
+        }
         const message = "'{s}' is a reserved word in strict mode and cannot be used as " ++ as_what;
         try self.report(node, try self.fmt(message, .{name}), .{});
     }
@@ -1293,6 +1357,63 @@ pub const Checker = struct {
         }
     }
 
+    /// 当前声明直接所在的 `declare global` 体（没有就是 `null`）。嵌套 namespace 里的
+    /// 声明不算：tsc 只对 module block 的直接成员套这条豁免。
+    fn globalAugmentationOf(ctx: *const Ctx) ?NodeIndex {
+        var iter = ctx.path.ancestors();
+        _ = iter.next(); // 声明自己
+        var seen_block = false;
+        while (iter.next()) |ancestor| {
+            const data = ctx.tree.data(ancestor);
+            if (!seen_block) {
+                if (data != .ts_module_block) continue;
+                seen_block = true;
+                continue;
+            }
+            return if (data == .ts_global_declaration) ancestor else null;
+        }
+        return null;
+    }
+
+    /// 一个 namespace 体的导出表：tsc 只在同一个体里把导出与本地声明并进同一个符号，
+    /// 跨体是两张表，所以键就是这个体。
+    fn namespaceExports(self: *Self, block: NodeIndex) Error!*ts_rules.Exports {
+        const gop = try self.ts_namespace_exports.getOrPut(self.allocator, block);
+        if (!gop.found_existing) gop.value_ptr.* = .{};
+        return gop.value_ptr;
+    }
+
+    /// namespace 体里没写 export 的声明。ambient 体里没有 `export {}` 时它们其实也导出
+    /// （tsc 的 `getEffectiveDeclarationFlags`），其余按本地记；两者都只喂 TS2395。
+    fn recordNamespaceLocal(self: *Self, name: []const u8, node: NodeIndex, ctx: *Ctx) Error!void {
+        const binding = ctx.symbols.pending;
+        const owner = ctx.scope.get(binding.scope);
+        if (owner.kind != .ts_module) return;
+        const exports = try self.namespaceExports(owner.node);
+        const index = @backingInt(binding.scope);
+        // `declare global` 的直接成员 tsc 不按隐式导出算
+        const export_context = globalAugmentationOf(ctx) == null and
+            index < ctx.symbols.export_contexts.items.len and
+            ctx.symbols.export_contexts.items[index];
+        if (export_context) {
+            try exports.recordExportedShape(self.allocator, name, node, self.tree.span(node), binding.flags);
+        } else {
+            try exports.recordLocal(self.allocator, name, node, binding);
+        }
+    }
+
+    /// 具名 `export default` 声明按本地名并进同名符号，tsc 的本地符号同时也带默认面。
+    fn recordDefaultDeclaration(self: *Self, name: []const u8, node: NodeIndex, ctx: *Ctx) Error!void {
+        if (!ctx.tree.isModule()) return;
+        try self.ts_exports.recordDefaultDeclaration(
+            self.allocator,
+            self.tree,
+            name,
+            node,
+            ctx.symbols.pending.flags,
+        );
+    }
+
     fn recordExportedName(
         self: *Self,
         name: []const u8,
@@ -1315,10 +1436,17 @@ pub const Checker = struct {
         const kind: ts_rules.ExportKind = form;
         const decl: ts_rules.Exports.ExportDecl = if (form == .declaration) form.declaration else .{};
         const exports = if (ctx.inTsNamespace()) blk: {
-            const block = exportGlobalBlock(ctx, node) orelse return;
-            const entry = try self.ts_module_exports.getOrPut(self.allocator, block);
-            if (!entry.found_existing) entry.value_ptr.* = .{};
-            break :blk entry.value_ptr;
+            if (exportGlobalBlock(ctx, node)) |block| {
+                const entry = try self.ts_module_exports.getOrPut(self.allocator, block);
+                if (!entry.found_existing) entry.value_ptr.* = .{};
+                break :blk entry.value_ptr;
+            }
+            // namespace 体只喂 TS2395/TS2652：`export =` 与 `export default` 在体里不合法
+            if (kind != .declaration) return;
+            const binding = ctx.symbols.pending;
+            const owner = ctx.scope.get(binding.scope);
+            if (owner.kind != .ts_module) return;
+            break :blk try self.namespaceExports(owner.node);
         } else blk: {
             if (!ctx.tree.isModule()) return;
             break :blk &self.ts_exports;
@@ -1387,6 +1515,10 @@ pub const Checker = struct {
         late.clearRetainingCapacity();
         try self.ts_exports.checkCollisions(self.tree, &late);
         try self.ts_exports.checkMixedExports(self.tree, self.allocator, &late);
+        var namespaces = self.ts_namespace_exports.valueIterator();
+        while (namespaces.next()) |exports| {
+            try exports.checkMixedExports(self.tree, self.allocator, &late);
+        }
         try self.ts_exports.checkImportConflicts(self.tree, self.allocator, symbols, ctx.scope.scopes.items, &late);
         try self.insertLateExportDiagnostics(late.items);
     }
@@ -1473,6 +1605,8 @@ pub const Checker = struct {
         layer: ast.Layer = .semantic,
         /// 规则对应的 tsc 编号；没有编号的自有诊断留 0。
         code: u16 = 0,
+        /// 这条走 tsc 的 `grammarError*`，整份文件有解析错误时它不报。
+        checker_grammar: bool = false,
     };
 
     fn report(self: *Self, node: NodeIndex, message: []const u8, details: Details) Error!void {
@@ -1483,6 +1617,7 @@ pub const Checker = struct {
             .labels = details.labels,
             .layer = details.layer,
             .code = details.code,
+            .checker_grammar = details.checker_grammar,
         });
     }
 

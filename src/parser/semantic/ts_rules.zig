@@ -30,6 +30,8 @@ const code = struct {
     const duplicate_accessor: u16 = 1118;
     const property_and_accessor: u16 = 1119;
     const duplicate_identifier: u16 = 2300;
+    const parameter_initializer: u16 = 2371;
+    const getter_returns: u16 = 2378;
     const only_type_as_namespace: u16 = 2702;
     const redeclared_export: u16 = 2323;
     const overload_exported: u16 = 2383;
@@ -42,6 +44,7 @@ const code = struct {
     const implementation_missing: u16 = 2391;
     const duplicate_implementation: u16 = 2393;
     const mixed_export: u16 = 2395;
+    const merged_default: u16 = 2652;
     const namespace_before_merge: u16 = 2434;
     const import_conflict: u16 = 2440;
     const block_scoped_redeclaration: u16 = 2451;
@@ -431,6 +434,218 @@ const DeclarationList = struct {
     children: []const NodeIndex,
 };
 
+/// TS2371：参数初始化器只允许出现在函数或构造器的实现里。tsc 的判据是包含它的
+/// `getContainingFunction(node).body` 缺失，所以重载签名、接口、类型位置与 `declare`
+/// 里的参数都算，实现位里的不算。
+pub fn checkParameterInitializer(
+    tree: *ast.Tree,
+    node: NodeIndex,
+    pattern: NodeIndex,
+    ctx: *const Ctx,
+) Error!void {
+    if (tree.data(pattern) != .assignment_pattern) return;
+    const has_body = signatureHasBody(ctx) orelse return;
+    if (has_body) return;
+    try tree.addDiagnostic(.{
+        .span = tree.span(node),
+        .message = "A parameter initializer is only allowed in a function or constructor implementation.",
+        .code = code.parameter_initializer,
+        .layer = .semantic,
+    });
+}
+
+/// TS2378：getter 必须返回值。tsc 判的是 CFA 的两条事实——函数体末尾可达（`HasImplicitReturn`）
+/// 且整段没有任何 `return`（`return;` 也算 `HasExplicitReturn`）。走不到末尾的 `throw` 与
+/// 常真死循环因此不报；`if (c) return;` 这类只走了一条路的也算有 return，同样不报。
+pub fn checkAccessorReturns(tree: *ast.Tree, key: NodeIndex, value: NodeIndex) Error!void {
+    const func = switch (tree.data(value)) {
+        .function => |func| func,
+        else => return,
+    };
+    if (func.body == .null) return;
+    if (hasOwnReturn(tree, func.body)) return;
+    if (!mayCompleteNormally(tree, func.body)) return;
+    try tree.addDiagnostic(.{
+        .span = tree.span(key),
+        .message = "A 'get' accessor must return a value.",
+        .code = code.getter_returns,
+        .layer = .semantic,
+    });
+}
+
+/// 最近的函数位有没有 body。参数只落在函数与各种签名上，两者都不会再嵌套。
+fn signatureHasBody(ctx: *const Ctx) ?bool {
+    var iter = ctx.path.ancestors();
+    _ = iter.next(); // 参数自己
+    while (iter.next()) |ancestor| {
+        switch (ctx.tree.data(ancestor)) {
+            .function => |func| return func.body != .null,
+            .arrow_function_expression => return true,
+            .method_definition => |method| return ctx.tree.data(method.value).function.body != .null,
+            .ts_method_signature,
+            .ts_call_signature_declaration,
+            .ts_construct_signature_declaration,
+            .ts_index_signature,
+            .ts_function_type,
+            .ts_constructor_type,
+            => return false,
+            else => {},
+        }
+    }
+    return null;
+}
+
+/// 函数自己的 `return`：嵌套函数里的不算，块与分支里的算。
+fn hasOwnReturn(tree: *const ast.Tree, node: NodeIndex) bool {
+    switch (tree.data(node)) {
+        .return_statement => return true,
+        // 嵌套的函数与类体是另一处函数，`return` 归它们
+        .function, .arrow_function_expression, .class, .static_block => return false,
+        .block_statement => |block| return anyStatement(tree, tree.extra(block.body), hasOwnReturn),
+        .function_body => |body| return anyStatement(tree, tree.extra(body.body), hasOwnReturn),
+        .if_statement => |iff| return hasOwnReturn(tree, iff.consequent) or
+            (iff.alternate != .null and hasOwnReturn(tree, iff.alternate)),
+        .try_statement => |t| return hasOwnReturn(tree, t.block) or
+            (t.handler != .null and hasOwnReturn(tree, tree.data(t.handler).catch_clause.body)) or
+            (t.finalizer != .null and hasOwnReturn(tree, t.finalizer)),
+        .switch_statement => |s| {
+            for (tree.extra(s.cases)) |case_node| {
+                const case = tree.data(case_node).switch_case;
+                if (anyStatement(tree, tree.extra(case.consequent), hasOwnReturn)) return true;
+            }
+            return false;
+        },
+        .while_statement => |stmt| return hasOwnReturn(tree, stmt.body),
+        .do_while_statement => |stmt| return hasOwnReturn(tree, stmt.body),
+        .for_statement => |stmt| return hasOwnReturn(tree, stmt.body),
+        .for_in_statement => |stmt| return hasOwnReturn(tree, stmt.body),
+        .for_of_statement => |stmt| return hasOwnReturn(tree, stmt.body),
+        .labeled_statement => |stmt| return hasOwnReturn(tree, stmt.body),
+        .with_statement => |stmt| return hasOwnReturn(tree, stmt.body),
+        else => return false,
+    }
+}
+
+/// 语句可能正常结束：只有 `throw` / `return` / `break` / `continue` 与常真且没有出口的循环
+/// 会打断它。语句树之外的构造（表达式、声明）都算正常结束。
+fn mayCompleteNormally(tree: *const ast.Tree, node: NodeIndex) bool {
+    switch (tree.data(node)) {
+        .throw_statement, .return_statement, .break_statement, .continue_statement => return false,
+        .block_statement => |block| return completesNormally(tree, tree.extra(block.body)),
+        .function_body => |body| return completesNormally(tree, tree.extra(body.body)),
+        .if_statement => |iff| {
+            if (mayCompleteNormally(tree, iff.consequent)) return true;
+            if (iff.alternate == .null) return true;
+            return mayCompleteNormally(tree, iff.alternate);
+        },
+        .try_statement => |t| {
+            var completes = mayCompleteNormally(tree, t.block);
+            if (t.handler != .null) {
+                completes = completes or mayCompleteNormally(tree, tree.data(t.handler).catch_clause.body);
+            }
+            // finally 走不完时整条 try 都走不完
+            if (t.finalizer != .null and !mayCompleteNormally(tree, t.finalizer)) return false;
+            return completes;
+        },
+        .switch_statement => |s| return switchCompletesNormally(tree, s),
+        .while_statement => |stmt| return loopCompletesNormally(tree, stmt.@"test", stmt.body),
+        .do_while_statement => |stmt| return loopCompletesNormally(tree, stmt.@"test", stmt.body),
+        .for_statement => |stmt| return loopCompletesNormally(tree, stmt.@"test", stmt.body),
+        .for_in_statement => |stmt| return hasOwnBreak(tree, stmt.body),
+        .for_of_statement => |stmt| return hasOwnBreak(tree, stmt.body),
+        // 标签体里的 `break` 能跳出去，标签之后照样接着走
+        .labeled_statement => |stmt| return mayCompleteNormally(tree, stmt.body) or
+            hasOwnBreak(tree, stmt.body),
+        .with_statement => |stmt| return mayCompleteNormally(tree, stmt.body),
+        // 嵌套函数与类体是另一处函数，它们的结尾与本函数无关
+        .function, .class, .arrow_function_expression, .static_block => return true,
+        else => return true,
+    }
+}
+
+fn completesNormally(tree: *const ast.Tree, statements: []const NodeIndex) bool {
+    for (statements) |statement| {
+        if (!mayCompleteNormally(tree, statement)) return false;
+    }
+    return true;
+}
+
+fn anyStatement(
+    tree: *const ast.Tree,
+    statements: []const NodeIndex,
+    comptime predicate: fn (*const ast.Tree, NodeIndex) bool,
+) bool {
+    for (statements) |statement| {
+        if (predicate(tree, statement)) return true;
+    }
+    return false;
+}
+
+/// 循环末尾可达：非常真的循环总能退出，常真的只有体内有出口才算。
+fn loopCompletesNormally(tree: *const ast.Tree, condition: NodeIndex, body: NodeIndex) bool {
+    if (!isAlwaysTrueTest(tree, condition)) return true;
+    return hasOwnBreak(tree, body);
+}
+
+fn isAlwaysTrueTest(tree: *const ast.Tree, condition: NodeIndex) bool {
+    if (condition == .null) return true;
+    return switch (tree.data(condition)) {
+        .boolean_literal => |literal| literal.value,
+        .numeric_literal => |literal| literal.value(tree) != 0,
+        else => false,
+    };
+}
+
+/// 归这层循环/switch 的 `break`：嵌套循环与 switch 的 break 归它们自己。
+fn hasOwnBreak(tree: *const ast.Tree, node: NodeIndex) bool {
+    switch (tree.data(node)) {
+        .break_statement => return true,
+        .function, .arrow_function_expression, .class, .static_block => return false,
+        .while_statement,
+        .do_while_statement,
+        .for_statement,
+        .for_in_statement,
+        .for_of_statement,
+        .switch_statement,
+        => return false,
+        .block_statement => |block| return anyStatement(tree, tree.extra(block.body), hasOwnBreak),
+        .function_body => |body| return anyStatement(tree, tree.extra(body.body), hasOwnBreak),
+        .if_statement => |iff| return hasOwnBreak(tree, iff.consequent) or
+            (iff.alternate != .null and hasOwnBreak(tree, iff.alternate)),
+        .try_statement => |t| return hasOwnBreak(tree, t.block) or
+            (t.handler != .null and hasOwnBreak(tree, tree.data(t.handler).catch_clause.body)) or
+            (t.finalizer != .null and hasOwnBreak(tree, t.finalizer)),
+        .labeled_statement => |stmt| return hasOwnBreak(tree, stmt.body),
+        .with_statement => |stmt| return hasOwnBreak(tree, stmt.body),
+        else => return false,
+    }
+}
+
+/// switch 末尾可达：没有 default 就有出口；有 break 也有出口；所有分支都走不完才算没有。
+/// 空的 clause 是贯穿，它能不能走完取决于后面接住它的那条。
+fn switchCompletesNormally(tree: *const ast.Tree, stmt: ast.SwitchStatement) bool {
+    const cases = tree.extra(stmt.cases);
+    var has_default = false;
+    var every_clause_ends = true;
+    var next_ends = false;
+    var index = cases.len;
+    while (index > 0) {
+        index -= 1;
+        const case = tree.data(cases[index]).switch_case;
+        if (case.@"test" == .null) has_default = true;
+        const statements = tree.extra(case.consequent);
+        const ends = !completesNormally(tree, statements) or next_ends;
+        if (!ends) every_clause_ends = false;
+        next_ends = ends;
+    }
+    if (!has_default or !every_clause_ends) return true;
+    for (cases) |case_node| {
+        const case = tree.data(case_node).switch_case;
+        if (anyStatement(tree, tree.extra(case.consequent), hasOwnBreak)) return true;
+    }
+    return false;
+}
+
 /// The overload rules of the children of one container: a statement list or a class body.
 pub fn checkOverloads(
     tree: *ast.Tree,
@@ -439,7 +654,19 @@ pub fn checkOverloads(
     children: []const NodeIndex,
 ) Error!void {
     const lists = [_]DeclarationList{.{ .children = children }};
-    try checkContainer(tree, allocator, ctx, &lists);
+    try checkContainer(tree, allocator, ctx, &lists, false);
+}
+
+/// 接口体与类型字面量的重载规则：成员都是签名，tsc 把它们当 ambient 处理——没有实现位
+/// 可缺（2391），只在修饰符与可选性上互相比对。
+pub fn checkSignatureOverloads(
+    tree: *ast.Tree,
+    allocator: Allocator,
+    ctx: *const Ctx,
+    children: []const NodeIndex,
+) Error!void {
+    const lists = [_]DeclarationList{.{ .children = children }};
+    try checkContainer(tree, allocator, ctx, &lists, true);
 }
 
 /// The overload rules of a switch, whose clauses hold the declarations of one scope.
@@ -468,7 +695,7 @@ pub fn checkSwitchOverloads(
         const consequent = ctx.tree.data(case_node).switch_case.consequent;
         try lists.append(allocator, .{ .children = ctx.tree.extra(consequent) });
     }
-    try checkContainer(tree, allocator, ctx, lists.items);
+    try checkContainer(tree, allocator, ctx, lists.items, false);
 }
 
 /// tsc's `checkFunctionOrConstructorSymbol` for the container a declaration stands in:
@@ -482,6 +709,7 @@ fn checkContainer(
     allocator: Allocator,
     ctx: *const Ctx,
     lists: []const DeclarationList,
+    signature_container: bool,
 ) Error!void {
     // tsc 的 binder 不进入 `with` 的 body，那里的重载规则（TS2391）不报
     if (insideWithBody(tree, ctx, lists)) return;
@@ -507,7 +735,8 @@ fn checkContainer(
     // 只有一条实现位时才早退；它与某条 class 同名时仍是一个合并体
     if (declarations == 1 and !bodyless and !mergesWithClass(single.?, &classes)) return;
 
-    const ambient = ambientContext(ctx);
+    // 接口体与类型字面量的成员被 tsc 一律当 ambient（`inAmbientContextOrInterface`）
+    const ambient = signature_container or ambientContext(ctx);
     const implicitly_exported = ambient and overloadExportContext(ctx);
     var groups: std.HashMapUnmanaged(OverloadKey, OverloadGroup, OverloadKeyContext, std.hash_map.default_max_load_percentage) = .empty;
     defer {
@@ -875,6 +1104,18 @@ fn overloadOf(tree: *const ast.Tree, node: NodeIndex) ?Overload {
             if (overload.anonymous) overload.key = node;
             break :blk overload;
         },
+        // 接口与类型字面量的方法签名 tsc 与类方法进同一组重载判定；它没有实现位，
+        // 所在容器由 `checkSignatureOverloads` 标成 ambient
+        .ts_method_signature => |method| blk: {
+            if (method.kind != .method) break :blk null;
+            break :blk .{
+                .key = method.key,
+                .name = if (method.computed) null else nameOfKey(tree, method.key),
+                .has_body = false,
+                .ambient = true,
+                .optional = method.optional,
+            };
+        },
         .method_definition => |method| blk: {
             if (method.kind != .method) break :blk null;
             const func = tree.data(method.value).function;
@@ -1166,6 +1407,10 @@ pub const Exports = struct {
         /// binder 的本地符号含有的显式导出声明 flags，不限于第一个符号
         declared_flags: Symbol.Flags = .{},
         mixed_local_flags: Symbol.Flags = .{},
+        /// `export default` 具名声明的面。tsc 把它记在本地符号上，与同名非默认声明比
+        default_flags: Symbol.Flags = .{},
+        /// 具名 `export default` 的声明，与同名非默认声明并进同一条 entry
+        default_decls: std.ArrayList(Redeclaration) = .empty,
         /// 第一条记录是一条别名导出
         alias: bool = false,
         /// 第一个符号的源码写法：tsc 报 2484 打印的是它，不是说明符写的导出名。具名的
@@ -1316,6 +1561,60 @@ pub const Exports = struct {
         });
     }
 
+    /// 一条已经确定算导出的声明：只记面与报告锚，不进导出表的重名规则。namespace 体的
+    /// 成员用它，因为那些名字的重名另有 binder 的判据，不能在这里再报一次。
+    pub fn recordExportedShape(
+        self: *Exports,
+        allocator: Allocator,
+        name: []const u8,
+        node: NodeIndex,
+        span: ast.Span,
+        flags: Symbol.Flags,
+    ) Error!void {
+        if (!flags.intersects(declaration_spaces)) return;
+        const gop = try self.names.getOrPut(allocator, name);
+        if (!gop.found_existing) gop.value_ptr.* = .{};
+        const entry = gop.value_ptr;
+        entry.flags = entry.flags.merge(flags);
+        entry.declared = true;
+        try entry.decls.append(allocator, .{
+            .node = node,
+            .span = span,
+            .flags = flags,
+            .counted = false,
+            .reportable = false,
+        });
+    }
+
+    /// TS2652 要的那一半：具名 `export default` 声明按本地名并进同名符号，记下它的面。
+    pub fn recordDefaultDeclaration(
+        self: *Exports,
+        allocator: Allocator,
+        tree: *const ast.Tree,
+        name: []const u8,
+        node: NodeIndex,
+        flags: Symbol.Flags,
+    ) Error!void {
+        const gop = try self.names.getOrPut(allocator, name);
+        if (!gop.found_existing) gop.value_ptr.* = .{};
+        const entry = gop.value_ptr;
+        entry.default_flags = entry.default_flags.merge(flags);
+        try entry.default_decls.append(allocator, .{
+            .node = node,
+            .span = nameSpan(tree, node),
+            .flags = flags,
+            .counted = false,
+            .reportable = false,
+        });
+    }
+
+    /// 默认导出声明与另一条声明是否占同一个面。两条都是函数声明时 tsc 只报重载/重复实现
+    /// 那一批，不报 2652。
+    fn defaultConflicts(default_flags: Symbol.Flags, other: Symbol.Flags) bool {
+        if (default_flags.function and other.function) return false;
+        return meaningsIntersect(default_flags, other);
+    }
+
     /// TS2395：本地声明与可合并的导出声明占了同一个声明面。
     pub fn checkMixedExports(self: *Exports, tree: *ast.Tree, allocator: Allocator, target: *std.ArrayList(ast.Diagnostic)) Error!void {
         for (self.local_decls.items) |local| {
@@ -1336,6 +1635,89 @@ pub const Exports = struct {
                 try queueMixedExport(allocator, target, decl.span, displayName(tree, decl.node));
             }
         }
+        try self.checkMergedDefaults(tree, allocator, target);
+    }
+
+    /// TS2652：默认导出的声明与非默认声明占了同一个面。tsc 与 TS2395 是同一个判据的两支，
+    /// 一条声明只报一支；默认面与另一侧逐个声明比，两侧都不含自己。
+    fn checkMergedDefaults(
+        self: *Exports,
+        tree: *const ast.Tree,
+        allocator: Allocator,
+        target: *std.ArrayList(ast.Diagnostic),
+    ) Error!void {
+        if (self.names.count() == 0) return;
+        // 每个名字的本地面先合一次：逐个名字查表，判据不随声明数平方
+        var local_spaces: std.StringHashMapUnmanaged(Symbol.Flags) = .empty;
+        defer local_spaces.deinit(allocator);
+        var uses_default = false;
+        for (self.local_decls.items) |local| {
+            const gop = try local_spaces.getOrPut(allocator, local.name);
+            if (!gop.found_existing) gop.value_ptr.* = .{};
+            gop.value_ptr.* = gop.value_ptr.merge(local.binding.flags);
+        }
+        var names = self.names.iterator();
+        while (names.next()) |named| {
+            if (named.value_ptr.default_decls.items.len != 0) {
+                uses_default = true;
+                break;
+            }
+        }
+        if (!uses_default) return;
+
+        // 本地声明这一侧：默认面就是它的另一侧
+        for (self.local_decls.items) |local| {
+            const entry = self.names.getPtr(local.name) orelse continue;
+            if (entry.default_decls.items.len == 0) continue;
+            const other = if (local.binding.flags.function)
+                flagsWithout(entry.default_flags, .{ .function = true })
+            else
+                entry.default_flags;
+            if (@backingInt(other) == 0) continue;
+            if (!defaultConflicts(local.binding.flags, other)) continue;
+            try queueMergedDefault(allocator, target, nameSpan(tree, local.node), displayName(tree, local.node));
+        }
+
+        var entries = self.names.iterator();
+        while (entries.next()) |named| {
+            const entry = named.value_ptr;
+            if (entry.default_decls.items.len == 0) continue;
+            const name = named.key_ptr.*;
+            const locals = local_spaces.get(name) orelse Symbol.Flags{};
+            const non_default = entry.flags.merge(locals);
+            const non_default_non_function = flagsWithout(non_default, .{ .function = true });
+            const default_non_function = flagsWithout(entry.default_flags, .{ .function = true });
+            for (entry.default_decls.items) |decl| {
+                const other = if (decl.flags.function) non_default_non_function else non_default;
+                if (@backingInt(other) == 0) continue;
+                if (!defaultConflicts(decl.flags, other)) continue;
+                try queueMergedDefault(allocator, target, decl.span, name);
+            }
+            for (entry.decls.items) |decl| {
+                const other = if (decl.flags.function) default_non_function else entry.default_flags;
+                if (@backingInt(other) == 0) continue;
+                if (!defaultConflicts(decl.flags, other)) continue;
+                try queueMergedDefault(allocator, target, decl.span, name);
+            }
+        }
+    }
+
+    fn queueMergedDefault(
+        allocator: Allocator,
+        target: *std.ArrayList(ast.Diagnostic),
+        span: ast.Span,
+        name: []const u8,
+    ) Error!void {
+        try target.append(allocator, .{
+            .span = span,
+            .code = code.merged_default,
+            .layer = .semantic,
+            .message = try allocator.print(
+                "Merged declaration '{s}' cannot include a default export declaration." ++
+                    " Consider adding a separate 'export default {s}' declaration instead.",
+                .{ name, name },
+            ),
+        });
     }
 
     fn queueMixedExport(allocator: Allocator, target: *std.ArrayList(ast.Diagnostic), span: ast.Span, name: []const u8) Error!void {

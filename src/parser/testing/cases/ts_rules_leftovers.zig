@@ -611,3 +611,235 @@ test "export table reports every conflicting declaration" {
 test "the shapes a leftover rule answers stay silent" {
     for (silent) |case| try expectDiagnostics(case);
 }
+// 严格模式保留字在绑定、引用、标签三处只有一个判据，tsc 的 binder 用同一个消息族把它们
+// 全报了：类体 1213、外部模块 1214，其余 1212。整份文件有解析错误时这条让位。
+test "strict mode reserved identifiers carry the tsc code of their context" {
+    const strict = "Identifier expected. 'yield' is a reserved word in strict mode.";
+    const module_tail = " Modules are automatically in strict mode.";
+    const parse_tail = "Expected an expression, but found ';'";
+    const cases = [_]Case{
+        .{
+            .name = "a strict script's var binding",
+            .source = "\"use strict\"; var yield;",
+            .expect = &.{.{ .code = 1212, .start = 18, .end = 23, .message = strict }},
+        },
+        .{
+            .name = "an external module says why it is strict",
+            .source = "export {}; var yield;",
+            .expect = &.{.{ .code = 1214, .start = 15, .end = 20, .message = strict ++ module_tail }},
+        },
+        // 引用位与标签位走同一条判据，tsc 报同一个码
+        .{
+            .name = "a strict script's bare reference",
+            .source = "\"use strict\"; yield;",
+            .expect = &.{.{ .code = 1212, .start = 14, .end = 19, .message = strict }},
+        },
+        // 导入名的本地绑定也是绑定位
+        .{
+            .name = "an import specifier binds in a module",
+            .source = "import { yield } from \"./m\";",
+            .expect = &.{.{ .code = 1214, .start = 9, .end = 14, .message = strict ++ module_tail }},
+        },
+        // 静默孪生：ambient 里的同名参数 tsc 的 binder 不判
+        .{
+            .name = "an ambient parameter is exempt",
+            .source = "declare function f(yield: any): void;",
+            .expect = &.{},
+        },
+        // 静默孪生：属性名不是标识符位
+        .{
+            .name = "a property name is not an identifier",
+            .source = "export {}; const o = { yield: 1 };",
+            .expect = &.{},
+        },
+        // 静默孪生：让位判据看整份文件，后面的解析错误压掉前面这条
+        .{
+            .name = "a later parse error drops the reserved word rule",
+            .source = "\"use strict\"; var yield;\nconst tail = ;",
+            .expect = &.{.{ .code = 0, .start = 38, .end = 39, .message = parse_tail }},
+        },
+    };
+    for (cases) |case| try expectDiagnostics(case);
+}
+
+// TS2395 在 namespace 体里成立：体里的导出与本地声明并进同一个符号。跨体是两张表，
+// `declare namespace` 的成员一律导出，两条都不报。
+test "a namespace body merges its exported and local declarations" {
+    const mixed = "Individual declarations in merged declaration 'I' must be all exported or all local.";
+    const cases = [_]Case{
+        .{
+            .name = "a local interface beside an exported one",
+            .source = "namespace N { interface I {} export interface I {} }",
+            .expect = &.{
+                .{ .code = 2395, .start = 24, .end = 25, .message = mixed },
+                .{ .code = 2395, .start = 46, .end = 47, .message = mixed },
+            },
+        },
+        // 静默孪生：同名的两条都本地
+        .{
+            .name = "two local interfaces agree",
+            .source = "namespace N { interface I {} interface I {} }",
+            .expect = &.{},
+        },
+        // 静默孪生：ambient 体里的成员一律导出，`export` 是多余的
+        .{
+            .name = "an ambient namespace exports every member",
+            .source = "declare namespace N { interface I {} export interface I {} }",
+            .expect = &.{},
+        },
+        // 静默孪生：跨体不并表
+        .{
+            .name = "two bodies of one namespace keep separate local tables",
+            .source = "namespace N { interface I {} }\nnamespace N { export interface I {} }",
+            .expect = &.{},
+        },
+    };
+    for (cases) |case| try expectDiagnostics(case);
+}
+
+// 接口与类型字面量的方法签名与类方法进同一套重载修饰符判定（TS2386）。
+test "interface signatures answer the overload optional rule" {
+    const optional = "Overload signatures must all be optional or required.";
+    const cases = [_]Case{
+        .{
+            .name = "an interface pairs an optional signature with a required one",
+            .source = "interface I { foo?(): void; foo(s: string): void; }",
+            .expect = &.{.{ .code = 2386, .start = 28, .end = 31, .message = optional }},
+        },
+        .{
+            .name = "a type literal pairs the same way",
+            .source = "type T = { foo?(): void; foo(s: string): void };",
+            .expect = &.{.{ .code = 2386, .start = 25, .end = 28, .message = optional }},
+        },
+        // 静默孪生：签名全是可选的
+        .{
+            .name = "two optional signatures agree",
+            .source = "interface I { foo?(): void; bar?(): void; }",
+            .expect = &.{},
+        },
+    };
+    for (cases) |case| try expectDiagnostics(case);
+}
+
+// TS2652：具名的默认导出声明与非默认声明占同一个声明面。两条都是函数声明时 tsc 只报
+// 重载与重复实现那一批，空 namespace 不占值面，两者都不报。
+test "a default export declaration cannot merge into another declaration" {
+    const merged = "Merged declaration 'Foo' cannot include a default export declaration." ++
+        " Consider adding a separate 'export default Foo' declaration instead.";
+    const cases = [_]Case{
+        .{
+            .name = "a default function beside a namespace holding a value",
+            .source = "export default function Foo() {}\nnamespace Foo { export var x; }",
+            .expect = &.{
+                .{ .code = 2652, .start = 24, .end = 27, .message = merged },
+                .{ .code = 2652, .start = 43, .end = 46, .message = merged },
+            },
+        },
+        .{
+            .name = "a default class beside an interface",
+            .source = "export default class Foo {}\ninterface Foo {}",
+            .expect = &.{
+                .{ .code = 2652, .start = 21, .end = 24, .message = merged },
+                .{ .code = 2652, .start = 38, .end = 41, .message = merged },
+            },
+        },
+        // 静默孪生：空 namespace 不实例化，没有值面可占
+        .{
+            .name = "an empty namespace shares no declaration space",
+            .source = "export default function Foo() {}\nnamespace Foo {}",
+            .expect = &.{},
+        },
+        // 静默孪生：两条都是函数声明时重载规则接手
+        .{
+            .name = "a lone default function merges with nothing",
+            .source = "export default function Foo() {}",
+            .expect = &.{},
+        },
+    };
+    for (cases) |case| try expectDiagnostics(case);
+}
+
+// TS2371：参数初始化器只允许出现在有实现的函数或构造器里。
+test "a parameter initializer needs an implementation" {
+    const initializer = "A parameter initializer is only allowed in a function or constructor implementation.";
+    const cases = [_]Case{
+        .{
+            .name = "an overload signature carries a default value",
+            .source = "function f(a = 1): void;\nfunction f(): void {}",
+            .expect = &.{.{ .code = 2371, .start = 11, .end = 16, .message = initializer }},
+        },
+        .{
+            .name = "an interface method carries a default value",
+            .source = "interface I { m(a = 1): void; }",
+            .expect = &.{.{ .code = 2371, .start = 16, .end = 21, .message = initializer }},
+        },
+        // 静默孪生：实现位的初始化器合法
+        .{
+            .name = "an implementation may default a parameter",
+            .source = "function f(a = 1): void {}",
+            .expect = &.{},
+        },
+    };
+    for (cases) |case| try expectDiagnostics(case);
+}
+
+// TS2378：getter 必须返回值。tsc 判的是末尾可达且整段没有 `return`，所以 `throw` 与常真
+// 死循环里的 getter 保持沉默。
+test "a get accessor must return a value" {
+    const missing = "A 'get' accessor must return a value.";
+    const cases = [_]Case{
+        .{
+            .name = "a class getter falls off the end",
+            .source = "class C { get m() {} }",
+            .expect = &.{.{ .code = 2378, .start = 14, .end = 15, .message = missing }},
+        },
+        .{
+            .name = "an object literal getter falls off the end",
+            .source = "const g = { get m() {} };",
+            .expect = &.{.{ .code = 2378, .start = 16, .end = 17, .message = missing }},
+        },
+        // 静默孪生：有 return
+        .{
+            .name = "a getter that returns",
+            .source = "class C { get m() { return 1; } }",
+            .expect = &.{},
+        },
+        // 静默孪生：末尾不可达
+        .{
+            .name = "a getter that always throws",
+            .source = "class C { get m() { throw 1; } }",
+            .expect = &.{},
+        },
+        // 静默孪生：常真循环没有出口
+        .{
+            .name = "a getter that never falls through",
+            .source = "class C { get m() { for (;;) {} } }",
+            .expect = &.{},
+        },
+        // 静默孪生：空的 case 是贯穿，出口由接住它的那条决定
+        .{
+            .name = "a switch whose clauses all throw",
+            .source = "class C { get m() { switch (1) { case 1: case 2: throw 1; default: throw 2; } } }",
+            .expect = &.{},
+        },
+        // 静默孪生：只有 default 且它抛
+        .{
+            .name = "a switch with only a throwing default",
+            .source = "class C { get m() { switch (1) { default: throw 2; } } }",
+            .expect = &.{},
+        },
+        // 没有 default 的 switch 会漏到末尾
+        .{
+            .name = "a switch without a default falls through to the end",
+            .source = "class C { get m() { switch (1) { case 1: throw 1; } } }",
+            .expect = &.{.{ .code = 2378, .start = 14, .end = 15, .message = missing }},
+        },
+        // 标签体里的 break 跳出去以后照样接着走
+        .{
+            .name = "a labelled break lands after the label",
+            .source = "class C { get m() { lab: { break lab; } } }",
+            .expect = &.{.{ .code = 2378, .start = 14, .end = 15, .message = missing }},
+        },
+    };
+    for (cases) |case| try expectDiagnostics(case);
+}
