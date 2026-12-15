@@ -492,6 +492,24 @@
   "diagnostics": [
     {
       "severity": "error",
+      "message": "Class declaration cannot implement overload list for 'A7'.",
+      "path": null,
+      "start": 538,
+      "end": 540,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Function with bodies can only merge with classes that are ambient.",
+      "path": null,
+      "start": 561,
+      "end": 563,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
       "message": "Cannot redeclare block-scoped variable 'A1'.",
       "path": null,
       "start": 106,

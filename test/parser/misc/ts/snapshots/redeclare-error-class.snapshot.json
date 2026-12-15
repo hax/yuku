@@ -345,6 +345,24 @@
   "diagnostics": [
     {
       "severity": "error",
+      "message": "Class declaration cannot implement overload list for 'B4'.",
+      "path": null,
+      "start": 288,
+      "end": 290,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Function with bodies can only merge with classes that are ambient.",
+      "path": null,
+      "start": 303,
+      "end": 305,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
       "message": "Duplicate identifier 'B1'.",
       "path": null,
       "start": 73,

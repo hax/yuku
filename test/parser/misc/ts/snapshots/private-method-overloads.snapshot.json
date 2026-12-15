@@ -814,6 +814,15 @@
     },
     {
       "severity": "error",
+      "message": "Function overload must not be static.",
+      "path": null,
+      "start": 239,
+      "end": 241,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
       "message": "Function implementation is missing or not immediately following the declaration.",
       "path": null,
       "start": 249,

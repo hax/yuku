@@ -420,6 +420,69 @@
       "end": 532,
       "labels": [],
       "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The 'with' statement is not supported. All symbols in a 'with' block will have type 'any'.",
+      "path": null,
+      "start": 116,
+      "end": 150,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The 'with' statement is not supported. All symbols in a 'with' block will have type 'any'.",
+      "path": null,
+      "start": 181,
+      "end": 205,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The 'with' statement is not supported. All symbols in a 'with' block will have type 'any'.",
+      "path": null,
+      "start": 258,
+      "end": 289,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The 'with' statement is not supported. All symbols in a 'with' block will have type 'any'.",
+      "path": null,
+      "start": 323,
+      "end": 348,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The 'with' statement is not supported. All symbols in a 'with' block will have type 'any'.",
+      "path": null,
+      "start": 388,
+      "end": 432,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The 'with' statement is not supported. All symbols in a 'with' block will have type 'any'.",
+      "path": null,
+      "start": 454,
+      "end": 490,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "The 'with' statement is not supported. All symbols in a 'with' block will have type 'any'.",
+      "path": null,
+      "start": 514,
+      "end": 546,
+      "labels": [],
+      "help": null
     }
   ]
 }
