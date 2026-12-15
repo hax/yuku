@@ -507,7 +507,7 @@ fn parseExpressionOrLabeledStatementOrDirective(parser: *Parser) Error!?ast.Node
 
     if (parser.context.directive_prologue and data == .string_literal) {
         const span = parser.tree.span(expression);
-        const end = try parser.eatSemicolon(span.end) orelse return null;
+        const end = try parser.eatStatementSemicolon(span.end);
         return try parser.tree.addNode(.{
             .directive = .{
                 .expression = expression,
@@ -545,7 +545,7 @@ fn finishExpressionStatement(
                 break :blk span.end;
             }
         }
-        break :blk try parser.eatSemicolon(span.end) orelse return null;
+        break :blk try parser.eatStatementSemicolon(span.end);
     };
     return try parser.tree.addNode(
         .{ .expression_statement = .{ .expression = expression } },
@@ -847,7 +847,7 @@ fn parseThrowStatement(parser: *Parser) Error!?ast.NodeIndex {
     );
 
     const argument = try expressions.parseFull(parser) orelse return null;
-    const end = try parser.eatSemicolon(parser.tree.span(argument).end) orelse return null;
+    const end = try parser.eatStatementSemicolon(parser.tree.span(argument).end);
     return try parser.tree.addNode(
         .{ .throw_statement = .{ .argument = argument } },
         .{ .start = start, .end = end },

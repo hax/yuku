@@ -5,7 +5,53 @@
     "end": 18,
     "sourceType": "script",
     "hashbang": null,
-    "body": []
+    "body": [
+      {
+        "type": "ExpressionStatement",
+        "start": 0,
+        "end": 9,
+        "expression": {
+          "type": "NewExpression",
+          "start": 0,
+          "end": 9,
+          "callee": {
+            "type": "Identifier",
+            "start": 4,
+            "end": 9,
+            "name": "async"
+          },
+          "arguments": []
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 10,
+        "end": 17,
+        "expression": {
+          "type": "ArrowFunctionExpression",
+          "start": 10,
+          "end": 16,
+          "id": null,
+          "generator": false,
+          "async": false,
+          "params": [
+            {
+              "type": "Identifier",
+              "start": 10,
+              "end": 11,
+              "name": "x"
+            }
+          ],
+          "body": {
+            "type": "Identifier",
+            "start": 15,
+            "end": 16,
+            "name": "x"
+          },
+          "expression": true
+        }
+      }
+    ]
   },
   "comments": [],
   "diagnostics": [

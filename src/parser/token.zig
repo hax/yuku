@@ -441,6 +441,8 @@ pub const TokenFlag = enum(u3) {
     invalid_escape,
     escaped,
     lone_surrogates,
+    /// 前导零写的数值（`01` / `089`）：tsc 在那里报的词法禁则替掉了别处的恢复。
+    legacy_numeric,
 };
 
 pub inline fn flagMask(comptime flag: TokenFlag) u8 {
@@ -492,6 +494,11 @@ pub const Token = extern struct {
     /// Whether a string or template token contains lone surrogates.
     pub inline fn hasLoneSurrogates(self: Token) bool {
         return self.has(.lone_surrogates);
+    }
+
+    /// Whether the numeric literal is written with a leading zero (`01`, `089`).
+    pub inline fn isLegacyNumeric(self: Token) bool {
+        return self.has(.legacy_numeric);
     }
 };
 

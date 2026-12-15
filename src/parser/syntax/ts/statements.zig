@@ -2190,6 +2190,8 @@ fn parseModuleReference(parser: *Parser) Error!?ast.NodeIndex {
 pub fn reportInvalidNumericTypeAliasName(parser: *Parser) Error!void {
     const token = parser.current_token;
     if (class.reportedHere(parser, token.span)) return;
+    // 前导零的数值在 TS 里已经是一条词法禁则（TS1121 / TS1489），tsc 不再补别名这条
+    if (token.isLegacyNumeric()) return;
     const name = try numericNameForDiagnostic(parser, token);
     try parser.report(token.span, try parser.fmt("Type alias name cannot be '{s}'.", .{name}), .{
         .code = 2457,

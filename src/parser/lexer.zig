@@ -108,6 +108,9 @@ pub const LexerState = struct {
     token_flags: u8 = 0,
     /// 数值 token 结束后尚未读取的相邻标识符。
     after_numeric_suffix: bool = false,
+    /// 那个标识符是不是十进制数值的后缀：tsc 只在十进制上报 TS1351，各进制与遗留
+    /// 八进制交出完整数值后按普通标识符接着读，分隔符的期望留给解析期。
+    numeric_suffix_is_decimal: bool = true,
 };
 
 const IdentifierBlocks = struct {
@@ -209,11 +212,14 @@ pub const Lexer = struct {
         if (self.state.after_numeric_suffix) {
             self.state.after_numeric_suffix = false;
             const start = self.cursor;
+            const decimal = self.state.numeric_suffix_is_decimal;
             const token = self.scanIdentifierOrKeyword() catch |err| {
                 issues.numeric_suffix = .{ .start = start, .end = self.cursor };
                 return err;
             };
-            issues.numeric_suffix = token.span;
+            // 只有十进制后缀在 tsc 那边是 TS1351；各进制与遗留八进制那两条禁则照常
+            // 先报，留下的分隔符期望由解析期报在同一个标识符上
+            if (decimal) issues.numeric_suffix = token.span;
             return token;
         }
         try self.skipTrivia();
@@ -967,6 +973,7 @@ pub const Lexer = struct {
                 '0'...'9' => {
                     // legacy octal `077` or decimal `089`, neither allows separators nor `n`
                     is_legacy = true;
+                    self.setTokenFlag(.legacy_numeric);
                     tag = .octal_literal;
                     while (std.ascii.isDigit(self.peek(0))) : (self.cursor += 1) {
                         if (self.peek(0) >= '8') tag = .numeric_literal;
@@ -1002,10 +1009,21 @@ pub const Lexer = struct {
         }
 
         const after = self.peek(0);
-        if (self.recover_numeric_suffix and (tag == .numeric_literal or tag == .bigint_literal) and !is_legacy) {
+        const identifier_after = identifier_start_ascii[after] or
+            (after >= 0x80 and self.nextStartsUnicodeIdentifier());
+        if (self.recover_numeric_suffix and !is_legacy and
+            (tag == .numeric_literal or tag == .bigint_literal))
+        {
             // 先交出完整数值。下一次扫描只读一次相邻标识符，并拿到它的真实跨度。
-            self.state.after_numeric_suffix = identifier_start_ascii[after] or
-                (after >= 0x80 and self.nextStartsUnicodeIdentifier());
+            self.state.after_numeric_suffix = identifier_after;
+            self.state.numeric_suffix_is_decimal = true;
+        } else if (self.recover_numeric_suffix and !has_fraction and !has_exponent and
+            after != 'n' and identifier_after)
+        {
+            // 各进制与遗留八进制也交出完整数值：把它们当成词法前置失败会让整条语句从
+            // 树里消失。相邻的标识符单独成一个 token，分隔符的期望留给解析期。
+            self.state.after_numeric_suffix = true;
+            self.state.numeric_suffix_is_decimal = false;
         } else if (identifier_start_ascii[after] or after == '\\') {
             return error.IdentifierAfterNumericLiteral;
         }

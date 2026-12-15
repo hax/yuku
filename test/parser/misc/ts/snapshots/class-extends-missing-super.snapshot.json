@@ -34,6 +34,27 @@
         "declare": false
       },
       {
+        "type": "ExpressionStatement",
+        "start": 27,
+        "end": 28,
+        "expression": {
+          "type": "Identifier",
+          "start": 27,
+          "end": 28,
+          "name": "x",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "BlockStatement",
+        "start": 29,
+        "end": 31,
+        "body": []
+      },
+      {
         "type": "ClassDeclaration",
         "start": 32,
         "end": 61,
@@ -69,6 +90,27 @@
         "declare": false
       },
       {
+        "type": "ExpressionStatement",
+        "start": 61,
+        "end": 62,
+        "expression": {
+          "type": "Identifier",
+          "start": 61,
+          "end": 62,
+          "name": "x",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "BlockStatement",
+        "start": 63,
+        "end": 65,
+        "body": []
+      },
+      {
         "type": "ClassDeclaration",
         "start": 66,
         "end": 95,
@@ -94,6 +136,57 @@
         "implements": [],
         "abstract": false,
         "declare": false
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 95,
+        "end": 96,
+        "expression": {
+          "type": "Identifier",
+          "start": 95,
+          "end": 96,
+          "name": "x",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "BlockStatement",
+        "start": 97,
+        "end": 107,
+        "body": [
+          {
+            "type": "ExpressionStatement",
+            "start": 99,
+            "end": 102,
+            "expression": {
+              "type": "CallExpression",
+              "start": 99,
+              "end": 102,
+              "callee": {
+                "type": "Identifier",
+                "start": 99,
+                "end": 100,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "arguments": [],
+              "optional": false,
+              "typeArguments": null
+            },
+            "directive": null
+          },
+          {
+            "type": "BlockStatement",
+            "start": 103,
+            "end": 105,
+            "body": []
+          }
+        ]
       }
     ]
   },
@@ -150,6 +243,15 @@
       "path": null,
       "start": 97,
       "end": 98,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found '{'",
+      "path": null,
+      "start": 103,
+      "end": 104,
       "labels": [],
       "help": "Add ';' or a line break before it"
     }

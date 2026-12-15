@@ -73,7 +73,7 @@ pub fn parseVariableDeclaration(
 
     const span: ast.Span = .{
         .start = start,
-        .end = if (parser.atSplitInitializerTail()) end else try parser.eatSemicolon(end) orelse return null,
+        .end = if (parser.atSplitInitializerTail()) end else try parser.eatStatementSemicolon(end),
     };
 
     return try parser.tree.addNode(.{ .variable_declaration = .{
@@ -167,7 +167,10 @@ pub fn parseVariableDeclarator(
         .{ .code = 1492, .checker_grammar = true },
     );
 
+    var has_initializer = false;
     if (try parser.eat(.assign) orelse return null) {
+        has_initializer = true;
+        const assign_end = parser.prev_token_end;
         const saved_initializer = parser.enterVariableInitializer();
         defer parser.leaveVariableInitializer(saved_initializer);
         const expression = try expressions.parseExpression(
@@ -176,8 +179,17 @@ pub fn parseVariableDeclarator(
             .{ .allow_in = context != .for_loop },
         );
         if (parser.restoreInitializerClassArrow()) try parser.recoverInitializerTail() orelse return null;
-        init = expression orelse return null;
-        end = parser.tree.span(init).end;
+        if (expression) |value| {
+            init = value;
+            end = parser.tree.span(init).end;
+        } else {
+            // `const x = ;` — 初始化式完全缺失。tsc 用缺失节点占住值位，这里留空位但
+            // 保留声明项，声明与它后面的语句都留在树里。`=` 已经读掉，不是「没有
+            // 初始化式」，`const` 必须有初始值那条不能据此报。读了一部分才失败的那种
+            // 由外层读法收尾，声明项不擅自在这里结束。
+            if (parser.prev_token_end != assign_end) return null;
+            end = assign_end;
+        }
     } else if (context == .normal) {
         if (is_destructuring) {
             try parser.report(
@@ -206,7 +218,7 @@ pub fn parseVariableDeclarator(
         }
     }
 
-    if (definite) try ts.checkDefiniteAssignment(parser, id_span, annotated, init != .null);
+    if (definite) try ts.checkDefiniteAssignment(parser, id_span, annotated, has_initializer);
 
     return try parser.tree.addNode(
         .{ .variable_declarator = .{ .id = id, .init = init, .definite = definite } },

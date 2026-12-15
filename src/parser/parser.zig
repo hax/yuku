@@ -717,6 +717,22 @@ pub const Parser = struct {
         });
     }
 
+    /// 语句的终止符：读不到分号时仍给出语句自己的末尾。tsc 的语句入口在缺分号后照样
+    /// 建节点（`parseExpressionOrLabeledStatement` 不看 `tryParseSemicolon` 的结果），
+    /// 丢掉节点会连带吞掉后面的块与语句（`x {}` 后面的 `{}` 与 `let a`）。
+    pub inline fn eatStatementSemicolon(self: *Parser, end: u32) Error!u32 {
+        if (self.current_token.tag == .semicolon) {
+            const statement_end = self.current_token.span.end;
+            _ = try self.advance();
+            return statement_end;
+        }
+        if (self.canInsertSemicolon()) return end;
+        // 后缀缺失在扫描时已解释过这个位置，不再报一条分号期望
+        if (self.atNumericSuffix()) return end;
+        try self.reportMissingSemicolon();
+        return end;
+    }
+
     /// https://tc39.es/ecma262/#sec-rules-of-automatic-semicolon-insertion
     pub inline fn canInsertSemicolon(self: *const Parser) bool {
         const token = self.current_token;
