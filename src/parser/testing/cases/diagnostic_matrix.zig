@@ -1996,14 +1996,14 @@ const coded_cases = [_]CodedCase{
         .name = "hoisting-var/function-body-is-silent",
         .source = "function f() { let x; var x; }\n",
         .expect = &.{
-            .{ .code = 0, .start = 26, .end = 27, .message = "Cannot redeclare block-scoped variable 'x'." },
+            .{ .code = 2451, .start = 26, .end = 27, .message = "Cannot redeclare block-scoped variable 'x'." },
         },
     },
     .{
         .name = "hoisting-var/static-block",
         .source = "class C { static { let x; var x; } }\n",
         .expect = &.{
-            .{ .code = 0, .start = 30, .end = 31, .message = "Cannot redeclare block-scoped variable 'x'." },
+            .{ .code = 2451, .start = 30, .end = 31, .message = "Cannot redeclare block-scoped variable 'x'." },
             .{
                 .code = 2481,
                 .start = 30,
@@ -2017,7 +2017,7 @@ const coded_cases = [_]CodedCase{
         .name = "hoisting-var/static-block-nested-block",
         .source = "class C { static { let x; { var x; } } }\n",
         .expect = &.{
-            .{ .code = 0, .start = 32, .end = 33, .message = "Cannot redeclare block-scoped variable 'x'." },
+            .{ .code = 2451, .start = 32, .end = 33, .message = "Cannot redeclare block-scoped variable 'x'." },
             .{
                 .code = 2481,
                 .start = 32,
@@ -4563,7 +4563,7 @@ const parser_code_cases = [_]CodedCase{
         .expect = &.{
             .{ .code = 0, .start = 25, .end = 26, .message = "'super' must be followed by an argument list or member access." },
             .{ .code = 2500, .start = 19, .end = 24, .message = "A class can only implement an identifier/qualified-name with optional" ++ " type arguments." },
-            .{ .code = 0, .start = 32, .end = 33, .message = "Duplicate identifier 'C'." },
+            .{ .code = 2300, .start = 32, .end = 33, .message = "Duplicate identifier 'C'." },
         },
     },
     .{
@@ -4580,7 +4580,7 @@ const parser_code_cases = [_]CodedCase{
         .source = "class C extends super {}\nlet C;\n",
         .expect = &.{
             .{ .code = 0, .start = 22, .end = 23, .message = "'super' must be followed by an argument list or member access." },
-            .{ .code = 0, .start = 29, .end = 30, .message = "Duplicate identifier 'C'." },
+            .{ .code = 2300, .start = 29, .end = 30, .message = "Duplicate identifier 'C'." },
         },
     },
     // 没有声明的 export 声明：TS1206 只在那条模块元素规则（TS1233）真的报出来时让位。
@@ -4672,7 +4672,7 @@ const parser_code_cases = [_]CodedCase{
         .expect = &.{
             .{ .code = 1319, .start = 14, .end = 28, .message = "A default export can only be used in an ECMAScript-style module." },
             .{ .code = 1109, .start = 29, .end = 31, .message = "Expression expected." },
-            .{ .code = 0, .start = 49, .end = 50, .message = "Cannot redeclare block-scoped variable 'q'." },
+            .{ .code = 2451, .start = 49, .end = 50, .message = "Cannot redeclare block-scoped variable 'q'." },
         },
     },
     .{
@@ -4699,7 +4699,7 @@ const parser_code_cases = [_]CodedCase{
         .expect = &.{
             .{ .code = 0, .start = 25, .end = 26, .message = "'super' must be followed by an argument list or member access." },
             .{ .code = 2500, .start = 19, .end = 24, .message = "A class can only implement an identifier/qualified-name with optional type arguments." },
-            .{ .code = 0, .start = 32, .end = 33, .message = "Duplicate identifier 'C'." },
+            .{ .code = 2300, .start = 32, .end = 33, .message = "Duplicate identifier 'C'." },
         },
     },
     .{

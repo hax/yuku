@@ -4261,7 +4261,7 @@ test "a typed arrow head keeps the declaration its grammar rule reports on" {
                 .message = "A rest element cannot have a property name.",
             },
             .{ .start = 65, .end = 71, .code = 1174, .message = "Classes can only extend a single class." },
-            .{ .start = 11, .end = 12, .code = 0, .message = "Cannot redeclare block-scoped variable 'x'." },
+            .{ .start = 11, .end = 12, .code = 2451, .message = "Cannot redeclare block-scoped variable 'x'." },
         },
     );
 
@@ -4282,7 +4282,7 @@ test "a typed arrow head keeps the declaration its grammar rule reports on" {
                 .code = 1013,
                 .message = rest_parameter_comma_message,
             },
-            .{ .start = 11, .end = 12, .code = 0, .message = "Cannot redeclare block-scoped variable 'x'." },
+            .{ .start = 11, .end = 12, .code = 2451, .message = "Cannot redeclare block-scoped variable 'x'." },
         },
     );
 
@@ -4294,7 +4294,7 @@ test "a typed arrow head keeps the declaration its grammar rule reports on" {
         &.{.{
             .start = 11,
             .end = 12,
-            .code = 0,
+            .code = 2451,
             .message = "Cannot redeclare block-scoped variable 'x'.",
         }},
     );

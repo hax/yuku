@@ -333,7 +333,7 @@ test "a broken rest parameter keeps the arrow declaration and its duplicate name
     try testing.expectEqual(ast.Span{ .start = 39, .end = 40 }, parse_error.span);
     try testing.expectEqualStrings("Expected an expression, but found ';'", parse_error.message);
     const redeclaration = a.tree.diagnostics.items[1];
-    try testing.expectEqual(@as(u16, 0), redeclaration.code);
+    try testing.expectEqual(@as(u16, 2451), redeclaration.code);
     try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, redeclaration.span);
     try testing.expectEqualStrings(
         "Cannot redeclare block-scoped variable 'x'.",

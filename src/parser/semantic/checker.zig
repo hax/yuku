@@ -1445,10 +1445,12 @@ pub const Checker = struct {
             'a', 'e', 'i', 'o', 'u' => "an",
             else => "a",
         };
+        // 两条文案各对应一个 tsc 编号，判据相同
         const message = if (flags.block_scoped_var)
             try self.fmt("Cannot redeclare block-scoped variable '{s}'.", .{name})
         else
             try self.fmt("Duplicate identifier '{s}'.", .{name});
+        const diagnostic_code: u16 = if (flags.block_scoped_var) 2451 else 2300;
         const first = try self.fmt(
             "'{s}' was first declared as {s} {s} here",
             .{ name, article, kind },
@@ -1459,6 +1461,7 @@ pub const Checker = struct {
                 self.label(node, "cannot be redeclared here"),
             }),
             .help = try self.fmt("Rename or remove this declaration of '{s}'", .{name}),
+            .code = diagnostic_code,
         });
     }
 
