@@ -779,6 +779,170 @@ test "a parameter initializer needs an implementation" {
             .source = "function f(a = 1): void {}",
             .expect = &.{},
         },
+        // 参数整体连同类型标注是 tsc 的 Parameter 范围
+        .{
+            .name = "a signature keeps the type annotation of the parameter",
+            .source = "function g(a: any = 1): void;\nfunction g(x?: any): void {}\n",
+            .expect = &.{.{ .code = 2371, .start = 11, .end = 21, .message = initializer }},
+        },
+        // 解构里的绑定元素：tsc 逐个元素报在名字上，不报在 `{` 上
+        .{
+            .name = "a function type destructures with a default",
+            .source = "type Foo = ({ first = 0 }: { first?: number }) => unknown;\n",
+            .expect = &.{.{ .code = 2371, .start = 14, .end = 19, .message = initializer }},
+        },
+        .{
+            .name = "a nested pattern destructures with a default",
+            .source = "type F = ({ a: { b = 0 } }: any) => unknown;\n",
+            .expect = &.{.{ .code = 2371, .start = 17, .end = 18, .message = initializer }},
+        },
+        .{
+            .name = "an array pattern destructures with a default",
+            .source = "type F = ([x = 0]: any) => unknown;\n",
+            .expect = &.{.{ .code = 2371, .start = 11, .end = 12, .message = initializer }},
+        },
+        .{
+            .name = "a rest parameter destructures with a default",
+            .source = "type F = (...[c = 0]: any) => void;\n",
+            .expect = &.{.{ .code = 2371, .start = 14, .end = 15, .message = initializer }},
+        },
+        .{
+            .name = "an interface method destructures with a default",
+            .source = "interface I { m({ a = 0 }: any): void; }\n",
+            .expect = &.{.{ .code = 2371, .start = 18, .end = 19, .message = initializer }},
+        },
+        .{
+            .name = "a call signature destructures with a default",
+            .source = "type CT = { ({ b = 0 }: any): void };\n",
+            .expect = &.{.{ .code = 2371, .start = 15, .end = 16, .message = initializer }},
+        },
+        .{
+            .name = "a construct signature destructures with a default",
+            .source = "type NT = { new ({ c = 0 }: any): any };\n",
+            .expect = &.{.{ .code = 2371, .start = 19, .end = 20, .message = initializer }},
+        },
+        .{
+            .name = "a constructor type destructures with a default",
+            .source = "type FT = new ({ d = 0 }: any) => any;\n",
+            .expect = &.{.{ .code = 2371, .start = 17, .end = 18, .message = initializer }},
+        },
+        .{
+            .name = "a declare function destructures with a default",
+            .source = "declare function df({ e = 0 }: any): void;\n",
+            .expect = &.{.{ .code = 2371, .start = 22, .end = 23, .message = initializer }},
+        },
+        .{
+            .name = "an overload signature destructures with a default",
+            .source = "function ov({ b = 0 }: any): void;\nfunction ov(x?: any): void {}\n",
+            .expect = &.{.{ .code = 2371, .start = 14, .end = 15, .message = initializer }},
+        },
+        .{
+            .name = "an abstract method destructures with a default",
+            .source = "abstract class AC { abstract m({ h = 0 }: any): void; }\n",
+            .expect = &.{.{ .code = 2371, .start = 33, .end = 34, .message = initializer }},
+        },
+        // 参数自己的 `= {}` 与元素自己的 `= 1` 是两条，参数那条在前
+        .{
+            .name = "a signature may not default the whole pattern",
+            .source = "interface IM { m({ c } = {}): void }\n",
+            .expect = &.{.{ .code = 2371, .start = 17, .end = 27, .message = initializer }},
+        },
+        .{
+            .name = "a signature reports the pattern and its elements",
+            .source = "function h({ a = 1 } = {}): void;\nfunction h(x?: any): void {}\n",
+            .expect = &.{
+                .{ .code = 2371, .start = 11, .end = 25, .message = initializer },
+                .{ .code = 2371, .start = 13, .end = 14, .message = initializer },
+            },
+        },
+        // 元素的名字是解构模式时，名字整体是锚点，里面的元素另外再报
+        .{
+            .name = "a defaulted element name reports its own elements",
+            .source = "type X = ({ a: { b = 0 } = {} }: any) => void;\n",
+            .expect = &.{
+                .{ .code = 2371, .start = 15, .end = 24, .message = initializer },
+                .{ .code = 2371, .start = 17, .end = 18, .message = initializer },
+            },
+        },
+        .{
+            .name = "an array name defaults under a renamed property",
+            .source = "type Y = ({ a: [b] = [] }: any) => void;\n",
+            .expect = &.{.{ .code = 2371, .start = 15, .end = 18, .message = initializer }},
+        },
+        // 参数属性整体（含修饰符）是 tsc 的 Parameter 范围
+        .{
+            .name = "an ambient constructor defaults a parameter property",
+            .source = "declare class DC { constructor(public g = 0); }\n",
+            .expect = &.{
+                .{
+                    .code = 0,
+                    .start = 31,
+                    .end = 43,
+                    .message = "A parameter property is only allowed in a constructor implementation.",
+                },
+                .{ .code = 2371, .start = 31, .end = 43, .message = initializer },
+            },
+        },
+        // 签名里重命名绑定到标识符的元素由 tsc 的 2842（`unused renaming`）早退接管，
+        // 2371 让位；同一个模式里的另一个元素照报，证明这条元素确实走到了判定
+        .{
+            .name = "a renamed identifier element leaves its initializer to the naming rule",
+            .source = "type R = ({ a: b = 0, c = 1 }: any) => void;\n",
+            .expect = &.{.{ .code = 2371, .start = 22, .end = 23, .message = initializer }},
+        },
+        // 嵌套函数里的函数类型有自己的签名位，实现位的外层不影响它
+        .{
+            .name = "a function type keeps its own signature inside an implementation",
+            .source = "function outer(cb: ({ g = 0 }: any) => void) {}\n",
+            .expect = &.{.{ .code = 2371, .start = 22, .end = 23, .message = initializer }},
+        },
+        // 顺序：参数表自己的元素在前，rest 在源码里靠后，也排在后面
+        .{
+            .name = "a rest pattern follows the defaulted parameter before it",
+            .source = "function f(a = 1, ...[b = 0]): void;\nfunction f(x?: any, ...y: any[]): void {}\n",
+            .expect = &.{
+                .{ .code = 2371, .start = 11, .end = 16, .message = initializer },
+                .{ .code = 2371, .start = 22, .end = 23, .message = initializer },
+            },
+        },
+        // 同一个形状：实现位静默，签名位照报。一次差分证明沉默来自 body 在不在，
+        // 而不是没走到解构
+        .{
+            .name = "the same pattern is quiet in an implementation and reported in a signature",
+            .source = "function impl({ a = 0 }) { return a; }\n" ++
+                "declare function sig({ a = 0 }: any): void;\n",
+            .expect = &.{.{ .code = 2371, .start = 62, .end = 63, .message = initializer }},
+        },
+        // 静默孪生：四种实现位的解构初始化器都合法
+        .{
+            .name = "implementations may destructure with defaults",
+            .source = "const f = ({ a = 0 }) => a;\nfunction g({ a = 0 }) { return a; }\n" ++
+                "function h({ a = 0 } = {}) { return a; }\nfunction i({ a: { b = 0 } }) { return b; }\n" ++
+                "function j(...[c = 0]) { return c; }\n",
+            .expect = &.{},
+        },
+        // `with` 的 body 里 tsc 一条 2371 都不报（checker 不进 body）；body 之外的同一个
+        // 形状照报。前两条 with 诊断属于 with 语句自己的规则，与这条规则无关。
+        .{
+            .name = "a with body is out of the checker's reach",
+            .source = "declare const o: any;\nwith (o) { type F = ({ a = 0 }: any) => void; }\n" ++
+                "type G = ({ b = 0 }: any) => void;\n",
+            .expect = &.{
+                .{
+                    .code = 0,
+                    .start = 22,
+                    .end = 69,
+                    .message = "'with' statements are not allowed in strict mode.",
+                },
+                .{
+                    .code = 2410,
+                    .start = 22,
+                    .end = 69,
+                    .message = "The 'with' statement is not supported. All symbols in a 'with' block will have type 'any'.",
+                },
+                .{ .code = 2371, .start = 82, .end = 83, .message = initializer },
+            },
+        },
     };
     for (cases) |case| try expectDiagnostics(case);
 }
@@ -840,6 +1004,82 @@ test "a get accessor must return a value" {
             .source = "class C { get m() { lab: { break lab; } } }",
             .expect = &.{.{ .code = 2378, .start = 14, .end = 15, .message = missing }},
         },
+        // tsc 锚在 `node.name` 上：计算键是整个 `[expr]`，括号与中间的空格、注释都在范围内
+        .{
+            .name = "a class getter on a computed name",
+            .source = "var e = \"k\";\nclass C {\n    get [e]() { }\n}\n",
+            .expect = &.{.{ .code = 2378, .start = 31, .end = 34, .message = missing }},
+        },
+        .{
+            .name = "an object literal getter on a computed name",
+            .source = "var e = \"k\";\nvar v = { get [e]() { } };\n",
+            .expect = &.{.{ .code = 2378, .start = 27, .end = 30, .message = missing }},
+        },
+        .{
+            .name = "a computed name keeps the whitespace in its brackets",
+            .source = "var e = \"k\";\nvar v = { get [ e ]() { } };\n",
+            .expect = &.{.{ .code = 2378, .start = 27, .end = 32, .message = missing }},
+        },
+        .{
+            .name = "a computed name keeps the comment in its brackets",
+            .source = "var e = \"k\";\nvar v = { get [/*c*/ e]() { } };\n",
+            .expect = &.{.{ .code = 2378, .start = 27, .end = 36, .message = missing }},
+        },
+        // 键里的括号与注释不影响外层方括号的定位
+        .{
+            .name = "a computed name that holds brackets and a trailing comment",
+            .source = "declare var a: any, b: any, e: any;\n" ++
+                "var v = { get [a[b]]() { } };\nvar w = { get [e /*c*/]() { } };\n",
+            .expect = &.{
+                .{ .code = 2378, .start = 50, .end = 56, .message = missing },
+                .{ .code = 2378, .start = 80, .end = 89, .message = missing },
+            },
+        },
+        // 非计算键仍是名字本身，数字与字符串名字连同引号
+        .{
+            .name = "a plain name is the name alone",
+            .source = "var v = { get foo() { }, get 0() { }, get \"b\"() { } };\n",
+            .expect = &.{
+                .{ .code = 2378, .start = 14, .end = 17, .message = missing },
+                .{ .code = 2378, .start = 29, .end = 30, .message = missing },
+                .{ .code = 2378, .start = 42, .end = 45, .message = missing },
+            },
+        },
+        .{
+            .name = "a private name is the name alone",
+            .source = "class C { get #p() { } }\n",
+            .expect = &.{.{ .code = 2378, .start = 14, .end = 16, .message = missing }},
+        },
+        // 静默孪生：计算键上的 return 与 throw 照旧让末尾不可达；同一份源码里掉出末尾的
+        // 那条照报，证明沉默来自 CFA 而不是没走到计算键
+        .{
+            .name = "a computed getter that returns or throws",
+            .source = "var e = \"k\";\nvar v = { get [e]() { return 1; } };\n" ++
+                "var w = { get [e]() { throw 1; } };\nvar x = { get [e]() { } };\n",
+            .expect = &.{.{ .code = 2378, .start = 100, .end = 103, .message = missing }},
+        },
+        // `with` 的 body 里 tsc 不报 2378；body 之外的同一个形状照报。前两条 with 诊断属于
+        // with 语句自己的规则，与这条规则无关。
+        .{
+            .name = "a computed getter inside a with body is out of reach",
+            .source = "declare const o: any;\nvar e = \"k\";\n" ++
+                "with (o) { var v = { get [e]() { } }; }\nvar w = { get [e]() { } };\n",
+            .expect = &.{
+                .{
+                    .code = 0,
+                    .start = 35,
+                    .end = 74,
+                    .message = "'with' statements are not allowed in strict mode.",
+                },
+                .{
+                    .code = 2410,
+                    .start = 35,
+                    .end = 74,
+                    .message = "The 'with' statement is not supported. All symbols in a 'with' block will have type 'any'.",
+                },
+                .{ .code = 2378, .start = 89, .end = 92, .message = missing },
+            },
+        },
     };
     for (cases) |case| try expectDiagnostics(case);
 }
@@ -881,3 +1121,4 @@ test "a class getter without a body is a signature" {
     };
     for (cases) |case| try expectDiagnostics(case);
 }
+

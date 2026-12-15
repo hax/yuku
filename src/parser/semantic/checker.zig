@@ -750,7 +750,7 @@ pub const Checker = struct {
         if (self.tsRulesOn(ctx) and method.kind == .get and value.body != .null and
             !insideWithBody(ctx, value.body))
         {
-            try ts_rules.checkAccessorReturns(self.tree, method.key, method.value);
+            try ts_rules.checkAccessorReturns(self.tree, method.key, method.computed, method.value);
         }
         try self.checkAccessorThis(value.params, ctx);
     }
@@ -775,6 +775,20 @@ pub const Checker = struct {
         try ts_rules.checkParameterInitializer(self.tree, node, property.parameter, ctx);
     }
 
+    /// 参数表自己的 rest 不是 `formal_parameter`，而是挂在参数表上的 `binding_rest_element`；
+    /// 解构模式里的 rest 不是参数，靠父节点区分。
+    pub fn enter_binding_rest_element(
+        self: *Self,
+        rest: ast.BindingRestElement,
+        node: NodeIndex,
+        ctx: *Ctx,
+    ) Error!void {
+        const parent = ctx.path.parent() orelse return;
+        if (ctx.tree.data(parent) != .formal_parameters) return;
+        if (!self.tsRulesOn(ctx) or insideWithBody(ctx, node)) return;
+        try ts_rules.checkParameterInitializer(self.tree, node, rest.argument, ctx);
+    }
+
     pub fn enter_object_property(
         self: *Self,
         property: ast.ObjectProperty,
@@ -786,7 +800,7 @@ pub const Checker = struct {
         if (self.tsRulesOn(ctx) and property.kind == .get and
             !insideWithBody(ctx, ctx.tree.data(property.value).function.body))
         {
-            try ts_rules.checkAccessorReturns(self.tree, property.key, property.value);
+            try ts_rules.checkAccessorReturns(self.tree, property.key, property.computed, property.value);
         }
         try self.checkAccessorThis(ctx.tree.data(property.value).function.params, ctx);
     }
