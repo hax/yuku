@@ -325,7 +325,7 @@ pub fn parseExportDeclaration(parser: *Parser, body: Parser.BodyKind) Error!?ast
 fn parseTSExportAssignment(parser: *Parser, start: u32) Error!?ast.NodeIndex {
     _ = try parser.take(.assign) orelse return null;
     const expression = try expressions.parseAssignment(parser) orelse return null;
-    const end = try parser.eatSemicolon(parser.tree.span(expression).end) orelse return null;
+    const end = try parser.eatStatementSemicolon(parser.tree.span(expression).end);
 
     return try parser.tree.addNode(.{
         .ts_export_assignment = .{ .expression = expression },

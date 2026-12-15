@@ -315,9 +315,9 @@ test "a broken rest parameter keeps the arrow declaration and its duplicate name
     var a = try helpers.analyzeAllowErrors(source, .{ .lang = .ts });
     defer a.deinit();
 
-    var buf: [2]ast.NodeIndex = undefined;
+    var buf: [3]ast.NodeIndex = undefined;
     const decls = declarations(&a.tree, &buf);
-    try testing.expectEqual(@as(usize, 2), decls.len);
+    try testing.expectEqual(@as(usize, 3), decls.len);
     const init = declaratorInit(&a.tree, decls[1]);
     try testing.expectEqual(
         ast.NodeTag.arrow_function_expression,
@@ -325,6 +325,9 @@ test "a broken rest parameter keeps the arrow declaration and its duplicate name
     );
     const params = a.tree.data(init).arrow_function_expression.params;
     try testing.expect(a.tree.data(params).formal_parameters.rest != .null);
+
+    // `const t = ;` 的声明项也在树里，值位是空的：初始化式读不出不再带走整条声明
+    try testing.expectEqual(ast.NodeIndex.null, declaratorInit(&a.tree, decls[2]));
 
     // 解析错 + 重声明两条：恢复不该把让位的 rest 规则再放出来
     try testing.expectEqual(@as(usize, 2), a.tree.diagnostics.items.len);
@@ -346,9 +349,9 @@ test "a broken jsx attribute value keeps the element and its duplicate name" {
     var a = try helpers.analyzeAllowErrors(source, .{ .lang = .tsx });
     defer a.deinit();
 
-    var buf: [2]ast.NodeIndex = undefined;
+    var buf: [3]ast.NodeIndex = undefined;
     const decls = declarations(&a.tree, &buf);
-    try testing.expectEqual(@as(usize, 2), decls.len);
+    try testing.expectEqual(@as(usize, 3), decls.len);
     const init = declaratorInit(&a.tree, decls[1]);
     try testing.expectEqual(ast.NodeTag.jsx_element, std.meta.activeTag(a.tree.data(init)));
     // 空值容器留在属性上：元素级规则随后按它判
@@ -364,6 +367,9 @@ test "a broken jsx attribute value keeps the element and its duplicate name" {
         ast.NodeTag.jsx_empty_expression,
         std.meta.activeTag(a.tree.data(a.tree.data(value).jsx_expression_container.expression)),
     );
+
+    // `const t = ;` 的声明项也在树里，值位是空的：初始化式读不出不再带走整条声明
+    try testing.expectEqual(ast.NodeIndex.null, declaratorInit(&a.tree, decls[2]));
 
     try testing.expectEqual(@as(usize, 2), a.tree.diagnostics.items.len);
     try testing.expectEqual(

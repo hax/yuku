@@ -1,0 +1,290 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 73,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExpressionStatement",
+        "start": 0,
+        "end": 4,
+        "expression": {
+          "type": "Identifier",
+          "start": 0,
+          "end": 4,
+          "name": "type",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 5,
+        "end": 9,
+        "expression": {
+          "type": "Literal",
+          "start": 5,
+          "end": 9,
+          "value": 16,
+          "raw": "0x10"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 9,
+        "end": 10,
+        "expression": {
+          "type": "Identifier",
+          "start": 9,
+          "end": 10,
+          "name": "k",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 11,
+        "end": 25,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 15,
+            "end": 24,
+            "id": {
+              "type": "Identifier",
+              "start": 15,
+              "end": 20,
+              "name": "tail1",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 23,
+              "end": 24,
+              "value": 1,
+              "raw": "1"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 26,
+        "end": 30,
+        "expression": {
+          "type": "Identifier",
+          "start": 26,
+          "end": 30,
+          "name": "type",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 31,
+        "end": 33,
+        "expression": {
+          "type": "Literal",
+          "start": 31,
+          "end": 33,
+          "value": 1,
+          "raw": "01"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 33,
+        "end": 34,
+        "expression": {
+          "type": "Identifier",
+          "start": 33,
+          "end": 34,
+          "name": "z",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 35,
+        "end": 49,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 39,
+            "end": 48,
+            "id": {
+              "type": "Identifier",
+              "start": 39,
+              "end": 44,
+              "name": "tail2",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 47,
+              "end": 48,
+              "value": 2,
+              "raw": "2"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 50,
+        "end": 54,
+        "expression": {
+          "type": "Identifier",
+          "start": 50,
+          "end": 54,
+          "name": "type",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 55,
+        "end": 56,
+        "expression": {
+          "type": "Literal",
+          "start": 55,
+          "end": 56,
+          "value": 1,
+          "raw": "1"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 56,
+        "end": 57,
+        "expression": {
+          "type": "Identifier",
+          "start": 56,
+          "end": 57,
+          "name": "k",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 58,
+        "end": 72,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 62,
+            "end": 71,
+            "id": {
+              "type": "Identifier",
+              "start": 62,
+              "end": 67,
+              "name": "tail3",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 70,
+              "end": 71,
+              "value": 3,
+              "raw": "3"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Type alias name cannot be '16'.",
+      "path": null,
+      "start": 5,
+      "end": 9,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "';' expected.",
+      "path": null,
+      "start": 9,
+      "end": 10,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "';' expected.",
+      "path": null,
+      "start": 33,
+      "end": 34,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Type alias name cannot be '1'.",
+      "path": null,
+      "start": 55,
+      "end": 56,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "';' expected.",
+      "path": null,
+      "start": 56,
+      "end": 57,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal.",
+      "path": null,
+      "start": 56,
+      "end": 57,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    }
+  ]
+}

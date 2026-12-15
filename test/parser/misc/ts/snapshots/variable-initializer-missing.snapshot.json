@@ -1,0 +1,172 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 78,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 0,
+        "end": 11,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 6,
+            "end": 9,
+            "id": {
+              "type": "Identifier",
+              "start": 6,
+              "end": 7,
+              "name": "x",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": null,
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 12,
+        "end": 25,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 16,
+            "end": 24,
+            "id": {
+              "type": "Identifier",
+              "start": 16,
+              "end": 20,
+              "name": "tail",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 23,
+              "end": 24,
+              "value": 1,
+              "raw": "1"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 26,
+        "end": 77,
+        "id": {
+          "type": "Identifier",
+          "start": 35,
+          "end": 36,
+          "name": "f",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 39,
+          "end": 77,
+          "body": [
+            {
+              "type": "VariableDeclaration",
+              "start": 45,
+              "end": 56,
+              "kind": "const",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 51,
+                  "end": 54,
+                  "id": {
+                    "type": "Identifier",
+                    "start": 51,
+                    "end": 52,
+                    "name": "y",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "init": null,
+                  "definite": false
+                }
+              ],
+              "declare": false
+            },
+            {
+              "type": "VariableDeclaration",
+              "start": 61,
+              "end": 75,
+              "kind": "let",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 65,
+                  "end": 74,
+                  "id": {
+                    "type": "Identifier",
+                    "start": 65,
+                    "end": 70,
+                    "name": "inner",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "init": {
+                    "type": "Literal",
+                    "start": 73,
+                    "end": 74,
+                    "value": 1,
+                    "raw": "1"
+                  },
+                  "definite": false
+                }
+              ],
+              "declare": false
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found ';'",
+      "path": null,
+      "start": 10,
+      "end": 11,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found ';'",
+      "path": null,
+      "start": 55,
+      "end": 56,
+      "labels": [],
+      "help": null
+    }
+  ]
+}
