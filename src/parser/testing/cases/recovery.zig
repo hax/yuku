@@ -2073,6 +2073,44 @@ test "rewinding an async call with many fresh strings preserves earlier ids" {
     try testing.expectEqualStrings("X&ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456", tree.strings.extra.items);
 }
 
+test "a line break before an arrow preserves the parenthesized arrow declaration" {
+    const cases = [_]struct { source: []const u8, line_break: bool }{
+        .{ .source = "const f = (a) /*\n*/ => a; const tail = 1;", .line_break = true },
+        .{ .source = "const f = (a) /*  */ => a; const tail = 1;", .line_break = false },
+    };
+    for (cases) |case| {
+        var tree = try parser.parse(testing.allocator, case.source, .{ .lang = .ts, .tokens = true });
+        defer tree.deinit();
+        const body = tree.extra(tree.data(tree.root).program.body);
+        try testing.expectEqual(@as(usize, 2), body.len);
+        const declaration = tree.data(body[0]).variable_declaration;
+        const declarator = tree.data(tree.extra(declaration.declarators)[0]).variable_declarator;
+        try testing.expect(tree.data(declarator.init) == .arrow_function_expression);
+        try testing.expect(tree.data(body[1]) == .variable_declaration);
+
+        const arrow = for (tree.tokens) |token| {
+            if (token.tag == .arrow) break token;
+        } else return error.MissingArrowToken;
+        try testing.expectEqual(case.line_break, arrow.hasLineTerminatorBefore());
+        try testing.expectEqual(@as(usize, @intFromBool(case.line_break)), tree.diagnostics.items.len);
+        if (case.line_break) {
+            const diagnostic = tree.diagnostics.items[0];
+            try testing.expectEqual(arrow.span, diagnostic.span);
+            try testing.expectEqual(@as(u16, 0), diagnostic.code);
+            try testing.expectEqualStrings("Line terminator not permitted before arrow.", diagnostic.message);
+        }
+    }
+}
+
+test "a broken arrow head or missing body keeps the existing line break diagnostic" {
+    for ([_][]const u8{ "const f = ({x: y.z})\n=> 0;", "const f = (a)\n=>;" }) |source| {
+        var tree = try parseRecovering(source);
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        try testing.expectEqualStrings("Line terminator not permitted before arrow.", tree.diagnostics.items[0].message);
+    }
+}
+
 test "discarded JSX strings do not publish bytes or block later interning" {
     const rejected = "const e=<div a= b=\"X&amp;\" @ c />;";
     var discarded = try parseRecoveringTsx(rejected);

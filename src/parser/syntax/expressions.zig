@@ -230,9 +230,8 @@ fn parseInfix(
         },
         .arrow => {
             if (!same_line) {
-                return parser.fail(token.span, "Line terminator not permitted before arrow.", .{
-                    .help = "Move '=>' to the line of the parameters",
-                });
+                try parenthesized.reportArrowLineTerminator(parser);
+                return null;
             }
             const start = parser.tree.span(left).start;
             if (parser.tree.data(left) != .identifier_reference) return parser.fail(
