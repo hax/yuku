@@ -1762,7 +1762,14 @@ pub const Checker = struct {
             const existing_scope = ctx.scope.get(ctx.symbols.symbol(existing_id).scope);
             const catch_early = existing.catch_var and
                 !binder.isSimpleCatch(ctx.tree, existing_scope);
-            if (!catch_early) {
+            // JS 里块级 function/class 与穿透该块的 `var` 重名是 ECMAScript early error，
+            // 不因打开 TS 规则被跨表压掉；TS 文件继续按 tsc 的表模型沉默
+            const block_lexical_early = !ctx.tree.isTs() and
+                ((flags.isHoistingVar() and (existing.function or existing.class) and
+                    existing_scope.kind == .block) or
+                    ((flags.function or flags.class) and existing.isHoistingVar() and
+                        ctx.scope.get(ctx.symbols.pending.scope).kind == .block));
+            if (!catch_early and !block_lexical_early) {
                 const pending_table = ts_rules.declarationTableKey(ctx, ctx.symbols.pending.scope, name);
                 const existing_table = ts_rules.symbolTableKey(ctx, existing_id);
                 table_mismatch = pending_table != existing_table;
