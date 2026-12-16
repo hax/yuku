@@ -2082,6 +2082,10 @@ const optional_for_in = "The left-hand side of a 'for...in' statement may not be
     " optional property access.";
 const for_in_destructuring =
     "The left-hand side of a 'for...in' statement cannot be a destructuring pattern.";
+const for_in_type_annotation =
+    "The left-hand side of a 'for...in' statement cannot use a type annotation.";
+const for_of_type_annotation =
+    "The left-hand side of a 'for...of' statement cannot use a type annotation.";
 const optional_for_of = "The left-hand side of a 'for...of' statement may not be an" ++
     " optional property access.";
 
@@ -3477,10 +3481,13 @@ const parser_code_cases = [_]CodedCase{
         },
     },
     .{
-        // 带类型注解的绑定图案：span 不含 `: T`（tsc 另有 TS2404，yuku 未建模）
+        // 带类型注解的绑定图案：TS2404 与 TS2491 同位各一条，span 都不含 `: T`
         .name = "ts2491/annotated-declaration",
         .source = "declare const a: any;\nfor (const [x]: any[] in a) {}\n",
-        .expect = &.{.{ .code = 2491, .start = 33, .end = 36, .message = for_in_destructuring }},
+        .expect = &.{
+            .{ .code = 2404, .start = 33, .end = 36, .message = for_in_type_annotation },
+            .{ .code = 2491, .start = 33, .end = 36, .message = for_in_destructuring },
+        },
     },
     .{
         // 显式默认值的写位在表达式那一遍报 2779，转换时不再重复；TS2491 照报
@@ -3510,6 +3517,80 @@ const parser_code_cases = [_]CodedCase{
         .name = "ts2491/yields-to-parse-error",
         .source = "declare const a: any;\nfor ([a.b] in a) {}\nlet x = ;\n",
         .expect = &.{.{ .code = 0, .start = 50, .end = 51, .message = "Expected an expression, but found ';'" }},
+    },
+
+    // ---- TS2404 / TS2483：`for...in` / `for...of` 声明头带类型注解 ----
+    // 锚在声明 id 起点（变量名或图案的 `[` / `{`），span 不含 `: T`；带注解的解构头
+    // 在 for-in 侧还照报 TS2491 同位各一条，for-of 侧只有 2483。
+    .{
+        .name = "ts2404/declaration-heads",
+        .source = "declare const a: any;\nfor (const x: any in a) {}\nfor (let x: any in a) {}\n" ++
+            "for (var x: any in a) {}\n",
+        .expect = &.{
+            .{ .code = 2404, .start = 33, .end = 34, .message = for_in_type_annotation },
+            .{ .code = 2404, .start = 58, .end = 59, .message = for_in_type_annotation },
+            .{ .code = 2404, .start = 83, .end = 84, .message = for_in_type_annotation },
+        },
+    },
+    .{
+        .name = "ts2404/pattern-heads",
+        .source = "declare const a: any;\nfor (const {x}: any in a) {}\nfor (const [x]: any in a) {}\n",
+        .expect = &.{
+            .{ .code = 2404, .start = 33, .end = 36, .message = for_in_type_annotation },
+            .{ .code = 2491, .start = 33, .end = 36, .message = for_in_destructuring },
+            .{ .code = 2404, .start = 62, .end = 65, .message = for_in_type_annotation },
+            .{ .code = 2491, .start = 62, .end = 65, .message = for_in_destructuring },
+        },
+    },
+    .{
+        .name = "ts2483/declaration-heads",
+        .source = "declare const a: any;\nfor (const x: any of a) {}\nfor (let x: any of a) {}\n" ++
+            "for (const {x}: any of a) {}\nfor (const [x]: any of a) {}\n" ++
+            "async function f() { for await (const x: any of a) {} }\n",
+        .expect = &.{
+            .{ .code = 2483, .start = 33, .end = 34, .message = for_of_type_annotation },
+            .{ .code = 2483, .start = 58, .end = 59, .message = for_of_type_annotation },
+            .{ .code = 2483, .start = 85, .end = 88, .message = for_of_type_annotation },
+            .{ .code = 2483, .start = 114, .end = 117, .message = for_of_type_annotation },
+            .{ .code = 2483, .start = 170, .end = 171, .message = for_of_type_annotation },
+        },
+    },
+    .{
+        // for-of 的 using 声明照报 2483；for-in 侧的 using 由 TS1493 先让位（直接测试覆盖）
+        .name = "ts2483/using-heads",
+        .source = "declare const a: any;\nfor (using x: any of a) {}\n" ++
+            "async function f() { for (await using y: any of a) {} }\n",
+        .expect = &.{
+            .{ .code = 2483, .start = 33, .end = 34, .message = for_of_type_annotation },
+            .{ .code = 2483, .start = 87, .end = 88, .message = for_of_type_annotation },
+        },
+    },
+    .{
+        // ambient 容器首条非声明语句自己得 TS1036，for 头 grammar 规则让位；下一条照报
+        .name = "ts2404/ambient-first-yields",
+        .source = "declare const a: any;\ndeclare namespace N {\n  for (const x: any in a) {}\n  1;\n" ++
+            "  for (const y: any in a) {}\n}\nfor (const z: any in a) {}\n",
+        .expect = &.{
+            .{ .code = 1036, .start = 46, .end = 49, .message = ambient_statement },
+            .{ .code = 2404, .start = 91, .end = 92, .message = for_in_type_annotation },
+            .{ .code = 2404, .start = 120, .end = 121, .message = for_in_type_annotation },
+        },
+    },
+    .{
+        .name = "ts2483/ambient-first-yields",
+        .source = "declare const a: any;\ndeclare namespace N {\n  for (const x: any of a) {}\n  1;\n" ++
+            "  for (const y: any of a) {}\n}\n",
+        .expect = &.{
+            .{ .code = 1036, .start = 46, .end = 49, .message = ambient_statement },
+            .{ .code = 2483, .start = 91, .end = 92, .message = for_of_type_annotation },
+        },
+    },
+    .{
+        // 反面：无注解的合法头保持沉默，for-of 的解构头同样不报 2404/2483
+        .name = "ts2404/negative-shapes",
+        .source = "declare const a: any;\nfor (const x in a) {}\nfor (const [x] of a) {}\n" ++
+            "for (const {x} of a) {}\n",
+        .expect = &.{},
     },
 
     // ---- 索引签名：`get` / `set` / `*` 定的是成员种类，不是修饰符 ----
@@ -5211,6 +5292,202 @@ test "ts2491 fires only on for-in destructuring heads and honors its gates" {
     for (broken.diagnostics.items) |diagnostic| {
         try testing.expect(diagnostic.code != 2491);
     }
+}
+
+// TS2404 / TS2483 的负例都保留带注解的声明节点：豁免来自 multi、init、using、
+// ambient 首条语句、`with` body、文件级解析错或 tsRulesOn 闸门，而不是注解在到达
+// 判定前就没被读进来。
+test "ts2404 and ts2483 fire only on annotated declaration heads and honor their gates" {
+    var declared_in = try parser.parse(
+        testing.allocator,
+        "declare const a: any;\nfor (const x: any in a) {}\n",
+        .{ .lang = .ts },
+    );
+    defer declared_in.deinit();
+    _ = try parser.semantic.analyze(&declared_in, .{ .check = true });
+    try testing.expectEqual(@as(usize, 1), declared_in.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 2404), declared_in.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 33), declared_in.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 34), declared_in.diagnostics.items[0].span.end);
+    try testing.expectEqualStrings(for_in_type_annotation, declared_in.diagnostics.items[0].message);
+    const in_body = declared_in.extra(declared_in.data(declared_in.root).program.body);
+    const in_left = declared_in.data(in_body[1]).for_in_statement.left;
+    try expectNodeTag(&declared_in, in_left, .variable_declaration);
+    const in_id = forHeadId(&declared_in, in_left);
+    try expectNodeTag(&declared_in, in_id, .binding_identifier);
+    try testing.expect(idTypeAnnotation(&declared_in, in_id) != .null);
+
+    var declared_of = try parser.parse(
+        testing.allocator,
+        "declare const a: any;\nfor (const [x]: any of a) {}\n" ++
+            "async function f() { for await (const y: any of a) {} }\n",
+        .{ .lang = .ts },
+    );
+    defer declared_of.deinit();
+    _ = try parser.semantic.analyze(&declared_of, .{ .check = true });
+    try testing.expectEqual(@as(usize, 2), declared_of.diagnostics.items.len);
+    for (declared_of.diagnostics.items) |diagnostic| {
+        try testing.expectEqual(@as(u16, 2483), diagnostic.code);
+        try testing.expectEqualStrings(for_of_type_annotation, diagnostic.message);
+    }
+    const of_body = declared_of.extra(declared_of.data(declared_of.root).program.body);
+    const pattern_id = forHeadId(&declared_of, declared_of.data(of_body[1]).for_of_statement.left);
+    try expectNodeTag(&declared_of, pattern_id, .array_pattern);
+    try testing.expect(idTypeAnnotation(&declared_of, pattern_id) != .null);
+    const function_node = declared_of.data(of_body[2]).function;
+    const fn_body = declared_of.extra(declared_of.data(function_node.body).function_body.body);
+    const await_id = forHeadId(&declared_of, declared_of.data(fn_body[0]).for_of_statement.left);
+    try expectNodeTag(&declared_of, await_id, .binding_identifier);
+    try testing.expect(idTypeAnnotation(&declared_of, await_id) != .null);
+
+    // 无注解：声明节点在树上、判定读到 id，只是 annotation 为空所以沉默
+    var unannotated = try parser.parse(
+        testing.allocator,
+        "declare const a: any;\nfor (const x in a) {}\nfor (const [x] of a) {}\n",
+        .{ .lang = .ts },
+    );
+    defer unannotated.deinit();
+    _ = try parser.semantic.analyze(&unannotated, .{ .check = true });
+    try testing.expectEqual(@as(usize, 0), unannotated.diagnostics.items.len);
+    const plain_body = unannotated.extra(unannotated.data(unannotated.root).program.body);
+    const plain_id = forHeadId(&unannotated, unannotated.data(plain_body[1]).for_in_statement.left);
+    try expectNodeTag(&unannotated, plain_id, .binding_identifier);
+    try testing.expect(idTypeAnnotation(&unannotated, plain_id) == .null);
+
+    // 多 declarator：首项带注解，沉默来自 declarator 个数闸门（多声明那条照报）
+    var multi = try parser.parse(
+        testing.allocator,
+        "declare const a: any;\nfor (let x: any, y in a) {}\n",
+        .{ .lang = .ts },
+    );
+    defer multi.deinit();
+    _ = try parser.semantic.analyze(&multi, .{ .check = true });
+    try testing.expectEqual(@as(usize, 1), multi.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 0), multi.diagnostics.items[0].code);
+    const multi_body = multi.extra(multi.data(multi.root).program.body);
+    const multi_left = multi.data(multi_body[1]).for_in_statement.left;
+    const multi_decl = multi.data(multi_left).variable_declaration;
+    try testing.expectEqual(@as(usize, 2), multi.extra(multi_decl.declarators).len);
+    const multi_id = multi.data(multi.extra(multi_decl.declarators)[0]).variable_declarator.id;
+    try testing.expect(idTypeAnnotation(&multi, multi_id) != .null);
+
+    // 带初始化式：沉默来自初值让位（初值那条照报）
+    var initialized = try parser.parse(
+        testing.allocator,
+        "declare const a: any;\nfor (const x: any = 1 in a) {}\n",
+        .{ .lang = .ts },
+    );
+    defer initialized.deinit();
+    _ = try parser.semantic.analyze(&initialized, .{ .check = true });
+    try testing.expectEqual(@as(usize, 1), initialized.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 0), initialized.diagnostics.items[0].code);
+    const init_body = initialized.extra(initialized.data(initialized.root).program.body);
+    const init_left = initialized.data(init_body[1]).for_in_statement.left;
+    const init_id = forHeadId(&initialized, init_left);
+    try testing.expect(idTypeAnnotation(&initialized, init_id) != .null);
+
+    // for-in 的 using：TS1493 先报，注解不再补 2404；for-of 的 using 则相反
+    var using_in = try parser.parse(
+        testing.allocator,
+        "declare const a: any;\nfor (using x: any in a) {}\n",
+        .{ .lang = .ts },
+    );
+    defer using_in.deinit();
+    _ = try parser.semantic.analyze(&using_in, .{ .check = true });
+    try testing.expectEqual(@as(usize, 1), using_in.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 0), using_in.diagnostics.items[0].code);
+    const using_body = using_in.extra(using_in.data(using_in.root).program.body);
+    const using_left = using_in.data(using_body[1]).for_in_statement.left;
+    try testing.expectEqual(ast.VariableKind.using, using_in.data(using_left).variable_declaration.kind);
+    try testing.expect(idTypeAnnotation(&using_in, forHeadId(&using_in, using_left)) != .null);
+
+    // ambient 容器首条非声明语句让位；下一条与函数体（函数体开头占掉 1036）照报
+    var ambient = try parser.parse(
+        testing.allocator,
+        "declare const a: any;\ndeclare namespace N {\n  for (const x: any in a) {}\n" ++
+            "  for (const y: any in a) {}\n}\n" ++
+            "declare namespace M { function f() { for (const z: any in a) {} } }\n",
+        .{ .lang = .ts },
+    );
+    defer ambient.deinit();
+    _ = try parser.semantic.analyze(&ambient, .{ .check = true });
+    var saw_2404 = false;
+    for (ambient.diagnostics.items) |diagnostic| {
+        if (diagnostic.code == 2404) saw_2404 = true;
+    }
+    try testing.expect(saw_2404);
+    // x 那条只吃 1036；y、z 各报 2404（连同 f 的 1183）
+    try testing.expectEqual(@as(usize, 4), ambient.diagnostics.items.len);
+    const ambient_body = ambient.extra(ambient.data(ambient.root).program.body);
+    const ns_block = ambient.data(ambient_body[1]).ts_module_declaration.body;
+    const ns_stmts = ambient.extra(ambient.data(ns_block).ts_module_block.body);
+    try expectNodeTag(&ambient, ambient.data(ns_stmts[0]).for_in_statement.left, .variable_declaration);
+    const first_id = forHeadId(&ambient, ambient.data(ns_stmts[0]).for_in_statement.left);
+    try testing.expect(idTypeAnnotation(&ambient, first_id) != .null);
+    const second_id = forHeadId(&ambient, ambient.data(ns_stmts[1]).for_in_statement.left);
+    try testing.expect(idTypeAnnotation(&ambient, second_id) != .null);
+
+    // with body：for 头节点与注解都在树上，只有 with 自己那两条
+    var with_tree = try parser.parse(
+        testing.allocator,
+        "with (o) { for (const [x]: any in a) {} }\n",
+        .{ .lang = .ts },
+    );
+    defer with_tree.deinit();
+    _ = try parser.semantic.analyze(&with_tree, .{ .check = true });
+    try testing.expectEqual(@as(usize, 2), with_tree.diagnostics.items.len);
+    for (with_tree.diagnostics.items) |diagnostic| {
+        try testing.expect(diagnostic.code != 2404 and diagnostic.code != 2483);
+    }
+    const with_body = with_tree.data(with_tree.extra(with_tree.data(with_tree.root).program.body)[0])
+        .with_statement.body;
+    const with_stmt = with_tree.extra(with_tree.data(with_body).block_statement.body)[0];
+    const with_id = forHeadId(&with_tree, with_tree.data(with_stmt).for_in_statement.left);
+    try expectNodeTag(&with_tree, with_id, .array_pattern);
+    try testing.expect(idTypeAnnotation(&with_tree, with_id) != .null);
+
+    // 文件有解析错误：带注解的 for 头仍在树上，checker grammar 规则整批让位
+    var broken = try parser.parse(
+        testing.allocator,
+        "declare const a: any;\nfor (const x: any in a) {}\nlet y = ;\n",
+        .{ .lang = .ts },
+    );
+    defer broken.deinit();
+    _ = try parser.semantic.analyze(&broken, .{ .check = true });
+    try testing.expectEqual(@as(usize, 1), broken.diagnostics.items.len);
+    try testing.expect(broken.diagnostics.items[0].code != 2404);
+    const broken_body = broken.extra(broken.data(broken.root).program.body);
+    const broken_id = forHeadId(&broken, broken.data(broken_body[1]).for_in_statement.left);
+    try testing.expect(idTypeAnnotation(&broken, broken_id) != .null);
+
+    // tsRulesOn 关闭：同一个带注解的 TS 头沉默，证明闸门读的是 tsRules
+    var rules_off = try parser.parse(
+        testing.allocator,
+        "declare const a: any;\nfor (const x: any in a) {}\n",
+        .{ .lang = .ts },
+    );
+    defer rules_off.deinit();
+    _ = try parser.semantic.analyze(&rules_off, .{ .check = true, .ts_rules = .off });
+    try testing.expectEqual(@as(usize, 0), rules_off.diagnostics.items.len);
+    const rules_body = rules_off.extra(rules_off.data(rules_off.root).program.body);
+    const rules_id = forHeadId(&rules_off, rules_off.data(rules_body[1]).for_in_statement.left);
+    try testing.expect(idTypeAnnotation(&rules_off, rules_id) != .null);
+}
+
+fn forHeadId(tree: *const ast.Tree, left: ast.NodeIndex) ast.NodeIndex {
+    const declarator = tree.data(tree.extra(tree.data(left).variable_declaration.declarators)[0])
+        .variable_declarator;
+    return declarator.id;
+}
+
+fn idTypeAnnotation(tree: *const ast.Tree, id: ast.NodeIndex) ast.NodeIndex {
+    return switch (tree.data(id)) {
+        .binding_identifier => |p| p.type_annotation,
+        .array_pattern => |p| p.type_annotation,
+        .object_pattern => |p| p.type_annotation,
+        .assignment_pattern => |p| p.type_annotation,
+        else => .null,
+    };
 }
 
 fn expectNodeTag(tree: *const ast.Tree, index: ast.NodeIndex, comptime tag: ast.NodeTag) !void {
