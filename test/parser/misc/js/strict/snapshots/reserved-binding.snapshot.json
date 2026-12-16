@@ -15,7 +15,7 @@
           "start": 0,
           "end": 0,
           "value": "use strict",
-          "raw": ""
+          "raw": "\"use strict\""
         },
         "directive": "use strict"
       },

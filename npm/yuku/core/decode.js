@@ -1189,7 +1189,7 @@ function decode(buffer, source, path, encoded, dialect) {
     case 17: { const f1 = _u32[b + 1], f2 = _u32[b + 2]; return _isTs ? { type: "Property", start, end, key: f1 !== NULL ? node(f1) : null, value: f2 !== NULL ? node(f2) : null, kind: PROPERTY_KINDS[flags & 3], method: !!(flags & 4), shorthand: !!(flags & 8), computed: !!(flags & 16), optional: false } : { type: "Property", start, end, key: f1 !== NULL ? node(f1) : null, value: f2 !== NULL ? node(f2) : null, kind: PROPERTY_KINDS[flags & 3], method: !!(flags & 4), shorthand: !!(flags & 8), computed: !!(flags & 16) }; }
     case 18: { const f1 = _u32[b + 1], f2 = _u32[b + 2]; return { type: "MemberExpression", start, end, object: f1 !== NULL ? node(f1) : null, property: f2 !== NULL ? node(f2) : null, computed: !!(flags & 1), optional: !!(flags & 2) }; }
     case 19: { const f1 = _u32[b + 1], f2 = _u32[b + 2], f3 = _u32[b + 3], f4 = _u32[b + 4]; return _isTs ? { type: "CallExpression", start, end, callee: f1 !== NULL ? node(f1) : null, arguments: nodeArr(f3, f4), optional: !!(flags & 1), typeArguments: f2 !== NULL ? node(f2) : null } : { type: "CallExpression", start, end, callee: f1 !== NULL ? node(f1) : null, arguments: nodeArr(f3, f4), optional: !!(flags & 1) }; }
-    case 33: { const f1 = _u32[b + 1], f2 = _u32[b + 2]; return { type: "Literal", start, end, value: str(f1, f2), raw: _src.slice(start, end) }; }
+    case 33: { const f1 = _u32[b + 1], f2 = _u32[b + 2], f3 = _u32[b + 3], f4 = _u32[b + 4]; return { type: "Literal", start, end, value: str(f1, f2), raw: str(f3, f4) }; }
     case 34: { const r = _src.slice(start, end);
 const s = r.indexOf("_") === -1 ? r : r.replace(/_/g, "");
 const v = (flags & 3) === 2 && s[1] !== "o" && s[1] !== "O" ? parseInt(s.slice(1), 8) : +s;
