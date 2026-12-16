@@ -186,7 +186,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          rev=$(git ls-remote https://github.com/yuku-toolchain/parser-test-suite.git HEAD | cut -f1)
+          # fork 的 TS 规则改变了 pass / semantic 分档，语料跟 fork 走（见 test/parser/load.ts）
+          rev=$(git ls-remote https://github.com/hax/parser-test-suite.git HEAD | cut -f1)
           if [ -z "$rev" ]; then
             echo "could not resolve parser-test-suite HEAD" >&2
             exit 1

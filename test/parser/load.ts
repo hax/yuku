@@ -2,7 +2,9 @@ import { existsSync } from "node:fs";
 import { readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-const TEST_SUITE_REPO_URL = "https://github.com/yuku-toolchain/parser-test-suite";
+// fork 带了自己的 TS 规则，同一个文件在 fork 下会报诊断、在上游 yuku 下不会，
+// 所以分档（pass / semantic）跟 fork 走；上游语料仓对这些文件的分档对 fork 是错的。
+const TEST_SUITE_REPO_URL = "https://github.com/hax/parser-test-suite";
 const INCLUDE_FOLDERS = ["js", "jsx", "ts"];
 const SUITE_DIR = "test/parser/suite";
 
