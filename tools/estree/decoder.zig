@@ -967,7 +967,7 @@ const specials = [_]Special{
     \\  directive: @value };
     , .encode = .{ .fields = &.{.{ .field = "value", .value = "n.directive" }} } },
     .{ .tag = "string_literal", .types = &.{"Literal"}, .body =
-    \\return { type: "Literal", start, end, value: @value, raw: _src.slice(start, end) };
+    \\return { type: "Literal", start, end, value: @value, raw: @raw };
     , .encode = .{ .fields = &.{optional_raw} } },
     .{ .tag = "jsx_text", .body =
     \\const raw = @raw;
