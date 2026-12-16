@@ -92,8 +92,8 @@ pub const TsContext = packed struct {
     /// 当前模块 block 是命名空间（非 ambient 带引号模块）：默认导出先报 TS1319，
     /// 修饰符顺序让位。
     namespace_block: bool = false,
-    /// `for...in` 的解构图案头正在转成图案：tsc 只报 TS2491，不把转换出来的元素
-    /// 当作赋值目标再报写位；显式 `=` 的写位在表达式那一遍已经报过。
+    /// `for...in` 头的表达式正在转成解构图案：tsc 只报 TS2491，不把转换出来的元素
+    /// 当作赋值目标再报可选链写位（2779）；显式 `=` 的写位在表达式那一遍已经报过。
     for_in_head: bool = false,
 };
 

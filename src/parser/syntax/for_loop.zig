@@ -177,15 +177,9 @@ fn parseForWithExpression(parser: *Parser, start: u32, is_for_await: bool) Error
                     .{ .help = "Use '.' instead of '?.'", .code = optionalHeadCode(tag) },
                 );
             } else {
-                // 只有裸的数组/对象字面量才是解构图案头（checker 报 TS2491 的那些）；
-                // 括号包起来或断言过的头 tsc 按普通表达式报 2405/2406，写位照旧
-                const head_is_pattern = switch (parser.tree.data(expr)) {
-                    .array_expression, .object_expression => true,
-                    else => false,
-                };
                 const saved_for_in_head = parser.ts_context.for_in_head;
                 defer parser.ts_context.for_in_head = saved_for_in_head;
-                parser.ts_context.for_in_head = tag == .in and head_is_pattern;
+                parser.ts_context.for_in_head = tag == .in;
                 try grammar.expressionToPattern(parser, expr, .assignable);
             }
             return parseForInOfStatementRest(parser, start, expr, is_for_await, tag);
