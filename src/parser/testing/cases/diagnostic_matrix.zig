@@ -3982,6 +3982,56 @@ const parser_code_cases = [_]CodedCase{
         .expect = &.{.{ .code = 2500, .start = 19, .end = 22, .message = only_implement }},
     },
     .{
+        // 正则字面量从共享起点进 heritage 表达式，节点不是名字链，报 TS2500
+        .name = "heritage/implements-regex",
+        .source = "class C implements /x/ {}\n",
+        .expect = &.{.{ .code = 2500, .start = 19, .end = 22, .message = only_implement }},
+    },
+    .{
+        .name = "heritage/implements-regex-slash-assign",
+        .source = "class C implements /=/ {}\n",
+        .expect = &.{.{ .code = 2500, .start = 19, .end = 22, .message = only_implement }},
+    },
+    .{
+        .name = "heritage/implements-regex-chain",
+        .source = "class C implements /x/.source {}\n",
+        .expect = &.{.{ .code = 2500, .start = 19, .end = 29, .message = only_implement }},
+    },
+    .{
+        .name = "heritage/implements-type-arg-call",
+        .source = "class C implements A.B<C>() {}\n",
+        .expect = &.{.{ .code = 2500, .start = 19, .end = 27, .message = only_implement }},
+    },
+    .{
+        .name = "heritage/implements-non-null",
+        .source = "class C implements A!.B {}\n",
+        .expect = &.{.{ .code = 2500, .start = 19, .end = 23, .message = only_implement }},
+    },
+    .{
+        .name = "heritage/implements-tagged-template",
+        .source = "class C implements A`x` {}\n",
+        .expect = &.{.{ .code = 2500, .start = 19, .end = 23, .message = only_implement }},
+    },
+    .{
+        // 接口侧共用同一份起点判据：正则进表达式后报 TS2499
+        .name = "heritage/interface-extends-regex",
+        .source = "interface I extends /x/ {}\n",
+        .expect = &.{.{ .code = 2499, .start = 20, .end = 23, .message = only_extend }},
+    },
+    .{
+        // 负例：带类型实参的限定名是节点形状上的名字链，和上面走同一条判定并沉默
+        .name = "heritage/implements-qualified-type-args-silent",
+        .source = "class C implements A.B<C> {}\n",
+        .expect = &.{},
+    },
+    .{
+        // `.js` 里整个 implements 类型不判，只剩子句自己的 TS8005
+        .name = "heritage/implements-regex-js",
+        .source = "class C implements /x/ {}\n",
+        .lang = .js,
+        .expect = &.{.{ .code = 8005, .start = 8, .end = 22, .message = implements_only_in_ts }},
+    },
+    .{
         .name = "heritage/interface-extends-literal",
         .source = "interface I extends null {}\n",
         .expect = &.{.{ .code = 2499, .start = 20, .end = 24, .message = only_extend }},
@@ -4901,6 +4951,37 @@ test "a heritage entry reads what it stands for and classifies by shape" {
         try testing.expectEqual(@as(usize, if (case.code == 0) 0 else 1), tree.diagnostics.items.len);
         if (case.code != 0) try testing.expectEqual(case.code, tree.diagnostics.items[0].code);
     }
+}
+
+test "a regex heritage entry reports 2500 and a qualified name stays silent by shape" {
+    // 正向：正则从共享起点进入 heritage 表达式，条目节点是 regexp_literal，判定报 2500。
+    var reported = try parseChecked("class C implements /x/ {}\n");
+    defer reported.deinit();
+    try testing.expectEqual(@as(usize, 1), reported.diagnostics.items.len);
+    const diagnostic = reported.diagnostics.items[0];
+    try testing.expectEqual(@as(u16, 2500), diagnostic.code);
+    try testing.expectEqual(@as(u32, 19), diagnostic.span.start);
+    try testing.expectEqual(@as(u32, 22), diagnostic.span.end);
+    try testing.expectEqualStrings(only_implement, diagnostic.message);
+    const body = reported.extra(reported.data(reported.root).program.body);
+    const cls = reported.data(body[0]).class;
+    const entries = reported.extra(cls.implements);
+    try testing.expectEqual(@as(usize, 1), entries.len);
+    const expression = reported.data(entries[0]).ts_class_implements.expression;
+    try testing.expectEqual(ast.NodeTag.regexp_literal, std.meta.activeTag(reported.data(expression)));
+
+    // 负向：限定名带类型实参同样读到 heritage 条目并留下名字链 + 类型实参节点，
+    // 沉默来自节点形状（isEntityNameExpression 一侧），不是判定前提前返回。
+    var silent = try parseChecked("class C implements A.B<C> {}\n");
+    defer silent.deinit();
+    try testing.expectEqual(@as(usize, 0), silent.diagnostics.items.len);
+    const silent_body = silent.extra(silent.data(silent.root).program.body);
+    const silent_cls = silent.data(silent_body[0]).class;
+    const silent_entries = silent.extra(silent_cls.implements);
+    try testing.expectEqual(@as(usize, 1), silent_entries.len);
+    const entry = silent.data(silent_entries[0]).ts_class_implements;
+    try testing.expectEqual(ast.NodeTag.member_expression, std.meta.activeTag(silent.data(entry.expression)));
+    try testing.expect(entry.type_arguments != .null);
 }
 
 test "the coded rules report the diagnostics tsc reports for them" {

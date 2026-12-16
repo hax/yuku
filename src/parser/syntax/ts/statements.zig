@@ -13,6 +13,7 @@ const expressions = @import("../expressions.zig");
 const variables = @import("../variables.zig");
 const class = @import("../class.zig");
 const types = @import("types.zig");
+const ts_expressions = @import("expressions.zig");
 const modules = @import("../modules.zig");
 
 pub const Modifiers = struct {
@@ -2369,7 +2370,8 @@ fn parseHeritageClauseEnding(
 /// 子句项能不能从这里起：tsc 的 `isListElement` 要 `isStartOfLeftHandSideExpression`
 /// 且不是 `extends` / `implements`；`{` 按 `isValidHeritageClauseObjectLiteral` 前看，
 /// `{}` 后面还是句法边界时不算一项（`implements I, {}` 的逗号因此是尾逗号）。
-/// 类的 `extends` 列表读同一份列表，也走这一条。
+/// 类的 `extends` / `implements` 与接口扩展共用这一条：元素位都是表达式位，`/` 与 `/=`
+/// 从这里直接起正则，`<` 起类型断言或 JSX（由共享表达式入口报出/恢复）。
 pub fn isStartOfHeritageItem(parser: *Parser) bool {
     return switch (parser.current_token.tag) {
         .left_brace => blk: {
@@ -2393,12 +2395,14 @@ pub fn isStartOfHeritageItem(parser: *Parser) bool {
         .null_literal,
         .true,
         .false,
-        .private_identifier,
         .at,
         .string_literal,
         .no_substitution_template,
         .template_head,
         .regex_literal,
+        .slash,
+        .slash_assign,
+        .less_than,
         => true,
         else => parser.current_token.tag.isNumericLiteral() or
             (parser.current_token.tag.isIdentifierLike() and
@@ -2475,6 +2479,48 @@ fn parseHeritage(
             },
             .left_paren => {
                 try skipParenthesized(parser);
+                misplaced = true;
+            },
+            .logical_not => {
+                // 非空断言让表达式不再是名字链（`A!` / `A!.B`）
+                if (!parser.tree.isTs() or parser.current_token.hasLineTerminatorBefore()) break;
+                try parser.advance() orelse return null;
+                misplaced = true;
+            },
+            .less_than, .left_shift => {
+                // 类型实参后接调用或标签模板时表达式是调用/标签模板；
+                // 其余情况 `<` 留给 `parseTypeArguments` 读 heritage 的类型实参
+                if (!parser.tree.isTs()) break;
+                const cp = parser.checkpoint();
+                const type_arguments = try ts_expressions.tryParseTypeArgumentsInExpression(parser, false);
+                if (type_arguments == .null) break;
+                switch (parser.current_token.tag) {
+                    .left_paren => expression = try expressions.parseCallExpression(
+                        parser,
+                        expression,
+                        false,
+                        type_arguments,
+                    ) orelse return null,
+                    .template_head, .no_substitution_template => expression =
+                        try expressions.parseTaggedTemplateExpression(
+                            parser,
+                            expression,
+                            type_arguments,
+                        ) orelse return null,
+                    else => {
+                        parser.rewind(cp);
+                        break;
+                    },
+                }
+                misplaced = true;
+            },
+            .template_head, .no_substitution_template => {
+                // 标签模板表达式不是名字链
+                expression = try expressions.parseTaggedTemplateExpression(
+                    parser,
+                    expression,
+                    .null,
+                ) orelse return null;
                 misplaced = true;
             },
             else => break,
@@ -2635,7 +2681,9 @@ fn parseHeritageExpression(parser: *Parser, misplaced: *bool) Error!?ast.NodeInd
     // 只有能当名字读的标记走标识符解析（`yield` / `await` 这类 contextual keyword 也算，
     // 它们的保留字判定另有规则）；其余表达式形态整段按表达式读
     if (!tag.isIdentifierLike() or tag.isUnconditionallyReserved()) {
-        misplaced.* = true;
+        // tsc 的 heritage 元素起点不含 `<`：`.tsx` 里读到的 JSX 是 extends 的恢复形状，
+        // 不按名字之外的表达式判 2499 / 2500
+        misplaced.* = tag != .less_than;
         return parseHeritageEntryExpression(parser);
     }
     var expression = try literals.parseIdentifier(parser) orelse return null;
