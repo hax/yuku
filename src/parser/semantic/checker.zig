@@ -1578,7 +1578,7 @@ pub const Checker = struct {
         // 留在 syntax/ts，这里只把事实交过去。
         if (self.tree.isTs()) {
             try ts_syntax.checkFilePlacement(self.tree, self.hasModuleSyntax(), &late);
-            for (self.ts_module_exports.values()) |*exports| try exports.checkCollisions(self.tree, &late);
+            for (self.ts_module_exports.values()) |*exports| try exports.checkCollisions(self.tree, self.allocator, &late);
             for (self.ts_import_aliases.items) |node| {
                 try ts_rules.checkImportAlias(
                     self.tree,
@@ -1607,7 +1607,7 @@ pub const Checker = struct {
         try self.ts_exports.checkRedeclaredExports(self.tree, self.allocator);
         try self.ts_exports.checkSpecifiers(self.tree, self.allocator, symbols);
         late.clearRetainingCapacity();
-        try self.ts_exports.checkCollisions(self.tree, &late);
+        try self.ts_exports.checkCollisions(self.tree, self.allocator, &late);
         try self.ts_exports.checkMixedExports(self.tree, self.allocator, &late);
         var namespaces = self.ts_namespace_exports.valueIterator();
         while (namespaces.next()) |exports| {

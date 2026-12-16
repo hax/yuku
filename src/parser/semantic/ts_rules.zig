@@ -1720,6 +1720,9 @@ pub const Exports = struct {
     specifiers: std.ArrayList(Specifier) = .empty,
     collisions: std.ArrayList(Pending) = .empty,
     local_decls: std.ArrayList(LocalDeclaration) = .empty,
+    /// 还没按 tsc binder 顺序回放的导出记录
+    records: std.ArrayList(Record) = .empty,
+    finalized: bool = false,
 
     const LocalDeclaration = struct { name: []const u8, node: NodeIndex, binding: binder.SymbolTracker.PendingBinding };
 
@@ -1758,6 +1761,9 @@ pub const Exports = struct {
     const Redeclaration = struct {
         node: NodeIndex,
         span: ast.Span,
+        /// 冲突诊断（2528 / 说明符重名）的锚点与打印名
+        collision_span: ast.Span,
+        collision_display: ?[]const u8 = null,
         flags: Symbol.Flags,
         /// 计入 tsc 的 `exportedDeclarationsCount`
         counted: bool,
@@ -1770,7 +1776,28 @@ pub const Exports = struct {
 
     const Specifier = struct { exported: []const u8, local: []const u8, node: NodeIndex };
 
+    /// 还没进导出表的一条记录；tsc 的 binder 在同一个语句表里先绑函数声明，
+    /// 回放顺序决定谁占着导出符号的第一个位置。
+    const Record = struct {
+        name: []const u8,
+        node: NodeIndex,
+        kind: ExportKind,
+        span: ast.Span,
+        collision_span: ast.Span,
+        collision_display: ?[]const u8 = null,
+        display: ?[]const u8 = null,
+        shape: Shape,
+        counted: bool,
+        reportable: bool,
+        hoisted: bool,
+        aliasable: bool = false,
+        specifier: ?Specifier = null,
+        seq: u32,
+    };
+
     /// 记下一条导出。tsc 把同名的导出并进导出表的第一个符号，只有占同一个面的声明才另立门户。
+    /// tsc 的 binder 在同一个语句表里先绑函数声明，后绑其余声明；记录先攒着，等到检查前
+    /// 按这个顺序回放，才能让导出符号的第一位和 tsc 一致。
     pub fn record(
         self: *Exports,
         allocator: Allocator,
@@ -1780,31 +1807,70 @@ pub const Exports = struct {
         kind: ExportKind,
         decl: ExportDecl,
     ) Error!void {
+        const tree = ctx.tree;
         const shape = declarationShape(ctx, node);
-        // 2484 打印的是第一个符号的源码写法，所以它由最先到的那条记录定下，后来的不覆盖
         const display: ?[]const u8 = switch (kind) {
-            .alias => aliasDisplay(ctx.tree, node),
+            .alias => aliasDisplay(tree, node),
             .default_expression => null,
             .declaration => shape.display,
         };
-        const gop = try self.names.getOrPut(allocator, name);
-        if (!gop.found_existing) gop.value_ptr.* = .{ .display = display };
-        const entry = gop.value_ptr;
-        const tree = ctx.tree;
         const assignment = tree.data(node) == .ts_export_assignment;
-        const default = std.mem.eql(u8, name, "default");
         const span = if (kind == .alias) aliasDeclarationSpan(ctx, node) else exportedDeclarationSpan(tree, node);
-        switch (kind) {
+        const anchor = collisionAnchor(tree, node, span);
+        const aliasable = if (kind == .default_expression) blk: {
+            const expression = exportAssignmentExpression(tree, node) orelse break :blk false;
+            break :blk isAliasableExportExpression(tree, expression);
+        } else false;
+        try self.records.append(allocator, .{
+            .name = name,
+            .node = if (kind == .alias and tree.data(node) == .binding_identifier)
+                ctx.path.parent().?
+            else
+                node,
+            .kind = kind,
+            .span = span,
+            .collision_span = anchor.span,
+            .collision_display = anchor.display,
+            .display = display,
+            .shape = shape,
+            .counted = !assignment and decl.counted,
+            .reportable = decl.reportable,
+            .hoisted = kind == .declaration and isHoistedDeclaration(ctx, node),
+            .aliasable = aliasable,
+            .specifier = if (kind == .alias) specifierOf(ctx, node) else null,
+            .seq = @intCast(self.records.items.len),
+        });
+    }
+
+    fn recordLessThan(_: void, a: Record, b: Record) bool {
+        if (a.hoisted != b.hoisted) return a.hoisted;
+        return a.seq < b.seq;
+    }
+
+    /// 按 tsc binder 的顺序把记录回放进导出表；每个表只回放一次。
+    pub fn finalize(self: *Exports, allocator: Allocator) Error!void {
+        if (self.finalized) return;
+        self.finalized = true;
+        if (self.records.items.len == 0) return;
+        std.mem.sort(Record, self.records.items, {}, recordLessThan);
+        for (self.records.items) |rec| try self.applyRecord(allocator, rec);
+    }
+
+    fn applyRecord(self: *Exports, allocator: Allocator, rec: Record) Error!void {
+        const gop = try self.names.getOrPut(allocator, rec.name);
+        if (!gop.found_existing) gop.value_ptr.* = .{};
+        const entry = gop.value_ptr;
+        const default = std.mem.eql(u8, rec.name, "default");
+        switch (rec.kind) {
             .alias => {
-                if (entry.alias) return self.recordCollision(allocator, tree, entry, node, span, name, default);
+                if (entry.alias) return self.recordCollision(allocator, entry, rec, default);
                 entry.alias = true;
-                try self.recordSpecifier(allocator, ctx, name, node);
+                if (rec.specifier) |specifier| try self.specifiers.append(allocator, specifier);
             },
             .default_expression => {
-                if (gop.found_existing) return self.recordCollision(allocator, tree, entry, node, span, name, default);
-                const expression = exportAssignmentExpression(tree, node).?;
+                if (gop.found_existing) return self.recordCollision(allocator, entry, rec, default);
                 // 赋值仍用自身的排斥集；符号是否占值面决定后到的声明能否并进来。
-                if (isAliasableExportExpression(tree, expression)) {
+                if (rec.aliasable) {
                     entry.alias = true;
                 } else {
                     entry.flags = .{ .block_scoped_var = true };
@@ -1812,66 +1878,56 @@ pub const Exports = struct {
                 }
             },
             .declaration => {
-                entry.declared_flags = entry.declared_flags.merge(shape.flags);
-                if (entry.flags.intersects(shape.excludes)) {
-                    if (default) try self.recordCollision(allocator, tree, entry, node, span, name, true);
+                entry.declared_flags = entry.declared_flags.merge(rec.shape.flags);
+                if (entry.flags.intersects(rec.shape.excludes)) {
+                    if (default) try self.recordCollision(allocator, entry, rec, true);
                     return;
                 }
-                entry.flags = entry.flags.merge(shape.flags);
+                entry.flags = entry.flags.merge(rec.shape.flags);
                 entry.declared = true;
             },
         }
+        // tsc 的 symbolToString 取符号声明里第一个有名字的声明；匿名默认导出与默认表达式
+        // 没有源码名字，不能在它们处停成 null。
+        if (entry.display == null) entry.display = rec.display;
         try entry.decls.append(allocator, .{
-            .node = if (kind == .alias and tree.data(node) == .binding_identifier) ctx.path.parent().? else node,
-            .span = span,
-            .flags = if (kind == .declaration) shape.flags else .{},
-            .counted = !assignment and decl.counted,
-            .reportable = decl.reportable,
+            .node = rec.node,
+            .span = rec.span,
+            .collision_span = rec.collision_span,
+            .collision_display = rec.collision_display,
+            .flags = if (rec.kind == .declaration) rec.shape.flags else .{},
+            .counted = rec.counted,
+            .reportable = rec.reportable,
         });
     }
 
     fn recordCollision(
         self: *Exports,
         allocator: Allocator,
-        tree: *const ast.Tree,
         entry: *Entry,
-        node: NodeIndex,
-        span: ast.Span,
-        name: []const u8,
+        rec: Record,
         default: bool,
     ) Error!void {
         for (entry.decls.items[entry.duplicate_reported..]) |previous| {
-            try self.queueCollision(allocator, tree, previous.node, previous.span, name, default);
+            try self.queueCollision(allocator, previous.node, previous.collision_span, previous.collision_display, rec.name, default);
         }
         entry.duplicate_reported = entry.decls.items.len;
-        try self.queueCollision(allocator, tree, node, span, name, default);
+        try self.queueCollision(allocator, rec.node, rec.collision_span, rec.collision_display, rec.name, default);
     }
 
     fn queueCollision(
         self: *Exports,
         allocator: Allocator,
-        tree: *const ast.Tree,
         node: NodeIndex,
-        declaration_span: ast.Span,
+        span: ast.Span,
+        display: ?[]const u8,
         name: []const u8,
         default: bool,
     ) Error!void {
-        const name_node = switch (tree.data(node)) {
-            .export_specifier => |specifier| specifier.exported,
-            .export_all_declaration => |all| all.exported,
-            else => .null,
-        };
-        const expression = exportAssignmentExpression(tree, node);
-        const span = if (name_node != .null)
-            tree.span(name_node)
-        else if (expression != null and tree.data(expression.?) == .identifier_reference)
-            tree.span(expression.?)
-        else
-            declaration_span;
         const message = if (default)
             "A module cannot have multiple default exports."
         else
-            try allocator.print("Duplicate identifier '{s}'.", .{if (name_node != .null) displayName(tree, name_node) else name});
+            try allocator.print("Duplicate identifier '{s}'.", .{display orelse name});
         try self.collisions.append(allocator, .{
             .key = node,
             .span = span,
@@ -1881,7 +1937,8 @@ pub const Exports = struct {
         });
     }
 
-    pub fn checkCollisions(self: *Exports, tree: *ast.Tree, target: *std.ArrayList(ast.Diagnostic)) Error!void {
+    pub fn checkCollisions(self: *Exports, tree: *ast.Tree, allocator: Allocator, target: *std.ArrayList(ast.Diagnostic)) Error!void {
+        try self.finalize(allocator);
         std.mem.sort(Pending, self.collisions.items, PendingOrder{ .tree = tree }, PendingOrder.lessThan);
         for (self.collisions.items) |item| try target.append(tree.allocator(), .{
             .span = item.span.?,
@@ -1910,6 +1967,7 @@ pub const Exports = struct {
         try entry.decls.append(allocator, .{
             .node = node,
             .span = span,
+            .collision_span = span,
             .flags = flags,
             .counted = false,
             .reportable = false,
@@ -1929,9 +1987,11 @@ pub const Exports = struct {
         if (!gop.found_existing) gop.value_ptr.* = .{};
         const entry = gop.value_ptr;
         entry.default_flags = entry.default_flags.merge(flags);
+        const span = nameSpan(tree, node);
         try entry.default_decls.append(allocator, .{
             .node = node,
-            .span = nameSpan(tree, node),
+            .span = span,
+            .collision_span = span,
             .flags = flags,
             .counted = false,
             .reportable = false,
@@ -1947,6 +2007,7 @@ pub const Exports = struct {
 
     /// TS2395：本地声明与可合并的导出声明占了同一个声明面。
     pub fn checkMixedExports(self: *Exports, tree: *ast.Tree, allocator: Allocator, target: *std.ArrayList(ast.Diagnostic)) Error!void {
+        try self.finalize(allocator);
         for (self.local_decls.items) |local| {
             const entry = self.names.getPtr(local.name) orelse continue;
             if (local.binding.conflicts(entry.flags)) continue;
@@ -2068,6 +2129,7 @@ pub const Exports = struct {
         tree: *ast.Tree,
         allocator: Allocator,
     ) Error!void {
+        try self.finalize(allocator);
         var pending: std.ArrayList(Pending) = .empty;
         defer pending.deinit(allocator);
         var names = self.names.iterator();
@@ -2105,13 +2167,14 @@ pub const Exports = struct {
 
     /// TS2440 要解析到真实的目标符号；外部 require 或未解析的别名不提供声明面。
     pub fn checkImportConflicts(
-        self: *const Exports,
+        self: *Exports,
         tree: *ast.Tree,
         allocator: Allocator,
         symbols: *const binder.SymbolTracker,
         scopes: []const scope.Scope,
         target: *std.ArrayList(ast.Diagnostic),
     ) Error!void {
+        try self.finalize(allocator);
         var parts: std.ArrayList([]const u8) = .empty;
         defer parts.deinit(allocator);
         var names = self.names.iterator();
@@ -2158,30 +2221,28 @@ pub const Exports = struct {
         return if (flags.intersects(Symbol.any_import)) .{} else flags;
     }
 
-    /// 记下一条无 from 子句的 `export { local as name }`，判定要等整个模块的导出表都记完。
-    fn recordSpecifier(
-        self: *Exports,
-        allocator: Allocator,
-        ctx: *const Ctx,
-        exported: []const u8,
-        node: NodeIndex,
-    ) Error!void {
+    /// 记下一条无 from 子句的 `export { local as name }` 的说明符信息，判定要等整个模块的
+    /// 导出表都记完；记下来是因为重放时才知道它是不是第一个别名。
+    fn specifierOf(ctx: *const Ctx, node: NodeIndex) ?Specifier {
         const tree = ctx.tree;
         const specifier = switch (tree.data(node)) {
             .export_specifier => |specifier| specifier,
-            else => return,
+            else => return null,
+        };
+        const parent = ctx.path.parent() orelse return null;
+        const declaration = switch (tree.data(parent)) {
+            .export_named_declaration => |declaration| declaration,
+            else => return null,
         };
         // re-export 的说明符指向别的模块，跨模块那一半要看目标模块的导出表
-        const declaration = tree.data(ctx.path.parent().?).export_named_declaration;
-        if (declaration.source != .null) return;
+        if (declaration.source != .null) return null;
         // 字符串字面量写出的导出名同样进 tsc 的导出表：比较用解码后的名字，打印用源码写法
-        if (!isExportName(tree, specifier.exported)) return;
+        if (!isExportName(tree, specifier.exported)) return null;
         const local = switch (tree.data(specifier.local)) {
             inline .identifier_name, .identifier_reference => |id| tree.string(id.name),
-            else => return,
+            else => return null,
         };
-        const entry: Specifier = .{ .exported = exported, .local = local, .node = node };
-        try self.specifiers.append(allocator, entry);
+        return .{ .exported = exportedNameText(tree, specifier.exported), .local = local, .node = node };
     }
 
     /// TS2484：说明符导出的名字已经属于一个导出声明。
@@ -2192,6 +2253,7 @@ pub const Exports = struct {
         allocator: Allocator,
         symbols: *const binder.SymbolTracker,
     ) Error!void {
+        try self.finalize(allocator);
         for (self.specifiers.items) |specifier| {
             const entry = self.names.getPtr(specifier.exported) orelse continue;
             // tsc 让同名首个说明符并入导出表的第一个符号，之后每个说明符各自成符号，
@@ -2212,6 +2274,64 @@ pub const Exports = struct {
         }
     }
 };
+
+/// 说明符重名与默认导出冲突诊断的锚点：tsc 锚在写出名字的那个节点上，
+/// `export default <标识符>` 锚表达式本身，其余锚声明给出的范围。
+const CollisionAnchor = struct { span: ast.Span, display: ?[]const u8 = null };
+
+fn collisionAnchor(tree: *const ast.Tree, node: NodeIndex, declaration_span: ast.Span) CollisionAnchor {
+    const name_node = switch (tree.data(node)) {
+        .export_specifier => |specifier| specifier.exported,
+        .export_all_declaration => |all| all.exported,
+        else => .null,
+    };
+    if (name_node != .null) return .{ .span = tree.span(name_node), .display = displayName(tree, name_node) };
+    const expression = exportAssignmentExpression(tree, node);
+    if (expression != null and tree.data(expression.?) == .identifier_reference) {
+        return .{ .span = tree.span(expression.?) };
+    }
+    return .{ .span = declaration_span };
+}
+
+fn isFunctionDeclarationNode(tree: *const ast.Tree, node: NodeIndex) bool {
+    return switch (tree.data(node)) {
+        .function => |func| func.type == .function_declaration or func.type == .ts_declare_function,
+        else => false,
+    };
+}
+
+fn isStatementListContainer(tree: *const ast.Tree, node: NodeIndex) bool {
+    return switch (tree.data(node)) {
+        .program, .ts_module_block => true,
+        else => false,
+    };
+}
+
+/// tsc 的 binder 在同一个语句表（program / module block）里先把函数声明绑进符号表，
+/// 再绑其余声明；导出表第一位因此由函数声明先占住。
+fn isHoistedDeclaration(ctx: *const Ctx, node: NodeIndex) bool {
+    const tree = ctx.tree;
+    if (tree.data(node) == .export_default_declaration) {
+        const declaration = tree.data(node).export_default_declaration.declaration;
+        if (!isFunctionDeclarationNode(tree, declaration)) return false;
+        const parent = ctx.path.parent() orelse return false;
+        return isStatementListContainer(tree, parent);
+    }
+    if (tree.data(node) != .binding_identifier) return false;
+    const parent = ctx.path.parent() orelse return false;
+    if (tree.data(parent) != .function or !isFunctionDeclarationNode(tree, parent)) return false;
+    if (tree.data(parent).function.id != node) return false;
+    var iter = ctx.path.ancestors();
+    _ = iter.next(); // binding_identifier
+    _ = iter.next(); // function
+    const wrapper = iter.next() orelse return false;
+    switch (tree.data(wrapper)) {
+        .export_named_declaration, .export_default_declaration => {},
+        else => return false,
+    }
+    const container = iter.next() orelse return false;
+    return isStatementListContainer(tree, container);
+}
 
 /// 一个导出声明并入导出表时占的面，和 tsc 文案里打印的名字。
 const Shape = struct {

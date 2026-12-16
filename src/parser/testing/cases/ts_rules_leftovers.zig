@@ -579,6 +579,84 @@ test "merged exports use declaration spaces and resolve internal aliases" {
     for (cases) |case| try expectDiagnostics(case);
 }
 
+// TS2323 / TS2528：tsc 的 binder 先绑函数声明；函数与 class 并进同一个符号，只有
+// 非 ambient class 才由 TS2813/TS2814 报合并失败，不再报普通重名。正负例成对：class
+// 配函数时 2528 沉默，class 配 class 时同一分支照报 2528；两个 body 的 class×function
+// 照报两条 2323，只有签名时申报数不到 2。两条 2323 与 2813/2814 的发射证明判定走到了。
+test "export table counts merged class and function declarations by binder order" {
+    const function_merge = "Function with bodies can only merge with classes that are ambient.";
+    const default_merge = "Class declaration cannot implement overload list for 'default'.";
+    const default_export = "A module cannot have multiple default exports.";
+    const redeclared = "Cannot redeclare exported variable 'x'.";
+    const default_redeclared = "Cannot redeclare exported variable 'default'.";
+    const cases = [_]Case{
+        .{
+            .name = "function then class share one export symbol",
+            .source = "export function x(){}\nexport class x {}\n",
+            .expect = &.{
+                .{ .code = 2814, .start = 16, .end = 17, .message = function_merge },
+                .{
+                    .code = 2813,
+                    .start = 35,
+                    .end = 36,
+                    .message = "Class declaration cannot implement overload list for 'x'.",
+                },
+                .{ .code = 2323, .start = 16, .end = 17, .message = redeclared },
+                .{ .code = 2323, .start = 35, .end = 36, .message = redeclared },
+            },
+        },
+        .{
+            .name = "class then function share one export symbol",
+            .source = "export class x {}\nexport function x() {}\n",
+            .expect = &.{
+                .{
+                    .code = 2813,
+                    .start = 13,
+                    .end = 14,
+                    .message = "Class declaration cannot implement overload list for 'x'.",
+                },
+                .{ .code = 2814, .start = 34, .end = 35, .message = function_merge },
+                .{ .code = 2323, .start = 13, .end = 14, .message = redeclared },
+                .{ .code = 2323, .start = 34, .end = 35, .message = redeclared },
+            },
+        },
+        .{
+            .name = "a default signature and class merge without 2528 or 2323",
+            .source = "export default function f(): void;\nexport default class {}\n",
+            .expect = &.{
+                .{
+                    .code = 2391,
+                    .start = 24,
+                    .end = 25,
+                    .message = "Function implementation is missing or not immediately following the declaration.",
+                },
+                .{ .code = 2814, .start = 24, .end = 25, .message = function_merge },
+                .{ .code = 2813, .start = 35, .end = 41, .message = default_merge },
+            },
+        },
+        .{
+            .name = "two default bodies merge into 2323 instead of 2528",
+            .source = "export default class {}\nexport default function f() {}\n",
+            .expect = &.{
+                .{ .code = 2813, .start = 0, .end = 6, .message = default_merge },
+                .{ .code = 2814, .start = 48, .end = 49, .message = function_merge },
+                .{ .code = 2323, .start = 0, .end = 6, .message = default_redeclared },
+                .{ .code = 2323, .start = 48, .end = 49, .message = default_redeclared },
+            },
+        },
+        // 负例自证：同一个默认导出冲突判据在 class × class 上仍然发 2528
+        .{
+            .name = "two default classes keep reporting 2528",
+            .source = "export default class {}\nexport default class {}\n",
+            .expect = &.{
+                .{ .code = 2528, .start = 0, .end = 6, .message = default_export },
+                .{ .code = 2528, .start = 24, .end = 30, .message = default_export },
+            },
+        },
+    };
+    for (cases) |case| try expectDiagnostics(case);
+}
+
 test "export table reports every conflicting declaration" {
     const default = "A module cannot have multiple default exports.";
     const aliases = "Duplicate identifier 'x'.";
