@@ -952,15 +952,6 @@ pub const codes = struct {
     const export_assignment_modifiers: u16 = 1120;
 };
 
-/// tsc stops at the first top-level declaration that needs the modifier, so a file
-/// reports TS1046 once even when several declarations lack it.
-fn reportedAlready(parser: *const Parser, message: []const u8) bool {
-    for (parser.diagnostics.items) |diagnostic| {
-        if (diagnostic.message.ptr == message.ptr) return true;
-    }
-    return false;
-}
-
 /// tsc 的 `parseErrorAtPosition` 在同一起点只留第一条错误，缺 `{` 这类级联期望因此
 /// 让位给下标的恢复；这里比对的是下标停下时记下的那个位置。
 pub fn chargedHere(end: HeritageIndexEnd, token: ast.Span) bool {
@@ -1076,8 +1067,9 @@ fn afterDeclarationStatement(
     // 这条 .d.ts 规则是 tsc 的 checker grammar：整份文件有解析错误（包括缺分号那条）
     // 时由文件收尾的闸门让位，这里不另判
     if (placement == .file and parser.tree.lang == .dts and needsDeclareInDts(data) and
-        !reportedAlready(parser, dts_top_level_declaration))
+        !parser.ts_context.dts_top_level_reported)
     {
+        parser.ts_context.dts_top_level_reported = true;
         try parser.report(head_span, dts_top_level_declaration, .{
             .help = "Write 'declare' before the declaration, or export it",
             .code = codes.dts_top_level_declaration,
