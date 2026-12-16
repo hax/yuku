@@ -1261,6 +1261,7 @@ pub fn parse(
     };
     parser.tree.source_type = options.source_type;
     parser.tree.lang = options.lang;
+    parser.tree.max_depth = options.max_depth;
     return parser.parse() catch |err| switch (err) {
         error.OutOfMemory => error.OutOfMemory,
         error.NestedTooDeeply => nestedTooDeeply(
@@ -1283,6 +1284,7 @@ fn nestedTooDeeply(
     errdefer tree.deinit();
     tree.source_type = options.source_type;
     tree.lang = options.lang;
+    tree.max_depth = options.max_depth;
     try tree.addDiagnostic(.{
         .message = "Code is nested too deeply to parse",
         .span = span,

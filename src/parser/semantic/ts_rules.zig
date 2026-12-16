@@ -461,56 +461,98 @@ pub fn checkParameterInitializer(
         .assignment_pattern => |assignment| assignment.left,
         else => pattern,
     };
-    try checkBindingInitializers(tree, root, false, 0);
+    try checkBindingInitializers(tree, root, false);
 }
 
-/// 解构模式里带初始化器的绑定元素。深度预算见 `max_pattern_depth`。
-fn checkBindingInitializers(
-    tree: *ast.Tree,
-    pattern: NodeIndex,
-    renamed: bool,
-    depth: u32,
-) Error!void {
-    if (depth == max_pattern_depth) return;
-    switch (tree.data(pattern)) {
-        .assignment_pattern => |assignment| {
-            // 签名里重命名绑定到标识符的元素，tsc 报 TS2842（`unused renaming`）后早退，
-            // 2371 让位；名字是解构模式的元素没有这条，照报。本仓不建模 2842。
-            const shadowed = renamed and tree.data(assignment.left) == .binding_identifier;
-            if (!shadowed) {
-                try tree.addDiagnostic(.{
-                    .span = nameSpan(tree, assignment.left),
-                    .message = "A parameter initializer is only allowed in a function or constructor implementation.",
-                    .code = code.parameter_initializer,
-                    .layer = .semantic,
-                });
+/// 码 0 的自有诊断：分析到限时留痕，不把没走到当成结论。
+fn reportAnalysisLimited(tree: *ast.Tree, span: ast.Span, reason: []const u8, depth: u32) Error!void {
+    const message = try tree.allocator().print(
+        "Semantic analysis is limited: {s} at nesting depth {d} exceeds the maximum depth of {d}.",
+        .{ reason, depth, tree.max_depth },
+    );
+    try tree.addDiagnostic(.{
+        .span = span,
+        .message = message,
+        .layer = .semantic,
+        .code = 0,
+    });
+}
+
+/// 解构模式里带初始化器的绑定元素。深度预算跟 `Tree.max_depth` 走；显式栈避免
+/// 预算调高后递归爆栈，命中预算时发诊断而不是静默丢掉更深的分支。
+fn checkBindingInitializers(tree: *ast.Tree, root: NodeIndex, renamed: bool) Error!void {
+    // 普通标识符参数不进入模式树，直接返回，避免每次参数表都分配遍历栈
+    switch (tree.data(root)) {
+        .assignment_pattern, .object_pattern, .array_pattern, .binding_rest_element => {},
+        else => return,
+    }
+    const allocator = tree.allocator();
+    const Entry = struct { node: NodeIndex, renamed: bool, depth: u32 };
+    var stack: std.ArrayList(Entry) = .empty;
+    defer stack.deinit(allocator);
+    try stack.append(allocator, .{ .node = root, .renamed = renamed, .depth = 0 });
+    var limited = false;
+    while (stack.pop()) |entry| {
+        if (entry.depth > tree.max_depth) {
+            if (!limited) {
+                limited = true;
+                try reportAnalysisLimited(tree, tree.span(entry.node), "the binding pattern", entry.depth);
             }
-            try checkBindingInitializers(tree, assignment.left, false, depth + 1);
-        },
-        .object_pattern => |object| {
-            for (tree.extra(object.properties)) |property| {
-                const binding = tree.data(property).binding_property;
-                try checkBindingInitializers(tree, binding.value, !binding.shorthand, depth + 1);
-            }
-            if (object.rest != .null) {
-                try checkBindingInitializers(tree, object.rest, false, depth + 1);
-            }
-        },
-        .array_pattern => |array| {
-            for (tree.extra(array.elements)) |element| {
-                if (element == .null) continue;
-                try checkBindingInitializers(tree, element, false, depth + 1);
-            }
-            if (array.rest != .null) try checkBindingInitializers(tree, array.rest, false, depth + 1);
-        },
-        .binding_rest_element => |rest| try checkBindingInitializers(tree, rest.argument, false, depth + 1),
-        else => {},
+            continue;
+        }
+        const pattern = entry.node;
+        switch (tree.data(pattern)) {
+            .assignment_pattern => |assignment| {
+                // 签名里重命名绑定到标识符的元素，tsc 报 TS2842（`unused renaming`）后早退，
+                // 2371 让位；名字是解构模式的元素没有这条，照报。本仓不建模 2842。
+                const shadowed = entry.renamed and tree.data(assignment.left) == .binding_identifier;
+                if (!shadowed) {
+                    try tree.addDiagnostic(.{
+                        .span = nameSpan(tree, assignment.left),
+                        .message = "A parameter initializer is only allowed in a function or constructor implementation.",
+                        .code = code.parameter_initializer,
+                        .layer = .semantic,
+                    });
+                }
+                try stack.append(allocator, .{ .node = assignment.left, .renamed = false, .depth = entry.depth + 1 });
+            },
+            .object_pattern => |object| {
+                if (object.rest != .null) {
+                    try stack.append(allocator, .{ .node = object.rest, .renamed = false, .depth = entry.depth + 1 });
+                }
+                const properties = tree.extra(object.properties);
+                var index = properties.len;
+                while (index > 0) {
+                    index -= 1;
+                    const binding = tree.data(properties[index]).binding_property;
+                    try stack.append(allocator, .{
+                        .node = binding.value,
+                        .renamed = !binding.shorthand,
+                        .depth = entry.depth + 1,
+                    });
+                }
+            },
+            .array_pattern => |array| {
+                if (array.rest != .null) {
+                    try stack.append(allocator, .{ .node = array.rest, .renamed = false, .depth = entry.depth + 1 });
+                }
+                const elements = tree.extra(array.elements);
+                var index = elements.len;
+                while (index > 0) {
+                    index -= 1;
+                    if (elements[index] == .null) continue;
+                    try stack.append(allocator, .{ .node = elements[index], .renamed = false, .depth = entry.depth + 1 });
+                }
+            },
+            .binding_rest_element => |rest| try stack.append(allocator, .{
+                .node = rest.argument,
+                .renamed = false,
+                .depth = entry.depth + 1,
+            }),
+            else => {},
+        }
     }
 }
-
-/// 解构模式的深度预算。解析器缺省把嵌套停在 256，更深的树进不了这里；预算同量级取，
-/// 命中即分析受限：更深的元素不报，也不把「没走到」当成已证明。
-const max_pattern_depth: u32 = 256;
 
 /// TS2378：getter 必须返回值。tsc 判的是 CFA 的两条事实——函数体末尾可达（`HasImplicitReturn`）
 /// 且整段没有任何 `return`（`return;` 也算 `HasExplicitReturn`）。走不到末尾的 `throw` 与
@@ -526,8 +568,13 @@ pub fn checkAccessorReturns(
         else => return,
     };
     if (func.body == .null) return;
-    if (hasOwnReturn(tree, func.body)) return;
-    if (!mayCompleteNormally(tree, func.body)) return;
+    const fold = try foldGetterBody(tree, tree.allocator(), func.body);
+    if (fold.limited_depth) |depth| {
+        try reportAnalysisLimited(tree, accessorNameSpan(tree, key, computed), "the getter body", depth);
+        return;
+    }
+    if (fold.facts.returns == .yes) return;
+    if (fold.facts.completes != .yes) return;
     try tree.addDiagnostic(.{
         .span = accessorNameSpan(tree, key, computed),
         .message = "A 'get' accessor must return a value.",
@@ -628,96 +675,295 @@ fn signatureHasBody(ctx: *const Ctx) ?bool {
     return null;
 }
 
-/// 函数自己的 `return`：嵌套函数里的不算，块与分支里的算。
-fn hasOwnReturn(tree: *const ast.Tree, node: NodeIndex) bool {
-    switch (tree.data(node)) {
-        .return_statement => return true,
-        // 嵌套的函数与类体是另一处函数，`return` 归它们
-        .function, .arrow_function_expression, .class, .static_block => return false,
-        .block_statement => |block| return anyStatement(tree, tree.extra(block.body), hasOwnReturn),
-        .function_body => |body| return anyStatement(tree, tree.extra(body.body), hasOwnReturn),
-        .if_statement => |iff| return hasOwnReturn(tree, iff.consequent) or
-            (iff.alternate != .null and hasOwnReturn(tree, iff.alternate)),
-        .try_statement => |t| return hasOwnReturn(tree, t.block) or
-            (t.handler != .null and hasOwnReturn(tree, tree.data(t.handler).catch_clause.body)) or
-            (t.finalizer != .null and hasOwnReturn(tree, t.finalizer)),
-        .switch_statement => |s| {
-            for (tree.extra(s.cases)) |case_node| {
-                const case = tree.data(case_node).switch_case;
-                if (anyStatement(tree, tree.extra(case.consequent), hasOwnReturn)) return true;
-            }
-            return false;
-        },
-        .while_statement => |stmt| return hasOwnReturn(tree, stmt.body),
-        .do_while_statement => |stmt| return hasOwnReturn(tree, stmt.body),
-        .for_statement => |stmt| return hasOwnReturn(tree, stmt.body),
-        .for_in_statement => |stmt| return hasOwnReturn(tree, stmt.body),
-        .for_of_statement => |stmt| return hasOwnReturn(tree, stmt.body),
-        .labeled_statement => |stmt| return hasOwnReturn(tree, stmt.body),
-        .with_statement => |stmt| return hasOwnReturn(tree, stmt.body),
-        else => return false,
+/// getter 的三条扫描共用一次后序折叠：`completes` 是 mayCompleteNormally，
+/// `breaks_here` 是 hasOwnBreak，`returns` 是 hasOwnReturn。三值允许到限时传播未知，
+/// 不把没检查完的分支当成已证明。
+const GetterLimit = enum { yes, no, limited };
+
+const GetterFacts = struct {
+    completes: GetterLimit = .yes,
+    breaks_here: GetterLimit = .no,
+    returns: GetterLimit = .no,
+};
+
+fn getterOr(a: GetterLimit, b: GetterLimit) GetterLimit {
+    if (a == .yes or b == .yes) return .yes;
+    if (a == .limited or b == .limited) return .limited;
+    return .no;
+}
+
+fn getterAnd(a: GetterLimit, b: GetterLimit) GetterLimit {
+    if (a == .no or b == .no) return .no;
+    if (a == .limited or b == .limited) return .limited;
+    return .yes;
+}
+
+fn getterNot(a: GetterLimit) GetterLimit {
+    return switch (a) {
+        .yes => .no,
+        .no => .yes,
+        .limited => .limited,
+    };
+}
+
+const GetterFold = struct {
+    facts: GetterFacts,
+    limited_depth: ?u32 = null,
+};
+
+const GetterTask = union(enum) {
+    visit: struct { node: NodeIndex, depth: u32 },
+    finish: struct { node: NodeIndex, children: u32 },
+};
+
+/// 显式栈后序遍历 getter 体，三条判定在同一个 AST 边界里折叠。预算跟 `Tree.max_depth`
+/// 走：超过时留下受限事实与首次超限深度，由调用方发诊断，不静默截断。
+fn foldGetterBody(tree: *const ast.Tree, allocator: Allocator, root: NodeIndex) Error!GetterFold {
+    var tasks: std.ArrayList(GetterTask) = .empty;
+    defer tasks.deinit(allocator);
+    var values: std.ArrayList(GetterFacts) = .empty;
+    defer values.deinit(allocator);
+    var limited_depth: ?u32 = null;
+    try tasks.append(allocator, .{ .visit = .{ .node = root, .depth = 0 } });
+    while (tasks.pop()) |task| {
+        switch (task) {
+            .visit => |visit| {
+                if (visit.depth > tree.max_depth) {
+                    if (limited_depth == null) limited_depth = visit.depth;
+                    try values.append(allocator, .{
+                        .completes = .limited,
+                        .breaks_here = .limited,
+                        .returns = .limited,
+                    });
+                    continue;
+                }
+                const node = visit.node;
+                const child_depth = visit.depth + 1;
+                switch (tree.data(node)) {
+                    .throw_statement => try values.append(allocator, .{ .completes = .no }),
+                    .return_statement => try values.append(allocator, .{ .completes = .no, .returns = .yes }),
+                    .break_statement => try values.append(allocator, .{ .completes = .no, .breaks_here = .yes }),
+                    .continue_statement => try values.append(allocator, .{ .completes = .no }),
+                    .block_statement => |block| {
+                        const statements = tree.extra(block.body);
+                        try tasks.append(allocator, .{ .finish = .{ .node = node, .children = @intCast(statements.len) } });
+                        try pushGetterStatements(&tasks, allocator, statements, child_depth);
+                    },
+                    .function_body => |body| {
+                        const statements = tree.extra(body.body);
+                        try tasks.append(allocator, .{ .finish = .{ .node = node, .children = @intCast(statements.len) } });
+                        try pushGetterStatements(&tasks, allocator, statements, child_depth);
+                    },
+                    .if_statement => |iff| {
+                        const children: u32 = if (iff.alternate != .null) 2 else 1;
+                        try tasks.append(allocator, .{ .finish = .{ .node = node, .children = children } });
+                        if (iff.alternate != .null) {
+                            try tasks.append(allocator, .{ .visit = .{ .node = iff.alternate, .depth = child_depth } });
+                        }
+                        try tasks.append(allocator, .{ .visit = .{ .node = iff.consequent, .depth = child_depth } });
+                    },
+                    .try_statement => |t| {
+                        const children: u32 = @as(u32, 1) +
+                            @as(u32, @intFromBool(t.handler != .null)) +
+                            @as(u32, @intFromBool(t.finalizer != .null));
+                        try tasks.append(allocator, .{ .finish = .{ .node = node, .children = children } });
+                        if (t.finalizer != .null) {
+                            try tasks.append(allocator, .{ .visit = .{ .node = t.finalizer, .depth = child_depth } });
+                        }
+                        if (t.handler != .null) {
+                            const body = tree.data(t.handler).catch_clause.body;
+                            try tasks.append(allocator, .{ .visit = .{ .node = body, .depth = child_depth } });
+                        }
+                        try tasks.append(allocator, .{ .visit = .{ .node = t.block, .depth = child_depth } });
+                    },
+                    .switch_statement => |s| {
+                        const cases = tree.extra(s.cases);
+                        var total: usize = 0;
+                        for (cases) |case_node| {
+                            total += tree.extra(tree.data(case_node).switch_case.consequent).len;
+                        }
+                        try tasks.append(allocator, .{ .finish = .{ .node = node, .children = @intCast(total) } });
+                        var case_index = cases.len;
+                        while (case_index > 0) {
+                            case_index -= 1;
+                            const statements = tree.extra(tree.data(cases[case_index]).switch_case.consequent);
+                            try pushGetterStatements(&tasks, allocator, statements, child_depth);
+                        }
+                    },
+                    .while_statement => |stmt| try pushGetterSingle(&tasks, allocator, node, stmt.body, child_depth),
+                    .do_while_statement => |stmt| try pushGetterSingle(&tasks, allocator, node, stmt.body, child_depth),
+                    .for_statement => |stmt| try pushGetterSingle(&tasks, allocator, node, stmt.body, child_depth),
+                    .for_in_statement => |stmt| try pushGetterSingle(&tasks, allocator, node, stmt.body, child_depth),
+                    .for_of_statement => |stmt| try pushGetterSingle(&tasks, allocator, node, stmt.body, child_depth),
+                    .labeled_statement => |stmt| try pushGetterSingle(&tasks, allocator, node, stmt.body, child_depth),
+                    .with_statement => |stmt| try pushGetterSingle(&tasks, allocator, node, stmt.body, child_depth),
+                    // 嵌套函数与类体是另一处函数，三条判定都到此为止
+                    .function, .class, .arrow_function_expression, .static_block => try values.append(allocator, .{}),
+                    // 语句树之外的构造（表达式、声明等）都算正常结束
+                    else => try values.append(allocator, .{}),
+                }
+            },
+            .finish => |finish| {
+                const start = values.items.len - finish.children;
+                const kids = values.items[start..];
+                const facts = finishGetterFacts(tree, finish.node, kids);
+                values.shrinkRetainingCapacity(start);
+                try values.append(allocator, facts);
+            },
+        }
+    }
+    std.debug.assert(values.items.len == 1);
+    return .{ .facts = values.items[0], .limited_depth = limited_depth };
+}
+
+fn pushGetterStatements(
+    tasks: *std.ArrayList(GetterTask),
+    allocator: Allocator,
+    statements: []const NodeIndex,
+    depth: u32,
+) Error!void {
+    var index = statements.len;
+    while (index > 0) {
+        index -= 1;
+        try tasks.append(allocator, .{ .visit = .{ .node = statements[index], .depth = depth } });
     }
 }
 
-/// 语句可能正常结束：只有 `throw` / `return` / `break` / `continue` 与常真且没有出口的循环
-/// 会打断它。语句树之外的构造（表达式、声明）都算正常结束。
-fn mayCompleteNormally(tree: *const ast.Tree, node: NodeIndex) bool {
+fn pushGetterSingle(
+    tasks: *std.ArrayList(GetterTask),
+    allocator: Allocator,
+    node: NodeIndex,
+    body: NodeIndex,
+    depth: u32,
+) Error!void {
+    try tasks.append(allocator, .{ .finish = .{ .node = node, .children = 1 } });
+    try tasks.append(allocator, .{ .visit = .{ .node = body, .depth = depth } });
+}
+
+fn foldGetterStatements(kids: []const GetterFacts) GetterFacts {
+    var completes: GetterLimit = .yes;
+    var breaks_here: GetterLimit = .no;
+    var returns: GetterLimit = .no;
+    for (kids) |kid| {
+        completes = getterAnd(completes, kid.completes);
+        breaks_here = getterOr(breaks_here, kid.breaks_here);
+        returns = getterOr(returns, kid.returns);
+    }
+    return .{ .completes = completes, .breaks_here = breaks_here, .returns = returns };
+}
+
+fn finishGetterFacts(tree: *const ast.Tree, node: NodeIndex, kids: []const GetterFacts) GetterFacts {
     switch (tree.data(node)) {
-        .throw_statement, .return_statement, .break_statement, .continue_statement => return false,
-        .block_statement => |block| return completesNormally(tree, tree.extra(block.body)),
-        .function_body => |body| return completesNormally(tree, tree.extra(body.body)),
-        .if_statement => |iff| {
-            if (mayCompleteNormally(tree, iff.consequent)) return true;
-            if (iff.alternate == .null) return true;
-            return mayCompleteNormally(tree, iff.alternate);
+        .block_statement, .function_body => return foldGetterStatements(kids),
+        .if_statement => {
+            const consequent = kids[0];
+            if (kids.len == 1) {
+                return .{
+                    .completes = .yes,
+                    .breaks_here = consequent.breaks_here,
+                    .returns = consequent.returns,
+                };
+            }
+            const alternate = kids[1];
+            return .{
+                .completes = getterOr(consequent.completes, alternate.completes),
+                .breaks_here = getterOr(consequent.breaks_here, alternate.breaks_here),
+                .returns = getterOr(consequent.returns, alternate.returns),
+            };
         },
         .try_statement => |t| {
-            var completes = mayCompleteNormally(tree, t.block);
+            var index: usize = 0;
+            const block = kids[index];
+            index += 1;
+            var completes = block.completes;
+            var breaks_here = block.breaks_here;
+            var returns = block.returns;
             if (t.handler != .null) {
-                completes = completes or mayCompleteNormally(tree, tree.data(t.handler).catch_clause.body);
+                const handler = kids[index];
+                index += 1;
+                completes = getterOr(completes, handler.completes);
+                breaks_here = getterOr(breaks_here, handler.breaks_here);
+                returns = getterOr(returns, handler.returns);
             }
             // finally 走不完时整条 try 都走不完
-            if (t.finalizer != .null and !mayCompleteNormally(tree, t.finalizer)) return false;
-            return completes;
+            if (t.finalizer != .null) {
+                const finalizer = kids[index];
+                index += 1;
+                completes = getterAnd(completes, finalizer.completes);
+                breaks_here = getterOr(breaks_here, finalizer.breaks_here);
+                returns = getterOr(returns, finalizer.returns);
+            }
+            std.debug.assert(index == kids.len);
+            return .{ .completes = completes, .breaks_here = breaks_here, .returns = returns };
         },
-        .switch_statement => |s| return switchCompletesNormally(tree, s),
-        .while_statement => |stmt| return loopCompletesNormally(tree, stmt.@"test", stmt.body),
-        .do_while_statement => |stmt| return loopCompletesNormally(tree, stmt.@"test", stmt.body),
-        .for_statement => |stmt| return loopCompletesNormally(tree, stmt.@"test", stmt.body),
-        .for_in_statement => |stmt| return hasOwnBreak(tree, stmt.body),
-        .for_of_statement => |stmt| return hasOwnBreak(tree, stmt.body),
+        .switch_statement => |s| {
+            const cases = tree.extra(s.cases);
+            var has_default = false;
+            var every_clause_ends: GetterLimit = .yes;
+            var next_ends: GetterLimit = .no;
+            var any_break: GetterLimit = .no;
+            var returns: GetterLimit = .no;
+            var offset: usize = kids.len;
+            var case_index: usize = cases.len;
+            while (case_index > 0) {
+                case_index -= 1;
+                const case = tree.data(cases[case_index]).switch_case;
+                if (case.@"test" == .null) has_default = true;
+                const consequent = tree.extra(case.consequent);
+                offset -= consequent.len;
+                const clause_kids = kids[offset..][0..consequent.len];
+                var clause_completes: GetterLimit = .yes;
+                var clause_breaks: GetterLimit = .no;
+                for (clause_kids) |kid| {
+                    clause_completes = getterAnd(clause_completes, kid.completes);
+                    clause_breaks = getterOr(clause_breaks, kid.breaks_here);
+                    returns = getterOr(returns, kid.returns);
+                }
+                // 空的 clause 是贯穿，它能不能走完取决于后面接住它的那条
+                const ends = getterOr(getterNot(clause_completes), next_ends);
+                every_clause_ends = getterAnd(every_clause_ends, ends);
+                next_ends = ends;
+                any_break = getterOr(any_break, clause_breaks);
+            }
+            std.debug.assert(offset == 0);
+            const completes = if (!has_default)
+                .yes
+            else
+                getterOr(getterNot(every_clause_ends), any_break);
+            return .{ .completes = completes, .breaks_here = .no, .returns = returns };
+        },
+        .while_statement => |stmt| return loopGetterFacts(tree, stmt.@"test", kids[0]),
+        .do_while_statement => |stmt| return loopGetterFacts(tree, stmt.@"test", kids[0]),
+        .for_statement => |stmt| return loopGetterFacts(tree, stmt.@"test", kids[0]),
+        .for_in_statement, .for_of_statement => {
+            const body = kids[0];
+            return .{
+                .completes = body.breaks_here,
+                .breaks_here = .no,
+                .returns = body.returns,
+            };
+        },
         // 标签体里的 `break` 能跳出去，标签之后照样接着走
-        .labeled_statement => |stmt| return mayCompleteNormally(tree, stmt.body) or
-            hasOwnBreak(tree, stmt.body),
-        .with_statement => |stmt| return mayCompleteNormally(tree, stmt.body),
-        // 嵌套函数与类体是另一处函数，它们的结尾与本函数无关
-        .function, .class, .arrow_function_expression, .static_block => return true,
-        else => return true,
+        .labeled_statement => {
+            const body = kids[0];
+            return .{
+                .completes = getterOr(body.completes, body.breaks_here),
+                .breaks_here = body.breaks_here,
+                .returns = body.returns,
+            };
+        },
+        .with_statement => return kids[0],
+        else => unreachable,
     }
-}
-
-fn completesNormally(tree: *const ast.Tree, statements: []const NodeIndex) bool {
-    for (statements) |statement| {
-        if (!mayCompleteNormally(tree, statement)) return false;
-    }
-    return true;
-}
-
-fn anyStatement(
-    tree: *const ast.Tree,
-    statements: []const NodeIndex,
-    comptime predicate: fn (*const ast.Tree, NodeIndex) bool,
-) bool {
-    for (statements) |statement| {
-        if (predicate(tree, statement)) return true;
-    }
-    return false;
 }
 
 /// 循环末尾可达：非常真的循环总能退出，常真的只有体内有出口才算。
-fn loopCompletesNormally(tree: *const ast.Tree, condition: NodeIndex, body: NodeIndex) bool {
-    if (!isAlwaysTrueTest(tree, condition)) return true;
-    return hasOwnBreak(tree, body);
+fn loopGetterFacts(tree: *const ast.Tree, condition: NodeIndex, body: GetterFacts) GetterFacts {
+    return .{
+        .completes = if (isAlwaysTrueTest(tree, condition)) body.breaks_here else .yes,
+        .breaks_here = .no,
+        .returns = body.returns,
+    };
 }
 
 fn isAlwaysTrueTest(tree: *const ast.Tree, condition: NodeIndex) bool {
@@ -727,56 +973,6 @@ fn isAlwaysTrueTest(tree: *const ast.Tree, condition: NodeIndex) bool {
         .numeric_literal => |literal| literal.value(tree) != 0,
         else => false,
     };
-}
-
-/// 归这层循环/switch 的 `break`：嵌套循环与 switch 的 break 归它们自己。
-fn hasOwnBreak(tree: *const ast.Tree, node: NodeIndex) bool {
-    switch (tree.data(node)) {
-        .break_statement => return true,
-        .function, .arrow_function_expression, .class, .static_block => return false,
-        .while_statement,
-        .do_while_statement,
-        .for_statement,
-        .for_in_statement,
-        .for_of_statement,
-        .switch_statement,
-        => return false,
-        .block_statement => |block| return anyStatement(tree, tree.extra(block.body), hasOwnBreak),
-        .function_body => |body| return anyStatement(tree, tree.extra(body.body), hasOwnBreak),
-        .if_statement => |iff| return hasOwnBreak(tree, iff.consequent) or
-            (iff.alternate != .null and hasOwnBreak(tree, iff.alternate)),
-        .try_statement => |t| return hasOwnBreak(tree, t.block) or
-            (t.handler != .null and hasOwnBreak(tree, tree.data(t.handler).catch_clause.body)) or
-            (t.finalizer != .null and hasOwnBreak(tree, t.finalizer)),
-        .labeled_statement => |stmt| return hasOwnBreak(tree, stmt.body),
-        .with_statement => |stmt| return hasOwnBreak(tree, stmt.body),
-        else => return false,
-    }
-}
-
-/// switch 末尾可达：没有 default 就有出口；有 break 也有出口；所有分支都走不完才算没有。
-/// 空的 clause 是贯穿，它能不能走完取决于后面接住它的那条。
-fn switchCompletesNormally(tree: *const ast.Tree, stmt: ast.SwitchStatement) bool {
-    const cases = tree.extra(stmt.cases);
-    var has_default = false;
-    var every_clause_ends = true;
-    var next_ends = false;
-    var index = cases.len;
-    while (index > 0) {
-        index -= 1;
-        const case = tree.data(cases[index]).switch_case;
-        if (case.@"test" == .null) has_default = true;
-        const statements = tree.extra(case.consequent);
-        const ends = !completesNormally(tree, statements) or next_ends;
-        if (!ends) every_clause_ends = false;
-        next_ends = ends;
-    }
-    if (!has_default or !every_clause_ends) return true;
-    for (cases) |case_node| {
-        const case = tree.data(case_node).switch_case;
-        if (anyStatement(tree, tree.extra(case.consequent), hasOwnBreak)) return true;
-    }
-    return false;
 }
 
 /// The overload rules of the children of one container: a statement list or a class body.
@@ -2356,7 +2552,7 @@ pub const Merged = struct {
             },
             .namespace => {
                 const decl = tree.data(node).ts_module_declaration;
-                resolved = namespaceName(tree, decl.id) orelse return;
+                resolved = try namespaceName(tree, allocator, decl.id) orelse return;
                 name_node = resolved.node;
                 name = resolved.name;
             },
@@ -2370,7 +2566,8 @@ pub const Merged = struct {
             .node = node,
             .name_node = name_node,
             .ambient = ambient,
-            .exported = exported,
+            // 点分 namespace 的后续段在父 namespace 里本来就是导出的成员
+            .exported = exported or resolved.leading.len > 0,
             .instantiated = pending.value_module,
             .has_body = kind != .function or tree.data(node).function.body != .null,
             .const_enum = const_enum,
@@ -2387,7 +2584,13 @@ pub const Merged = struct {
             ),
             .function => {},
         }
-        if (kind == .namespace) try self.instantiated.put(allocator, name_node, pending.value_module);
+        if (kind == .namespace) {
+            try self.instantiated.put(allocator, name_node, pending.value_module);
+            // 父容器成员问的是名字链的头段节点
+            if (resolved.head_node != .null and resolved.head_node != name_node) {
+                try self.instantiated.put(allocator, resolved.head_node, pending.value_module);
+            }
+        }
         try self.groups.items[group].declarations.append(allocator, declaration);
     }
 
@@ -2399,8 +2602,9 @@ pub const Merged = struct {
         resolved: NamespaceName,
         name: []const u8,
     ) Error!?usize {
-        var parts: std.ArrayList([]const u8) = .empty;
-        defer parts.deinit(allocator);
+        const PathChunk = struct { leading: []const []const u8, name: []const u8 };
+        var chunks: std.ArrayList(PathChunk) = .empty;
+        defer chunks.deinit(allocator);
         var iter = ctx.path.ancestors();
         _ = iter.next(); // 声明自己
         var container: NodeIndex = tree.root;
@@ -2408,33 +2612,41 @@ pub const Merged = struct {
             const data = tree.data(ancestor);
             if (data == .ts_module_block) continue;
             if (data == .ts_module_declaration) {
-                const outer = namespaceName(tree, data.ts_module_declaration.id) orelse continue;
-                // 祖先由内往外走，名字链整段前置
-                var index: usize = outer.leading_len;
-                while (index > 0) {
-                    index -= 1;
-                    try parts.insert(allocator, 0, outer.leading[index]);
-                }
-                try parts.insert(allocator, 0, outer.name);
+                const outer = try namespaceName(tree, allocator, data.ts_module_declaration.id) orelse continue;
+                try chunks.append(allocator, .{ .leading = outer.leading, .name = outer.name });
                 continue;
             }
             if (data == .ts_global_declaration) {
-                try parts.insert(allocator, 0, "global");
+                try chunks.append(allocator, .{ .leading = &.{}, .name = "global" });
                 continue;
             }
             if (data == .export_named_declaration or data == .export_default_declaration) continue;
             container = ancestor;
             break;
         }
-        // `namespace A.B {}` 的 A 段是外层名字
-        var index: usize = resolved.leading_len;
-        while (index > 0) {
-            index -= 1;
-            try parts.insert(allocator, 0, resolved.leading[index]);
-        }
         // namespace 只可能是语句，所以它只会和同一容器里的 class / enum / 函数合并
         if (!mergesInContainer(tree, container)) return null;
-        const path = try allocator.dupe([]const u8, parts.items);
+        // 祖先由内往外走，倒着把各段完整拼成外到内，避免逐段前置的平方复杂度
+        var total: usize = resolved.leading.len;
+        for (chunks.items) |chunk| total += chunk.leading.len + 1;
+        const path = try allocator.alloc([]const u8, total);
+        var index: usize = 0;
+        var chunk_index = chunks.items.len;
+        while (chunk_index > 0) {
+            chunk_index -= 1;
+            const chunk = chunks.items[chunk_index];
+            for (chunk.leading) |part| {
+                path[index] = part;
+                index += 1;
+            }
+            path[index] = chunk.name;
+            index += 1;
+        }
+        for (resolved.leading) |part| {
+            path[index] = part;
+            index += 1;
+        }
+        std.debug.assert(index == total);
         for (self.groups.items, 0..) |candidate, found| {
             if (candidate.key.container != container) continue;
             if (!std.mem.eql(u8, candidate.key.name, name)) continue;
@@ -2980,48 +3192,57 @@ fn bindingText(tree: *const ast.Tree, node: NodeIndex) []const u8 {
     };
 }
 
-/// `namespace A.B.C` 的名字：最后一段是声明名，前几段并入外层名字链。
+/// `ts_qualified_name` 的右段是 `identifier_name`，头段是 `binding_identifier`。
+fn namespaceSegmentText(tree: *const ast.Tree, node: NodeIndex) []const u8 {
+    return switch (tree.data(node)) {
+        .binding_identifier => |id| tree.string(id.name),
+        .identifier_name => |id| tree.string(id.name),
+        else => "",
+    };
+}
+
+/// `namespace A.B.C` 的名字：最后一段是声明名，前几段并入外层名字链。段数不设上限，
+/// 名字链按输入线性收集（tsc 对任意长的点分名照常做合并判定）。
 const NamespaceName = struct {
-    leading: [7][]const u8 = undefined,
-    leading_len: usize = 0,
+    leading: []const []const u8 = &.{},
     /// 最后一段的标识符节点
     node: NodeIndex,
     name: []const u8 = "",
+    /// 第一段：外层名字链在父容器里的声明名
+    head_node: NodeIndex = .null,
+    head_name: []const u8 = "",
 };
 
 /// 带引号的模块名不参与类与命名空间的合并，返回 `null`。
-fn namespaceName(tree: *const ast.Tree, id: NodeIndex) ?NamespaceName {
-    var parts: [8][]const u8 = undefined;
-    var nodes: [8]NodeIndex = undefined;
-    var len: usize = 0;
+fn namespaceName(tree: *const ast.Tree, allocator: Allocator, id: NodeIndex) Error!?NamespaceName {
+    var parts: std.ArrayList([]const u8) = .empty;
+    errdefer parts.deinit(allocator);
+    var node: NodeIndex = .null;
     var current = id;
     while (tree.data(current) == .ts_qualified_name) {
         const qualified = tree.data(current).ts_qualified_name;
-        if (len == parts.len) return null;
-        parts[len] = bindingText(tree, qualified.right);
-        nodes[len] = qualified.right;
-        if (parts[len].len == 0) return null;
-        len += 1;
+        const part = namespaceSegmentText(tree, qualified.right);
+        if (part.len == 0) return null;
+        if (node == .null) node = qualified.right;
+        try parts.append(allocator, part);
         current = qualified.left;
     }
-    const head = bindingText(tree, current);
+    const head = namespaceSegmentText(tree, current);
     if (head.len == 0) return null;
-    if (len == 0) return .{ .node = current, .name = head };
-    // parts 由内往外，倒过来才是名字链
-    var resolved: NamespaceName = .{ .node = nodes[0], .name = parts[0] };
-    var index: usize = 1;
-    while (index < len) : (index += 1) resolved.leading[resolved.leading_len] = parts[index];
-    resolved.leading_len = len - 1;
-    var left: usize = 0;
-    var right: usize = resolved.leading_len;
-    while (left < right) {
-        right -= 1;
-        const swap = resolved.leading[left];
-        resolved.leading[left] = resolved.leading[right];
-        resolved.leading[right] = swap;
-        left += 1;
+    if (parts.items.len == 0) {
+        return .{ .node = current, .name = head, .head_node = current, .head_name = head };
     }
-    return resolved;
+    try parts.append(allocator, head);
+    // parts 由内往外，倒过来才是名字链
+    const owned = try parts.toOwnedSlice(allocator);
+    std.mem.reverse([]const u8, owned);
+    return .{
+        .leading = owned[0 .. owned.len - 1],
+        .node = node,
+        .name = owned[owned.len - 1],
+        .head_node = current,
+        .head_name = head,
+    };
 }
 
 /// class 的静态成员。内建的 `prototype` 在 tsc 里先于成员建好，也先于它们占名字。
@@ -3146,12 +3367,12 @@ fn namespaceMembers(
                 if (enumeration.is_const) .const_enum else .regular_enum,
             ),
             .ts_module_declaration => |module| {
-                const resolved = namespaceName(tree, module.id) orelse continue;
-                // 只有类型声明的 namespace 不占值空间，与 class 的静态成员不相撞；它占哪一边
-                // 要等它自己的声明被访问时才知道（`instantiated`），这里先记下名字
+                const resolved = try namespaceName(tree, allocator, module.id) orelse continue;
+                // 父容器的成员是名字链的第一段；只有类型声明的 namespace 不占值空间，与
+                // class 的静态成员不相撞，它占哪一边要等它自己的声明被访问时才知道
                 try out.members.append(allocator, .{
-                    .name = .{ .text = resolved.name },
-                    .node = resolved.node,
+                    .name = .{ .text = resolved.head_name },
+                    .node = resolved.head_node,
                     .kind = .namespace_module,
                 });
             },
@@ -3201,7 +3422,11 @@ fn addLocalNames(
         .function => |func| try addLocal(tree, allocator, out, func.id),
         .class => |class| try addLocal(tree, allocator, out, class.id),
         .ts_enum_declaration => |declaration| try addLocal(tree, allocator, out, declaration.id),
-        .ts_module_declaration => |declaration| try addLocal(tree, allocator, out, declaration.id),
+        .ts_module_declaration => |declaration| {
+            var head = declaration.id;
+            while (tree.data(head) == .ts_qualified_name) head = tree.data(head).ts_qualified_name.left;
+            try addLocal(tree, allocator, out, head);
+        },
         .ts_interface_declaration => |declaration| try addLocal(tree, allocator, out, declaration.id),
         .ts_type_alias_declaration => |declaration| try addLocal(tree, allocator, out, declaration.id),
         else => {},

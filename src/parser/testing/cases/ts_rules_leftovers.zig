@@ -1122,3 +1122,238 @@ test "a class getter without a body is a signature" {
     for (cases) |case| try expectDiagnostics(case);
 }
 
+// 长点分 namespace 没有段数上限：名字链与父容器成员都按源码段数解析，tsc 的合并诊断照常报。
+test "long dotted namespaces keep their merge diagnostics" {
+    const duplicate = "Duplicate identifier 'p'.";
+    const member = "Duplicate identifier 'A'.";
+    const enum_merge = "Enum declarations can only merge with namespace or other enum declarations.";
+    const cases = [_]Case{
+        .{
+            .name = "two dotted segments merge an exported class with its namespace",
+            .source =
+            \\namespace a.b { export class X { static p = 1; } }
+            \\namespace a.b.X { export const p = 2; }
+            \\
+            ,
+            .expect = &.{
+                .{ .code = 2300, .start = 40, .end = 41, .message = duplicate },
+                .{ .code = 2300, .start = 82, .end = 83, .message = duplicate },
+            },
+        },
+        .{
+            .name = "ten dotted segments merge an exported class with its namespace",
+            .source =
+            \\namespace A.B.C.D.E.F.G.H.I.J { export class X { static p = 1; } }
+            \\namespace A.B.C.D.E.F.G.H.I.J.X { export const p = 2; }
+            \\
+            ,
+            .expect = &.{
+                .{ .code = 2300, .start = 56, .end = 57, .message = duplicate },
+                .{ .code = 2300, .start = 114, .end = 115, .message = duplicate },
+            },
+        },
+        // 静默孪生：本地的 class 不与导出的点分 namespace 合并，导出状态不同才是沉默的原因
+        .{
+            .name = "a local class stays apart from the exported dotted namespace",
+            .source =
+            \\namespace a.b { class X { static p = 1; } }
+            \\namespace a.b.X { export const p = 2; }
+            \\
+            ,
+            .expect = &.{},
+        },
+        .{
+            .name = "a long dotted namespace member occupies its head name in the parent",
+            .source =
+            \\class P { static A = 1; }
+            \\namespace P { export namespace A.B.C.D.E.F.G.H.I { export const x = 1; } }
+            \\
+            ,
+            .expect = &.{
+                .{ .code = 2300, .start = 17, .end = 18, .message = member },
+                .{ .code = 2300, .start = 57, .end = 58, .message = member },
+            },
+        },
+        // 静默孪生：父容器成员名取名字链头段 A，不是末段 I
+        .{
+            .name = "a later segment is not the parent member name",
+            .source =
+            \\class P { static B = 1; }
+            \\namespace P { export namespace A.B.C.D.E.F.G.H.I { export const x = 1; } }
+            \\
+            ,
+            .expect = &.{},
+        },
+        .{
+            .name = "a long dotted const enum merge reports on both declarations",
+            .source =
+            \\namespace A.B.C.D.E.F.G.H.I.J { export const enum E { X } }
+            \\namespace A.B.C.D.E.F.G.H.I.J { export namespace E { export const x = 1; } }
+            \\
+            ,
+            .expect = &.{
+                .{ .code = 2567, .start = 50, .end = 51, .message = enum_merge },
+                .{ .code = 2567, .start = 109, .end = 110, .message = enum_merge },
+            },
+        },
+    };
+    for (cases) |case| try expectDiagnostics(case);
+}
+
+// 深解构在调高 parser max_depth 后仍一路检查到最深处，不再被语义层自己的 256 截断。
+test "a deep binding pattern keeps its initializer diagnostic at a raised parser budget" {
+    const initializer = "A parameter initializer is only allowed in a function or constructor implementation.";
+    const alloc = testing.allocator;
+    const depth: usize = 300;
+    var source: std.ArrayList(u8) = .empty;
+    defer source.deinit(alloc);
+
+    try source.appendSlice(alloc, "declare function f(");
+    for (0..depth) |_| try source.append(alloc, '[');
+    try source.appendSlice(alloc, "x = 1");
+    for (0..depth) |_| try source.append(alloc, ']');
+    try source.appendSlice(alloc, ": any): void;\n");
+
+    var tree = try parser.parse(alloc, source.items, .{ .lang = .ts, .max_depth = 1000 });
+    defer tree.deinit();
+    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+    const name_start: u32 = @intCast("declare function f(".len + depth);
+    try expectTreeDiagnostics(&tree, .{
+        .name = "deep signature pattern",
+        .source = source.items,
+        .expect = &.{.{
+            .code = 2371,
+            .start = name_start,
+            .end = name_start + 1,
+            .message = initializer,
+        }},
+    });
+
+    // 同一深度换成实现位就合法，证明上面的命中来自签名判定而不是半路受限
+    source.clearRetainingCapacity();
+    try source.appendSlice(alloc, "function f(");
+    for (0..depth) |_| try source.append(alloc, '[');
+    try source.appendSlice(alloc, "x = 1");
+    for (0..depth) |_| try source.append(alloc, ']');
+    try source.appendSlice(alloc, "): void {}\n");
+    var implementation = try parser.parse(alloc, source.items, .{ .lang = .ts, .max_depth = 1000 });
+    defer implementation.deinit();
+    _ = try parser.semantic.analyze(&implementation, .{ .check = true });
+    try expectTreeDiagnostics(&implementation, .{
+        .name = "deep implementation pattern",
+        .source = source.items,
+        .expect = &.{},
+    });
+}
+
+// 语义预算超过 max_depth 时留一条码 0 的受限诊断；这里直接压低树上的预算，
+// 因为 parser 自己会把更深的源码先挡在解析期。
+test "a binding pattern past the semantic depth budget reports analysis limited" {
+    const alloc = testing.allocator;
+    var tree = try parser.parse(alloc, "declare function f({ a: { b = 1 } }: any): void;\n", .{ .lang = .ts });
+    defer tree.deinit();
+    tree.max_depth = 2;
+    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+    try expectTreeDiagnostics(&tree, .{
+        .name = "binding pattern depth budget",
+        .source = "",
+        .expect = &.{
+            .{
+                .code = 2371,
+                .start = 26,
+                .end = 27,
+                .message = "A parameter initializer is only allowed in a function or constructor implementation.",
+            },
+            .{
+                .code = 0,
+                .start = 26,
+                .end = 27,
+                .message = "Semantic analysis is limited: the binding pattern at nesting depth 3 exceeds the maximum depth of 2.",
+            },
+        },
+    });
+}
+
+// 深 getter 语句树在调高 parser max_depth 后仍能正常判完，且预算跟同一个值走。
+test "a deep getter is still checked at a raised parser budget" {
+    const missing = "A 'get' accessor must return a value.";
+    const alloc = testing.allocator;
+    const depth: usize = 300;
+    var source: std.ArrayList(u8) = .empty;
+    defer source.deinit(alloc);
+    try source.appendSlice(alloc, "const o = { get x() { ");
+    for (0..depth) |_| try source.appendSlice(alloc, "switch (c) { case 0: ");
+    try source.appendSlice(alloc, "break;");
+    for (0..depth) |_| try source.appendSlice(alloc, " }");
+    try source.appendSlice(alloc, " } };\n");
+
+    var tree = try parser.parse(alloc, source.items, .{ .lang = .ts, .max_depth = 1000 });
+    defer tree.deinit();
+    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+    try expectTreeDiagnostics(&tree, .{
+        .name = "deep getter falls off the end",
+        .source = source.items,
+        .expect = &.{.{ .code = 2378, .start = 16, .end = 17, .message = missing }},
+    });
+
+    // 同一深度最内层改成 throw，所有分支都走不完，证明整棵树确实被扫到了
+    source.clearRetainingCapacity();
+    try source.appendSlice(alloc, "const o = { get x() { ");
+    for (0..depth) |_| try source.appendSlice(alloc, "switch (c) { default: ");
+    try source.appendSlice(alloc, "throw 1;");
+    for (0..depth) |_| try source.appendSlice(alloc, " }");
+    try source.appendSlice(alloc, " } };\n");
+    var silent_tree = try parser.parse(alloc, source.items, .{ .lang = .ts, .max_depth = 1000 });
+    defer silent_tree.deinit();
+    _ = try parser.semantic.analyze(&silent_tree, .{ .check = true });
+    try expectTreeDiagnostics(&silent_tree, .{
+        .name = "deep getter always throws",
+        .source = source.items,
+        .expect = &.{},
+    });
+}
+
+// getter 扫描超过预算时发一条码 0 诊断，不把没扫完的分支当成「没有 return」或「能走完」。
+test "a getter past the semantic depth budget reports analysis limited" {
+    const alloc = testing.allocator;
+    var source: std.ArrayList(u8) = .empty;
+    defer source.deinit(alloc);
+
+    const build = struct {
+        fn make(allocator: std.mem.Allocator, out: *std.ArrayList(u8), depth: usize) !void {
+            try out.appendSlice(allocator, "const o = { get x() { ");
+            for (0..depth) |_| try out.appendSlice(allocator, "try { ");
+            try out.appendSlice(allocator, "throw 1;");
+            for (0..depth) |_| try out.appendSlice(allocator, " } catch (e) { throw 2; }");
+            try out.appendSlice(allocator, " } };\n");
+        }
+    };
+
+    // 默认预算下的边界：127 层还没到预算（全部 throw，本来就没有 2378）
+    try build.make(alloc, &source, 127);
+    var below = try parser.parse(alloc, source.items, .{ .lang = .ts });
+    defer below.deinit();
+    _ = try parser.semantic.analyze(&below, .{ .check = true });
+    try expectTreeDiagnostics(&below, .{
+        .name = "getter below depth budget",
+        .source = source.items,
+        .expect = &.{},
+    });
+
+    // 128 层 try 的块把语义深度推到 257，超过 parser 的 256 预算，发受限诊断
+    source.clearRetainingCapacity();
+    try build.make(alloc, &source, 128);
+    var over = try parser.parse(alloc, source.items, .{ .lang = .ts });
+    defer over.deinit();
+    _ = try parser.semantic.analyze(&over, .{ .check = true });
+    try expectTreeDiagnostics(&over, .{
+        .name = "getter past depth budget",
+        .source = source.items,
+        .expect = &.{.{
+            .code = 0,
+            .start = 16,
+            .end = 17,
+            .message = "Semantic analysis is limited: the getter body at nesting depth 257 exceeds the maximum depth of 256.",
+        }},
+    });
+}

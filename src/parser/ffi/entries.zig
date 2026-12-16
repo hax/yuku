@@ -96,6 +96,7 @@ fn treeOf(
     errdefer tree.deinit();
     tree.lang = options.lang;
     tree.source_type = options.source_type;
+    tree.max_depth = options.max_depth;
     try transfer.unpack(gpa, &tree, encoded);
     return tree;
 }
