@@ -19,7 +19,7 @@ The counts are from December 2026, and grow as the suite syncs with upstream.
 
 ## [The corpus]($section.id('corpus'))
 
-[parser-test-suite](https://github.com/yuku-toolchain/parser-test-suite) collects the tests of [Test262](https://github.com/tc39/test262), the [TypeScript](https://github.com/microsoft/TypeScript) compiler, and [Babel](https://github.com/babel/babel), synced with upstream daily.
+[parser-test-suite](https://github.com/hax/parser-test-suite) is this fork's copy of the [upstream suite](https://github.com/yuku-toolchain/parser-test-suite), which collects the tests of [Test262](https://github.com/tc39/test262), the [TypeScript](https://github.com/microsoft/TypeScript) compiler, and [Babel](https://github.com/babel/babel) and syncs with upstream daily. The fork keeps its own classification on top and rebases onto upstream.
 
 | Language   | `pass` | `fail` | `semantic` |
 | ---------- | -----: | -----: | ---------: |
