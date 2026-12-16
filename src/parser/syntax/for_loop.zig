@@ -176,7 +176,12 @@ fn parseForWithExpression(parser: *Parser, start: u32, is_for_await: bool) Error
                         "' statement may not be an optional property access.",
                     .{ .help = "Use '.' instead of '?.'", .code = optionalHeadCode(tag) },
                 );
-            } else try grammar.expressionToPattern(parser, expr, .assignable);
+            } else {
+                const saved_for_in_head = parser.ts_context.for_in_head;
+                defer parser.ts_context.for_in_head = saved_for_in_head;
+                parser.ts_context.for_in_head = tag == .in;
+                try grammar.expressionToPattern(parser, expr, .assignable);
+            }
             return parseForInOfStatementRest(parser, start, expr, is_for_await, tag);
         },
         else => return parseForStatementRest(parser, start, expr, is_for_await),
