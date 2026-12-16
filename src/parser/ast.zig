@@ -63,6 +63,17 @@ pub const Diagnostic = struct {
     suppressible: bool = true,
 };
 
+/// 这段诊断里有没有解析/词法错误。tsc 的判据是 `parseDiagnostics` 非空，对应到
+/// yuku 就是诊断上的 `parse_error` 事实：期望缺失、词法错误由 `reportExpected` /
+/// `reportLexicalError` 统一打标，其余直接报解析错误的发射点在调用点打标。不看
+/// `code`，也不看 `layer`。接收切片是为了让解析闸门在诊断回填到 `Tree` 之前就能调。
+pub fn hasParseError(diagnostics: []const Diagnostic) bool {
+    for (diagnostics) |diagnostic| {
+        if (diagnostic.parse_error) return true;
+    }
+    return false;
+}
+
 /// Source type of a JavaScript or TypeScript file.
 pub const SourceType = enum {
     script,

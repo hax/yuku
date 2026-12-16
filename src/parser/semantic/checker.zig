@@ -480,14 +480,7 @@ pub const Checker = struct {
     /// 诊断数乘进对象数。
     fn hasParseError(self: *Self) bool {
         if (self.parse_error == null) {
-            var has = false;
-            for (self.tree.diagnostics.items) |diagnostic| {
-                if (diagnostic.parse_error) {
-                    has = true;
-                    break;
-                }
-            }
-            self.parse_error = has;
+            self.parse_error = ast.hasParseError(self.tree.diagnostics.items);
         }
         return self.parse_error.?;
     }
