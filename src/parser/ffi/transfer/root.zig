@@ -572,6 +572,29 @@ pub fn enumOf(comptime E: type, bits: anytype) error{InvalidTree}!E {
     return @fromBackingInt(@intCast(bits));
 }
 
+test "serialize a parsed tree with malformed UTF-8" {
+    const source = [_]u8{
+        0xFF, 0xFE, 'v', 0, 'a', 0, 'r', 0, ' ',  0, 'x',  0,
+        '=',  0,    '1', 0, '0', 0, ';', 0, '\r', 0, '\n', 0,
+    };
+    var tree = try parser.parse(std.testing.allocator, &source, .{
+        .lang = .ts,
+        .comments = .attach,
+        .tokens = true,
+    });
+    defer tree.deinit();
+    try std.testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    var offsets: utf16.Offsets = try .init(std.testing.allocator, tree.source);
+    defer offsets.deinit(std.testing.allocator);
+    try std.testing.expectEqual(@as(u32, source.len), offsets.units_len);
+    const sections: Sections = .{ .nodes = true };
+    const out = try std.testing.allocator.alignedAlloc(u8, .of(u32), bufferSize(&tree, sections));
+    defer std.testing.allocator.free(out);
+    try std.testing.expectEqual(out.len, serializeInto(&tree, &offsets, out, sections));
+    const header: *const Header = @ptrCast(@alignCast(out.ptr));
+    try std.testing.expectEqual(@as(u32, source.len), header.source_len);
+}
+
 test {
     _ = utf16;
 }

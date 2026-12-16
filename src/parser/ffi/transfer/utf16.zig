@@ -31,16 +31,24 @@ pub const Offsets = struct {
         errdefer gpa.free(bases);
         const starts = try gpa.alloc(u64, blocks_count);
 
-        var units: u32 = block_first * block_size;
+        var total: u32 = block_first * block_size;
         var carry: u64 = 0;
+        var validity: Utf8Validity = .{};
+        var well_formed = true;
         for (bases, starts, block_first..) |*base, *start, block| {
             const masks = blockMasks(text, block * block_size);
+            if (!validity.check(text, block * block_size, masks)) {
+                well_formed = false;
+                break;
+            }
             start.* = (masks.starts | (masks.four_byte_leads << 1) | carry) & masks.in_text;
             carry = masks.four_byte_leads >> (block_size - 1);
-            base.* = units;
-            units += @popCount(start.*);
+            base.* = total;
+            total += @popCount(start.*);
         }
-        std.debug.assert(units < bytes_len);
+        if (well_formed) std.debug.assert(total < bytes_len);
+        const units = if (well_formed) total else fillMalformed(text, block_first, bases, starts);
+        std.debug.assert(units <= bytes_len);
 
         return .{
             .ascii_len = ascii_len,
@@ -68,34 +76,175 @@ pub const Offsets = struct {
         return units;
     }
 
-    const block_size = 64;
-
-    const Masks = struct { starts: u64, four_byte_leads: u64, in_text: u64 };
-
-    fn blockMasks(text: []const u8, offset: usize) Masks {
-        std.debug.assert(offset <= text.len);
-        var block: [block_size]u8 = @splat(0);
-        const count = @min(block_size, text.len - offset);
-        @memcpy(block[0..count], text[offset..][0..count]);
-
-        var masks: Masks = .{
-            .starts = 0,
-            .four_byte_leads = 0,
-            .in_text = if (count == block_size)
-                ~@as(u64, 0)
-            else
-                (@as(u64, 1) << @intCast(count)) - 1,
-        };
-        inline for (0..block_size / 16) |lane| {
-            const chunk: @Vector(16, u8) = block[lane * 16 ..][0..16].*;
-            const continuation = chunk & @as(@Vector(16, u8), @splat(0xC0)) ==
-                @as(@Vector(16, u8), @splat(0x80));
-            const not_continuation: u16 = ~@as(u16, @bitCast(continuation));
-            const four_byte_lead: u16 = @bitCast(chunk >= @as(@Vector(16, u8), @splat(0xF0)));
-            masks.starts |= @as(u64, not_continuation) << (lane * 16);
-            masks.four_byte_leads |= @as(u64, four_byte_lead) << (lane * 16);
+    fn fillMalformed(text: []const u8, block_first: u32, bases: []u32, starts: []u64) u32 {
+        @memset(starts, 0);
+        var decoder: ReplacementDecoder = .{ .text = text };
+        while (decoder.next()) |event| {
+            markUnitStart(starts, block_first, event.start);
+            if (event.units == 2) markUnitStart(starts, block_first, event.start + 1);
         }
-        return masks;
+        var units: u32 = block_first * block_size;
+        for (bases, starts) |*base, start| {
+            base.* = units;
+            units += @popCount(start);
+        }
+        return units;
+    }
+
+    fn markUnitStart(starts: []u64, block_first: u32, offset: u32) void {
+        if (offset < block_first * block_size) return;
+        const block = @divFloor(offset, block_size) - block_first;
+        starts[block] |= @as(u64, 1) << @intCast(offset % block_size);
+    }
+};
+
+const block_size = 64;
+
+const Masks = struct {
+    starts: u64 = 0,
+    four_byte_leads: u64 = 0,
+    in_text: u64,
+    continuation: u64 = 0,
+    two_leads: u64 = 0,
+    three_leads: u64 = 0,
+    four_leads: u64 = 0,
+    special_leads: u64 = 0,
+    invalid_leads: u64 = 0,
+};
+
+fn blockMasks(text: []const u8, offset: usize) Masks {
+    std.debug.assert(offset <= text.len);
+    var block: [block_size]u8 = @splat(0);
+    const count = @min(block_size, text.len - offset);
+    @memcpy(block[0..count], text[offset..][0..count]);
+
+    var masks: Masks = .{
+        .in_text = if (count == block_size)
+            ~@as(u64, 0)
+        else
+            (@as(u64, 1) << @intCast(count)) - 1,
+    };
+    inline for (0..block_size / 16) |lane| {
+        const chunk: @Vector(16, u8) = block[lane * 16 ..][0..16].*;
+        const continuation = chunk & @as(@Vector(16, u8), @splat(0xC0)) ==
+            @as(@Vector(16, u8), @splat(0x80));
+        const shift = lane * 16;
+        masks.continuation |= @as(u64, @as(u16, @bitCast(continuation))) << shift;
+        masks.starts |= @as(u64, ~@as(u16, @bitCast(continuation))) << shift;
+        masks.four_byte_leads |= leadMask(chunk >= splat(0xF0), shift);
+        masks.two_leads |= leadMask((chunk & splat(0xE0)) == splat(0xC0), shift);
+        masks.three_leads |= leadMask((chunk & splat(0xF0)) == splat(0xE0), shift);
+        masks.four_leads |= leadMask((chunk & splat(0xF8)) == splat(0xF0), shift);
+        masks.special_leads |= leadMask((chunk == splat(0xE0)) | (chunk == splat(0xED)) |
+            (chunk == splat(0xF0)) | (chunk == splat(0xF4)), shift);
+        masks.invalid_leads |= leadMask(((chunk & splat(0xFE)) == splat(0xC0)) | (chunk >= splat(0xF5)), shift);
+    }
+    return masks;
+}
+
+fn splat(value: u8) @Vector(16, u8) {
+    return @splat(value);
+}
+
+fn leadMask(value: @Vector(16, bool), shift: usize) u64 {
+    return @as(u64, @as(u16, @bitCast(value))) << @intCast(shift);
+}
+
+const Utf8Validity = struct {
+    expected: u64 = 0,
+
+    fn check(self: *Utf8Validity, text: []const u8, offset: usize, masks: Masks) bool {
+        const lead_1 = masks.two_leads | masks.three_leads | masks.four_leads;
+        const lead_2 = masks.three_leads | masks.four_leads;
+        const expected = self.expected | lead_1 << 1 | lead_2 << 2 | masks.four_leads << 3;
+        const valid = masks.invalid_leads == 0 and masks.continuation == expected and
+            specialSecondBytes(text, offset, masks.special_leads);
+        self.expected = lead_1 >> 63 | lead_2 >> 62 | masks.four_leads >> 61;
+        return valid;
+    }
+};
+
+fn specialSecondBytes(text: []const u8, offset: usize, leads: u64) bool {
+    var remaining = leads;
+    while (remaining != 0) {
+        const at = offset + @ctz(remaining);
+        if (at + 1 >= text.len) return false;
+        const second = text[at + 1];
+        const valid = switch (text[at]) {
+            0xE0 => second >= 0xA0 and second <= 0xBF,
+            0xED => second >= 0x80 and second <= 0x9F,
+            0xF0 => second >= 0x90 and second <= 0xBF,
+            0xF4 => second >= 0x80 and second <= 0x8F,
+            else => unreachable,
+        };
+        if (!valid) return false;
+        remaining &= remaining - 1;
+    }
+    return true;
+}
+
+fn isWellFormed(text: []const u8) bool {
+    const block_first = @divFloor(asciiPrefixLen(text), block_size);
+    const blocks_count = @divFloor(text.len, block_size) - block_first + 1;
+    var validity: Utf8Validity = .{};
+    for (block_first..block_first + blocks_count) |block| {
+        const offset = block * block_size;
+        if (!validity.check(text, offset, blockMasks(text, offset))) return false;
+    }
+    return true;
+}
+
+const ReplacementDecoder = struct {
+    text: []const u8,
+    index: u32 = 0,
+
+    const Event = struct { start: u32, units: u2 };
+
+    fn next(self: *ReplacementDecoder) ?Event {
+        if (self.index >= self.text.len) return null;
+        const start = self.index;
+        const first = self.text[start];
+        var needed: u32 = undefined;
+        var lower: u8 = 0x80;
+        var upper: u8 = 0xBF;
+        switch (first) {
+            0x00...0x7F => {
+                self.index += 1;
+                return .{ .start = start, .units = 1 };
+            },
+            0xC2...0xDF => needed = 1,
+            0xE0...0xEF => {
+                needed = 2;
+                if (first == 0xE0) lower = 0xA0;
+                if (first == 0xED) upper = 0x9F;
+            },
+            0xF0...0xF4 => {
+                needed = 3;
+                if (first == 0xF0) lower = 0x90;
+                if (first == 0xF4) upper = 0x8F;
+            },
+            else => {
+                self.index += 1;
+                return .{ .start = start, .units = 1 };
+            },
+        }
+        var continuation: u32 = 1;
+        while (continuation <= needed) : (continuation += 1) {
+            const at = start + continuation;
+            if (at >= self.text.len) {
+                self.index = @intCast(self.text.len);
+                return .{ .start = start, .units = 1 };
+            }
+            const byte = self.text[at];
+            if (byte < lower or byte > upper) {
+                self.index = at;
+                return .{ .start = start, .units = 1 };
+            }
+            lower = 0x80;
+            upper = 0xBF;
+        }
+        self.index = start + needed + 1;
+        return .{ .start = start, .units = if (needed == 3) 2 else 1 };
     }
 };
 
@@ -108,20 +257,39 @@ pub const Bytes = struct {
         const ascii_len = asciiPrefixLen(text);
         if (ascii_len == text.len) return .{ .units_len = ascii_len, .starts = &.{} };
 
+        const well_formed = isWellFormed(text);
         var units_len: u32 = 0;
-        for (text) |byte| {
-            if (byte & 0xC0 != 0x80) units_len += 1;
-            if (byte >= 0xF0) units_len += 1;
+        if (well_formed) {
+            for (text) |byte| {
+                if (byte & 0xC0 != 0x80) units_len += 1;
+                if (byte >= 0xF0) units_len += 1;
+            }
+        } else {
+            var decoder: ReplacementDecoder = .{ .text = text };
+            while (decoder.next()) |event| units_len += event.units;
         }
+        std.debug.assert(units_len <= text.len);
         const starts = try gpa.alloc(u32, units_len + 1);
         var unit: u32 = 0;
-        for (text, 0..) |byte, index| {
-            if (byte & 0xC0 == 0x80) continue;
-            starts[unit] = @intCast(index);
-            unit += 1;
-            if (byte >= 0xF0) {
+        if (well_formed) {
+            for (text, 0..) |byte, index| {
+                if (byte & 0xC0 == 0x80) continue;
                 starts[unit] = @intCast(index);
                 unit += 1;
+                if (byte >= 0xF0) {
+                    starts[unit] = @intCast(index);
+                    unit += 1;
+                }
+            }
+        } else {
+            var decoder: ReplacementDecoder = .{ .text = text };
+            while (decoder.next()) |event| {
+                starts[unit] = event.start;
+                unit += 1;
+                if (event.units == 2) {
+                    starts[unit] = event.start;
+                    unit += 1;
+                }
             }
         }
         std.debug.assert(unit == units_len);
@@ -330,6 +498,7 @@ test "Offsets agree with ASCII text and count each sequence's units" {
     try expectOffsets("plain ascii");
     try expectOffsets("\u{E9}");
     try expectOffsets("a\u{E9}b\u{4E2D}c\u{1F600}d");
+    try expectOffsets("\u{800}\u{D7FF}\u{10000}\u{10FFFF}");
     var emoji: [160]u8 = undefined;
     for (0..40) |i| @memcpy(emoji[i * 4 ..][0..4], "\u{1F600}");
     try expectOffsets(&emoji);
@@ -344,4 +513,98 @@ test "Offsets cross 64-byte blocks, including a sequence split between two" {
             try expectOffsets(text[0..]);
         }
     }
+}
+
+fn expectMapping(text: []const u8, expected_offsets: []const u32, expected_starts: []const u32) !void {
+    try testing.expectEqual(text.len + 1, expected_offsets.len);
+    var offsets: Offsets = try .init(testing.allocator, text);
+    defer offsets.deinit(testing.allocator);
+    for (expected_offsets, 0..) |expected, index| {
+        try testing.expectEqual(expected, offsets.at(@intCast(index)));
+    }
+    try testing.expectEqual(expected_starts.len - 1, offsets.units_len);
+
+    var bytes: Bytes = try .init(testing.allocator, text);
+    defer bytes.deinit(testing.allocator);
+    try testing.expectEqual(offsets.units_len, bytes.units_len);
+    try testing.expectEqualSlices(u32, expected_starts, bytes.starts);
+}
+
+test "Offsets and Bytes map malformed UTF-8 to replacement characters" {
+    const Case = struct { text: []const u8, offsets: []const u32, starts: []const u32 };
+    for ([_]Case{
+        .{ .text = "\xFF", .offsets = &.{ 0, 1 }, .starts = &.{ 0, 1 } },
+        .{ .text = "\x80", .offsets = &.{ 0, 1 }, .starts = &.{ 0, 1 } },
+        .{ .text = "\xC0\xAF", .offsets = &.{ 0, 1, 2 }, .starts = &.{ 0, 1, 2 } },
+        .{ .text = "\xE0\x80\x80", .offsets = &.{ 0, 1, 2, 3 }, .starts = &.{ 0, 1, 2, 3 } },
+        .{ .text = "\xED\xA0\x80", .offsets = &.{ 0, 1, 2, 3 }, .starts = &.{ 0, 1, 2, 3 } },
+        .{ .text = "\xF0\x80\x80\x80", .offsets = &.{ 0, 1, 2, 3, 4 }, .starts = &.{ 0, 1, 2, 3, 4 } },
+        .{ .text = "\xF4\x90\x80\x80", .offsets = &.{ 0, 1, 2, 3, 4 }, .starts = &.{ 0, 1, 2, 3, 4 } },
+        .{ .text = "\xF0", .offsets = &.{ 0, 1 }, .starts = &.{ 0, 1 } },
+        .{ .text = "\xF0\x9F\x98", .offsets = &.{ 0, 1, 1, 1 }, .starts = &.{ 0, 3 } },
+        .{ .text = "\xF0(\x8A\xBC", .offsets = &.{ 0, 1, 2, 3, 4 }, .starts = &.{ 0, 1, 2, 3, 4 } },
+        .{ .text = "\xE1\x80A", .offsets = &.{ 0, 1, 1, 2 }, .starts = &.{ 0, 2, 3 } },
+        .{ .text = "\xFF\xFEv\x00", .offsets = &.{ 0, 1, 2, 3, 4 }, .starts = &.{ 0, 1, 2, 3, 4 } },
+        .{
+            .text = "a\u{1F600}b",
+            .offsets = &.{ 0, 1, 2, 3, 3, 3, 4 },
+            .starts = &.{ 0, 1, 1, 5, 6 },
+        },
+    }) |case| try expectMapping(case.text, case.offsets, case.starts);
+}
+
+test "Offsets and Bytes agree with replacement decoding on arbitrary bytes" {
+    var prng: std.Random.DefaultPrng = .init(0x59FF_D6BE);
+    const random = prng.random();
+    for (0..2000) |_| {
+        var text: [96]u8 = undefined;
+        const len = random.uintLessThan(usize, text.len + 1);
+        random.bytes(text[0..len]);
+        const lossy = try std.fmt.allocPrint(testing.allocator, "{f}", .{std.unicode.fmtUtf8(text[0..len])});
+        defer testing.allocator.free(lossy);
+        const expected_units = try std.unicode.calcUtf16LeLen(lossy);
+
+        var offsets: Offsets = try .init(testing.allocator, text[0..len]);
+        defer offsets.deinit(testing.allocator);
+        try testing.expectEqual(@as(u32, @intCast(expected_units)), offsets.units_len);
+        var previous: u32 = 0;
+        for (0..len + 1) |index| {
+            const unit = offsets.at(@intCast(index));
+            try testing.expect(unit >= previous);
+            previous = unit;
+        }
+        try testing.expectEqual(expected_units, previous);
+
+        var bytes: Bytes = try .init(testing.allocator, text[0..len]);
+        defer bytes.deinit(testing.allocator);
+        try testing.expectEqual(offsets.units_len, bytes.units_len);
+        if (bytes.starts.len == 0) {
+            try testing.expectEqual(len, bytes.units_len);
+        } else {
+            for (bytes.starts[0..bytes.units_len], 0..) |start, unit| {
+                if (unit > 0 and bytes.starts[unit - 1] == start) continue;
+                try testing.expectEqual(@as(u32, @intCast(unit)), offsets.at(start));
+            }
+        }
+        try testing.expectEqual(@as(u32, @intCast(len)), bytes.at(bytes.units_len));
+    }
+}
+
+test "malformed UTF-8 keeps four-byte mappings across a block boundary" {
+    var text: [68]u8 = @splat('a');
+    @memcpy(text[63..67], "\u{1F600}");
+    text[67] = 0xFF;
+    var offsets: Offsets = try .init(testing.allocator, &text);
+    defer offsets.deinit(testing.allocator);
+    for ([_]u32{ 63, 64, 65, 65, 65, 66 }, 63..) |expected, index| {
+        try testing.expectEqual(expected, offsets.at(@intCast(index)));
+    }
+    try testing.expectEqual(@as(u32, 66), offsets.units_len);
+
+    var bytes: Bytes = try .init(testing.allocator, &text);
+    defer bytes.deinit(testing.allocator);
+    try testing.expectEqual(@as(u32, 63), bytes.starts[63]);
+    try testing.expectEqual(@as(u32, 63), bytes.starts[64]);
+    try testing.expectEqual(@as(u32, 67), bytes.starts[65]);
+    try testing.expectEqual(@as(u32, 68), bytes.starts[66]);
 }
