@@ -277,6 +277,7 @@ describe("resolution", () => {
     const project = projectOf(files, { semanticErrors: true });
     expect(project.diagnostics.map((d) => `${d.path}: ${d.message}`)).toEqual([
       "a.ts: Cannot redeclare block-scoped variable 'x'.",
+      "a.ts: Cannot redeclare block-scoped variable 'x'.",
       "b.ts: Module './a' has no exported member 'y'",
     ]);
   });

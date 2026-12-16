@@ -419,11 +419,14 @@ pub const Symbol = struct {
         pub const block_scoped_var: Flags = value_space;
         pub const function_scoped_var: Flags =
             value_space.without(.{ .function_scoped_var = true, .function = true });
-        /// A TypeScript function.
+        /// A TypeScript function，与 class 合并后由 TS2813/TS2814 判定。
         pub const function: Flags =
-            value_space.without(.{ .function = true, .value_module = true });
-        pub const class: Flags =
-            value_space.merge(type_space).without(.{ .value_module = true, .interface = true });
+            value_space.without(.{ .function = true, .value_module = true, .class = true });
+        pub const class: Flags = value_space.merge(type_space).without(.{
+            .value_module = true,
+            .interface = true,
+            .function = true,
+        });
         pub const interface: Flags = type_space.without(.{ .interface = true, .class = true });
         pub const type_alias: Flags = type_space;
         pub const regular_enum: Flags =
@@ -1385,11 +1388,7 @@ pub const SymbolTracker = struct {
 
         /// Whether the declaration cannot merge into a symbol with `flags`.
         pub fn conflicts(self: PendingBinding, flags: Symbol.Flags) bool {
-            var excludes = self.excludes;
-            // a class and a function merge only when the class is ambient
-            if (self.flags.class and self.flags.ambient) excludes.function = false;
-            if (self.flags.function and flags.class and flags.ambient) excludes.class = false;
-            return flags.intersects(excludes);
+            return flags.intersects(self.excludes);
         }
     };
 
@@ -1536,6 +1535,8 @@ pub const SymbolTracker = struct {
                 const cls = data.class;
                 const target = scope.get(scope.current).parent;
                 self.pending = .of(.class, cls.declare or self.ambient, target);
+                // JS 没有 TS 的 class/function 合并规则，仍按普通重名拒绝
+                if (!self.tree.isTs()) self.pending.excludes.function = true;
                 self.pending.excludes = self.pending.excludes.merge(self.excluded_imports);
                 // expression names are local
                 if (cls.type != .class_declaration) self.export_state = .none;

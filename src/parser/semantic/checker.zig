@@ -119,18 +119,16 @@ pub const Checker = struct {
         }
 
         try self.checkRedeclaration(node, name, flags, ctx);
-        // 重声明与 TS2481 都要看绑定完成后的名字表，这里只记声明事实
-        if (self.tsRulesOn(ctx)) {
-            try self.hoist_decls.append(self.allocator, .{
-                .name = name,
-                .node = node,
-                .pending = ctx.symbols.pending,
-                .decl_scope = ctx.scope.current,
-                .function_first = isFunctionFirstBinding(ctx.tree, &ctx.path, node),
-                .start = ctx.tree.span(node).start,
-            });
-            if (flags.isHoistingVar()) self.has_hoisting_var = true;
-        }
+        // 重声明与 TS2481 都要看绑定完成后的名字表，这里只记声明事实；JS 的同一套表也要供 TS2481 用
+        try self.hoist_decls.append(self.allocator, .{
+            .name = name,
+            .node = node,
+            .pending = ctx.symbols.pending,
+            .decl_scope = ctx.scope.current,
+            .function_first = isFunctionFirstBinding(ctx.tree, &ctx.path, node),
+            .start = ctx.tree.span(node).start,
+        });
+        if (flags.isHoistingVar()) self.has_hoisting_var = true;
 
         switch (ctx.symbols.export_state) {
             .named => try self.recordExportedName(name, node, ctx, exportForm(flags, ctx)),
@@ -1578,7 +1576,7 @@ pub const Checker = struct {
         // 留在 syntax/ts，这里只把事实交过去。
         if (self.tree.isTs()) {
             try ts_syntax.checkFilePlacement(self.tree, self.hasModuleSyntax(), &late);
-            for (self.ts_module_exports.values()) |*exports| try exports.checkCollisions(self.tree, &late);
+            for (self.ts_module_exports.values()) |*exports| try exports.checkCollisions(self.tree, self.allocator, &late);
             for (self.ts_import_aliases.items) |node| {
                 try ts_rules.checkImportAlias(
                     self.tree,
@@ -1607,7 +1605,7 @@ pub const Checker = struct {
         try self.ts_exports.checkRedeclaredExports(self.tree, self.allocator);
         try self.ts_exports.checkSpecifiers(self.tree, self.allocator, symbols);
         late.clearRetainingCapacity();
-        try self.ts_exports.checkCollisions(self.tree, &late);
+        try self.ts_exports.checkCollisions(self.tree, self.allocator, &late);
         try self.ts_exports.checkMixedExports(self.tree, self.allocator, &late);
         var namespaces = self.ts_namespace_exports.valueIterator();
         while (namespaces.next()) |exports| {
@@ -1678,12 +1676,18 @@ pub const Checker = struct {
                 ctx.symbols.symbol(existing_id).scope;
             if (!sharesBlockScopedScope(ctx, block_scope)) return;
         }
-        // TS 里不同表的声明不构成重声明：跨表的名字解析由 TS2481 判，其余跨表冲突 tsc 不报
+        // TS 里不同表的声明不构成重声明：跨表的名字解析由 TS2481 判，其余跨表冲突 tsc 不报。
+        // 非简单 catch 参数与体内 `var`/函数的冲突是 ECMAScript 早错误，不按表失配压掉。
         var table_mismatch = false;
         if (self.tsRulesOn(ctx)) {
-            const pending_table = ts_rules.declarationTableKey(ctx, ctx.symbols.pending.scope, name);
-            const existing_table = ts_rules.symbolTableKey(ctx, existing_id);
-            table_mismatch = pending_table != existing_table;
+            const existing_scope = ctx.scope.get(ctx.symbols.symbol(existing_id).scope);
+            const catch_early = existing.catch_var and
+                !binder.isSimpleCatch(ctx.tree, existing_scope);
+            if (!catch_early) {
+                const pending_table = ts_rules.declarationTableKey(ctx, ctx.symbols.pending.scope, name);
+                const existing_table = ts_rules.symbolTableKey(ctx, existing_id);
+                table_mismatch = pending_table != existing_table;
+            }
         }
         try self.redeclarations.append(self.allocator, .{
             .node = node,
@@ -1694,13 +1698,12 @@ pub const Checker = struct {
     }
 
     /// tsc 的 binder 在冲突的每个相关声明位各报一条；符号表要走完整份文件才齐，统一在这里结算。
-    /// 名字表冲突交给按表重建的 `buildHoistTables`，表没覆盖到的（重复参数、JS）走事件闭包。
+    /// 名字表既供 TS 的表冲突，也供 TS/JS 的 TS2481；JS 的重声明仍走事件闭包，免得同一声明位报两遍。
     fn finishRedeclarations(self: *Self, ctx: *const Ctx) Error!void {
         const tree = self.tree;
         const allocator = self.allocator;
         const ts_rules_on = self.tsRulesOn(ctx);
-        if (!ts_rules_on and self.redeclarations.items.len == 0) return;
-        if (ts_rules_on and self.redeclarations.items.len == 0 and !self.has_hoisting_var) return;
+        if (self.redeclarations.items.len == 0 and !self.has_hoisting_var) return;
 
         var seen: SeenDiagnostics = .empty;
         defer seen.deinit(allocator);
@@ -1715,22 +1718,18 @@ pub const Checker = struct {
         var fresh: std.ArrayList(ast.Diagnostic) = .empty;
         defer fresh.deinit(allocator);
 
-        if (ts_rules_on) {
-            var tables = try ts_rules.buildHoistTables(allocator, ctx, self.hoist_decls.items);
-            defer tables.deinit();
-            try self.emitTableConflicts(&tables, &seen, &fresh);
-            try ts_rules.reportHoistingVars(
-                tree,
-                allocator,
-                ctx,
-                self.hoist_decls.items,
-                tables.entries,
-                &fresh,
-            );
-            try self.settleEventGroups(ctx, &tables.covered, &seen, &fresh);
-        } else {
-            try self.settleEventGroups(ctx, null, &seen, &fresh);
-        }
+        var tables = try ts_rules.buildHoistTables(allocator, ctx, self.hoist_decls.items);
+        defer tables.deinit();
+        if (ts_rules_on) try self.emitTableConflicts(&tables, &seen, &fresh);
+        try ts_rules.reportHoistingVars(
+            tree,
+            allocator,
+            ctx,
+            self.hoist_decls.items,
+            tables.entries,
+            &fresh,
+        );
+        try self.settleEventGroups(ctx, if (ts_rules_on) &tables.covered else null, &seen, &fresh);
         if (fresh.items.len == 0) return;
         try self.insertLateExportDiagnostics(fresh.items);
     }
@@ -1795,8 +1794,8 @@ pub const Checker = struct {
         }
     }
 
-    /// 表模型覆盖不到的重声明（重复参数、JS）：按冲突事件把跨作用域的符号并成一组，
-    /// 在每个声明位各发一条。TS 里已被表模型结算（含故意压掉）的节点跳过。
+    /// 表模型没结算的重声明（重复参数、JS）：按冲突事件把跨作用域的符号并成一组，
+    /// 在冲突两侧各发一条。TS 里已被表模型结算（含故意压掉）的节点跳过。
     fn settleEventGroups(
         self: *Self,
         ctx: *const Ctx,
@@ -1829,9 +1828,15 @@ pub const Checker = struct {
         defer node_flags.deinit(allocator);
         var dsu: std.AutoHashMapUnmanaged(binder.SymbolId, binder.SymbolId) = .empty;
         defer dsu.deinit(allocator);
+        // 冲突对只含事件节点与该符号的首个声明；同一符号里允许并存的其它声明（如函数参数
+        // 与体内 `var`）不能跟着当冲突位报出去。
+        var conflict_nodes: std.AutoHashMapUnmanaged(NodeIndex, void) = .empty;
+        defer conflict_nodes.deinit(allocator);
         for (self.redeclarations.items) |event| {
             if (!node_symbol.contains(event.node)) continue;
             try node_flags.put(allocator, event.node, event.flags);
+            try conflict_nodes.put(allocator, event.node, {});
+            try conflict_nodes.put(allocator, symbols.firstDeclOf(event.existing), {});
             const node_sym = node_symbol.get(event.node) orelse .none;
             try symbolUnion(
                 allocator,
@@ -1887,6 +1892,7 @@ pub const Checker = struct {
             const root = try symbolFind(&dsu, allocator, pair.symbol);
             const group_index = root_group.get(root) orelse continue;
             const group = &groups.items[group_index];
+            if (!conflict_nodes.contains(pair.node)) continue;
             try group.decls.append(allocator, pair.node);
             const symbol_flags = symbols.symbol(pair.symbol).flags;
             if (symbol_flags.function) group.functions = true;
