@@ -244,7 +244,7 @@ fn parseExtendsClause(
 
     // 空列表（`extends {}` 把 `{}` 当类体、`extends` 后面直接收在容器结尾）：tsc 照样
     // 建一条空子句，checker 报 TS1097，类体照常读 —— 不能拿 `{` 当父类读掉
-    if (!canStartSuperClass(parser)) {
+    if (!ts_decl.isStartOfHeritageItem(parser)) {
         const at = parser.prev_token_end;
         try rules.add(.{ .start = at, .end = at }, .extends_list_empty);
         return;
@@ -264,7 +264,7 @@ fn parseExtendsClause(
     while (true) {
         const separator = parser.current_token;
         if (try parser.eat(.comma) orelse return null) {
-            if (!canStartSuperClass(parser)) {
+            if (!ts_decl.isStartOfHeritageItem(parser)) {
                 try rules.add(separator.span, .trailing_comma);
                 return;
             }
@@ -278,7 +278,7 @@ fn parseExtendsClause(
                     return;
                 }
                 try parser.advance() orelse return null;
-                if (!canStartSuperClass(parser)) {
+                if (!ts_decl.isStartOfHeritageItem(parser)) {
                     // 箭头后若已到外层分隔符，不再报一条缺类体。
                     switch (parser.current_token.tag) {
                         .comma, .semicolon, .right_paren, .right_bracket, .right_brace => {
@@ -290,7 +290,7 @@ fn parseExtendsClause(
                 }
             } else {
                 // 不能为了补逗号把类体或类表达式的外层标记读成 heritage 项。
-                if (separator.tag == .left_brace or !canStartSuperClass(parser)) return;
+                if (separator.tag == .left_brace or !ts_decl.isStartOfHeritageItem(parser)) return;
                 try reportMissingHeritageComma(parser, separator.span);
             }
         }
@@ -410,23 +410,6 @@ const ExtendsEntry = struct {
     expression: ast.NodeIndex,
     type_arguments: ast.NodeIndex,
 };
-
-/// super class 那个位置还能从哪起。子句项判据是共享的（见 `isStartOfHeritageItem`），
-/// 但 `extends` 的元素位是表达式：`parseExtendsEntry` 走
-/// `parseLeftHandSideExpression`，`implements` / 接口的类型引用位只读名字。两处差三个
-/// 标记，都在这里补：
-///
-/// - `.slash` / `.slash_assign`：这个位置从运算符标记直接起正则表达式
-///   （`expressions.zig` 的 `.slash, .slash_assign => parseRegExpLiteral`，`/x/` 与
-///   `/=/` 都算）。共享判据里列的是**重扫过**的 `.regex_literal`：`implements` 那边先
-///   读名字、到不了正则，这一条只在这里成立。
-/// - `.less_than`：类型断言与 JSX 只在表达式位成立，同样读不了名字。
-fn canStartSuperClass(parser: *Parser) bool {
-    return parser.at(.less_than) or
-        parser.at(.slash) or
-        parser.at(.slash_assign) or
-        ts_decl.isStartOfHeritageItem(parser);
-}
 
 /// `extends Base<T>` 里 tsc 把 instance 化成 `Base` + 类型实参：这里同样拆开，好让
 /// super class 与它自己的类型实参分开进树。
