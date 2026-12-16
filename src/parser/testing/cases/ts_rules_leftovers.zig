@@ -17,11 +17,12 @@ const Expected = struct { code: u16, start: u32, end: u32, message: []const u8 }
 const Case = struct {
     name: []const u8,
     source: []const u8,
+    lang: ast.Lang = .ts,
     expect: []const Expected,
 };
 
 fn expectDiagnostics(case: Case) !void {
-    var tree = try parser.parse(testing.allocator, case.source, .{ .lang = .ts });
+    var tree = try parser.parse(testing.allocator, case.source, .{ .lang = case.lang });
     defer tree.deinit();
     _ = try parser.semantic.analyze(&tree, .{ .check = true });
     try expectTreeDiagnostics(&tree, case);
@@ -1692,5 +1693,46 @@ test "legal duplicate var declarations stay silent after both bind" {
             .{ .code = 2300, .start = 4, .end = 5, .message = "Duplicate identifier 'x'." },
             .{ .code = 2300, .start = 11, .end = 12, .message = "Duplicate identifier 'x'." },
         },
+    });
+}
+
+// JS 的块级 var 冲突与 TS 走同一套名字表：报在 var 名上的是 TS2481。函数体里两边同属
+// 一张表，只报 TS2451；负例走到同一个判定（同一形状换成块就出 2481）。
+test "js hoisting vars use the shared table" {
+    const block = "Cannot redeclare block-scoped variable 'x'.";
+    const outer = "Cannot initialize outer scoped variable 'x' in the same scope as" ++
+        " block scoped declaration 'x'.";
+    try expectDiagnostics(.{
+        .name = "js block let and var",
+        .source = "{ let x; var x; }\n",
+        .lang = .js,
+        .expect = &.{.{ .code = 2481, .start = 13, .end = 14, .message = outer }},
+    });
+    try expectDiagnostics(.{
+        .name = "js function body let and var",
+        .source = "function f() { let x; var x; }\n",
+        .lang = .js,
+        .expect = &.{
+            .{ .code = 2451, .start = 19, .end = 20, .message = block },
+            .{ .code = 2451, .start = 26, .end = 27, .message = block },
+        },
+    });
+}
+
+// 非简单 catch 参数与体内 `var` 是 ECMAScript 早错误，只报冲突对的两侧；外层同名参数
+// 与 `var` 本来可以并存，不能跟着报。简单 catch 参数的 annex B 豁免是负例。
+test "a destructured catch parameter reports only the conflicting var" {
+    try expectDiagnostics(.{
+        .name = "destructured catch parameter and var",
+        .source = "function f(x) { try {} catch ({ x }) { var x; } }\n",
+        .expect = &.{
+            .{ .code = 2300, .start = 32, .end = 33, .message = "Duplicate identifier 'x'." },
+            .{ .code = 2300, .start = 43, .end = 44, .message = "Duplicate identifier 'x'." },
+        },
+    });
+    try expectDiagnostics(.{
+        .name = "simple catch parameter allows the var",
+        .source = "function f() { try {} catch (x) { var x; } }\n",
+        .expect = &.{},
     });
 }
