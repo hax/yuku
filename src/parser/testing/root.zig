@@ -12,6 +12,7 @@ test {
     _ = @import("cases/diagnostic_matrix.zig");
     _ = @import("cases/ts_rules.zig");
     _ = @import("cases/ts_rules_leftovers.zig");
+    _ = @import("cases/for_in_write.zig");
     _ = @import("cases/ts_placement.zig");
     _ = @import("cases/ts_directives.zig");
     _ = @import("cases/recovery.zig");

@@ -328,16 +328,14 @@ fn optionalChainWriteMessage(comptime context: PatternContext) []const u8 {
 }
 
 /// `with` 的 body 里 tsc 的 binder 不跑，它负责的写位规则（TS2779 与赋值目标那条）
-/// 在那里不报；绑定位置的报错是 parser 自己的规则，body 里照报（实测 inside/outside
-/// 只差 `with` 自己的 1101，1005 一条不少）。所以闸门只跟着 `.assignable` 走。
+/// 在那里不报；TS 文件的 `for...in` 解构头由 checker 报 TS2491，转换出来的写位
+/// tsc 一条也不报（显式 `=` 的写位在表达式那一遍已经报过）。绑定位置的报错是
+/// parser 自己的规则，两处都照报（实测 inside/outside 只差 `with` 自己的 1101，
+/// 1005 一条不少），所以闸门只跟着 `.assignable` 走。
 inline fn skipsWriteReport(parser: *const Parser, comptime context: PatternContext) bool {
-    return context == .assignable and ts_statements.skipsEarlyErrors(parser);
-}
-
-/// `for...in` 的解构头由 checker 报 TS2491：tsc 不再把转换出来的元素当赋值目标报
-/// 可选链写位（显式 `=` 的写位在表达式那一遍已经报过）；其余模式转换规则照旧。
-inline fn skipsOptionalChainWrite(parser: *const Parser, comptime context: PatternContext) bool {
-    return context == .assignable and parser.ts_context.for_in_head;
+    return context == .assignable and
+        (ts_statements.skipsEarlyErrors(parser) or
+            (parser.ts_context.for_in_head and ts_statements.fileIsTs(parser)));
 }
 
 /// 这个表达式此刻是不是当前赋值符的左操作数，而它又不是 `LeftHandSideExpression`。
@@ -412,16 +410,19 @@ pub fn expressionToPatternWithEdits(
         },
 
         .assignment_expression => |assign| {
-            if (assign.operator != .assign) return parser.report(
-                parser.tree.span(expr),
-                "Only '=' can assign a default value in a destructuring pattern",
-                .{
-                    .help = "Replace the operator with '='",
-                    // 绑定图案由 tsc 的 parser 直接解析，这个写位是 parse 错（1181/1005）；
-                    // 赋值目标位归 binder 的 2364，文件有解析错误时照报
-                    .parse_error = context == .binding,
-                },
-            );
+            if (assign.operator != .assign) {
+                if (skipsWriteReport(parser, context)) return;
+                return parser.report(
+                    parser.tree.span(expr),
+                    "Only '=' can assign a default value in a destructuring pattern",
+                    .{
+                        .help = "Replace the operator with '='",
+                        // 绑定图案由 tsc 的 parser 直接解析，这个写位是 parse 错（1181/1005）；
+                        // 赋值目标位归 binder 的 2364，文件有解析错误时照报
+                        .parse_error = context == .binding,
+                    },
+                );
+            }
             // 赋值符的左侧写位在表达式那一遍就报过了（`parseAssignmentExpression` 对
             // 每个 `=` 的左值都跑一次转换）。这里再下潜一次会就同一个链发第二条
             // TS2779；绑定位置报的是另一条规则，仍要下潜。
@@ -461,11 +462,10 @@ pub fn expressionToPatternWithEdits(
             }, edits);
         },
 
-        // `with` 的 body 里 binder 不跑，TS2779 在那里不报（tsc 7.1.0-beta 实测：
-        // 链写、括号、断言、复合赋值、解构目标各形态都只剩 1101）；绑定位置的同一条
-        // 链照报，那里 tsc 报的是 parse 级的 1005
-        .chain_expression => if (!skipsWriteReport(parser, context) and
-            !skipsOptionalChainWrite(parser, context)) try parser.report(
+        // `with` 的 body 与 TS 的 `for...in` 解构头里 binder 写位都不报（tsc 7.1.0-beta
+        // 实测：`with` 的 body 里链写、括号、断言、复合赋值、解构目标各形态都只剩 1101）；
+        // 绑定位置的同一条链照报，那里 tsc 报的是 parse 级的 1005
+        .chain_expression => if (!skipsWriteReport(parser, context)) try parser.report(
             parser.tree.span(expr),
             optionalChainWriteMessage(context),
             .{
@@ -496,10 +496,9 @@ pub fn expressionToPatternWithEdits(
                 .{ .help = "Remove the assertion", .parse_error = true },
             );
         } else if (!expressions.isSimpleAssignmentTarget(parser, expr)) {
-            // 断言的写位同样归 binder，`with` 的 body 里 2779 与 2364 都不报
+            // 断言的写位同样归 binder，`with` 的 body 与 TS 的 for-in 图案头里都不报
             if (skipsWriteReport(parser, context)) return;
             const chain = expressions.isOptionalChainOperand(parser, expr);
-            if (chain and skipsOptionalChainWrite(parser, context)) return;
             try parser.report(
                 parser.tree.span(expr),
                 if (chain)
@@ -522,10 +521,10 @@ pub fn expressionToPatternWithEdits(
 
             if (!expressions.isSimpleAssignmentTarget(parser, paren.expression)) {
                 // 诊断覆盖整个写位目标，括号也算，tsc 的 2779 / 2364 都如此；
-                // `with` 的 body 里两条都不报
+                // `with` 的 body 与 TS 的 for-in 图案头里都不报
                 if (skipsWriteReport(parser, context)) return;
                 const chain = expressions.isOptionalChainOperand(parser, paren.expression);
-                if (!(chain and skipsOptionalChainWrite(parser, context))) return parser.report(
+                return parser.report(
                     parser.tree.span(expr),
                     if (chain)
                         optionalChainWriteMessage(context)
