@@ -1364,12 +1364,18 @@ pub const SymbolTracker = struct {
 
     pub const ExportState = enum { none, named, default };
 
+    /// namespace 体的运行时状态，对应 tsc 的 ModuleInstanceState：只有 `const enum` 的体
+    /// 仍占值空间（可合并），但默认不发射值；TS2434 只把 `instantiated` 算作实例化。
+    pub const NamespaceState = enum { non_instantiated, const_enum_only, instantiated };
+
     /// The declaration context for the next `binding_identifier`.
     pub const PendingBinding = struct {
         flags: Symbol.Flags = .{},
         excludes: Symbol.Flags = .{},
         scope: ScopeId = .root,
         block_function: bool = false,
+        /// namespace 声明的 ModuleInstanceState；其它声明保持默认值
+        namespace_state: NamespaceState = .non_instantiated,
 
         fn of(
             comptime kind: std.meta.DeclEnum(Symbol.Excludes),
@@ -1600,10 +1606,13 @@ pub const SymbolTracker = struct {
                 const decl = data.ts_module_declaration;
                 const ambient = decl.declare or self.ambient;
                 self.body_owner = .none;
-                self.pending = if (try self.isNamespaceInstantiated(decl.body, path))
-                    .of(.value_module, ambient, scope.current)
+                const state = try self.namespaceState(decl.body, path);
+                // 只有 const enum 的 namespace 仍占值空间，符号位与 tsc 的 ValueModule 一致
+                self.pending = if (state == .non_instantiated)
+                    .of(.namespace_module, ambient, scope.current)
                 else
-                    .of(.namespace_module, ambient, scope.current);
+                    .of(.value_module, ambient, scope.current);
+                self.pending.namespace_state = state;
                 if (decl.declare) self.ambient = true;
             },
 
@@ -2061,22 +2070,25 @@ pub const SymbolTracker = struct {
     }
 
     // body-less ambient modules are instantiated by spec
-    fn isNamespaceInstantiated(
+    fn namespaceState(
         self: *SymbolTracker,
         body: NodeIndex,
         path: []const NodeIndex,
-    ) Allocator.Error!bool {
+    ) Allocator.Error!NamespaceState {
         self.namespace_path = path;
         self.namespace_lists.clearRetainingCapacity();
         const outer = in_path | @as(u32, @intCast(path.len));
-        if (try self.addNamespaceBody(body, outer, false)) return true;
+        if (try self.addNamespaceBody(body, outer, false)) return .instantiated;
+        var state: NamespaceState = .non_instantiated;
         var index: u32 = 0;
         while (index < self.namespace_lists.items.len) : (index += 1) {
             for (self.namespace_lists.items[index].items) |stmt| {
-                if (try self.isInstantiatingStatement(stmt, index, false)) return true;
+                const stmt_state = try self.moduleStateOfStatement(stmt, index, false);
+                if (stmt_state == .instantiated) return .instantiated;
+                if (stmt_state == .const_enum_only) state = .const_enum_only;
             }
         }
-        return false;
+        return state;
     }
 
     fn addNamespaceBody(
@@ -2098,48 +2110,57 @@ pub const SymbolTracker = struct {
         return false;
     }
 
-    fn isInstantiatingStatement(
+    fn moduleStateOfStatement(
         self: *SymbolTracker,
         idx: NodeIndex,
         list: u32,
         comptime found: bool,
-    ) Allocator.Error!bool {
+    ) Allocator.Error!NamespaceState {
         switch (self.tree.data(idx)) {
             .ts_interface_declaration,
             .ts_type_alias_declaration,
             .ts_import_equals_declaration,
             => {},
-            .ts_module_declaration => |m| return self.addNamespaceBody(m.body, list, found),
-            .ts_global_declaration => |g| return self.addNamespaceBody(g.body, list, found),
+            .ts_module_declaration => |m| return if (try self.addNamespaceBody(m.body, list, found))
+                .instantiated
+            else
+                .non_instantiated,
+            .ts_global_declaration => |g| return if (try self.addNamespaceBody(g.body, list, found))
+                .instantiated
+            else
+                .non_instantiated,
+            // const enum 不发射值，但仍占值空间，只到 ConstEnumOnly
+            .ts_enum_declaration => |e| return if (e.is_const) .const_enum_only else .instantiated,
             .export_named_declaration => |e| {
                 // `export declare` is a type-only export of a value
                 if (e.declaration != .null) {
-                    if (self.tree.data(e.declaration) == .ts_import_equals_declaration) return true;
-                    return self.isInstantiatingStatement(e.declaration, list, found);
+                    if (self.tree.data(e.declaration) == .ts_import_equals_declaration) return .instantiated;
+                    return self.moduleStateOfStatement(e.declaration, list, found);
                 }
-                if (e.export_kind == .type) return false;
-                return e.source != .null or try self.exportsValue(e.specifiers, list);
+                if (e.export_kind == .type) return .non_instantiated;
+                if (e.source != .null) return .instantiated;
+                return self.exportsState(e.specifiers, list);
             },
-            // const enums included, as in tsc
-            else => return true,
+            else => return .instantiated,
         }
-        return false;
+        return .non_instantiated;
     }
 
     // `export { x }` exports a value unless x is declared only as types, in the nearest
     // statement list around it that declares x
-    fn exportsValue(
+    fn exportsState(
         self: *SymbolTracker,
         specifiers: ast.IndexRange,
         list: u32,
-    ) Allocator.Error!bool {
+    ) Allocator.Error!NamespaceState {
         const tree = self.tree;
+        var state: NamespaceState = .non_instantiated;
         for (tree.extra(specifiers)) |specifier| {
             const spec = tree.data(specifier).export_specifier;
             if (spec.export_kind == .type) continue;
             const name = switch (tree.data(spec.local)) {
                 .identifier_reference => |id| tree.string(id.name),
-                else => return true,
+                else => return .instantiated,
             };
             var level = list;
             const found = while (level != no_list) {
@@ -2148,15 +2169,17 @@ pub const SymbolTracker = struct {
                 for (statements) |stmt| {
                     if (!declaresName(tree, stmt, name)) continue;
                     declared = true;
-                    if (tree.data(stmt) == .ts_import_equals_declaration) return true;
-                    if (try self.isInstantiatingStatement(stmt, level, true)) return true;
+                    if (tree.data(stmt) == .ts_import_equals_declaration) return .instantiated;
+                    const stmt_state = try self.moduleStateOfStatement(stmt, level, true);
+                    if (stmt_state == .instantiated) return .instantiated;
+                    if (stmt_state == .const_enum_only) state = .const_enum_only;
                 }
                 if (declared) break true;
                 level = outer;
             } else false;
-            if (!found) return true;
+            if (!found) return .instantiated;
         }
-        return false;
+        return state;
     }
 
     fn statementsAt(self: *const SymbolTracker, level: u32) struct { []const NodeIndex, u32 } {
