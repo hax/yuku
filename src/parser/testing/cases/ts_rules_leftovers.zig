@@ -1736,3 +1736,146 @@ test "a destructured catch parameter reports only the conflicting var" {
         .expect = &.{},
     });
 }
+
+// 同名 namespace 体的未导出子声明各在本体本地表里：跨体不合并（A/D 沉默），同体仍按
+// class / enum 与 namespace 成员表报 TS2300（B/E 孪生证明规则确实走到）。
+test "namespace bodies keep local children in separate tables" {
+    const duplicate = "Duplicate identifier 'x'.";
+    try expectDiagnostics(.{
+        .name = "local table boundaries and same-body member conflicts",
+        .source =
+        \\namespace A { class C { static x = 1; } }
+        \\namespace A { namespace C { export var x = 2; } }
+        \\namespace B { class C { static x = 1; } namespace C { export var x = 2; } }
+        \\namespace D { enum C { x = 1 } }
+        \\namespace D { namespace C { export var x = 2; } }
+        \\namespace E { enum C { x = 1 } namespace C { export var x = 2; } }
+        \\
+        ,
+        .expect = &.{
+            .{ .code = 2300, .start = 123, .end = 124, .message = duplicate },
+            .{ .code = 2300, .start = 157, .end = 158, .message = duplicate },
+            .{ .code = 2300, .start = 274, .end = 275, .message = duplicate },
+            .{ .code = 2300, .start = 307, .end = 308, .message = duplicate },
+        },
+    });
+}
+
+// ambient module 的符号表按解码后的模块名共享，引号写法不改变名字；不同模块名各在各的
+// 表里（n/o 沉默是同一源码里的孪生对照）。
+test "ambient module tables follow the decoded module name" {
+    const duplicate = "Duplicate identifier 'x'.";
+    try expectDiagnostics(.{
+        .name = "quoted module names normalize and split by name",
+        .source =
+        \\declare module "m" { class C { static x: number; } }
+        \\declare module 'm' { namespace C { export var x: number; } }
+        \\declare module "n" { class C { static x: number; } }
+        \\declare module 'o' { namespace C { export var x: number; } }
+        \\
+        ,
+        .expect = &.{
+            .{ .code = 2300, .start = 38, .end = 39, .message = duplicate },
+            .{ .code = 2300, .start = 99, .end = 100, .message = duplicate },
+        },
+    });
+}
+
+// export class 与 export namespace 先在模块导出表里合并；同名的本地 namespace 另在本地表，
+// 既报 TS2395 也不能让导出表那一对漏掉 TS2300。
+test "mixed namespace visibility keeps the exported pair in the member table" {
+    const mixed = "Individual declarations in merged declaration 'C' must be all exported or all local.";
+    const duplicate = "Duplicate identifier 'x'.";
+    try expectDiagnostics(.{
+        .name = "exported class and namespace report beside a local namespace",
+        .source =
+        \\export class C { static x = 1; }
+        \\export namespace C { export var x = 2; }
+        \\namespace C { export var x = 3; }
+        \\
+        ,
+        .expect = &.{
+            .{ .code = 2395, .start = 13, .end = 14, .message = mixed },
+            .{ .code = 2300, .start = 24, .end = 25, .message = duplicate },
+            .{ .code = 2395, .start = 50, .end = 51, .message = mixed },
+            .{ .code = 2300, .start = 65, .end = 66, .message = duplicate },
+            .{ .code = 2395, .start = 84, .end = 85, .message = mixed },
+        },
+    });
+    const cases = [_]Case{
+        .{
+            .name = "exported class and exported namespace keep their member conflict",
+            .source = "export class C { static x = 1; }\nexport namespace C { export var x = 2; }\n",
+            .expect = &.{
+                .{ .code = 2300, .start = 24, .end = 25, .message = duplicate },
+                .{ .code = 2300, .start = 65, .end = 66, .message = duplicate },
+            },
+        },
+        // 静默孪生：本地 namespace 与导出 class 跨表，tsc 只报 TS2395 不报 TS2300
+        .{
+            .name = "local class and exported namespace stay in separate member tables",
+            .source = "class C { static x = 1; }\nexport namespace C { export var x = 2; }\n",
+            .expect = &.{
+                .{ .code = 2395, .start = 6, .end = 7, .message = mixed },
+                .{ .code = 2395, .start = 43, .end = 44, .message = mixed },
+            },
+        },
+        // .d.ts 外部模块的隐式导出上下文：未写 export 的 namespace 仍和导出 class 进同一张
+        // 导出表，TS2395 与 TS2300 同时成立
+        .{
+            .name = "dts implicit exports share the module export table",
+            .lang = .dts,
+            .source = "export declare class C { static x: number; }\ndeclare namespace C { export var x: number; }\n",
+            .expect = &.{
+                .{ .code = 2395, .start = 21, .end = 22, .message = mixed },
+                .{ .code = 2300, .start = 32, .end = 33, .message = duplicate },
+                .{ .code = 2395, .start = 63, .end = 64, .message = mixed },
+                .{ .code = 2300, .start = 78, .end = 79, .message = duplicate },
+            },
+        },
+    };
+    for (cases) |case| try expectDiagnostics(case);
+}
+
+// TS2434 按 namespace 自身的符号查先后：本地 namespace 看同体本地符号（含导出声明的本地
+// 别名），导出 namespace 只看导出符号表，跨体的本地/导出不合并（M 沉默、N 报、Q 只报 2395）。
+test "namespace position follows the namespace's own symbol table" {
+    const mixed = "Individual declarations in merged declaration 'C' must be all exported or all local.";
+    const mixed_e = "Individual declarations in merged declaration 'E' must be all exported or all local.";
+    const before = "A namespace declaration cannot be located prior to a class or function with which it is merged.";
+    try expectDiagnostics(.{
+        .name = "local and exported namespaces use different position symbols",
+        .source =
+        \\namespace N { namespace C { export var x = 1; } export class C { static x = 2; } }
+        \\namespace M { namespace D { export var y = 1; } }
+        \\namespace M { export class D { static y = 2; } }
+        \\namespace Q { export namespace E { export var z = 1; } class E { static z = 2; } }
+        \\
+        ,
+        .expect = &.{
+            .{ .code = 2395, .start = 24, .end = 25, .message = mixed },
+            .{ .code = 2434, .start = 24, .end = 25, .message = before },
+            .{ .code = 2395, .start = 61, .end = 62, .message = mixed },
+            .{ .code = 2395, .start = 213, .end = 214, .message = mixed_e },
+            .{ .code = 2395, .start = 243, .end = 244, .message = mixed_e },
+        },
+    });
+}
+
+// ambient namespace 体在无独立 export 声明时隐式导出，显式 export 与隐式导出的同名成员在
+// 同一张表里；M 的不同成员名是沉默对照。
+test "ambient namespace members share the implicit export table" {
+    const duplicate = "Duplicate identifier 'x'.";
+    try expectDiagnostics(.{
+        .name = "implicit and explicit ambient exports collide",
+        .source =
+        \\declare namespace N { class C { static x: number; } export namespace C { export var x: number; } }
+        \\declare namespace M { class C { static x: number; } namespace C { export var y: number; } }
+        \\
+        ,
+        .expect = &.{
+            .{ .code = 2300, .start = 39, .end = 40, .message = duplicate },
+            .{ .code = 2300, .start = 84, .end = 85, .message = duplicate },
+        },
+    });
+}

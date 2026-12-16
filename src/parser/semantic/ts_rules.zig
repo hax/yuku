@@ -2557,14 +2557,22 @@ const Declaration = struct {
     /// 声明节点本身，TS2434 比较先后顺序用
     node: NodeIndex,
     name_node: NodeIndex,
+    name: []const u8,
     ambient: bool,
-    /// 声明带 `export` 修饰符：模块里本地符号与导出符号分属两张表，混着合并时 tsc 不查成员
+    /// 声明带 `export` 修饰符或落在 ambient 隐式导出体里：模块里本地符号与导出符号分属两张表，
+    /// 合并表只并同一张表里的声明
     exported: bool,
     /// namespace 体有没有运行时含义；没有的（`namespace C {}`）不占值空间
     instantiated: bool,
     has_body: bool,
     /// 声明是 `const enum`，只与 enum 合并，不与 namespace 合并
     const_enum: bool = false,
+    /// 最外的非命名空间容器（文件、函数体、static block），TS2434 只在文件层判
+    container: NodeIndex,
+    /// 本地符号表所在的体：紧邻的 namespace / module 体，没有就是 container
+    local_table: NodeIndex,
+    /// 声明在本地符号表里的名字链前缀，供本地符号分组
+    local_path: []const []const u8,
     members: std.ArrayList(Member) = .empty,
     /// namespace 体里无 from 子句的 `export { … }` 列表
     specifiers: std.ArrayList(NamespaceSpecifier) = .empty,
@@ -2616,18 +2624,43 @@ pub const Merged = struct {
     instantiated: std.AutoHashMapUnmanaged(NodeIndex, bool) = .empty,
     /// 声明名节点 → 它所在的组，checker 在重名那一刻问这条规则用
     groups_of: std.AutoHashMapUnmanaged(NodeIndex, usize) = .empty,
+    /// 每个 `ts_module_block` 的隐式导出上下文，来自 binder；作用域列表只增不减，
+    /// 增量扫描每个作用域一次，取块状态是 O(1)
+    body_exports: std.AutoHashMapUnmanaged(NodeIndex, bool) = .empty,
+    scanned_scopes: usize = 0,
+    /// `.d.ts` 外部模块的隐式导出上下文；整份文件算一次
+    implicit_root: ?bool = null,
 
     const MergedGroup = struct {
         key: Key,
         declarations: std.ArrayList(Declaration) = .empty,
     };
 
-    /// tsc 的符号表按容器与名字索引；namespace 体的成员按名字链并到外层符号上，所以两个
-    /// `namespace A { }` 体的成员算一处。
+    /// 声明所在符号表的身份。tsc 把导出声明同时记在体本地符号和共享导出符号上：
+    /// 本地声明按体分表，导出声明沿命名空间名字链共享到外层表；ambient 模块按解码后的
+    /// 模块名分表（引号写法不影响名字）。
+    const Table = union(enum) {
+        /// 最外容器表；模块里导出与本地分属两张表
+        root: bool,
+        /// ambient module 的共享导出表
+        module: []const u8,
+        /// namespace / module 体自己的本地表
+        body: NodeIndex,
+    };
+
+    /// tsc 的符号表按容器与名字索引；namespace 体里导出的成员按名字链并到外层符号上，
+    /// 未导出成员只留在本体的本地表。
     const Key = struct {
         container: NodeIndex,
+        table: Table,
         path: []const []const u8,
         name: []const u8,
+    };
+
+    const Placement = struct {
+        container: NodeIndex,
+        local_table: NodeIndex,
+        local_path: []const []const u8,
     };
 
     /// 记下一个可能参与合并的声明。文件里没有 namespace 时立刻返回。
@@ -2644,10 +2677,11 @@ pub const Merged = struct {
 
         const pending = ctx.symbols.pending.flags;
         const ambient = pending.ambient;
-        const exported = if (ctx.path.parent()) |parent| switch (tree.data(parent)) {
+        const explicit = if (ctx.path.parent()) |parent| switch (tree.data(parent)) {
             .export_named_declaration, .export_default_declaration => true,
             else => false,
         } else false;
+        const exported = explicit or declarationExportedFromContainer(ctx);
         var name_node: NodeIndex = .null;
         var name: []const u8 = "";
         var const_enum = false;
@@ -2680,18 +2714,23 @@ pub const Merged = struct {
         }
         if (name.len == 0) return;
 
-        const group = try self.mergedGroup(tree, allocator, ctx, resolved, name) orelse return;
+        var placement: Placement = undefined;
+        const group = try self.mergedGroup(tree, allocator, ctx, resolved, name, &placement) orelse return;
         try self.groups_of.put(allocator, name_node, group);
         var declaration: Declaration = .{
             .kind = kind,
             .node = node,
             .name_node = name_node,
+            .name = name,
             .ambient = ambient,
             // 点分 namespace 的后续段在父 namespace 里本来就是导出的成员
             .exported = exported or resolved.leading.len > 0,
             .instantiated = pending.value_module,
             .has_body = kind != .function or tree.data(node).function.body != .null,
             .const_enum = const_enum,
+            .container = placement.container,
+            .local_table = placement.local_table,
+            .local_path = placement.local_path,
         };
         switch (kind) {
             .class => try classMembers(tree, allocator, tree.data(node).class, &declaration.members),
@@ -2722,6 +2761,7 @@ pub const Merged = struct {
         ctx: *const Ctx,
         resolved: NamespaceName,
         name: []const u8,
+        placement: *Placement,
     ) Error!?usize {
         const PathChunk = struct { leading: []const []const u8, name: []const u8 };
         var chunks: std.ArrayList(PathChunk) = .empty;
@@ -2729,22 +2769,81 @@ pub const Merged = struct {
         var iter = ctx.path.ancestors();
         _ = iter.next(); // 声明自己
         var container: NodeIndex = tree.root;
+        var local_table: NodeIndex = .null;
+        var table: ?Table = null;
+        var global_seen = false;
+        var explicit = false;
+        var block: NodeIndex = .null;
+        var block_exported = false;
         while (iter.next()) |ancestor| {
             const data = tree.data(ancestor);
-            if (data == .ts_module_block) continue;
-            if (data == .ts_module_declaration) {
-                const outer = try namespaceName(tree, allocator, data.ts_module_declaration.id) orelse continue;
-                try chunks.append(allocator, .{ .leading = outer.leading, .name = outer.name });
-                continue;
+            if (table != null) {
+                // 符号表已定，只剩找最近的非命名空间容器供 TS2434 判档
+                switch (data) {
+                    .ts_module_block,
+                    .ts_module_declaration,
+                    .ts_global_declaration,
+                    .export_named_declaration,
+                    .export_default_declaration,
+                    => continue,
+                    else => {
+                        container = ancestor;
+                        break;
+                    },
+                }
             }
-            if (data == .ts_global_declaration) {
-                try chunks.append(allocator, .{ .leading = &.{}, .name = "global" });
-                continue;
+            switch (data) {
+                .export_named_declaration, .export_default_declaration => {
+                    explicit = true;
+                    continue;
+                },
+                .ts_module_block => {
+                    if (local_table == .null) local_table = ancestor;
+                    block = ancestor;
+                    block_exported = explicit or try self.bodyExports(tree, allocator, ctx, ancestor);
+                    explicit = false;
+                    continue;
+                },
+                .ts_module_declaration => |decl| {
+                    const body_node = block;
+                    const child_exported = block_exported;
+                    block = .null;
+                    if (ambientModuleName(tree, decl.id)) |module_name| {
+                        table = if (child_exported)
+                            .{ .module = module_name }
+                        else if (body_node != .null)
+                            .{ .body = body_node }
+                        else
+                            .{ .root = false };
+                        continue;
+                    }
+                    const outer = try namespaceName(tree, allocator, decl.id) orelse continue;
+                    if (child_exported) {
+                        try chunks.append(allocator, .{ .leading = outer.leading, .name = outer.name });
+                    } else if (body_node != .null) {
+                        table = .{ .body = body_node };
+                    }
+                    continue;
+                },
+                .ts_global_declaration => {
+                    block = .null;
+                    global_seen = true;
+                    try chunks.append(allocator, .{ .leading = &.{}, .name = "global" });
+                    continue;
+                },
+                else => {
+                    container = ancestor;
+                    break;
+                },
             }
-            if (data == .export_named_declaration or data == .export_default_declaration) continue;
-            container = ancestor;
-            break;
         }
+        if (table == null) {
+            // 顶层/函数体/static block：导出修饰位区分模块导出表与本地表；.d.ts 外部模块的
+            // 隐式导出上下文把未写 export 的顶层声明也算进导出表，global 增强并回全局表
+            if (self.implicit_root == null) self.implicit_root = binder.exportsImplicitly(tree);
+            table = .{ .root = !global_seen and (explicit or self.implicit_root.?) };
+        }
+        if (local_table == .null) local_table = container;
         // namespace 只可能是语句，所以它只会和同一容器里的 class / enum / 函数合并
         if (!mergesInContainer(tree, container)) return null;
         // 祖先由内往外走，倒着把各段完整拼成外到内，避免逐段前置的平方复杂度
@@ -2768,16 +2867,64 @@ pub const Merged = struct {
             index += 1;
         }
         std.debug.assert(index == total);
+        const key: Key = .{
+            .container = container,
+            .table = table.?,
+            .path = path,
+            .name = name,
+        };
+        placement.* = .{
+            .container = container,
+            .local_table = local_table,
+            .local_path = resolved.leading,
+        };
         for (self.groups.items, 0..) |candidate, found| {
-            if (candidate.key.container != container) continue;
-            if (!std.mem.eql(u8, candidate.key.name, name)) continue;
-            if (!samePath(candidate.key.path, path)) continue;
-            return found;
+            if (sameKey(candidate.key, key)) return found;
         }
-        try self.groups.append(allocator, .{
-            .key = .{ .container = container, .path = path, .name = name },
-        });
+        try self.groups.append(allocator, .{ .key = key });
         return self.groups.items.len - 1;
+    }
+
+    /// 当前声明所在的 ts_module_block 是否开了隐式导出上下文。用 binder 已经算好的
+    /// export_contexts，避免在 AST 上再判一遍 `export { }` 与 ambient。
+    fn bodyExports(
+        self: *Merged,
+        tree: *const ast.Tree,
+        allocator: Allocator,
+        ctx: *const Ctx,
+        block: NodeIndex,
+    ) Error!bool {
+        const scopes = ctx.scope.scopes.items;
+        const contexts = ctx.symbols.export_contexts.items;
+        while (self.scanned_scopes < scopes.len) : (self.scanned_scopes += 1) {
+            const index = self.scanned_scopes;
+            const entry = scopes[index];
+            if (entry.kind != .ts_module) continue;
+            if (tree.data(entry.node) != .ts_module_block) continue;
+            const value = index < contexts.len and contexts[index];
+            try self.body_exports.put(allocator, entry.node, value);
+        }
+        return self.body_exports.get(block) orelse false;
+    }
+
+    fn sameKey(a: Key, b: Key) bool {
+        if (a.container != b.container) return false;
+        if (!std.mem.eql(u8, a.name, b.name)) return false;
+        if (!samePath(a.path, b.path)) return false;
+        return switch (a.table) {
+            .root => |exported| switch (b.table) {
+                .root => |other| exported == other,
+                else => false,
+            },
+            .module => |module| switch (b.table) {
+                .module => |other| std.mem.eql(u8, module, other),
+                else => false,
+            },
+            .body => |body| switch (b.table) {
+                .body => |other| body == other,
+                else => false,
+            },
+        };
     }
 
     fn samePath(a: []const []const u8, b: []const []const u8) bool {
@@ -2786,6 +2933,18 @@ pub const Merged = struct {
             if (!std.mem.eql(u8, left, right)) return false;
         }
         return true;
+    }
+
+    fn pathOrder(a: []const []const u8, b: []const []const u8) std.math.Order {
+        const count = @min(a.len, b.len);
+        var index: usize = 0;
+        while (index < count) : (index += 1) {
+            const order = std.mem.order(u8, a[index], b[index]);
+            if (order != .eq) return order;
+        }
+        if (a.len < b.len) return .lt;
+        if (a.len > b.len) return .gt;
+        return .eq;
     }
 
     /// checker 的通用重声明报告要跳过的一条：这个声明名所在的组里，`const enum` 与同名
@@ -2802,6 +2961,7 @@ pub const Merged = struct {
         var reports: std.ArrayList(MergedReport) = .empty;
         defer reports.deinit(allocator);
         for (self.groups.items) |*group| try self.checkGroup(tree, allocator, group, &reports);
+        try self.checkPositions(tree, allocator, &reports);
         std.mem.sort(MergedReport, reports.items, {}, MergedReport.lessThan);
         for (reports.items) |entry| try reportName(tree, entry.node, entry.message, entry.diagnostic_code);
     }
@@ -2813,8 +2973,6 @@ pub const Merged = struct {
         group: *MergedGroup,
         reports: *std.ArrayList(MergedReport),
     ) Error!void {
-        try self.checkPosition(tree, allocator, group, reports);
-
         // 成员表只在 class / enum 与 namespace 同时参与时才成立
         var has_members = false;
         var has_namespace = false;
@@ -2928,18 +3086,88 @@ pub const Merged = struct {
     /// TS2434：namespace 排在与它合并的 class 或函数声明之前。
     ///
     /// tsc 只在文件与 namespace 体这一层查先后：函数体 / static block 里的合并体照查成员，
-    /// 不查这条。
-    fn checkPosition(
+    /// 不查这条。导出 namespace 查自己的导出符号表；本地 namespace 查所在体本地符号表里
+    /// 的全部同名声明（导出声明的本地别名也在其中）。
+    fn checkPositions(
         self: *Merged,
         tree: *ast.Tree,
         allocator: Allocator,
-        group: *MergedGroup,
         reports: *std.ArrayList(MergedReport),
     ) Error!void {
-        if (group.key.container != tree.root) return;
+        var ptrs: std.ArrayList(*const Declaration) = .empty;
+        defer ptrs.deinit(allocator);
+        for (self.groups.items) |*group| {
+            ptrs.clearRetainingCapacity();
+            for (group.declarations.items) |*declaration| try ptrs.append(allocator, declaration);
+            try self.checkPositionSet(tree, allocator, group.key.container, ptrs.items, .exported, reports);
+        }
+        var entries: std.ArrayList(PosEntry) = .empty;
+        defer entries.deinit(allocator);
+        for (self.groups.items) |*group| {
+            for (group.declarations.items) |*declaration| {
+                try entries.append(allocator, .{
+                    .decl = declaration,
+                    .start = tree.span(declaration.node).start,
+                });
+            }
+        }
+        std.mem.sort(PosEntry, entries.items, {}, PosEntry.lessThan);
+        var at: usize = 0;
+        while (at < entries.items.len) {
+            var end = at + 1;
+            while (end < entries.items.len and sameLocal(entries.items[at].decl, entries.items[end].decl)) : (end += 1) {}
+            ptrs.clearRetainingCapacity();
+            for (entries.items[at..end]) |entry| try ptrs.append(allocator, entry.decl);
+            try self.checkPositionSet(
+                tree,
+                allocator,
+                entries.items[at].decl.container,
+                ptrs.items,
+                .local,
+                reports,
+            );
+            at = end;
+        }
+    }
+
+    const PosEntry = struct {
+        decl: *const Declaration,
+        start: u32,
+
+        fn lessThan(_: void, a: PosEntry, b: PosEntry) bool {
+            if (a.decl.local_table != b.decl.local_table) {
+                return @backingInt(a.decl.local_table) < @backingInt(b.decl.local_table);
+            }
+            const path_order = pathOrder(a.decl.local_path, b.decl.local_path);
+            if (path_order != .eq) return path_order == .lt;
+            const name_order = std.mem.order(u8, a.decl.name, b.decl.name);
+            if (name_order != .eq) return name_order == .lt;
+            return a.start < b.start;
+        }
+    };
+
+    fn sameLocal(a: *const Declaration, b: *const Declaration) bool {
+        return a.local_table == b.local_table and
+            std.mem.eql(u8, a.name, b.name) and
+            samePath(a.local_path, b.local_path);
+    }
+
+    const PositionMode = enum { exported, local };
+
+    fn checkPositionSet(
+        self: *Merged,
+        tree: *ast.Tree,
+        allocator: Allocator,
+        container: NodeIndex,
+        declarations: []const *const Declaration,
+        mode: PositionMode,
+        reports: *std.ArrayList(MergedReport),
+    ) Error!void {
+        if (container != tree.root) return;
         // tsc 只查实例化、非 ambient 的 namespace，与第一个非 ambient 的 class / 函数比
-        var earliest: ?Declaration = null;
-        for (group.declarations.items) |declaration| {
+        var earliest: ?*const Declaration = null;
+        for (declarations) |declaration| {
+            if (mode == .exported and !declaration.exported) continue;
             if (declaration.ambient) continue;
             if (declaration.kind == .class or
                 (declaration.kind == .function and declaration.has_body))
@@ -2950,8 +3178,13 @@ pub const Merged = struct {
         }
         const first = earliest orelse return;
         const first_start = tree.span(first.node).start;
-        for (group.declarations.items) |declaration| {
+        for (declarations) |declaration| {
             if (declaration.kind != .namespace) continue;
+            if (mode == .exported) {
+                if (!declaration.exported) continue;
+            } else {
+                if (declaration.exported) continue;
+            }
             if (!declaration.instantiated or declaration.ambient) continue;
             if (tree.span(declaration.node).start >= first_start) continue;
             try self.queue(
@@ -3311,6 +3544,24 @@ fn bindingText(tree: *const ast.Tree, node: NodeIndex) []const u8 {
         .binding_identifier => |id| tree.string(id.name),
         else => "",
     };
+}
+
+/// ambient module / augmentation 的带引号模块名按解码后的文本比较，引号样式不参与身份。
+fn ambientModuleName(tree: *const ast.Tree, id: NodeIndex) ?[]const u8 {
+    return switch (tree.data(id)) {
+        .string_literal => |literal| tree.string(literal.value),
+        else => null,
+    };
+}
+
+/// 声明是否进当前容器的导出符号：显式 `export` 或 binder 的隐式导出上下文
+/// （ambient 体且没有独立 export 声明）。
+fn declarationExportedFromContainer(ctx: *const Ctx) bool {
+    if (ctx.symbols.export_state != .none) return true;
+    const index = @backingInt(ctx.symbols.pending.scope);
+    const contexts = ctx.symbols.export_contexts.items;
+    if (index >= contexts.len or !contexts[index]) return false;
+    return !ctx.symbols.pending.flags.intersects(Symbol.any_import);
 }
 
 /// `ts_qualified_name` 的右段是 `identifier_name`，头段是 `binding_identifier`。
