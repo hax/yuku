@@ -15,13 +15,14 @@ const Case = struct {
     name: []const u8,
     source: []const u8,
     lang: ast.Lang = .ts,
+    ts_rules: parser.semantic.TsRules = .auto,
     expect: []const Expected,
 };
 
 fn expectDiagnostics(case: Case) !void {
     var tree = try parser.parse(testing.allocator, case.source, .{ .lang = case.lang });
     defer tree.deinit();
-    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+    _ = try parser.semantic.analyze(&tree, .{ .check = true, .ts_rules = case.ts_rules });
     if (tree.diagnostics.items.len != case.expect.len) {
         std.debug.print("{s}: {d} diagnostics, expected {d}\n", .{
             case.name, tree.diagnostics.items.len, case.expect.len,
@@ -137,4 +138,63 @@ test "a const enum only namespace is not instantiated for TS2434" {
             .{ .code = 2300, .start = 46, .end = 47, .message = "Duplicate identifier 'N'." },
         },
     });
+}
+
+// JS 里块级 function/class 与穿透该块的 `var` 重名是 ECMAScript early error，
+// tsRules 三档都报同样的两条；TS 文件按 tsc 的表模型在 auto/on 保持沉默。
+test "js block lexical and var early error is not suppressed by ts rules" {
+    const duplicate = "Duplicate identifier 'f'.";
+    const shapes = [_]struct { name: []const u8, source: []const u8, starts: [2]u32 }{
+        .{ .name = "function then var", .source = "{ function f() {} var f; }", .starts = .{ 11, 22 } },
+        .{ .name = "async function then var", .source = "{ async function f() {} var f }", .starts = .{ 17, 28 } },
+        .{ .name = "async generator then var", .source = "{ async function* f() {} var f }", .starts = .{ 18, 29 } },
+        .{ .name = "function then nested var", .source = "{ function f() {} { var f; } }", .starts = .{ 11, 24 } },
+        .{ .name = "var then function", .source = "{ var f; function f() {} }", .starts = .{ 6, 18 } },
+        .{ .name = "nested var then function", .source = "{ { var f; } function f() {} }", .starts = .{ 8, 22 } },
+        .{ .name = "class then var", .source = "{ class f {} var f; }", .starts = .{ 8, 17 } },
+        .{ .name = "var then class", .source = "{ var f; class f {} }", .starts = .{ 6, 15 } },
+    };
+    const modes = [_]parser.semantic.TsRules{ .auto, .off, .on };
+    for (shapes) |shape| {
+        for (modes) |mode| {
+            try expectDiagnostics(.{
+                .name = shape.name,
+                .source = shape.source,
+                .lang = .js,
+                .ts_rules = mode,
+                .expect = &.{
+                    .{ .code = 2300, .start = shape.starts[0], .end = shape.starts[0] + 1, .message = duplicate },
+                    .{ .code = 2300, .start = shape.starts[1], .end = shape.starts[1] + 1, .message = duplicate },
+                },
+            });
+        }
+        // TS 文件保持 tsc 的跨表模型：auto 与 on 沉默
+        for ([_]parser.semantic.TsRules{ .auto, .on }) |mode| {
+            try expectDiagnostics(.{
+                .name = shape.name,
+                .source = shape.source,
+                .lang = .ts,
+                .ts_rules = mode,
+                .expect = &.{},
+            });
+        }
+    }
+
+    // 块外 `var` 不与块内 function 构成该早错误，三档沉默
+    const legal = [_][]const u8{
+        "{ function f() {} } var f;",
+        "var f; { function f() {} }",
+        "{ let f; } var f;",
+    };
+    for (legal) |source| {
+        for (modes) |mode| {
+            try expectDiagnostics(.{
+                .name = "legal outer var",
+                .source = source,
+                .lang = .js,
+                .ts_rules = mode,
+                .expect = &.{},
+            });
+        }
+    }
 }
