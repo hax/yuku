@@ -77,11 +77,11 @@ yuku 两条都是**一条**诊断（`';' expected.`，位置相同），AST 是*
 
 **判档**：owner，2026-12-15 —— **认为 yuku 合理，登记为有意差异**。
 
-## 语义层深度预算超限：yuku 发一条码 0 的自有诊断
+## 语义层深度预算超限：仅在非 parser 产出的树或超出语义安全范围时出现
 
 **适用模式**：默认（tsc 兼容）与 `--sound` 都一样。
 
-**最小例**（默认 `parser.Options.max_depth = 256`）
+**原误报例（已校准）**（默认 `parser.Options.max_depth = 256`）
 
 ```ts
 const o = { get x() { try { try { /* …共 128 层… */ throw 1; } catch (e) { throw 2; } } } };
@@ -96,27 +96,32 @@ tsc --noEmit --strict --target esnext --ignoreConfig
   （无输出，exit 0）
 ```
 
-yuku 同一个文件：1 条诊断
+yuku 同一个文件现在也是零诊断；默认配置下，parser 在 `max_depth = 256` 下能解析的输入不再触发语义深度受限。
+
+**何时仍可能出现**（两侧行为）
+
+只在以下两种情况，yuku 会发一条码 0 的自有诊断：
+
+- 输入不是 parser 产出的树（transfer / reanalyze 等）：树里的 AST 深度不受所带 `max_depth` 约束。例如把 520 层 try getter 的树按默认 `max_depth = 256` 分析，语义预算为 `min(4×256, 32768) = 1024`，第 1025 层给出：
 
 ```
 code:    0
 span:    16..17（`get x` 的 `x`）
-message: Semantic analysis is limited: the getter body at nesting depth 257 exceeds the maximum depth of 256.
+message: Semantic analysis is limited: the getter body at nesting depth 1025 exceeds the maximum depth of 1024.
 ```
 
-127 层（语义深度 255）不触发，128 层（257）触发。
+- 调用方把 `parser.Options.max_depth` 调到超出语义层安全范围（校准预算以 32768 封顶，更深 AST 仍会受限）时，parser 放行的更深树也可能触发同一条诊断。
 
 **理由**
 
-语义层的递归跟的是 **AST 深度**，而 parser 的 `max_depth` 只数解析器自己递归下潜的层数（`parser.zig` 的 `descend`）——迭代构造的点分名链、二元左深链不增加那个计数。所以语义层不能假设「parser 挡住了我就安全」，必须有预算。
+语义层扫描按 **AST 层数**计数，而 parser 的 `max_depth` 只数解析器自己递归下潜的层数（`parser.zig` 的 `descend`）——`try` 每层在 AST 里展开成 `try_statement` 加块包装、解构默认值与 rest 也会在表达式节点之上多出图案层，最坏约为 parser 递归层数的 2 倍。预算因此按 `min(Tree.max_depth × 4, 32768)` 校准：默认 256 得 1024，而实测 parser 默认 256 下可解析树的最大语义深度约为 505（252 层 try）与 254（253 层解构），故默认配置下任何 parser 能解析的输入都绝不触发；4 倍余量覆盖到 `max_depth = 8192`，32768 的绝对上限在最坏 2 倍展开下覆盖到 `max_depth = 16384`，超过这个安全范围才可能受限。
 
-预算取 `Tree.max_depth`（由 parser 的 `Options.max_depth` 传入），语义层不引入自己的、更低的截断点。到限时的出口按 owner 定的原则：**可以有限制，但不能静默失败，超限就报错**——发一条码 0 的自有诊断（不造 tsc 码），而不是把「预算超限」当成「这里没问题」。同样的出口用在 `checkBindingInitializers`（深解构签名）与 getter 的三条扫描（`foldGetterBody`）。
+到限时的出口仍按 owner 定的原则：**可以有限制，但不能静默失败，超限就报错**——发一条码 0 的自有诊断（不造 tsc 码），而不是把「预算超限」当成「这里没问题」。同样的出口用在 `checkBindingInitializers`（深解构签名）与 getter 的三条扫描（`foldGetterBody`）。
 
-**判档**：owner，2026-12-16 —— **可以有限制，不能静默失败，超过限制就报错**。
+**判档**：owner，2026-12-16 —— **可以有限制，不能静默失败，超过限制就报错**；校准后仅在非 parser 产出的树或调用方把预算调出语义层安全范围时可能出现。
 
 **备注**
 
-- 触发点跟随 `parser.Options.max_depth`：调用方调高该值，这条诊断的触发层数跟着变。
 - 码 0 是 yuku 自有诊断的既有惯例（`checker.zig` 的 `Details.code`：没有 tsc 编号的自有诊断留 0）。maat 侧如果按码过滤，码 0 的语义诊断要留意。
 - 语义层已改显式栈：`max_depth = 10000` 下 5000 层解构 / switch / try 不爆栈。**但 parser 自身是递归下降**，实测 ReleaseFast 5000 层嵌套 `if` 块、Debug 约 1000–2000 层会在进入语义层之前栈溢出——调高 `max_depth` 的调用方要自己实测目标层数下的栈行为。
 
