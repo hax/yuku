@@ -2597,7 +2597,8 @@ const Declaration = struct {
     /// 声明带 `export` 修饰符或落在 ambient 隐式导出体里：模块里本地符号与导出符号分属两张表，
     /// 合并表只并同一张表里的声明
     exported: bool,
-    /// namespace 体有没有运行时含义；没有的（`namespace C {}`）不占值空间
+    /// TS2434 的实例化：namespace 体有会被发射成值的成员（tsc 的 Instantiated）。
+    /// 只有 `const enum` 的体默认不发射值，不算这一档，虽然它仍占值空间
     instantiated: bool,
     has_body: bool,
     /// 声明是 `const enum`，只与 enum 合并，不与 namespace 合并
@@ -2654,8 +2655,9 @@ pub const Merged = struct {
     reported: std.AutoHashMapUnmanaged(u64, void) = .empty,
     /// 文件里有没有 namespace；没有时合并体不可能成立，整条规则跳过
     namespaced: ?bool = null,
-    /// namespace 名节点 → 体有没有运行时含义。父体收集成员时子 namespace 还没被访问，
-    /// 所以实例化在它自己的声明位记下，判定时再取。
+    /// namespace 名节点 → 符号占不占值空间（含只含 `const enum` 的体）。父体收集成员时
+    /// 子 namespace 还没被访问，所以在它自己的声明位记下，成员表判定时再取；TS2434 的
+    /// 实例化另看 Declaration.instantiated。
     instantiated: std.AutoHashMapUnmanaged(NodeIndex, bool) = .empty,
     /// 声明名节点 → 它所在的组，checker 在重名那一刻问这条规则用
     groups_of: std.AutoHashMapUnmanaged(NodeIndex, usize) = .empty,
@@ -2760,7 +2762,7 @@ pub const Merged = struct {
             .ambient = ambient,
             // 点分 namespace 的后续段在父 namespace 里本来就是导出的成员
             .exported = exported or resolved.leading.len > 0,
-            .instantiated = pending.value_module,
+            .instantiated = ctx.symbols.pending.namespace_state == .instantiated,
             .has_body = kind != .function or tree.data(node).function.body != .null,
             .const_enum = const_enum,
             .container = placement.container,
