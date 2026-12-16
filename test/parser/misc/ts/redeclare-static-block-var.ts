@@ -1,5 +1,5 @@
 // TS2481：static block 里的 var 与同一可见范围的块级声明同名。tsc 另有两条 TS2451，
-// yuku 只在 var 位报一条，首位由 label 复原。
+// 现在两侧各报一条 2451，2481 锚在 var 名字上。
 class A { static { let x; var x; } }
 
 // var 在 static block 的嵌套块里同样发

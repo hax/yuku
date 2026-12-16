@@ -481,41 +481,12 @@
     },
     {
       "type": "Line",
-      "value": " yuku 只报次声明那一侧（跨位口径见 issue 20），这里只钉 2481 的文案。",
+      "value": " yuku 现在两侧各报一条，2481 的两处占位符都取块级声明自身的写法（同 tsc）。",
       "start": 321,
       "end": 368
     }
   ],
   "diagnostics": [
-    {
-      "severity": "error",
-      "message": "Cannot redeclare block-scoped variable 'a'.",
-      "path": null,
-      "start": 421,
-      "end": 422,
-      "labels": [
-        {
-          "start": 401,
-          "end": 407,
-          "message": "'a' was first declared as a variable here"
-        },
-        {
-          "start": 421,
-          "end": 422,
-          "message": "cannot be redeclared here"
-        }
-      ],
-      "help": "Rename or remove this declaration of 'a'"
-    },
-    {
-      "severity": "error",
-      "message": "Cannot initialize outer scoped variable '\\u0061' in the same scope as block scoped declaration '\\u0061'.",
-      "path": null,
-      "start": 421,
-      "end": 422,
-      "labels": [],
-      "help": null
-    },
     {
       "severity": "error",
       "message": "Duplicate identifier '\\u0078'.",
@@ -567,6 +538,55 @@
       "path": null,
       "start": 246,
       "end": 252,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare block-scoped variable '\\u0061'.",
+      "path": null,
+      "start": 401,
+      "end": 407,
+      "labels": [
+        {
+          "start": 401,
+          "end": 407,
+          "message": "'a' was first declared as a variable here"
+        },
+        {
+          "start": 401,
+          "end": 407,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'a'"
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare block-scoped variable 'a'.",
+      "path": null,
+      "start": 421,
+      "end": 422,
+      "labels": [
+        {
+          "start": 401,
+          "end": 407,
+          "message": "'a' was first declared as a variable here"
+        },
+        {
+          "start": 421,
+          "end": 422,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'a'"
+    },
+    {
+      "severity": "error",
+      "message": "Cannot initialize outer scoped variable '\\u0061' in the same scope as block scoped declaration '\\u0061'.",
+      "path": null,
+      "start": 421,
+      "end": 422,
       "labels": [],
       "help": null
     }

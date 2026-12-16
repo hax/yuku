@@ -566,6 +566,26 @@
       "severity": "error",
       "message": "Duplicate identifier 'a'.",
       "path": null,
+      "start": 10,
+      "end": 11,
+      "labels": [
+        {
+          "start": 10,
+          "end": 11,
+          "message": "'a' was first declared as a parameter here"
+        },
+        {
+          "start": 10,
+          "end": 11,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'a'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'a'.",
+      "path": null,
       "start": 13,
       "end": 14,
       "labels": [
@@ -577,6 +597,26 @@
         {
           "start": 13,
           "end": 14,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'a'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'a'.",
+      "path": null,
+      "start": 43,
+      "end": 44,
+      "labels": [
+        {
+          "start": 43,
+          "end": 44,
+          "message": "'a' was first declared as a parameter here"
+        },
+        {
+          "start": 43,
+          "end": 44,
           "message": "cannot be redeclared here"
         }
       ],
@@ -606,6 +646,26 @@
       "severity": "error",
       "message": "Duplicate identifier 'a'.",
       "path": null,
+      "start": 77,
+      "end": 78,
+      "labels": [
+        {
+          "start": 77,
+          "end": 78,
+          "message": "'a' was first declared as a parameter here"
+        },
+        {
+          "start": 77,
+          "end": 78,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'a'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'a'.",
+      "path": null,
       "start": 80,
       "end": 81,
       "labels": [
@@ -617,6 +677,26 @@
         {
           "start": 80,
           "end": 81,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'a'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'a'.",
+      "path": null,
+      "start": 121,
+      "end": 122,
+      "labels": [
+        {
+          "start": 121,
+          "end": 122,
+          "message": "'a' was first declared as a parameter here"
+        },
+        {
+          "start": 121,
+          "end": 122,
           "message": "cannot be redeclared here"
         }
       ],
@@ -646,6 +726,26 @@
       "severity": "error",
       "message": "Duplicate identifier 'a'.",
       "path": null,
+      "start": 136,
+      "end": 137,
+      "labels": [
+        {
+          "start": 136,
+          "end": 137,
+          "message": "'a' was first declared as a parameter here"
+        },
+        {
+          "start": 136,
+          "end": 137,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'a'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'a'.",
+      "path": null,
       "start": 139,
       "end": 140,
       "labels": [
@@ -657,6 +757,26 @@
         {
           "start": 139,
           "end": 140,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'a'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'a'.",
+      "path": null,
+      "start": 156,
+      "end": 157,
+      "labels": [
+        {
+          "start": 156,
+          "end": 157,
+          "message": "'a' was first declared as a parameter here"
+        },
+        {
+          "start": 156,
+          "end": 157,
           "message": "cannot be redeclared here"
         }
       ],
@@ -686,6 +806,26 @@
       "severity": "error",
       "message": "Duplicate identifier 'a'.",
       "path": null,
+      "start": 196,
+      "end": 197,
+      "labels": [
+        {
+          "start": 196,
+          "end": 197,
+          "message": "'a' was first declared as a parameter here"
+        },
+        {
+          "start": 196,
+          "end": 197,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'a'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'a'.",
+      "path": null,
       "start": 199,
       "end": 200,
       "labels": [
@@ -697,6 +837,26 @@
         {
           "start": 199,
           "end": 200,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'a'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'a'.",
+      "path": null,
+      "start": 216,
+      "end": 217,
+      "labels": [
+        {
+          "start": 216,
+          "end": 217,
+          "message": "'a' was first declared as a parameter here"
+        },
+        {
+          "start": 216,
+          "end": 217,
           "message": "cannot be redeclared here"
         }
       ],
@@ -726,6 +886,26 @@
       "severity": "error",
       "message": "Duplicate identifier 'a'.",
       "path": null,
+      "start": 246,
+      "end": 247,
+      "labels": [
+        {
+          "start": 246,
+          "end": 247,
+          "message": "'a' was first declared as a parameter here"
+        },
+        {
+          "start": 246,
+          "end": 247,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'a'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'a'.",
+      "path": null,
       "start": 249,
       "end": 250,
       "labels": [
@@ -746,6 +926,26 @@
       "severity": "error",
       "message": "Duplicate identifier 'a'.",
       "path": null,
+      "start": 277,
+      "end": 278,
+      "labels": [
+        {
+          "start": 277,
+          "end": 278,
+          "message": "'a' was first declared as a parameter here"
+        },
+        {
+          "start": 277,
+          "end": 278,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'a'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'a'.",
+      "path": null,
       "start": 280,
       "end": 281,
       "labels": [
@@ -757,6 +957,26 @@
         {
           "start": 280,
           "end": 281,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'a'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'a'.",
+      "path": null,
+      "start": 318,
+      "end": 319,
+      "labels": [
+        {
+          "start": 318,
+          "end": 319,
+          "message": "'a' was first declared as a parameter here"
+        },
+        {
+          "start": 318,
+          "end": 319,
           "message": "cannot be redeclared here"
         }
       ],

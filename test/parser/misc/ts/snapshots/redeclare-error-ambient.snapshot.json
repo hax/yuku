@@ -492,21 +492,23 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Class declaration cannot implement overload list for 'A7'.",
+      "message": "Cannot redeclare block-scoped variable 'A1'.",
       "path": null,
-      "start": 538,
-      "end": 540,
-      "labels": [],
-      "help": null
-    },
-    {
-      "severity": "error",
-      "message": "Function with bodies can only merge with classes that are ambient.",
-      "path": null,
-      "start": 561,
-      "end": 563,
-      "labels": [],
-      "help": null
+      "start": 90,
+      "end": 92,
+      "labels": [
+        {
+          "start": 90,
+          "end": 92,
+          "message": "'A1' was first declared as a variable here"
+        },
+        {
+          "start": 90,
+          "end": 92,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'A1'"
     },
     {
       "severity": "error",
@@ -517,7 +519,7 @@
       "labels": [
         {
           "start": 90,
-          "end": 100,
+          "end": 92,
           "message": "'A1' was first declared as a variable here"
         },
         {
@@ -532,12 +534,32 @@
       "severity": "error",
       "message": "Cannot redeclare block-scoped variable 'A2'.",
       "path": null,
+      "start": 152,
+      "end": 154,
+      "labels": [
+        {
+          "start": 152,
+          "end": 154,
+          "message": "'A2' was first declared as a variable here"
+        },
+        {
+          "start": 152,
+          "end": 154,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'A2'"
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare block-scoped variable 'A2'.",
+      "path": null,
       "start": 168,
       "end": 170,
       "labels": [
         {
           "start": 152,
-          "end": 162,
+          "end": 154,
           "message": "'A2' was first declared as a variable here"
         },
         {
@@ -547,6 +569,26 @@
         }
       ],
       "help": "Rename or remove this declaration of 'A2'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'A3'.",
+      "path": null,
+      "start": 216,
+      "end": 218,
+      "labels": [
+        {
+          "start": 216,
+          "end": 218,
+          "message": "'A3' was first declared as a class here"
+        },
+        {
+          "start": 216,
+          "end": 218,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'A3'"
     },
     {
       "severity": "error",
@@ -572,6 +614,26 @@
       "severity": "error",
       "message": "Duplicate identifier 'A4'.",
       "path": null,
+      "start": 278,
+      "end": 280,
+      "labels": [
+        {
+          "start": 278,
+          "end": 280,
+          "message": "'A4' was first declared as a function here"
+        },
+        {
+          "start": 278,
+          "end": 280,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'A4'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'A4'.",
+      "path": null,
       "start": 294,
       "end": 296,
       "labels": [
@@ -587,6 +649,26 @@
         }
       ],
       "help": "Rename or remove this declaration of 'A4'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'A5'.",
+      "path": null,
+      "start": 350,
+      "end": 352,
+      "labels": [
+        {
+          "start": 350,
+          "end": 352,
+          "message": "'A5' was first declared as a class here"
+        },
+        {
+          "start": 350,
+          "end": 352,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'A5'"
     },
     {
       "severity": "error",
@@ -610,10 +692,30 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'A6'.",
+      "message": "Enum declarations can only merge with namespace or other enum declarations.",
+      "path": null,
+      "start": 420,
+      "end": 422,
+      "labels": [
+        {
+          "start": 420,
+          "end": 422,
+          "message": "'A6' was first declared as an enum here"
+        },
+        {
+          "start": 420,
+          "end": 422,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'A6'"
+    },
+    {
+      "severity": "error",
+      "message": "Enum declarations can only merge with namespace or other enum declarations.",
       "path": null,
       "start": 444,
-      "end": 454,
+      "end": 446,
       "labels": [
         {
           "start": 420,
@@ -622,7 +724,7 @@
         },
         {
           "start": 444,
-          "end": 454,
+          "end": 446,
           "message": "cannot be redeclared here"
         }
       ],
@@ -630,23 +732,21 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'A7'.",
+      "message": "Class declaration cannot implement overload list for 'A7'.",
+      "path": null,
+      "start": 538,
+      "end": 540,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Function with bodies can only merge with classes that are ambient.",
       "path": null,
       "start": 561,
       "end": 563,
-      "labels": [
-        {
-          "start": 538,
-          "end": 540,
-          "message": "'A7' was first declared as a class here"
-        },
-        {
-          "start": 561,
-          "end": 563,
-          "message": "cannot be redeclared here"
-        }
-      ],
-      "help": "Rename or remove this declaration of 'A7'"
+      "labels": [],
+      "help": null
     }
   ]
 }

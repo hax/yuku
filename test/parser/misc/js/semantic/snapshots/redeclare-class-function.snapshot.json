@@ -94,6 +94,26 @@
       "severity": "error",
       "message": "Duplicate identifier 'A'.",
       "path": null,
+      "start": 6,
+      "end": 7,
+      "labels": [
+        {
+          "start": 6,
+          "end": 7,
+          "message": "'A' was first declared as a class here"
+        },
+        {
+          "start": 6,
+          "end": 7,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'A'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'A'.",
+      "path": null,
       "start": 20,
       "end": 21,
       "labels": [
@@ -109,6 +129,26 @@
         }
       ],
       "help": "Rename or remove this declaration of 'A'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'B'.",
+      "path": null,
+      "start": 37,
+      "end": 38,
+      "labels": [
+        {
+          "start": 37,
+          "end": 38,
+          "message": "'B' was first declared as a function here"
+        },
+        {
+          "start": 37,
+          "end": 38,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'B'"
     },
     {
       "severity": "error",

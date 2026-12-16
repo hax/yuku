@@ -188,11 +188,14 @@ test "analyze without check reports nothing and builds the checked model" {
     try testing.expectEqual(0, tree.diagnostics.items.len);
 
     const checked = try semantic.analyze(&tree, .{ .check = true });
-    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
-    try testing.expectEqualStrings(
-        "Cannot redeclare block-scoped variable 'a'.",
-        tree.diagnostics.items[0].message,
-    );
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    for (tree.diagnostics.items, [_]ast.Span{ .{ .start = 4, .end = 5 }, .{ .start = 15, .end = 16 } }) |diagnostic, span| {
+        try testing.expectEqual(span, diagnostic.span);
+        try testing.expectEqualStrings(
+            "Cannot redeclare block-scoped variable 'a'.",
+            diagnostic.message,
+        );
+    }
 
     try testing.expectEqual(@as(usize, 1), unchecked.references.len);
     const id = unchecked.references[0].symbol;

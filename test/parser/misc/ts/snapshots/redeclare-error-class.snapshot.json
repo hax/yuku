@@ -345,21 +345,23 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Class declaration cannot implement overload list for 'B4'.",
+      "message": "Duplicate identifier 'B1'.",
       "path": null,
-      "start": 288,
-      "end": 290,
-      "labels": [],
-      "help": null
-    },
-    {
-      "severity": "error",
-      "message": "Function with bodies can only merge with classes that are ambient.",
-      "path": null,
-      "start": 303,
-      "end": 305,
-      "labels": [],
-      "help": null
+      "start": 61,
+      "end": 63,
+      "labels": [
+        {
+          "start": 61,
+          "end": 63,
+          "message": "'B1' was first declared as a class here"
+        },
+        {
+          "start": 61,
+          "end": 63,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'B1'"
     },
     {
       "severity": "error",
@@ -385,6 +387,26 @@
       "severity": "error",
       "message": "Duplicate identifier 'B2'.",
       "path": null,
+      "start": 101,
+      "end": 103,
+      "labels": [
+        {
+          "start": 101,
+          "end": 103,
+          "message": "'B2' was first declared as a class here"
+        },
+        {
+          "start": 101,
+          "end": 103,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'B2'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'B2'.",
+      "path": null,
       "start": 111,
       "end": 113,
       "labels": [
@@ -400,6 +422,26 @@
         }
       ],
       "help": "Rename or remove this declaration of 'B2'"
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare block-scoped variable 'B3'.",
+      "path": null,
+      "start": 139,
+      "end": 141,
+      "labels": [
+        {
+          "start": 139,
+          "end": 141,
+          "message": "'B3' was first declared as a variable here"
+        },
+        {
+          "start": 139,
+          "end": 141,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'B3'"
     },
     {
       "severity": "error",
@@ -423,27 +465,45 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'B4'.",
+      "message": "Class declaration cannot implement overload list for 'B4'.",
       "path": null,
-      "start": 303,
-      "end": 305,
-      "labels": [
-        {
-          "start": 288,
-          "end": 290,
-          "message": "'B4' was first declared as a class here"
-        },
-        {
-          "start": 303,
-          "end": 305,
-          "message": "cannot be redeclared here"
-        }
-      ],
-      "help": "Rename or remove this declaration of 'B4'"
+      "start": 288,
+      "end": 290,
+      "labels": [],
+      "help": null
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'B5'.",
+      "message": "Function with bodies can only merge with classes that are ambient.",
+      "path": null,
+      "start": 303,
+      "end": 305,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Enum declarations can only merge with namespace or other enum declarations.",
+      "path": null,
+      "start": 359,
+      "end": 361,
+      "labels": [
+        {
+          "start": 359,
+          "end": 361,
+          "message": "'B5' was first declared as a class here"
+        },
+        {
+          "start": 359,
+          "end": 361,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'B5'"
+    },
+    {
+      "severity": "error",
+      "message": "Enum declarations can only merge with namespace or other enum declarations.",
       "path": null,
       "start": 370,
       "end": 372,

@@ -449,7 +449,7 @@
     },
     {
       "type": "Line",
-      "value": " yuku 只在 var 位报一条，首位由 label 复原。",
+      "value": " 现在两侧各报一条 2451，2481 锚在 var 名字上。",
       "start": 62,
       "end": 95
     },
@@ -483,6 +483,26 @@
       "severity": "error",
       "message": "Cannot redeclare block-scoped variable 'x'.",
       "path": null,
+      "start": 119,
+      "end": 120,
+      "labels": [
+        {
+          "start": 119,
+          "end": 120,
+          "message": "'x' was first declared as a variable here"
+        },
+        {
+          "start": 119,
+          "end": 120,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'x'"
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare block-scoped variable 'x'.",
+      "path": null,
       "start": 126,
       "end": 127,
       "labels": [
@@ -507,6 +527,26 @@
       "end": 127,
       "labels": [],
       "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare block-scoped variable 'y'.",
+      "path": null,
+      "start": 188,
+      "end": 189,
+      "labels": [
+        {
+          "start": 188,
+          "end": 189,
+          "message": "'y' was first declared as a variable here"
+        },
+        {
+          "start": 188,
+          "end": 189,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'y'"
     },
     {
       "severity": "error",
@@ -541,6 +581,26 @@
       "severity": "error",
       "message": "Cannot redeclare block-scoped variable 'w'.",
       "path": null,
+      "start": 339,
+      "end": 340,
+      "labels": [
+        {
+          "start": 339,
+          "end": 340,
+          "message": "'w' was first declared as a variable here"
+        },
+        {
+          "start": 339,
+          "end": 340,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'w'"
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare block-scoped variable 'w'.",
+      "path": null,
       "start": 346,
       "end": 347,
       "labels": [
@@ -556,26 +616,6 @@
         }
       ],
       "help": "Rename or remove this declaration of 'w'"
-    },
-    {
-      "severity": "error",
-      "message": "Cannot redeclare block-scoped variable 'v'.",
-      "path": null,
-      "start": 411,
-      "end": 412,
-      "labels": [
-        {
-          "start": 404,
-          "end": 405,
-          "message": "'v' was first declared as a variable here"
-        },
-        {
-          "start": 411,
-          "end": 412,
-          "message": "cannot be redeclared here"
-        }
-      ],
-      "help": "Rename or remove this declaration of 'v'"
     },
     {
       "severity": "error",

@@ -327,7 +327,27 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Duplicate identifier 'C1'.",
+      "message": "Enum declarations can only merge with namespace or other enum declarations.",
+      "path": null,
+      "start": 93,
+      "end": 95,
+      "labels": [
+        {
+          "start": 93,
+          "end": 95,
+          "message": "'C1' was first declared as an enum here"
+        },
+        {
+          "start": 93,
+          "end": 95,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'C1'"
+    },
+    {
+      "severity": "error",
+      "message": "Enum declarations can only merge with namespace or other enum declarations.",
       "path": null,
       "start": 116,
       "end": 118,
@@ -347,7 +367,27 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'C2'.",
+      "message": "Enum declarations can only merge with namespace or other enum declarations.",
+      "path": null,
+      "start": 179,
+      "end": 181,
+      "labels": [
+        {
+          "start": 179,
+          "end": 181,
+          "message": "'C2' was first declared as an enum here"
+        },
+        {
+          "start": 179,
+          "end": 181,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'C2'"
+    },
+    {
+      "severity": "error",
+      "message": "Enum declarations can only merge with namespace or other enum declarations.",
       "path": null,
       "start": 196,
       "end": 198,
@@ -367,7 +407,27 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'C3'.",
+      "message": "Enum declarations can only merge with namespace or other enum declarations.",
+      "path": null,
+      "start": 267,
+      "end": 269,
+      "labels": [
+        {
+          "start": 267,
+          "end": 269,
+          "message": "'C3' was first declared as an enum here"
+        },
+        {
+          "start": 267,
+          "end": 269,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'C3'"
+    },
+    {
+      "severity": "error",
+      "message": "Enum declarations can only merge with namespace or other enum declarations.",
       "path": null,
       "start": 285,
       "end": 287,
@@ -387,7 +447,27 @@
     },
     {
       "severity": "error",
-      "message": "Duplicate identifier 'C4'.",
+      "message": "Enum declarations can only merge with namespace or other enum declarations.",
+      "path": null,
+      "start": 364,
+      "end": 366,
+      "labels": [
+        {
+          "start": 364,
+          "end": 366,
+          "message": "'C4' was first declared as an enum here"
+        },
+        {
+          "start": 364,
+          "end": 366,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'C4'"
+    },
+    {
+      "severity": "error",
+      "message": "Enum declarations can only merge with namespace or other enum declarations.",
       "path": null,
       "start": 386,
       "end": 388,

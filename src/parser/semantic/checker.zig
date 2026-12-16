@@ -46,6 +46,42 @@ pub const Checker = struct {
     ts_import_aliases: std.ArrayList(NodeIndex) = .empty,
     /// 顶层 `type A = …` 的类型节点，供上面那条按成员表判 TS2702
     ts_type_aliases: std.StringHashMapUnmanaged(NodeIndex) = .empty,
+    /// 重声明与 TS2481 都要等整份文件绑定完再看名字表：这里先收每个绑定名的声明事实
+    hoist_decls: std.ArrayList(ts_rules.HoistDecl) = .empty,
+    has_hoisting_var: bool = false,
+    /// 冲突的每个声明位各发一条；整份文件读完后符号表才全，先记下冲突再结算
+    redeclarations: std.ArrayList(Redeclaration) = .empty,
+
+    const Redeclaration = struct {
+        node: NodeIndex,
+        existing: binder.SymbolId,
+        /// 声明自己的 flags，函数声明参与合并组时据此切到 2300
+        flags: Symbol.Flags,
+        /// TS 里两边占的表不同：tsc 不按重声明报，表模型也不管
+        table_mismatch: bool = false,
+    };
+
+    const DiagKey = struct { start: u32, end: u32, code: u16, message: []const u8 };
+    const DiagKeyContext = struct {
+        pub fn hash(_: DiagKeyContext, key: DiagKey) u64 {
+            var hasher = std.hash.Wyhash.init(0);
+            hasher.update(std.mem.asBytes(&key.start));
+            hasher.update(std.mem.asBytes(&key.end));
+            hasher.update(std.mem.asBytes(&key.code));
+            hasher.update(key.message);
+            return hasher.final();
+        }
+        pub fn eql(_: DiagKeyContext, a: DiagKey, b: DiagKey) bool {
+            return a.start == b.start and a.end == b.end and a.code == b.code and
+                std.mem.eql(u8, a.message, b.message);
+        }
+    };
+    const SeenDiagnostics = std.HashMapUnmanaged(
+        DiagKey,
+        void,
+        DiagKeyContext,
+        std.hash_map.default_max_load_percentage,
+    );
 
     const ExportForm = union(ts_rules.ExportKind) {
         alias,
@@ -83,8 +119,18 @@ pub const Checker = struct {
         }
 
         try self.checkRedeclaration(node, name, flags, ctx);
-        // TS2481 另有一条：`var` 与同可见范围的块级声明同名时 tsc 报在 `var` 上
-        if (self.tsRulesOn(ctx)) try ts_rules.checkHoistingVar(self.tree, ctx, node, name, flags);
+        // 重声明与 TS2481 都要看绑定完成后的名字表，这里只记声明事实
+        if (self.tsRulesOn(ctx)) {
+            try self.hoist_decls.append(self.allocator, .{
+                .name = name,
+                .node = node,
+                .pending = ctx.symbols.pending,
+                .decl_scope = ctx.scope.current,
+                .function_first = isFunctionFirstBinding(ctx.tree, &ctx.path, node),
+                .start = ctx.tree.span(node).start,
+            });
+            if (flags.isHoistingVar()) self.has_hoisting_var = true;
+        }
 
         switch (ctx.symbols.export_state) {
             .named => try self.recordExportedName(name, node, ctx, exportForm(flags, ctx)),
@@ -174,6 +220,39 @@ pub const Checker = struct {
                 }
             }
         }
+    }
+
+    /// tsc 在 SourceFile / Block / ModuleBlock 的语句表里先绑函数声明。
+    /// 找到最近的 `.function` 祖先，确认当前标识符是它的名字，且它的语句直接落在这类表里。
+    fn isFunctionFirstBinding(
+        tree: *const ast.Tree,
+        path: *const traverser.NodePath,
+        node: NodeIndex,
+    ) bool {
+        var up: usize = 1;
+        while (path.ancestor(up)) |ancestor| : (up += 1) {
+            switch (tree.data(ancestor)) {
+                .function => |func| {
+                    if (func.id != node) return false;
+                    switch (func.type) {
+                        .function_expression, .ts_empty_body_function_expression => return false,
+                        else => {},
+                    }
+                    var above = up + 1;
+                    while (path.ancestor(above)) |parent| : (above += 1) {
+                        switch (tree.data(parent)) {
+                            .export_named_declaration, .export_default_declaration => continue,
+                            .program, .block_statement, .static_block, .function_body, .ts_module_block => return true,
+                            else => return false,
+                        }
+                    }
+                    return false;
+                },
+                .arrow_function_expression => return false,
+                else => {},
+            }
+        }
+        return false;
     }
 
     /// https://tc39.es/ecma262/#sec-identifiers-static-semantics-early-errors
@@ -1514,6 +1593,7 @@ pub const Checker = struct {
         }
         // 合并体在脚本里同样成立，先于模块判定
         if (self.tree.isTs()) try self.ts_merged.check(self.tree, self.allocator);
+        try self.finishRedeclarations(ctx);
         if (!self.tree.isModule()) return;
         for (self.export_specifiers.items) |specifier| {
             const name = specifier.local_name;
@@ -1585,30 +1665,296 @@ pub const Checker = struct {
         existing_id: binder.SymbolId,
         ctx: *Ctx,
     ) Error!void {
-        const flags = ctx.symbols.symbol(existing_id).flags;
-        const kind = flags.toString();
-        const article: []const u8 = switch (kind[0]) {
-            'a', 'e', 'i', 'o', 'u' => "an",
-            else => "a",
-        };
-        // 两条文案各对应一个 tsc 编号，判据相同
-        const message = if (flags.block_scoped_var)
-            try self.fmt("Cannot redeclare block-scoped variable '{s}'.", .{name})
-        else
-            try self.fmt("Duplicate identifier '{s}'.", .{name});
-        const diagnostic_code: u16 = if (flags.block_scoped_var) 2451 else 2300;
-        const first = try self.fmt(
-            "'{s}' was first declared as {s} {s} here",
-            .{ name, article, kind },
-        );
-        try self.report(node, message, .{
-            .labels = try self.labels(&.{
-                self.label(ctx.symbols.firstDeclOf(existing_id), first),
-                self.label(node, "cannot be redeclared here"),
-            }),
-            .help = try self.fmt("Rename or remove this declaration of '{s}'", .{name}),
-            .code = diagnostic_code,
+        const flags = ctx.symbols.pending.flags;
+        const existing = ctx.symbols.symbol(existing_id).flags;
+        // `var` 与普通块里的块级声明相撞时 tsc 只报 TS2481（另一条规则），不是重声明；
+        // 先声明 `var` 后声明 `let` 的写法也走同一条，不能按访问顺序漏判
+        const var_and_block = (flags.isHoistingVar() and existing.block_scoped_var) or
+            (flags.block_scoped_var and existing.isHoistingVar());
+        if (var_and_block) {
+            const block_scope = if (flags.block_scoped_var)
+                ctx.symbols.pending.scope
+            else
+                ctx.symbols.symbol(existing_id).scope;
+            if (!sharesBlockScopedScope(ctx, block_scope)) return;
+        }
+        // TS 里不同表的声明不构成重声明：跨表的名字解析由 TS2481 判，其余跨表冲突 tsc 不报
+        var table_mismatch = false;
+        if (self.tsRulesOn(ctx)) {
+            const pending_table = ts_rules.declarationTableKey(ctx, ctx.symbols.pending.scope, name);
+            const existing_table = ts_rules.symbolTableKey(ctx, existing_id);
+            table_mismatch = pending_table != existing_table;
+        }
+        try self.redeclarations.append(self.allocator, .{
+            .node = node,
+            .existing = existing_id,
+            .flags = flags,
+            .table_mismatch = table_mismatch,
         });
+    }
+
+    /// tsc 的 binder 在冲突的每个相关声明位各报一条；符号表要走完整份文件才齐，统一在这里结算。
+    /// 名字表冲突交给按表重建的 `buildHoistTables`，表没覆盖到的（重复参数、JS）走事件闭包。
+    fn finishRedeclarations(self: *Self, ctx: *const Ctx) Error!void {
+        const tree = self.tree;
+        const allocator = self.allocator;
+        const ts_rules_on = self.tsRulesOn(ctx);
+        if (!ts_rules_on and self.redeclarations.items.len == 0) return;
+        if (ts_rules_on and self.redeclarations.items.len == 0 and !self.has_hoisting_var) return;
+
+        var seen: SeenDiagnostics = .empty;
+        defer seen.deinit(allocator);
+        for (tree.diagnostics.items) |diagnostic| {
+            try seen.put(allocator, .{
+                .start = diagnostic.span.start,
+                .end = diagnostic.span.end,
+                .code = diagnostic.code,
+                .message = diagnostic.message,
+            }, {});
+        }
+        var fresh: std.ArrayList(ast.Diagnostic) = .empty;
+        defer fresh.deinit(allocator);
+
+        if (ts_rules_on) {
+            var tables = try ts_rules.buildHoistTables(allocator, ctx, self.hoist_decls.items);
+            defer tables.deinit();
+            try self.emitTableConflicts(&tables, &seen, &fresh);
+            try ts_rules.reportHoistingVars(
+                tree,
+                allocator,
+                ctx,
+                self.hoist_decls.items,
+                tables.entries,
+                &fresh,
+            );
+            try self.settleEventGroups(ctx, &tables.covered, &seen, &fresh);
+        } else {
+            try self.settleEventGroups(ctx, null, &seen, &fresh);
+        }
+        if (fresh.items.len == 0) return;
+        try self.insertLateExportDiagnostics(fresh.items);
+    }
+
+    fn recordFreshDiagnostic(
+        self: *Self,
+        seen: *SeenDiagnostics,
+        fresh: *std.ArrayList(ast.Diagnostic),
+        diagnostic: ast.Diagnostic,
+    ) Error!void {
+        const key: DiagKey = .{
+            .start = diagnostic.span.start,
+            .end = diagnostic.span.end,
+            .code = diagnostic.code,
+            .message = diagnostic.message,
+        };
+        const gop = try seen.getOrPut(self.allocator, key);
+        if (gop.found_existing) return;
+        try fresh.append(self.allocator, diagnostic);
+    }
+
+    fn emitTableConflicts(
+        self: *Self,
+        tables: *const ts_rules.Tables,
+        seen: *SeenDiagnostics,
+        fresh: *std.ArrayList(ast.Diagnostic),
+    ) Error!void {
+        const tree = self.tree;
+        for (tables.groups) |group| {
+            if (group.conflicts.len == 0) continue;
+            const kind = group.first_flags.toString();
+            const article: []const u8 = switch (kind[0]) {
+                'a', 'e', 'i', 'o', 'u' => "an",
+                else => "a",
+            };
+            const first = try self.fmt(
+                "'{s}' was first declared as {s} {s} here",
+                .{ group.name, article, kind },
+            );
+            const help = try self.fmt("Rename or remove this declaration of '{s}'", .{group.name});
+            const first_span = ts_rules.nameSpan(tree, group.first_node);
+            for (group.conflicts) |conflict| {
+                const site_span = ts_rules.nameSpan(tree, conflict.node);
+                const site_name = tree.source[site_span.start..site_span.end];
+                const message: []const u8 = switch (conflict.code) {
+                    2567 => "Enum declarations can only merge with namespace or other enum declarations.",
+                    2451 => try self.fmt("Cannot redeclare block-scoped variable '{s}'.", .{site_name}),
+                    else => try self.fmt("Duplicate identifier '{s}'.", .{site_name}),
+                };
+                const label_slice = try self.allocator.alloc(ast.Label, 2);
+                label_slice[0] = .{ .span = first_span, .message = first };
+                label_slice[1] = .{ .span = site_span, .message = "cannot be redeclared here" };
+                try self.recordFreshDiagnostic(seen, fresh, .{
+                    .message = message,
+                    .span = site_span,
+                    .help = help,
+                    .labels = label_slice,
+                    .layer = .semantic,
+                    .code = conflict.code,
+                });
+            }
+        }
+    }
+
+    /// 表模型覆盖不到的重声明（重复参数、JS）：按冲突事件把跨作用域的符号并成一组，
+    /// 在每个声明位各发一条。TS 里已被表模型结算（含故意压掉）的节点跳过。
+    fn settleEventGroups(
+        self: *Self,
+        ctx: *const Ctx,
+        covered: ?*const std.AutoHashMapUnmanaged(NodeIndex, void),
+        seen: *SeenDiagnostics,
+        fresh: *std.ArrayList(ast.Diagnostic),
+    ) Error!void {
+        if (self.redeclarations.items.len == 0) return;
+        const tree = self.tree;
+        const allocator = self.allocator;
+        const symbols = &ctx.symbols;
+
+        var node_symbol: std.AutoHashMapUnmanaged(NodeIndex, binder.SymbolId) = .empty;
+        defer node_symbol.deinit(allocator);
+        const ts_rules_on = self.tsRulesOn(ctx);
+        for (self.redeclarations.items) |event| {
+            if (ts_rules_on and event.table_mismatch) continue;
+            if (covered) |map| {
+                if (map.contains(event.node)) continue;
+            }
+            try node_symbol.put(allocator, event.node, .none);
+        }
+        if (node_symbol.count() == 0) return;
+        for (symbols.decl_pairs.items) |pair| {
+            const slot = node_symbol.getPtr(pair.node) orelse continue;
+            slot.* = pair.symbol;
+        }
+
+        var node_flags: std.AutoHashMapUnmanaged(NodeIndex, Symbol.Flags) = .empty;
+        defer node_flags.deinit(allocator);
+        var dsu: std.AutoHashMapUnmanaged(binder.SymbolId, binder.SymbolId) = .empty;
+        defer dsu.deinit(allocator);
+        for (self.redeclarations.items) |event| {
+            if (!node_symbol.contains(event.node)) continue;
+            try node_flags.put(allocator, event.node, event.flags);
+            const node_sym = node_symbol.get(event.node) orelse .none;
+            try symbolUnion(
+                allocator,
+                &dsu,
+                event.existing,
+                if (node_sym == .none) event.existing else node_sym,
+            );
+        }
+
+        const Group = struct {
+            decls: std.ArrayList(NodeIndex) = .empty,
+            functions: bool = false,
+            has_class: bool = false,
+            /// 函数组里除了 class/函数之外还有变量/枚举冲突，才是 tsc 的 2300 组
+            has_conflict_decl: bool = false,
+            /// 组内最晚的冲突变量声明位；函数先绑时，只有排在它之前的 class 才被
+            /// tsc 的冲突诊断看见
+            last_variable_start: u32 = 0,
+            rep_symbol: binder.SymbolId = .none,
+            rep_start: u32 = std.math.maxInt(u32),
+            first_node: NodeIndex = .null,
+            first_start: u32 = std.math.maxInt(u32),
+        };
+        var root_group: std.AutoHashMapUnmanaged(binder.SymbolId, usize) = .empty;
+        defer root_group.deinit(allocator);
+        var groups: std.ArrayList(Group) = .empty;
+        defer {
+            for (groups.items) |*group| group.decls.deinit(allocator);
+            groups.deinit(allocator);
+        }
+        for (self.redeclarations.items) |event| {
+            if (!node_symbol.contains(event.node)) continue;
+            const root = try symbolFind(&dsu, allocator, event.existing);
+            const gop = try root_group.getOrPut(allocator, root);
+            if (!gop.found_existing) {
+                gop.value_ptr.* = groups.items.len;
+                try groups.append(allocator, .{});
+            }
+            const group = &groups.items[gop.value_ptr.*];
+            if (event.flags.function) group.functions = true;
+            if (event.flags.class) group.has_class = true;
+            if (event.flags.block_scoped_var or event.flags.function_scoped_var or
+                event.flags.regular_enum or event.flags.const_enum)
+            {
+                group.has_conflict_decl = true;
+            }
+            if (event.flags.block_scoped_var or event.flags.function_scoped_var) {
+                const start = ts_rules.nameSpan(tree, event.node).start;
+                if (start > group.last_variable_start) group.last_variable_start = start;
+            }
+        }
+        for (symbols.decl_pairs.items) |pair| {
+            const root = try symbolFind(&dsu, allocator, pair.symbol);
+            const group_index = root_group.get(root) orelse continue;
+            const group = &groups.items[group_index];
+            try group.decls.append(allocator, pair.node);
+            const symbol_flags = symbols.symbol(pair.symbol).flags;
+            if (symbol_flags.function) group.functions = true;
+            if (symbol_flags.class) group.has_class = true;
+            if (symbol_flags.block_scoped_var or symbol_flags.function_scoped_var or
+                symbol_flags.regular_enum or symbol_flags.const_enum)
+            {
+                group.has_conflict_decl = true;
+            }
+            const span = ts_rules.nameSpan(tree, pair.node);
+            if (span.start < group.rep_start) {
+                group.rep_start = span.start;
+                group.rep_symbol = pair.symbol;
+            }
+            if (span.start < group.first_start) {
+                group.first_start = span.start;
+                group.first_node = pair.node;
+            }
+        }
+
+        for (groups.items) |group| {
+            if (group.rep_symbol == .none or group.first_node == .null) continue;
+            if (self.tsRulesOn(ctx) and group.functions and group.has_class and
+                !group.has_conflict_decl) continue;
+            const flags = symbols.symbol(group.rep_symbol).flags;
+            const name = tree.string(symbols.symbol(group.rep_symbol).name);
+            const kind = flags.toString();
+            const article: []const u8 = switch (kind[0]) {
+                'a', 'e', 'i', 'o', 'u' => "an",
+                else => "a",
+            };
+            const block_scoped = flags.block_scoped_var and !group.functions;
+            const diagnostic_code: u16 = if (flags.regular_enum or flags.const_enum)
+                2567
+            else if (block_scoped)
+                2451
+            else
+                2300;
+            const first = try self.fmt(
+                "'{s}' was first declared as {s} {s} here",
+                .{ name, article, kind },
+            );
+            const help = try self.fmt("Rename or remove this declaration of '{s}'", .{name});
+            const first_span = ts_rules.nameSpan(tree, group.first_node);
+            for (group.decls.items) |site| {
+                const site_span = ts_rules.nameSpan(tree, site);
+                const site_flags = if (node_flags.getPtr(site)) |f| f.* else Symbol.Flags{};
+                if (self.tsRulesOn(ctx) and group.functions and site_flags.class and
+                    site_span.start >= group.last_variable_start) continue;
+                const site_name = tree.source[site_span.start..site_span.end];
+                const message: []const u8 = switch (diagnostic_code) {
+                    2567 => "Enum declarations can only merge with namespace or other enum declarations.",
+                    2451 => try self.fmt("Cannot redeclare block-scoped variable '{s}'.", .{site_name}),
+                    else => try self.fmt("Duplicate identifier '{s}'.", .{site_name}),
+                };
+                const label_slice = try self.allocator.alloc(ast.Label, 2);
+                label_slice[0] = .{ .span = first_span, .message = first };
+                label_slice[1] = .{ .span = site_span, .message = "cannot be redeclared here" };
+                try self.recordFreshDiagnostic(seen, fresh, .{
+                    .message = message,
+                    .span = site_span,
+                    .help = help,
+                    .labels = label_slice,
+                    .layer = .semantic,
+                    .code = diagnostic_code,
+                });
+            }
+        }
     }
 
     const Details = struct {
@@ -1650,6 +1996,58 @@ pub const Checker = struct {
         return self.allocator.print(format, args);
     }
 };
+
+/// tsc 的 namesShareScope：块级声明在函数体 / module 块 / 源文件（以及箭头函数体的块）
+/// 时，`var` 与它同属一个重声明组；普通块 / switch 块里只由 TS2481 接管。
+fn sharesBlockScopedScope(ctx: *const Ctx, scope_id: scope.ScopeId) bool {
+    const current = ctx.scope.get(scope_id);
+    return switch (current.kind) {
+        .global, .module, .function, .function_body, .static_block, .ts_module => true,
+        .block => blk: {
+            const parent = ctx.scope.get(current.parent);
+            if (parent.kind != .function) break :blk false;
+            break :blk switch (ctx.tree.data(parent.node)) {
+                .arrow_function_expression => true,
+                else => false,
+            };
+        },
+        else => false,
+    };
+}
+
+fn symbolFind(
+    dsu: *std.AutoHashMapUnmanaged(binder.SymbolId, binder.SymbolId),
+    allocator: Allocator,
+    id: binder.SymbolId,
+) Error!binder.SymbolId {
+    var root = id;
+    while (true) {
+        const parent = dsu.get(root) orelse break;
+        if (parent == root) break;
+        root = parent;
+    }
+    var current = id;
+    while (true) {
+        const parent = dsu.get(current) orelse break;
+        if (parent == current) break;
+        try dsu.put(allocator, current, root);
+        current = parent;
+    }
+    return root;
+}
+
+fn symbolUnion(
+    allocator: Allocator,
+    dsu: *std.AutoHashMapUnmanaged(binder.SymbolId, binder.SymbolId),
+    a: binder.SymbolId,
+    b: binder.SymbolId,
+) Error!void {
+    const root_a = try symbolFind(dsu, allocator, a);
+    const root_b = try symbolFind(dsu, allocator, b);
+    try dsu.put(allocator, root_a, root_a);
+    try dsu.put(allocator, root_b, root_b);
+    if (root_a != root_b) try dsu.put(allocator, root_a, root_b);
+}
 
 inline fn isStrict(ctx: *const Ctx) bool {
     return ctx.scope.get(ctx.scope.current).flags.strict;

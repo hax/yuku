@@ -9,7 +9,7 @@ class Typed { static y: number; }
 namespace Typed { export let \u0079: number; }
 
 // static block 的 2481 也打印块级声明自己的写法；tsc 同时给 2451 两侧各一条，
-// yuku 只报次声明那一侧（跨位口径见 issue 20），这里只钉 2481 的文案。
+// yuku 现在两侧各报一条，2481 的两处占位符都取块级声明自身的写法（同 tsc）。
 class Body {
   static {
     let \u0061 = 1;
