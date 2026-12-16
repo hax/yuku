@@ -83,6 +83,9 @@ pub const TsContext = packed struct {
     /// tsc reports TS1036 once per statement container, so the container being
     /// parsed records that it already reported it.
     statement_reported: bool = false,
+    /// TS1046 整份 .d.ts 只报一次（tsc 在第一条缺修饰符的顶层声明就停下），
+    /// 记在语境里随 checkpoint/rewind 一起回退，不再回头扫诊断表。
+    dts_top_level_reported: bool = false,
     /// tsc 的 binder 不进入 `with` 语句的 body，它自己负责的那批「位置」early error
     /// 在那里一条都不报；TS1316 与 TS1344 是 parser 的规则，仍然照报。
     with_body: bool = false,
