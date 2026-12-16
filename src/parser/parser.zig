@@ -86,6 +86,9 @@ pub const TsContext = packed struct {
     /// tsc 的 binder 不进入 `with` 语句的 body，它自己负责的那批「位置」early error
     /// 在那里一条都不报；TS1316 与 TS1344 是 parser 的规则，仍然照报。
     with_body: bool = false,
+    /// 当前模块 block 是命名空间（非 ambient 带引号模块）：默认导出先报 TS1319，
+    /// 修饰符顺序让位。
+    namespace_block: bool = false,
 };
 
 const ParserState = struct {

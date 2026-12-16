@@ -407,7 +407,7 @@ noinline fn parseDecoratedStatement(
             );
         if (ts_decl.exportHeadIsClass(parser)) return checkImportExportPosition(
             parser,
-            try modules.parseExportDecorated(parser, decorators),
+            try modules.parseExportDecorated(parser, decorators, body),
             body,
             head_span,
             statement_diagnostics,
@@ -436,7 +436,10 @@ noinline fn parseDecoratedStatement(
         }
         return checkImportExportPosition(
             parser,
-            try class.parseClass(parser, .{ .decorators = decorators }, start),
+            try class.parseClass(parser, .{
+                .decorators = decorators,
+                .placement = ts_decl.placementOf(body),
+            }, start),
             body,
             head_span,
             statement_diagnostics,

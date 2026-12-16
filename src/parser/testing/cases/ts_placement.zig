@@ -109,66 +109,76 @@ fn exportedClass(tree: *const ast.Tree) !Exported {
     return found orelse error.ExportNotFound;
 }
 
-// tsc parses a declaration whose `export` sits after `declare` or `abstract`, and
-// reports TS1029 on the `export` keyword, naming the modifier it must precede.
+// tsc parses a declaration whose modifiers are out of order (`abstract export`,
+// `declare export`, `abstract declare export`) and reports TS1029 on the first
+// misplaced modifier, naming the modifier it must precede. `export` before
+// `declare` before `abstract` is the order tsc 7.1.1-rc enforces.
 test "a misplaced export keeps the declaration" {
     const Case = struct {
         source: []const u8,
-        export_at: u32,
-        named: []const u8,
+        at: u32,
+        modifier: []const u8,
+        preceding: []const u8,
         /// 只对 class 有意义：树里那个 class 的修饰符
         class: ?struct { declare: bool, abstract: bool } = null,
     };
     const cases = [_]Case{
         .{
             .source = "abstract export class A {}\n",
-            .export_at = 9,
-            .named = "abstract",
+            .at = 9,
+            .modifier = "export",
+            .preceding = "abstract",
             .class = .{ .declare = false, .abstract = true },
         },
         .{
             .source = "declare export class A {}\n",
-            .export_at = 8,
-            .named = "declare",
+            .at = 8,
+            .modifier = "export",
+            .preceding = "declare",
             .class = .{ .declare = true, .abstract = false },
         },
         .{
             .source = "declare abstract export class A {}\n",
-            .export_at = 17,
-            .named = "declare",
+            .at = 17,
+            .modifier = "export",
+            .preceding = "declare",
             .class = .{ .declare = true, .abstract = true },
         },
+        // tsc 7.1.1-rc: `declare` 排 `abstract` 前面，错位在更早的 `declare` 上
         .{
             .source = "abstract declare export class A {}\n",
-            .export_at = 17,
-            .named = "declare",
+            .at = 9,
+            .modifier = "declare",
+            .preceding = "abstract",
             .class = .{ .declare = true, .abstract = true },
         },
         .{
             .source = "abstract export declare class A {}\n",
-            .export_at = 9,
-            .named = "abstract",
+            .at = 9,
+            .modifier = "export",
+            .preceding = "abstract",
             .class = .{ .declare = true, .abstract = true },
         },
-        .{ .source = "declare export interface I {}\n", .export_at = 8, .named = "declare" },
-        .{ .source = "declare export type T = number;\n", .export_at = 8, .named = "declare" },
-        .{ .source = "declare export function f(): void;\n", .export_at = 8, .named = "declare" },
-        .{ .source = "declare export const enum E { A }\n", .export_at = 8, .named = "declare" },
-        .{ .source = "declare export var v: number;\n", .export_at = 8, .named = "declare" },
-        .{ .source = "declare export namespace N {}\n", .export_at = 8, .named = "declare" },
+        .{ .source = "declare export interface I {}\n", .at = 8, .modifier = "export", .preceding = "declare" },
+        .{ .source = "declare export type T = number;\n", .at = 8, .modifier = "export", .preceding = "declare" },
+        .{ .source = "declare export function f(): void;\n", .at = 8, .modifier = "export", .preceding = "declare" },
+        .{ .source = "declare export const enum E { A }\n", .at = 8, .modifier = "export", .preceding = "declare" },
+        .{ .source = "declare export var v: number;\n", .at = 8, .modifier = "export", .preceding = "declare" },
+        .{ .source = "declare export namespace N {}\n", .at = 8, .modifier = "export", .preceding = "declare" },
         // `export` 后换行是正常的 export 写法
         .{
             .source = "declare export\nclass A {}\n",
-            .export_at = 8,
-            .named = "declare",
+            .at = 8,
+            .modifier = "export",
+            .preceding = "declare",
             .class = .{ .declare = true, .abstract = false },
         },
     };
     for (cases) |case| {
         const message = try std.fmt.allocPrint(
             testing.allocator,
-            "'export' modifier must precede '{s}' modifier.",
-            .{case.named},
+            "'{s}' modifier must precede '{s}' modifier.",
+            .{ case.modifier, case.preceding },
         );
         defer testing.allocator.free(message);
 
@@ -176,8 +186,8 @@ test "a misplaced export keeps the declaration" {
         defer tree.deinit();
 
         try expectDiagnostics(case.source, case.source, .{ .lang = .ts }, &.{.{
-            .start = case.export_at,
-            .end = case.export_at + @as(u32, "export".len),
+            .start = case.at,
+            .end = case.at + @as(u32, @intCast(case.modifier.len)),
             .code = 1029,
             .message = message,
         }});
@@ -229,12 +239,199 @@ test "the legal modifier orders stay silent" {
         \\export abstract class B { abstract m(): void; }
         \\export declare abstract class C { abstract m(): void; }
         \\declare abstract class D { abstract m(): void; }
-        \\abstract declare class E { abstract m(): void; }
         \\declare class F {}
         \\abstract class G { abstract m(): void; }
         \\
     ;
     try expectDiagnostics("legal modifier orders", source, .{ .lang = .ts }, &.{});
+}
+
+// tsc 7.1.1-rc: `abstract` 后的 `declare` 报 TS1029（锚 `declare`，声明仍是带两个
+// 修饰符的 class）；块内、导出、装饰器路径同一形态照报。合法顺序 `declare abstract`
+// 与它只差顺序，AST 的两个修饰符标志相同，沉默来自顺序判定。
+test "declare must precede abstract on a class" {
+    const order = "'declare' modifier must precede 'abstract' modifier.";
+    var tree = try parser.parse(testing.allocator, "abstract declare class A {}\n", .{ .lang = .ts });
+    defer tree.deinit();
+    try expectTreeDiagnostics("abstract declare class", &tree, &.{.{
+        .start = 9,
+        .end = 16,
+        .code = 1029,
+        .message = order,
+    }});
+    const statement = tree.extra(tree.data(tree.root).program.body)[0];
+    switch (tree.data(statement)) {
+        .class => |declaration| {
+            try testing.expect(declaration.declare);
+            try testing.expect(declaration.abstract);
+        },
+        else => return error.UnexpectedDeclaration,
+    }
+
+    // 负例自证：与正例只差修饰符顺序，两个标志都在，零诊断
+    try expectDiagnostics("declare abstract class", "declare abstract class A {}\n", .{ .lang = .ts }, &.{});
+    var legal = try parser.parse(testing.allocator, "declare abstract class A {}\n", .{ .lang = .ts });
+    defer legal.deinit();
+    const legal_statement = legal.extra(legal.data(legal.root).program.body)[0];
+    switch (legal.data(legal_statement)) {
+        .class => |declaration| {
+            try testing.expect(declaration.declare);
+            try testing.expect(declaration.abstract);
+        },
+        else => return error.UnexpectedDeclaration,
+    }
+
+    // 块内与单语句位置：首修饰符是 `abstract` 的 class 不报 TS1184，TS1029 照报
+    try expectDiagnostics("block abstract declare", "{ abstract declare class A {} }\n", .{ .lang = .ts }, &.{.{
+        .start = 11,
+        .end = 18,
+        .code = 1029,
+        .message = order,
+    }});
+    try expectCheckedDiagnostics("nested abstract declare class", "if (true) abstract declare class A {}\n", .{ .lang = .ts }, &.{
+        .{ .start = 19, .end = 26, .code = 1029, .message = order },
+        .{
+            .start = 33,
+            .end = 34,
+            .code = 1156,
+            .message = "'class' declarations can only be declared inside a block.",
+        },
+    });
+
+    // 导出：`export abstract declare` 锚 declare；合法顺序沉默。声明体自己的诊断排在后面
+    try expectDiagnostics("exported abstract declare", "export abstract declare class A {}\n", .{ .lang = .ts }, &.{.{
+        .start = 16,
+        .end = 23,
+        .code = 1029,
+        .message = order,
+    }});
+    try expectDiagnostics("exported declare abstract", "export declare abstract class A {}\n", .{ .lang = .ts }, &.{});
+    try expectCheckedDiagnostics(
+        "ambient body after abstract declare",
+        "abstract declare class A { m() {} }\n",
+        .{ .lang = .ts },
+        &.{
+            .{ .start = 9, .end = 16, .code = 1029, .message = order },
+            .{
+                .start = 31,
+                .end = 32,
+                .code = 1183,
+                .message = "An implementation cannot be declared in ambient contexts.",
+            },
+        },
+    );
+    var exported_tree = try parser.parse(
+        testing.allocator,
+        "export abstract declare class A {}\n",
+        .{ .lang = .ts },
+    );
+    defer exported_tree.deinit();
+    const exported = try exportedClass(&exported_tree);
+    try testing.expect(exported.class.declare and exported.class.abstract);
+
+    // 装饰器路径（class.parseClass / 导出装饰器入口）读同一套修饰符顺序
+    try expectDiagnostics("decorated abstract declare", "@x() abstract declare class A {}\n", .{ .lang = .ts }, &.{.{
+        .start = 14,
+        .end = 21,
+        .code = 1029,
+        .message = order,
+    }});
+    try expectDiagnostics("decorated export abstract declare", "@x() export abstract declare class A {}\n", .{ .lang = .ts }, &.{.{
+        .start = 21,
+        .end = 28,
+        .code = 1029,
+        .message = order,
+    }});
+    try expectDiagnostics("decorated default abstract declare", "export default @x(() => 0) abstract declare class {}\n", .{ .lang = .ts }, &.{.{
+        .start = 36,
+        .end = 43,
+        .code = 1029,
+        .message = order,
+    }});
+    try expectDiagnostics("block decorated abstract declare", "{ @dec abstract declare class A {} }\n", .{ .lang = .ts }, &.{.{
+        .start = 16,
+        .end = 23,
+        .code = 1029,
+        .message = order,
+    }});
+
+    // 嵌套位置带 export：TS1184 先报，顺序诊断让位（首修饰符是 export）
+    try expectCheckedDiagnostics("nested export abstract declare", "if (true) export abstract declare class A {}\n", .{ .lang = .ts }, &.{.{
+        .start = 10,
+        .end = 16,
+        .code = 1184,
+        .message = "Modifiers cannot appear here.",
+    }});
+
+    // ambient 模块 block：顺序错在 declare 上先于 TS1038；合法的 declare abstract 仍报 TS1038
+    try expectDiagnostics("abstract declare in an ambient block", "declare module \"m\" { abstract declare class A {} }\n", .{ .lang = .ts }, &.{.{
+        .start = 30,
+        .end = 37,
+        .code = 1029,
+        .message = order,
+    }});
+    try expectDiagnostics("declare abstract in an ambient block", "declare module \"m\" { declare abstract class A {} }\n", .{ .lang = .ts }, &.{.{
+        .start = 21,
+        .end = 28,
+        .code = 1038,
+        .message = "A 'declare' modifier cannot be used in an already ambient context.",
+    }});
+    // ambient block 里的 abstract export：顺序错在 export 上，TS1038 让位
+    try expectCheckedDiagnostics(
+        "abstract export declare in an ambient block",
+        "declare namespace N { abstract export declare class A {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 31,
+            .end = 37,
+            .code = 1029,
+            .message = "'export' modifier must precede 'abstract' modifier.",
+        }},
+    );
+
+    // 命名空间默认导出先报 TS1319（default 在顺序检查之前）；ambient 模块默认导出报 TS1029
+    try expectCheckedDiagnostics(
+        "abstract declare default export in a namespace",
+        "namespace N { export default @dec abstract declare class A {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 21,
+            .end = 28,
+            .code = 1319,
+            .message = "A default export can only be used in an ECMAScript-style module.",
+        }},
+    );
+    try expectCheckedDiagnostics(
+        "abstract declare default export in an ambient module",
+        "declare module \"m\" { export default @dec abstract declare class A {} }\n",
+        .{ .lang = .ts },
+        &.{.{
+            .start = 50,
+            .end = 57,
+            .code = 1029,
+            .message = order,
+        }},
+    );
+
+    // 负例自证：`with` 的 body 里 binder 不跑，顺序错被闸门挡下；AST 两个修饰符都在
+    const with_source = "with ({}) { abstract declare class A {} }\n";
+    var with_tree = try parser.parse(testing.allocator, with_source, .{ .lang = .ts });
+    defer with_tree.deinit();
+    _ = try parser.semantic.analyze(&with_tree, .{ .check = true });
+    try testing.expectEqual(@as(usize, 2), with_tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 0), with_tree.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u16, 2410), with_tree.diagnostics.items[1].code);
+    const with_statements = with_tree.extra(with_tree.data(with_tree.root).program.body);
+    const with_body = with_tree.data(with_statements[0]).with_statement.body;
+    const with_inner = with_tree.extra(with_tree.data(with_body).block_statement.body);
+    try testing.expectEqual(@as(usize, 1), with_inner.len);
+    switch (with_tree.data(with_inner[0])) {
+        .class => |declaration| {
+            try testing.expect(declaration.declare);
+            try testing.expect(declaration.abstract);
+        },
+        else => return error.UnexpectedDeclaration,
+    }
 }
 // TS2714 在 ambient 文件顶层与 ambient 模块里是同一条规则，只是走不同的入口。
 // tsc 的修饰符诊断有优先级：语境自己报错（嵌套位置、已 ambient 的 `declare`）时，
@@ -1334,6 +1531,7 @@ test "the with body keeps only the parser placement rules" {
         "with ({}) { namespace N { declare import x = y; } }\n",
         "with ({}) { namespace N { declare export class C {} } }\n",
         "with ({}) { namespace N { abstract export class C {} } }\n",
+        "with ({}) { abstract declare class A {} }\n",
         "with ({}) { namespace A { namespace B { declare module \"x\" {} } } }\n",
         // TS1120 与 TS2714 也不在 body 里报：`declare` 的 export assignment 只剩 with 自己
         "with ({}) { declare export default null; }\n",

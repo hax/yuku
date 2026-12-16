@@ -2,7 +2,7 @@
   "program": {
     "type": "Program",
     "start": 0,
-    "end": 917,
+    "end": 1052,
     "sourceType": "script",
     "hashbang": null,
     "body": [
@@ -500,6 +500,42 @@
         "source": null,
         "attributes": [],
         "exportKind": "type"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 981,
+        "end": 1015,
+        "declaration": {
+          "type": "ClassDeclaration",
+          "start": 981,
+          "end": 1015,
+          "decorators": [],
+          "id": {
+            "type": "Identifier",
+            "start": 1011,
+            "end": 1012,
+            "name": "G",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "superClass": null,
+          "body": {
+            "type": "ClassBody",
+            "start": 1013,
+            "end": 1015,
+            "body": []
+          },
+          "typeParameters": null,
+          "superTypeArguments": null,
+          "implements": [],
+          "abstract": true,
+          "declare": true
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "type"
       }
     ]
   },
@@ -593,6 +629,18 @@
       "value": " tsc: TS1029（`export` 后换行合法）",
       "start": 886,
       "end": 916
+    },
+    {
+      "type": "Line",
+      "value": " tsc 7.1.1-rc：`declare` 必须排在 `abstract` 前面，第一条错位在 `declare` 上",
+      "start": 917,
+      "end": 980
+    },
+    {
+      "type": "Line",
+      "value": " tsc: TS1029（锚 declare）",
+      "start": 1026,
+      "end": 1051
     }
   ],
   "diagnostics": [
@@ -710,6 +758,15 @@
       "path": null,
       "start": 834,
       "end": 840,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'declare' modifier must precede 'abstract' modifier.",
+      "path": null,
+      "start": 990,
+      "end": 997,
       "labels": [],
       "help": null
     }
