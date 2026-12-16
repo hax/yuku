@@ -14,3 +14,5 @@ declare export var v: number;                // tsc: TS1029
 declare export namespace N {}                // tsc: TS1029
 declare export
 class F {}                                   // tsc: TS1029（`export` 后换行合法）
+// tsc 7.1.1-rc：`declare` 必须排在 `abstract` 前面，第一条错位在 `declare` 上
+abstract declare export class G {}           // tsc: TS1029（锚 declare）

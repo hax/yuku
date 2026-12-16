@@ -77,5 +77,15 @@
     ]
   },
   "comments": [],
-  "diagnostics": []
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "'declare' modifier must precede 'abstract' modifier.",
+      "path": null,
+      "start": 36,
+      "end": 43,
+      "labels": [],
+      "help": null
+    }
+  ]
 }

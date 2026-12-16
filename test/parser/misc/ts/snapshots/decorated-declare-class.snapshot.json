@@ -219,5 +219,15 @@
     ]
   },
   "comments": [],
-  "diagnostics": []
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "'declare' modifier must precede 'abstract' modifier.",
+      "path": null,
+      "start": 94,
+      "end": 101,
+      "labels": [],
+      "help": null
+    }
+  ]
 }

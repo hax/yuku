@@ -315,7 +315,7 @@ pub fn parseExportDeclaration(parser: *Parser, body: Parser.BodyKind) Error!?ast
     };
 
     return switch (parser.current_token.tag) {
-        .default => parseExportDefaultDeclaration(parser, start),
+        .default => parseExportDefaultDeclaration(parser, start, body),
         .star => parseExportAllDeclaration(parser, start, .value),
         .left_brace => parseExportNamedFromClause(parser, start, .value),
         else => parseExportWithDeclaration(parser, start, body),
@@ -342,7 +342,11 @@ fn parseTSNamespaceExportDeclaration(parser: *Parser, start: u32) Error!?ast.Nod
     return parser.finishStatement(start, .{ .ts_namespace_export_declaration = .{ .id = id } });
 }
 
-fn parseExportDefaultDeclaration(parser: *Parser, start: u32) Error!?ast.NodeIndex {
+fn parseExportDefaultDeclaration(
+    parser: *Parser,
+    start: u32,
+    body: Parser.BodyKind,
+) Error!?ast.NodeIndex {
     _ = try parser.take(.default) orelse return null;
     // `default` 自己的末尾：表达式缺失时 tsc 的语句就到这里（`export default }` 的
     // TS1319 覆盖 `export` 到 `default` 这一段）
@@ -368,7 +372,11 @@ fn parseExportDefaultDeclaration(parser: *Parser, start: u32) Error!?ast.NodeInd
             }
         }
 
-        const options: class.ParseClassOptions = .{ .is_default_export = true };
+        const options: class.ParseClassOptions = .{
+            .is_default_export = true,
+            .placement = ts.placementOf(body),
+            .exported = true,
+        };
         if (tag == .class) break :blk class.parseClass(parser, options, null);
         if (tag == .at) {
             if (comptime dialect.has(.expression)) {
@@ -560,7 +568,10 @@ fn parseExportWithDeclaration(
             break :blk functions.parseFunction(parser, .{ .is_async = true }, async_start);
         },
         .class => class.parseClass(parser, .{}, null),
-        .at => class.parseDecoratedClass(parser, .{}),
+        .at => class.parseDecoratedClass(parser, .{
+            .placement = ts.placementOf(body),
+            .exported = true,
+        }),
         .import => if (is_ts)
             parseImportDeclaration(parser, null, start)
         else
@@ -608,7 +619,11 @@ fn addExportNamedDeclaration(
     } });
 }
 
-pub fn parseExportDecorated(parser: *Parser, decorators: ast.IndexRange) Error!?ast.NodeIndex {
+pub fn parseExportDecorated(
+    parser: *Parser,
+    decorators: ast.IndexRange,
+    body: Parser.BodyKind,
+) Error!?ast.NodeIndex {
     std.debug.assert(decorators.len > 0);
     const start = try parser.take(.@"export") orelse return null;
     const is_default = try parser.eat(.default) orelse return null;
@@ -633,7 +648,12 @@ pub fn parseExportDecorated(parser: *Parser, decorators: ast.IndexRange) Error!?
 
     const declaration = try class.parseClass(
         parser,
-        .{ .is_default_export = is_default, .decorators = class_decorators },
+        .{
+            .is_default_export = is_default,
+            .decorators = class_decorators,
+            .placement = ts.placementOf(body),
+            .exported = true,
+        },
         null,
     ) orelse return null;
 

@@ -2,19 +2,19 @@
   "program": {
     "type": "Program",
     "start": 0,
-    "end": 51,
+    "end": 292,
     "sourceType": "script",
     "hashbang": null,
     "body": [
       {
         "type": "ClassDeclaration",
-        "start": 0,
-        "end": 50,
+        "start": 154,
+        "end": 204,
         "decorators": [],
         "id": {
           "type": "Identifier",
-          "start": 23,
-          "end": 24,
+          "start": 177,
+          "end": 178,
           "name": "A",
           "decorators": [],
           "typeAnnotation": null,
@@ -23,18 +23,18 @@
         "superClass": null,
         "body": {
           "type": "ClassBody",
-          "start": 25,
-          "end": 50,
+          "start": 179,
+          "end": 204,
           "body": [
             {
               "type": "TSAbstractMethodDefinition",
-              "start": 29,
-              "end": 48,
+              "start": 183,
+              "end": 202,
               "decorators": [],
               "key": {
                 "type": "Identifier",
-                "start": 38,
-                "end": 39,
+                "start": 192,
+                "end": 193,
                 "name": "m",
                 "decorators": [],
                 "optional": false,
@@ -42,8 +42,8 @@
               },
               "value": {
                 "type": "TSEmptyBodyFunctionExpression",
-                "start": 39,
-                "end": 48,
+                "start": 193,
+                "end": 202,
                 "id": null,
                 "generator": false,
                 "async": false,
@@ -53,12 +53,118 @@
                 "typeParameters": null,
                 "returnType": {
                   "type": "TSTypeAnnotation",
-                  "start": 41,
-                  "end": 47,
+                  "start": 195,
+                  "end": 201,
                   "typeAnnotation": {
                     "type": "TSVoidKeyword",
-                    "start": 43,
-                    "end": 47
+                    "start": 197,
+                    "end": 201
+                  }
+                },
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": true,
+        "declare": true
+      },
+      {
+        "type": "BlockStatement",
+        "start": 206,
+        "end": 239,
+        "body": [
+          {
+            "type": "ClassDeclaration",
+            "start": 210,
+            "end": 237,
+            "decorators": [],
+            "id": {
+              "type": "Identifier",
+              "start": 233,
+              "end": 234,
+              "name": "B",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "superClass": null,
+            "body": {
+              "type": "ClassBody",
+              "start": 235,
+              "end": 237,
+              "body": []
+            },
+            "typeParameters": null,
+            "superTypeArguments": null,
+            "implements": [],
+            "abstract": true,
+            "declare": true
+          }
+        ]
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 241,
+        "end": 291,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 264,
+          "end": 265,
+          "name": "C",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 266,
+          "end": 291,
+          "body": [
+            {
+              "type": "TSAbstractMethodDefinition",
+              "start": 270,
+              "end": 289,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 279,
+                "end": 280,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "TSEmptyBodyFunctionExpression",
+                "start": 280,
+                "end": 289,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": null,
+                "expression": false,
+                "typeParameters": null,
+                "returnType": {
+                  "type": "TSTypeAnnotation",
+                  "start": 282,
+                  "end": 288,
+                  "typeAnnotation": {
+                    "type": "TSVoidKeyword",
+                    "start": 284,
+                    "end": 288
                   }
                 },
                 "declare": false
@@ -80,6 +186,38 @@
       }
     ]
   },
-  "comments": [],
-  "diagnostics": []
+  "comments": [
+    {
+      "type": "Line",
+      "value": " tsc 7.1.1-rc: `declare` must precede `abstract` (TS1029), both at the top",
+      "start": 0,
+      "end": 76
+    },
+    {
+      "type": "Line",
+      "value": " level and in a block; the legal order and `abstract` methods stay silent.",
+      "start": 77,
+      "end": 153
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "'declare' modifier must precede 'abstract' modifier.",
+      "path": null,
+      "start": 163,
+      "end": 170,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'declare' modifier must precede 'abstract' modifier.",
+      "path": null,
+      "start": 219,
+      "end": 226,
+      "labels": [],
+      "help": null
+    }
+  ]
 }

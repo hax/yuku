@@ -18,6 +18,11 @@ pub const ParseClassOptions = struct {
     is_declare: bool = false,
     is_abstract: bool = false,
     decorators: ast.IndexRange = .empty,
+    /// 装饰器 / `export` 之后的修饰符仍走同一条声明头规则：位置与是否已带 export
+    /// 决定 TS1184 是否让顺序诊断让位，`modifier_order` 延续 `export` / 装饰器之前的扫描。
+    placement: ts_decl.Placement = .file,
+    exported: bool = false,
+    modifier_order: ts_decl.ModifierOrder = .{},
 };
 
 pub fn parseDecorators(parser: *Parser, leading: ast.IndexRange) Error!?ast.IndexRange {
@@ -70,11 +75,24 @@ pub fn parseClass(
 
     var is_abstract = options.is_abstract;
     var is_declare = options.is_declare;
+    var modifier_order = options.modifier_order;
     if (is_ts and !options.is_expression and isClassModifiersNext(parser)) {
+        const ambient_block = options.placement == .module_block and parser.ts_context.ambient;
         while (!parser.at(.class)) {
-            std.debug.assert(parser.at(.abstract) or parser.at(.declare));
-            if (parser.at(.abstract)) is_abstract = true else is_declare = true;
+            const tag = parser.current_token.tag;
+            std.debug.assert(tag == .abstract or tag == .declare);
+            if (tag == .abstract) is_abstract = true else is_declare = true;
+            modifier_order.see(tag, parser.current_token.span, ambient_block);
             try parser.advance() orelse return null;
+        }
+        if (modifier_order.violation) |violation| {
+            // 命名空间的默认导出在 `default` 处先报 TS1319；嵌套位置的 export 先报
+            // TS1184（首修饰符不是 abstract 的 class）
+            const namespace_default_export = options.is_default_export and
+                options.placement == .module_block and parser.ts_context.namespace_block;
+            const suppressed = namespace_default_export or
+                (options.placement == .nested and options.exported);
+            try ts_decl.reportModifierOrder(parser, violation, suppressed);
         }
     }
     const saved_ambient = parser.ts_context.ambient;
