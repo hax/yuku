@@ -1614,16 +1614,16 @@ const rest_cases = [_]Case{
     .{ .name = "rest/binding-object-optional", .source = "declare const o: any;\nlet a;\nconst {...{a: o?.x}} = o;\n", .expect = &.{ .{ .start = 43, .end = 47 }, .{ .start = 39, .end = 48 } } },
     .{ .name = "rest/binding-object", .source = "declare const o: any;\nlet a;\nconst {...{a}} = o;\n", .expect = &.{ .{ .start = 26, .end = 27 }, .{ .start = 39, .end = 42 }, .{ .start = 40, .end = 41 } } },
     .{ .name = "rest/binding-optional", .source = "declare const o: any;\nlet a;\nconst {...o?.x} = o;\n", .expect = &.{.{ .start = 39, .end = 43 }} },
-    .{ .name = "rest/for-in-array", .source = "declare const o: any;\nlet a;\nfor ({...[a]} in {}) {}\n", .expect = &.{.{ .start = 38, .end = 41 }} },
-    .{ .name = "rest/for-in-identifier", .source = "declare const o: any;\nlet a;\nfor ({...x} in {}) {}\n", .expect = &.{} },
-    .{ .name = "rest/for-in-member", .source = "declare const o: any;\nlet a;\nfor ({...o.x} in {}) {}\n", .expect = &.{} },
-    .{ .name = "rest/for-in-number", .source = "declare const o: any;\nlet a;\nfor ({...1} in {}) {}\n", .expect = &.{.{ .start = 38, .end = 39 }} },
-    .{ .name = "rest/for-in-object-deep-optional", .source = "declare const o: any;\nlet a;\nfor ({...{a: {b: o?.x}}} in {}) {}\n", .expect = &.{ .{ .start = 46, .end = 50 }, .{ .start = 38, .end = 52 } } },
-    .{ .name = "rest/for-in-object-member", .source = "declare const o: any;\nlet a;\nfor ({...{a: o.x}} in {}) {}\n", .expect = &.{.{ .start = 38, .end = 46 }} },
-    .{ .name = "rest/for-in-object-number", .source = "declare const o: any;\nlet a;\nfor ({...{a: 1}} in {}) {}\n", .expect = &.{ .{ .start = 42, .end = 43 }, .{ .start = 38, .end = 44 } } },
-    .{ .name = "rest/for-in-object-optional", .source = "declare const o: any;\nlet a;\nfor ({...{a: o?.x}} in {}) {}\n", .expect = &.{ .{ .start = 42, .end = 46 }, .{ .start = 38, .end = 47 } } },
-    .{ .name = "rest/for-in-object", .source = "declare const o: any;\nlet a;\nfor ({...{a}} in {}) {}\n", .expect = &.{.{ .start = 38, .end = 41 }} },
-    .{ .name = "rest/for-in-optional", .source = "declare const o: any;\nlet a;\nfor ({...o?.x} in {}) {}\n", .expect = &.{.{ .start = 38, .end = 42 }} },
+    .{ .name = "rest/for-in-array", .source = "declare const o: any;\nlet a;\nfor ({...[a]} in {}) {}\n", .expect = &.{ .{ .start = 38, .end = 41 }, .{ .start = 34, .end = 42 } } },
+    .{ .name = "rest/for-in-identifier", .source = "declare const o: any;\nlet a;\nfor ({...x} in {}) {}\n", .expect = &.{.{ .start = 34, .end = 40 }} },
+    .{ .name = "rest/for-in-member", .source = "declare const o: any;\nlet a;\nfor ({...o.x} in {}) {}\n", .expect = &.{.{ .start = 34, .end = 42 }} },
+    .{ .name = "rest/for-in-number", .source = "declare const o: any;\nlet a;\nfor ({...1} in {}) {}\n", .expect = &.{ .{ .start = 38, .end = 39 }, .{ .start = 34, .end = 40 } } },
+    .{ .name = "rest/for-in-object-deep-optional", .source = "declare const o: any;\nlet a;\nfor ({...{a: {b: o?.x}}} in {}) {}\n", .expect = &.{ .{ .start = 38, .end = 52 }, .{ .start = 34, .end = 53 } } },
+    .{ .name = "rest/for-in-object-member", .source = "declare const o: any;\nlet a;\nfor ({...{a: o.x}} in {}) {}\n", .expect = &.{ .{ .start = 38, .end = 46 }, .{ .start = 34, .end = 47 } } },
+    .{ .name = "rest/for-in-object-number", .source = "declare const o: any;\nlet a;\nfor ({...{a: 1}} in {}) {}\n", .expect = &.{ .{ .start = 42, .end = 43 }, .{ .start = 38, .end = 44 }, .{ .start = 34, .end = 45 } } },
+    .{ .name = "rest/for-in-object-optional", .source = "declare const o: any;\nlet a;\nfor ({...{a: o?.x}} in {}) {}\n", .expect = &.{ .{ .start = 38, .end = 47 }, .{ .start = 34, .end = 48 } } },
+    .{ .name = "rest/for-in-object", .source = "declare const o: any;\nlet a;\nfor ({...{a}} in {}) {}\n", .expect = &.{ .{ .start = 38, .end = 41 }, .{ .start = 34, .end = 42 } } },
+    .{ .name = "rest/for-in-optional", .source = "declare const o: any;\nlet a;\nfor ({...o?.x} in {}) {}\n", .expect = &.{.{ .start = 34, .end = 43 }} },
     .{ .name = "rest/for-of-array", .source = "declare const o: any;\nlet a;\nfor ({...[a]} of [{}]) {}\n", .expect = &.{.{ .start = 38, .end = 41 }} },
     .{ .name = "rest/for-of-identifier", .source = "declare const o: any;\nlet a;\nfor ({...x} of [{}]) {}\n", .expect = &.{} },
     .{ .name = "rest/for-of-member", .source = "declare const o: any;\nlet a;\nfor ({...o.x} of [{}]) {}\n", .expect = &.{} },
@@ -2080,6 +2080,8 @@ const update_operand = "The operand of an increment or decrement operator must b
 
 const optional_for_in = "The left-hand side of a 'for...in' statement may not be an" ++
     " optional property access.";
+const for_in_destructuring =
+    "The left-hand side of a 'for...in' statement cannot be a destructuring pattern.";
 const optional_for_of = "The left-hand side of a 'for...of' statement may not be an" ++
     " optional property access.";
 
@@ -3323,6 +3325,7 @@ const parser_code_cases = [_]CodedCase{
         .expect = &.{
             .{ .code = 2779, .start = 36, .end = 40, .message = optional_write },
             .{ .code = 2779, .start = 64, .end = 68, .message = optional_write },
+            .{ .code = 2491, .start = 60, .end = 73, .message = for_in_destructuring },
         },
     },
     .{
@@ -3450,6 +3453,63 @@ const parser_code_cases = [_]CodedCase{
             .{ .code = 2780, .start = 5, .end = 9, .message = optional_for_in },
             .{ .code = 0, .start = 20, .end = 52, .message = with_strict },
         },
+    },
+
+    // ---- TS2491：`for...in` 的解构头 ----
+    // 表达式位的数组/对象和声明位的绑定图案都报，锚在整个图案；`for...of` 合法保持沉默。
+    .{
+        .name = "ts2491/expression-heads",
+        .source = "declare const a: any;\nfor ([a.b] in a) {}\nfor ({a} in a) {}\n" ++
+            "for ([a?.b] in a) {}\n",
+        .expect = &.{
+            .{ .code = 2491, .start = 27, .end = 32, .message = for_in_destructuring },
+            .{ .code = 2491, .start = 47, .end = 50, .message = for_in_destructuring },
+            .{ .code = 2491, .start = 65, .end = 71, .message = for_in_destructuring },
+        },
+    },
+    .{
+        // `for (const [x] in a)` 同样报：tsc 只在第一个 declarator 上看图案
+        .name = "ts2491/declaration-heads",
+        .source = "declare const a: any;\nfor (const [x] in a) {}\nfor (var {y} in a) {}\n",
+        .expect = &.{
+            .{ .code = 2491, .start = 33, .end = 36, .message = for_in_destructuring },
+            .{ .code = 2491, .start = 55, .end = 58, .message = for_in_destructuring },
+        },
+    },
+    .{
+        // 带类型注解的绑定图案：span 不含 `: T`（tsc 另有 TS2404，yuku 未建模）
+        .name = "ts2491/annotated-declaration",
+        .source = "declare const a: any;\nfor (const [x]: any[] in a) {}\n",
+        .expect = &.{.{ .code = 2491, .start = 33, .end = 36, .message = for_in_destructuring }},
+    },
+    .{
+        // 显式默认值的写位在表达式那一遍报 2779，转换时不再重复；TS2491 照报
+        .name = "ts2491/optional-chain-default",
+        .source = "declare const a: any;\nfor ([a?.b = 1] in a) {}\n",
+        .expect = &.{
+            .{ .code = 2779, .start = 28, .end = 32, .message = optional_write },
+            .{ .code = 2491, .start = 27, .end = 37, .message = for_in_destructuring },
+        },
+    },
+    .{
+        // 反面：`for...of` 的解构合法，不报 2491；普通左值与属性访问也不报
+        .name = "ts2491/for-of-and-valid-heads-silent",
+        .source = "declare const a: any;\nfor ([a.b] of a) {}\nfor ({x: y} of a) {}\n" ++
+            "for (a in a) {}\nfor (a.b in a) {}\n",
+        .expect = &.{},
+    },
+    .{
+        // 反面：JS 默认不跑 TS 规则（只在 tsRules 开启时判），解析照样把图案建出来
+        .name = "ts2491/js-auto-silent",
+        .source = "for ([a.b] in a) {}\nfor (const [x] in a) {}\n",
+        .lang = .js,
+        .expect = &.{},
+    },
+    .{
+        // 反面：文件有解析错误时 checker grammar 规则整批让位
+        .name = "ts2491/yields-to-parse-error",
+        .source = "declare const a: any;\nfor ([a.b] in a) {}\nlet x = ;\n",
+        .expect = &.{.{ .code = 0, .start = 50, .end = 51, .message = "Expected an expression, but found ';'" }},
     },
 
     // ---- 索引签名：`get` / `set` / `*` 定的是成员种类，不是修饰符 ----
@@ -5065,6 +5125,91 @@ test "the coded rules report the diagnostics tsc reports for them" {
                 else => {},
             }
         }
+    }
+}
+
+// TS2491 的两侧都走各自的语境闸门：正例的结构在失败前已经把图案建出来，负例的
+// 图案同样在树里，沉默来自 for-of、`with` 的 body、JS 规则档或解析错误让位，
+// 不是解析在到达判定前提前返回。
+test "ts2491 fires only on for-in destructuring heads and honors its gates" {
+    var reported = try parser.parse(
+        testing.allocator,
+        "declare const a: any;\nfor ([a?.b] in a) {}\n",
+        .{ .lang = .ts },
+    );
+    defer reported.deinit();
+    _ = try parser.semantic.analyze(&reported, .{ .check = true });
+    try testing.expectEqual(@as(usize, 1), reported.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 2491), reported.diagnostics.items[0].code);
+    const reported_body = reported.extra(reported.data(reported.root).program.body);
+    try expectNodeTag(&reported, reported.data(reported_body[1]).for_in_statement.left, .array_pattern);
+
+    var declared = try parser.parse(
+        testing.allocator,
+        "declare const a: any;\nfor (const [x] in a) {}\n",
+        .{ .lang = .ts },
+    );
+    defer declared.deinit();
+    _ = try parser.semantic.analyze(&declared, .{ .check = true });
+    try testing.expectEqual(@as(usize, 1), declared.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 2491), declared.diagnostics.items[0].code);
+    const declared_body = declared.extra(declared.data(declared.root).program.body);
+    const declaration = declared.data(declared_body[1]).for_in_statement.left;
+    try expectNodeTag(&declared, declaration, .variable_declaration);
+    const declarator = declared.extra(declared.data(declaration).variable_declaration.declarators)[0];
+    try expectNodeTag(&declared, declared.data(declarator).variable_declarator.id, .array_pattern);
+
+    var for_of = try parser.parse(
+        testing.allocator,
+        "for ([a?.b] of a) {}\nfor ({x: y} of a) {}\n",
+        .{ .lang = .ts },
+    );
+    defer for_of.deinit();
+    _ = try parser.semantic.analyze(&for_of, .{ .check = true });
+    try testing.expectEqual(@as(usize, 1), for_of.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 2779), for_of.diagnostics.items[0].code);
+    const for_of_body = for_of.extra(for_of.data(for_of.root).program.body);
+    try expectNodeTag(&for_of, for_of.data(for_of_body[0]).for_of_statement.left, .array_pattern);
+    try expectNodeTag(&for_of, for_of.data(for_of_body[1]).for_of_statement.left, .object_pattern);
+
+    var with_tree = try parser.parse(
+        testing.allocator,
+        "with (o) { for ([a?.b] in xs) {} }\n",
+        .{ .lang = .ts },
+    );
+    defer with_tree.deinit();
+    _ = try parser.semantic.analyze(&with_tree, .{ .check = true });
+    try testing.expectEqual(@as(usize, 2), with_tree.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 0), with_tree.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u16, 2410), with_tree.diagnostics.items[1].code);
+    const with_body = with_tree.data(with_tree.extra(with_tree.data(with_tree.root).program.body)[0])
+        .with_statement.body;
+    const inner = with_tree.extra(with_tree.data(with_body).block_statement.body);
+    try testing.expectEqual(@as(usize, 1), inner.len);
+    try expectNodeTag(&with_tree, with_tree.data(inner[0]).for_in_statement.left, .array_pattern);
+
+    var js_auto = try parser.parse(testing.allocator, "for ([a.b] in a) {}\n", .{ .lang = .js });
+    defer js_auto.deinit();
+    const js_body = js_auto.extra(js_auto.data(js_auto.root).program.body);
+    try expectNodeTag(&js_auto, js_auto.data(js_body[0]).for_in_statement.left, .array_pattern);
+    _ = try parser.semantic.analyze(&js_auto, .{ .check = true });
+    try testing.expectEqual(@as(usize, 0), js_auto.diagnostics.items.len);
+
+    var js_on = try parser.parse(testing.allocator, "for ([a.b] in a) {}\n", .{ .lang = .js });
+    defer js_on.deinit();
+    _ = try parser.semantic.analyze(&js_on, .{ .check = true, .ts_rules = .on });
+    try testing.expectEqual(@as(usize, 1), js_on.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 2491), js_on.diagnostics.items[0].code);
+
+    var broken = try parser.parse(
+        testing.allocator,
+        "declare const a: any;\nfor ([a.b] in a) {}\nlet x = ;\n",
+        .{ .lang = .ts },
+    );
+    defer broken.deinit();
+    _ = try parser.semantic.analyze(&broken, .{ .check = true });
+    for (broken.diagnostics.items) |diagnostic| {
+        try testing.expect(diagnostic.code != 2491);
     }
 }
 

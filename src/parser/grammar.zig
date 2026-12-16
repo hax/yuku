@@ -334,6 +334,12 @@ inline fn skipsWriteReport(parser: *const Parser, comptime context: PatternConte
     return context == .assignable and ts_statements.skipsEarlyErrors(parser);
 }
 
+/// `for...in` 的解构头由 checker 报 TS2491：tsc 不再把转换出来的元素当赋值目标报
+/// 可选链写位（显式 `=` 的写位在表达式那一遍已经报过）；其余模式转换规则照旧。
+inline fn skipsOptionalChainWrite(parser: *const Parser, comptime context: PatternContext) bool {
+    return context == .assignable and parser.ts_context.for_in_head;
+}
+
 /// 这个表达式此刻是不是当前赋值符的左操作数，而它又不是 `LeftHandSideExpression`。
 /// 两者同时成立时 tsc 的 parser 根本不读那个赋值符，在赋值符上发 parse 级错误
 /// （1005），不走 binder 那条「必须是变量或属性访问」。`prev_token_end` 是刚吃掉
@@ -458,7 +464,8 @@ pub fn expressionToPatternWithEdits(
         // `with` 的 body 里 binder 不跑，TS2779 在那里不报（tsc 7.1.0-beta 实测：
         // 链写、括号、断言、复合赋值、解构目标各形态都只剩 1101）；绑定位置的同一条
         // 链照报，那里 tsc 报的是 parse 级的 1005
-        .chain_expression => if (!skipsWriteReport(parser, context)) try parser.report(
+        .chain_expression => if (!skipsWriteReport(parser, context) and
+            !skipsOptionalChainWrite(parser, context)) try parser.report(
             parser.tree.span(expr),
             optionalChainWriteMessage(context),
             .{
@@ -492,6 +499,7 @@ pub fn expressionToPatternWithEdits(
             // 断言的写位同样归 binder，`with` 的 body 里 2779 与 2364 都不报
             if (skipsWriteReport(parser, context)) return;
             const chain = expressions.isOptionalChainOperand(parser, expr);
+            if (chain and skipsOptionalChainWrite(parser, context)) return;
             try parser.report(
                 parser.tree.span(expr),
                 if (chain)
@@ -517,7 +525,7 @@ pub fn expressionToPatternWithEdits(
                 // `with` 的 body 里两条都不报
                 if (skipsWriteReport(parser, context)) return;
                 const chain = expressions.isOptionalChainOperand(parser, paren.expression);
-                return parser.report(
+                if (!(chain and skipsOptionalChainWrite(parser, context))) return parser.report(
                     parser.tree.span(expr),
                     if (chain)
                         optionalChainWriteMessage(context)

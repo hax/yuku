@@ -1247,6 +1247,7 @@ pub const Checker = struct {
         left: NodeIndex,
         comptime is_for_in: bool,
     ) Error!void {
+        if (is_for_in) try self.checkForInDestructuringPattern(ctx, left);
         if (ctx.tree.data(left) != .variable_declaration) return;
         const decl = ctx.tree.data(left).variable_declaration;
         const declarators = ctx.tree.extra(decl.declarators);
@@ -1266,6 +1267,45 @@ pub const Checker = struct {
                 return self.report(child, message, .{ .help = "Remove the initializer" });
             }
         }
+    }
+
+    /// TS2491：tsc 的 checker grammar 规则，`for...in` 的左边不能是解构图案。
+    /// 表达式位的图案已在 parser 里转成 `array_pattern` / `object_pattern`；
+    /// 声明位只看第一个 declarator（多声明由 TS1091 报），锚在整个图案上。
+    /// 和所有 checker grammar 规则一样：文件有解析错误时让位，`with` 的 body 里不报，
+    /// JS 只在开启 TS 规则时判。tsc 实测 `for (const [x] in a)` 同样报这一条。
+    fn checkForInDestructuringPattern(self: *Self, ctx: *Ctx, left: NodeIndex) Error!void {
+        if (!self.tsRulesOn(ctx) or self.hasParseError() or insideWithBody(ctx, left)) return;
+        const pattern: NodeIndex = switch (ctx.tree.data(left)) {
+            .variable_declaration => |decl| blk: {
+                const declarators = ctx.tree.extra(decl.declarators);
+                if (declarators.len == 0) return;
+                const id = ctx.tree.data(declarators[0]).variable_declarator.id;
+                break :blk switch (ctx.tree.data(id)) {
+                    .array_pattern, .object_pattern => id,
+                    else => return,
+                };
+            },
+            .array_pattern, .object_pattern => left,
+            else => return,
+        };
+        const message =
+            "The left-hand side of a 'for...in' statement cannot be a destructuring pattern.";
+        // 图案节点带类型注解时 span 含 `: T`，tsc 的 TS2491 只覆盖图案本身
+        var span = self.tree.span(pattern);
+        const annotation = switch (self.tree.data(pattern)) {
+            .array_pattern => |p| p.type_annotation,
+            .object_pattern => |p| p.type_annotation,
+            else => .null,
+        };
+        if (annotation != .null) span.end = self.tree.span(annotation).start;
+        try self.tree.addDiagnostic(.{
+            .message = message,
+            .span = span,
+            .layer = .semantic,
+            .code = 2491,
+            .checker_grammar = true,
+        });
     }
 
     fn checkAssignTargetEvalArguments(self: *Self, node: NodeIndex, ctx: *Ctx) Error!void {
