@@ -219,6 +219,7 @@ const static_block_var = Case{
     \\
     ,
     .expect = &.{
+        .{ .code = 2451, .start = 32, .end = 38, .message = "Cannot redeclare block-scoped variable '\\u0061'." },
         .{ .code = 2451, .start = 52, .end = 53, .message = "Cannot redeclare block-scoped variable 'a'." },
         .{
             .code = 2481,
@@ -1355,5 +1356,263 @@ test "a getter past the semantic depth budget reports analysis limited" {
             .end = 17,
             .message = "Semantic analysis is limited: the getter body at nesting depth 257 exceeds the maximum depth of 256.",
         }},
+    });
+}
+
+// TS2481 与含 `var` 的名字表：四个缺陷与邻近形态逐条按 tsc 7.1.1-rc 钉住。
+// 每对静默形态都和会报的孪生放进同一份源码，证明沉默来自判定边界而不是没走到规则。
+test "static block var rules match tsc" {
+    const cases = [_]Case{
+        .{
+            .name = "a function group is TS2300 while its var-less twin still reports TS2481",
+            .source = "class C { static { let x; var x; function x() {} } }\n" ++
+                "class D { static { let y; var y; } }\n",
+            .expect = &.{
+                .{ .code = 2300, .start = 23, .end = 24, .message = "Duplicate identifier 'x'." },
+                .{ .code = 2300, .start = 30, .end = 31, .message = "Duplicate identifier 'x'." },
+                .{ .code = 2300, .start = 42, .end = 43, .message = "Duplicate identifier 'x'." },
+                .{
+                    .code = 2451,
+                    .start = 76,
+                    .end = 77,
+                    .message = "Cannot redeclare block-scoped variable 'y'.",
+                },
+                .{
+                    .code = 2451,
+                    .start = 83,
+                    .end = 84,
+                    .message = "Cannot redeclare block-scoped variable 'y'.",
+                },
+                .{
+                    .code = 2481,
+                    .start = 83,
+                    .end = 84,
+                    .message = "Cannot initialize outer scoped variable 'y' in the same scope as" ++
+                        " block scoped declaration 'y'.",
+                },
+            },
+        },
+        .{
+            .name = "an own static block var stops at itself while its sibling reports",
+            .source = "{ let x; class C { static { var x; let y; var y; } } }\n",
+            .expect = &.{
+                .{
+                    .code = 2451,
+                    .start = 39,
+                    .end = 40,
+                    .message = "Cannot redeclare block-scoped variable 'y'.",
+                },
+                .{
+                    .code = 2451,
+                    .start = 46,
+                    .end = 47,
+                    .message = "Cannot redeclare block-scoped variable 'y'.",
+                },
+                .{
+                    .code = 2481,
+                    .start = 46,
+                    .end = 47,
+                    .message = "Cannot initialize outer scoped variable 'y' in the same scope as" ++
+                        " block scoped declaration 'y'.",
+                },
+            },
+        },
+        .{
+            .name = "an inner block var shadows a later let beside a silent outer var twin",
+            .source = "class C { static { { let y; } var y; { var x; let x; } } }\n",
+            .expect = &.{
+                .{
+                    .code = 2481,
+                    .start = 43,
+                    .end = 44,
+                    .message = "Cannot initialize outer scoped variable 'x' in the same scope as" ++
+                        " block scoped declaration 'x'.",
+                },
+            },
+        },
+        .{
+            .name = "a typed var anchors TS2481 on the name alone",
+            .source = "class C { static { let x; var x: number; } }\n",
+            .expect = &.{
+                .{
+                    .code = 2451,
+                    .start = 23,
+                    .end = 24,
+                    .message = "Cannot redeclare block-scoped variable 'x'.",
+                },
+                .{
+                    .code = 2451,
+                    .start = 30,
+                    .end = 31,
+                    .message = "Cannot redeclare block-scoped variable 'x'.",
+                },
+                .{
+                    .code = 2481,
+                    .start = 30,
+                    .end = 31,
+                    .message = "Cannot initialize outer scoped variable 'x' in the same scope as" ++
+                        " block scoped declaration 'x'.",
+                },
+            },
+        },
+        .{
+            .name = "a function overload group with a var is TS2300 at every name",
+            .source = "class C { static { let x; var x; function x(a: number): void;" ++
+                " function x(a: any) {} } }\n",
+            .expect = &.{
+                .{ .code = 2300, .start = 23, .end = 24, .message = "Duplicate identifier 'x'." },
+                .{ .code = 2300, .start = 30, .end = 31, .message = "Duplicate identifier 'x'." },
+                .{ .code = 2300, .start = 42, .end = 43, .message = "Duplicate identifier 'x'." },
+                .{ .code = 2300, .start = 71, .end = 72, .message = "Duplicate identifier 'x'." },
+            },
+        },
+        .{
+            .name = "const and typed let both anchor TS2481 on the var name",
+            .source = "class C { static { const x = 1; var x; } }\n" ++
+                "class D { static { let y: number; var y; } }\n",
+            .expect = &.{
+                .{
+                    .code = 2451,
+                    .start = 25,
+                    .end = 26,
+                    .message = "Cannot redeclare block-scoped variable 'x'.",
+                },
+                .{
+                    .code = 2451,
+                    .start = 36,
+                    .end = 37,
+                    .message = "Cannot redeclare block-scoped variable 'x'.",
+                },
+                .{
+                    .code = 2481,
+                    .start = 36,
+                    .end = 37,
+                    .message = "Cannot initialize outer scoped variable 'x' in the same scope as" ++
+                        " block scoped declaration 'x'.",
+                },
+                .{
+                    .code = 2451,
+                    .start = 66,
+                    .end = 67,
+                    .message = "Cannot redeclare block-scoped variable 'y'.",
+                },
+                .{
+                    .code = 2451,
+                    .start = 81,
+                    .end = 82,
+                    .message = "Cannot redeclare block-scoped variable 'y'.",
+                },
+                .{
+                    .code = 2481,
+                    .start = 81,
+                    .end = 82,
+                    .message = "Cannot initialize outer scoped variable 'y' in the same scope as" ++
+                        " block scoped declaration 'y'.",
+                },
+            },
+        },
+    };
+    for (cases) |case| try expectDiagnostics(case);
+}
+
+// tsc 的 binder 在冲突的两侧声明位各报一条；yuku 的 2451/2300 也逐位对齐。
+// 位置锚在声明名本身，不带 `: T` 类型标注。
+test "a redeclaration reports every declaration site" {
+    const block = "Cannot redeclare block-scoped variable 'x'.";
+    const cases = [_]Case{
+        .{
+            .name = "two block-scoped declarations",
+            .source = "let x = 1;\nlet x = 2;\n",
+            .expect = &.{
+                .{ .code = 2451, .start = 4, .end = 5, .message = block },
+                .{ .code = 2451, .start = 15, .end = 16, .message = block },
+            },
+        },
+        .{
+            .name = "a function body let and var share one group",
+            .source = "function f() { let x; var x; }\n",
+            .expect = &.{
+                .{ .code = 2451, .start = 19, .end = 20, .message = block },
+                .{ .code = 2451, .start = 26, .end = 27, .message = block },
+            },
+        },
+        .{
+            .name = "typed declarations anchor on the name token",
+            .source = "let x: number; let x: string;\n",
+            .expect = &.{
+                .{ .code = 2451, .start = 4, .end = 5, .message = block },
+                .{ .code = 2451, .start = 19, .end = 20, .message = block },
+            },
+        },
+        .{
+            .name = "a namespace body reports each let",
+            .source = "namespace N { let x; let x; }\n",
+            .expect = &.{
+                .{ .code = 2451, .start = 18, .end = 19, .message = block },
+                .{ .code = 2451, .start = 25, .end = 26, .message = block },
+            },
+        },
+        .{
+            .name = "three declarations each report once",
+            .source = "let x; let x; let x;\n",
+            .expect = &.{
+                .{ .code = 2451, .start = 4, .end = 5, .message = block },
+                .{ .code = 2451, .start = 11, .end = 12, .message = block },
+                .{ .code = 2451, .start = 18, .end = 19, .message = block },
+            },
+        },
+    };
+    for (cases) |case| try expectDiagnostics(case);
+}
+
+// 组内含函数声明时 tsc 先绑函数，整组按 TS2300 报在每个声明位。
+test "a function group reports duplicate identifiers at every site" {
+    const source = "class C { static { let x; var x; function x() {} } }\n";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+    defer tree.deinit();
+    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+
+    var seen: usize = 0;
+    for (tree.diagnostics.items) |diagnostic| {
+        if (diagnostic.code != 2300 and diagnostic.code != 2451) continue;
+        const expected_start: u32 = switch (seen) {
+            0 => 23,
+            1 => 30,
+            2 => 42,
+            else => return error.UnexpectedRedeclaration,
+        };
+        try testing.expectEqual(@as(u16, 2300), diagnostic.code);
+        try testing.expectEqual(expected_start, diagnostic.span.start);
+        try testing.expectEqual(expected_start + 1, diagnostic.span.end);
+        try testing.expectEqualStrings("Duplicate identifier 'x'.", diagnostic.message);
+        seen += 1;
+    }
+    try testing.expectEqual(@as(usize, 3), seen);
+}
+
+// 负例自证：合法的 `var x; var x;` 真的进了同一个符号（两条声明都在 decls 里）才沉默；
+// 同一绑定路径换成 `var x; let x;` 立刻在两个声明位报 2300。
+test "legal duplicate var declarations stay silent after both bind" {
+    const source = "var x; var x;\n";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+    defer tree.deinit();
+    const sem = try parser.semantic.analyze(&tree, .{ .check = true });
+    try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+
+    var found: ?parser.semantic.SymbolId = null;
+    for (sem.symbols, 0..) |symbol, index| {
+        if (!std.mem.eql(u8, tree.string(symbol.name), "x")) continue;
+        found = @fromBackingInt(@intCast(index));
+    }
+    const id = found orelse return error.SymbolNotFound;
+    try testing.expectEqual(@as(usize, 2), sem.decls(id).len);
+
+    try expectDiagnostics(.{
+        .name = "the same binding path reports when the kinds conflict",
+        .source = "var x; let x;\n",
+        .expect = &.{
+            .{ .code = 2300, .start = 4, .end = 5, .message = "Duplicate identifier 'x'." },
+            .{ .code = 2300, .start = 11, .end = 12, .message = "Duplicate identifier 'x'." },
+        },
     });
 }

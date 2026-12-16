@@ -329,19 +329,23 @@ test "a broken rest parameter keeps the arrow declaration and its duplicate name
     // `const t = ;` 的声明项也在树里，值位是空的：初始化式读不出不再带走整条声明
     try testing.expectEqual(ast.NodeIndex.null, declaratorInit(&a.tree, decls[2]));
 
-    // 解析错 + 重声明两条：恢复不该把让位的 rest 规则再放出来
-    try testing.expectEqual(@as(usize, 2), a.tree.diagnostics.items.len);
-    const parse_error = a.tree.diagnostics.items[0];
+    // 两个声明位各一条重声明诊断，解析错排在后面：恢复不该把让位的 rest 规则再放出来
+    try testing.expectEqual(@as(usize, 3), a.tree.diagnostics.items.len);
+    for (a.tree.diagnostics.items[0..2], [_]ast.Span{
+        .{ .start = 4, .end = 5 },
+        .{ .start = 11, .end = 12 },
+    }) |redeclaration, span| {
+        try testing.expectEqual(@as(u16, 2451), redeclaration.code);
+        try testing.expectEqual(span, redeclaration.span);
+        try testing.expectEqualStrings(
+            "Cannot redeclare block-scoped variable 'x'.",
+            redeclaration.message,
+        );
+    }
+    const parse_error = a.tree.diagnostics.items[2];
     try testing.expectEqual(@as(u16, 0), parse_error.code);
     try testing.expectEqual(ast.Span{ .start = 39, .end = 40 }, parse_error.span);
     try testing.expectEqualStrings("Expected an expression, but found ';'", parse_error.message);
-    const redeclaration = a.tree.diagnostics.items[1];
-    try testing.expectEqual(@as(u16, 2451), redeclaration.code);
-    try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, redeclaration.span);
-    try testing.expectEqualStrings(
-        "Cannot redeclare block-scoped variable 'x'.",
-        redeclaration.message,
-    );
 }
 
 test "a broken jsx attribute value keeps the element and its duplicate name" {
@@ -371,15 +375,20 @@ test "a broken jsx attribute value keeps the element and its duplicate name" {
     // `const t = ;` 的声明项也在树里，值位是空的：初始化式读不出不再带走整条声明
     try testing.expectEqual(ast.NodeIndex.null, declaratorInit(&a.tree, decls[2]));
 
-    try testing.expectEqual(@as(usize, 2), a.tree.diagnostics.items.len);
-    try testing.expectEqual(
-        ast.Span{ .start = 39, .end = 40 },
-        a.tree.diagnostics.items[0].span,
-    );
+    try testing.expectEqual(@as(usize, 3), a.tree.diagnostics.items.len);
+    try testing.expectEqual(ast.Span{ .start = 4, .end = 5 }, a.tree.diagnostics.items[0].span);
     try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, a.tree.diagnostics.items[1].span);
     try testing.expectEqualStrings(
         "Cannot redeclare block-scoped variable 'x'.",
+        a.tree.diagnostics.items[0].message,
+    );
+    try testing.expectEqualStrings(
+        "Cannot redeclare block-scoped variable 'x'.",
         a.tree.diagnostics.items[1].message,
+    );
+    try testing.expectEqual(
+        ast.Span{ .start = 39, .end = 40 },
+        a.tree.diagnostics.items[2].span,
     );
 }
 
@@ -425,15 +434,18 @@ test "a duplicate name is still reported when the file has a parse error" {
     var a = try helpers.analyzeAllowErrors(source, .{ .lang = .ts });
     defer a.deinit();
 
-    try testing.expectEqual(@as(usize, 2), a.tree.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 3), a.tree.diagnostics.items.len);
+    try testing.expectEqual(ast.Span{ .start = 4, .end = 5 }, a.tree.diagnostics.items[0].span);
+    try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, a.tree.diagnostics.items[1].span);
+    for (a.tree.diagnostics.items[0..2]) |redeclaration| {
+        try testing.expectEqualStrings(
+            "Cannot redeclare block-scoped variable 'x'.",
+            redeclaration.message,
+        );
+    }
     try testing.expectEqualStrings(
         "Expected an expression, but found ';'",
-        a.tree.diagnostics.items[0].message,
-    );
-    try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, a.tree.diagnostics.items[1].span);
-    try testing.expectEqualStrings(
-        "Cannot redeclare block-scoped variable 'x'.",
-        a.tree.diagnostics.items[1].message,
+        a.tree.diagnostics.items[2].message,
     );
 }
 
@@ -660,16 +672,21 @@ test "a broken parenthesized initializer keeps the declaration and its duplicate
             );
         }
 
-        // 可见解析错不被闸门压掉；重名规则照报第二条声明
-        try testing.expectEqual(@as(usize, 2), a.tree.diagnostics.items.len);
-        try testing.expectEqualStrings(case.message, a.tree.diagnostics.items[0].message);
-        try testing.expect(a.tree.diagnostics.items[0].parse_error);
-        const redeclaration = a.tree.diagnostics.items[1];
-        try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, redeclaration.span);
-        try testing.expectEqualStrings(
-            "Cannot redeclare block-scoped variable 'x'.",
-            redeclaration.message,
-        );
+        // 可见解析错不被闸门压掉；两个声明位各一条重名诊断排在解析错之前
+        try testing.expectEqual(@as(usize, 3), a.tree.diagnostics.items.len);
+        for (a.tree.diagnostics.items[0..2], [_]ast.Span{
+            .{ .start = 4, .end = 5 },
+            .{ .start = 11, .end = 12 },
+        }) |redeclaration, span| {
+            try testing.expectEqual(span, redeclaration.span);
+            try testing.expectEqualStrings(
+                "Cannot redeclare block-scoped variable 'x'.",
+                redeclaration.message,
+            );
+        }
+        const parse_error = a.tree.diagnostics.items[2];
+        try testing.expectEqualStrings(case.message, parse_error.message);
+        try testing.expect(parse_error.parse_error);
     }
 }
 
@@ -709,16 +726,21 @@ test "a broken jsx attribute value keeps the element and the following statement
     try testing.expectEqual(@as(usize, 1), attributes.len);
     try testing.expect(a.tree.data(attributes[0]).jsx_attribute.value == .null);
 
-    try testing.expectEqual(@as(usize, 2), a.tree.diagnostics.items.len);
-    try testing.expectEqual(ast.Span{ .start = 22, .end = 23 }, a.tree.diagnostics.items[0].span);
-    try testing.expectEqualStrings(
-        "Expected an attribute value, but found '1'",
-        a.tree.diagnostics.items[0].message,
-    );
+    try testing.expectEqual(@as(usize, 3), a.tree.diagnostics.items.len);
+    try testing.expectEqual(ast.Span{ .start = 4, .end = 5 }, a.tree.diagnostics.items[0].span);
     try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, a.tree.diagnostics.items[1].span);
     try testing.expectEqualStrings(
         "Cannot redeclare block-scoped variable 'x'.",
+        a.tree.diagnostics.items[0].message,
+    );
+    try testing.expectEqualStrings(
+        "Cannot redeclare block-scoped variable 'x'.",
         a.tree.diagnostics.items[1].message,
+    );
+    try testing.expectEqual(ast.Span{ .start = 22, .end = 23 }, a.tree.diagnostics.items[2].span);
+    try testing.expectEqualStrings(
+        "Expected an attribute value, but found '1'",
+        a.tree.diagnostics.items[2].message,
     );
 }
 
@@ -775,15 +797,18 @@ test "a broken jsx attribute value stops before the next attribute" {
         a.tree.string(a.tree.data(container.expression).identifier_reference.name),
     );
 
-    try testing.expectEqual(@as(usize, 2), a.tree.diagnostics.items.len);
-    const parse_error = a.tree.diagnostics.items[0];
+    try testing.expectEqual(@as(usize, 3), a.tree.diagnostics.items.len);
+    try testing.expectEqual(ast.Span{ .start = 4, .end = 5 }, a.tree.diagnostics.items[0].span);
+    try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, a.tree.diagnostics.items[1].span);
+    for (a.tree.diagnostics.items[0..2]) |redeclaration| {
+        try testing.expectEqualStrings(
+            "Cannot redeclare block-scoped variable 'x'.",
+            redeclaration.message,
+        );
+    }
+    const parse_error = a.tree.diagnostics.items[2];
     try testing.expectEqual(ast.Span{ .start = 23, .end = 24 }, parse_error.span);
     try testing.expectEqualStrings("Expected an attribute value, but found 'b'", parse_error.message);
-    try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, a.tree.diagnostics.items[1].span);
-    try testing.expectEqualStrings(
-        "Cannot redeclare block-scoped variable 'x'.",
-        a.tree.diagnostics.items[1].message,
-    );
 }
 
 // `{1/2}` 里的 `/` 是除号，不是标记收尾：恢复越过去就会在 `2` 上多报一条「期望 >」
@@ -806,14 +831,18 @@ test "a division inside a jsx expression is not the tag end" {
         std.meta.activeTag(a.tree.data(container.expression)),
     );
 
-    try testing.expectEqual(@as(usize, 2), a.tree.diagnostics.items.len);
-    const parse_error = a.tree.diagnostics.items[0];
+    try testing.expectEqual(@as(usize, 3), a.tree.diagnostics.items.len);
+    try testing.expectEqual(ast.Span{ .start = 4, .end = 5 }, a.tree.diagnostics.items[0].span);
+    try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, a.tree.diagnostics.items[1].span);
+    for (a.tree.diagnostics.items[0..2]) |redeclaration| {
+        try testing.expectEqualStrings(
+            "Cannot redeclare block-scoped variable 'x'.",
+            redeclaration.message,
+        );
+    }
+    const parse_error = a.tree.diagnostics.items[2];
     try testing.expectEqual(ast.Span{ .start = 23, .end = 24 }, parse_error.span);
     try testing.expectEqualStrings("Expected an attribute value, but found 'b'", parse_error.message);
-    try testing.expectEqualStrings(
-        "Cannot redeclare block-scoped variable 'x'.",
-        a.tree.diagnostics.items[1].message,
-    );
 }
 
 // 坏值之后成对跳过 `{…}`：括号里的除号不能停在标记上，也不能把后面的属性吞掉
@@ -834,14 +863,18 @@ test "a brace group after a broken jsx attribute value keeps both attributes" {
         a.tree.string(a.tree.data(a.tree.data(attributes[1]).jsx_attribute.name).jsx_identifier.name),
     );
 
-    try testing.expectEqual(@as(usize, 2), a.tree.diagnostics.items.len);
-    const parse_error = a.tree.diagnostics.items[0];
+    try testing.expectEqual(@as(usize, 3), a.tree.diagnostics.items.len);
+    try testing.expectEqual(ast.Span{ .start = 4, .end = 5 }, a.tree.diagnostics.items[0].span);
+    try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, a.tree.diagnostics.items[1].span);
+    for (a.tree.diagnostics.items[0..2]) |redeclaration| {
+        try testing.expectEqualStrings(
+            "Cannot redeclare block-scoped variable 'x'.",
+            redeclaration.message,
+        );
+    }
+    const parse_error = a.tree.diagnostics.items[2];
     try testing.expectEqual(ast.Span{ .start = 22, .end = 23 }, parse_error.span);
     try testing.expectEqualStrings("Expected an attribute value, but found '1'", parse_error.message);
-    try testing.expectEqualStrings(
-        "Cannot redeclare block-scoped variable 'x'.",
-        a.tree.diagnostics.items[1].message,
-    );
 }
 
 /// 元素属性表里的属性节点，按源序
@@ -882,17 +915,21 @@ test "a regex in a broken jsx value keeps the group and the next statement" {
         try testing.expectEqual(@as(usize, 3), decls.len);
         try testing.expectEqual(ast.NodeTag.jsx_element, initTag(&a, decls[1]));
 
-        // 只有坏值那一条：没有「期望 >」的收尾诊断，说明分组没被正则内容拆开
-        try testing.expectEqual(@as(usize, 2), a.tree.diagnostics.items.len);
-        const parse_error = a.tree.diagnostics.items[0];
+        // 两个声明位各一条重名诊断，之后只有坏值那一条：没有「期望 >」的收尾诊断
+        try testing.expectEqual(@as(usize, 3), a.tree.diagnostics.items.len);
+        try testing.expectEqual(ast.Span{ .start = 4, .end = 5 }, a.tree.diagnostics.items[0].span);
+        try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, a.tree.diagnostics.items[1].span);
+        for (a.tree.diagnostics.items[0..2]) |redeclaration| {
+            try testing.expectEqualStrings(
+                "Cannot redeclare block-scoped variable 'x'.",
+                redeclaration.message,
+            );
+        }
+        const parse_error = a.tree.diagnostics.items[2];
         try testing.expectEqual(ast.Span{ .start = 22, .end = 23 }, parse_error.span);
         try testing.expectEqualStrings(
             "Expected an attribute value, but found '1'",
             parse_error.message,
-        );
-        try testing.expectEqualStrings(
-            "Cannot redeclare block-scoped variable 'x'.",
-            a.tree.diagnostics.items[1].message,
         );
     }
 }
@@ -924,16 +961,18 @@ test "consecutive missing jsx attribute values keep every attribute" {
         a.tree.string(a.tree.data(container.expression).identifier_reference.name),
     );
 
-    try testing.expectEqual(@as(usize, 3), a.tree.diagnostics.items.len);
-    try testing.expectEqual(ast.Span{ .start = 23, .end = 24 }, a.tree.diagnostics.items[0].span);
+    try testing.expectEqual(@as(usize, 4), a.tree.diagnostics.items.len);
+    try testing.expectEqual(ast.Span{ .start = 4, .end = 5 }, a.tree.diagnostics.items[0].span);
+    try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, a.tree.diagnostics.items[1].span);
+    try testing.expectEqual(ast.Span{ .start = 23, .end = 24 }, a.tree.diagnostics.items[2].span);
     try testing.expectEqualStrings(
         "Expected an attribute value, but found 'b'",
-        a.tree.diagnostics.items[0].message,
+        a.tree.diagnostics.items[2].message,
     );
-    try testing.expectEqual(ast.Span{ .start = 26, .end = 27 }, a.tree.diagnostics.items[1].span);
+    try testing.expectEqual(ast.Span{ .start = 26, .end = 27 }, a.tree.diagnostics.items[3].span);
     try testing.expectEqualStrings(
         "Expected an attribute value, but found 'c'",
-        a.tree.diagnostics.items[1].message,
+        a.tree.diagnostics.items[3].message,
     );
 }
 
@@ -942,12 +981,14 @@ test "a missing jsx attribute value right before the tag end reports once" {
     var a = try helpers.analyzeAllowErrors(source, .{ .lang = .tsx });
     defer a.deinit();
 
-    try testing.expectEqual(@as(usize, 3), a.tree.diagnostics.items.len);
-    try testing.expectEqual(ast.Span{ .start = 23, .end = 24 }, a.tree.diagnostics.items[0].span);
-    try testing.expectEqual(ast.Span{ .start = 26, .end = 27 }, a.tree.diagnostics.items[1].span);
+    try testing.expectEqual(@as(usize, 4), a.tree.diagnostics.items.len);
+    try testing.expectEqual(ast.Span{ .start = 4, .end = 5 }, a.tree.diagnostics.items[0].span);
+    try testing.expectEqual(ast.Span{ .start = 11, .end = 12 }, a.tree.diagnostics.items[1].span);
+    try testing.expectEqual(ast.Span{ .start = 23, .end = 24 }, a.tree.diagnostics.items[2].span);
+    try testing.expectEqual(ast.Span{ .start = 26, .end = 27 }, a.tree.diagnostics.items[3].span);
     try testing.expectEqualStrings(
         "Expected an attribute value, but found '/'",
-        a.tree.diagnostics.items[1].message,
+        a.tree.diagnostics.items[3].message,
     );
 }
 
@@ -1022,8 +1063,8 @@ test "a chain of nested broken jsx attributes keeps every level" {
     var a = try helpers.analyzeAllowErrors(source.items, .{ .lang = .tsx });
     defer a.deinit();
 
-    // 每层一个 `a=1` 的坏值；最深那层没有
-    try testing.expectEqual(depth, a.tree.diagnostics.items.len);
+    // 两个声明位各一条重名诊断，加每层一个 `a=1` 的坏值；最深那层没有
+    try testing.expectEqual(depth + 1, a.tree.diagnostics.items.len);
     var elements: usize = 0;
     var attributes: usize = 0;
     for (a.tree.nodes.items(.data)) |data| {

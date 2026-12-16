@@ -664,6 +664,26 @@
       "severity": "error",
       "message": "Duplicate identifier 'T7'.",
       "path": null,
+      "start": 902,
+      "end": 904,
+      "labels": [
+        {
+          "start": 902,
+          "end": 904,
+          "message": "'T7' was first declared as an import here"
+        },
+        {
+          "start": 902,
+          "end": 904,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'T7'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'T7'.",
+      "path": null,
       "start": 924,
       "end": 926,
       "labels": [

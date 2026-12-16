@@ -283,6 +283,26 @@
       "severity": "error",
       "message": "Duplicate identifier 'A1'.",
       "path": null,
+      "start": 102,
+      "end": 104,
+      "labels": [
+        {
+          "start": 102,
+          "end": 104,
+          "message": "'A1' was first declared as a type alias here"
+        },
+        {
+          "start": 102,
+          "end": 104,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'A1'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'A1'.",
+      "path": null,
       "start": 120,
       "end": 122,
       "labels": [
@@ -298,6 +318,26 @@
         }
       ],
       "help": "Rename or remove this declaration of 'A1'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'A2'.",
+      "path": null,
+      "start": 165,
+      "end": 167,
+      "labels": [
+        {
+          "start": 165,
+          "end": 167,
+          "message": "'A2' was first declared as a type alias here"
+        },
+        {
+          "start": 165,
+          "end": 167,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'A2'"
     },
     {
       "severity": "error",
@@ -323,6 +363,26 @@
       "severity": "error",
       "message": "Duplicate identifier 'A3'.",
       "path": null,
+      "start": 261,
+      "end": 263,
+      "labels": [
+        {
+          "start": 261,
+          "end": 263,
+          "message": "'A3' was first declared as an interface here"
+        },
+        {
+          "start": 261,
+          "end": 263,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'A3'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'A3'.",
+      "path": null,
       "start": 286,
       "end": 288,
       "labels": [
@@ -338,6 +398,26 @@
         }
       ],
       "help": "Rename or remove this declaration of 'A3'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'A4'.",
+      "path": null,
+      "start": 327,
+      "end": 329,
+      "labels": [
+        {
+          "start": 327,
+          "end": 329,
+          "message": "'A4' was first declared as a type alias here"
+        },
+        {
+          "start": 327,
+          "end": 329,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'A4'"
     },
     {
       "severity": "error",

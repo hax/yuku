@@ -1373,7 +1373,8 @@ fn queueClassMerges(
     }
 }
 
-fn queueDuplicateImplementations(    tree: *const ast.Tree,
+fn queueDuplicateImplementations(
+    tree: *const ast.Tree,
     allocator: Allocator,
     reports: *std.ArrayList(OverloadReport),
     group: *const OverloadGroup,
@@ -3126,7 +3127,7 @@ fn identifierEnd(source: []const u8, start: u32) u32 {
 }
 
 /// 名字的范围：绑定标识符节点带着 `: T` 类型标注，tsc 锚在名字本身。
-fn nameSpan(tree: *const ast.Tree, node: NodeIndex) ast.Span {
+pub fn nameSpan(tree: *const ast.Tree, node: NodeIndex) ast.Span {
     return nameText(tree, node).span;
 }
 
@@ -3583,42 +3584,350 @@ fn typeLiteralMember(tree: *const ast.Tree, node: NodeIndex, name: []const u8) M
     return .absent;
 }
 
-pub fn checkHoistingVar(
-    tree: *ast.Tree,
-    ctx: *const Ctx,
+/// 一个绑定名的声明事实；重声明与 TS2481 共用按 tsc binder 顺序重建的名字表。
+pub const HoistDecl = struct {
+    name: []const u8,
     node: NodeIndex,
+    pending: binder.SymbolTracker.PendingBinding,
+    decl_scope: scope.ScopeId,
+    /// tsc 在语句表里先绑函数声明，决定冲突时谁占据名字表
+    function_first: bool,
+    start: u32,
+};
+
+/// 函数体在 tsc 里与参数共用同一个 locals 表，yuku 把它分成了 function/function_body 两层。
+pub fn hoistTable(ctx: *const Ctx, scope_id: scope.ScopeId) scope.ScopeId {
+    const entry = ctx.scope.get(scope_id);
+    if (entry.kind == .function_body) return entry.parent;
+    return scope_id;
+}
+
+/// namespace 体导出成员在 tsc 里共用命名空间符号的表，局部成员按体分开；
+/// yuku binder 的符号身份正好对应这两张表，用它做键把跨体导出并到一组。
+const ts_module_table_bit: u32 = 1 << 31;
+
+fn tableKey(ctx: *const Ctx, scope_id: scope.ScopeId, name: []const u8) u32 {
+    const entry = ctx.scope.get(scope_id);
+    if (entry.kind == .ts_module) {
+        if (ctx.symbols.ownBinding(scope_id, name)) |sym| {
+            return ts_module_table_bit | @as(u32, @intCast(@backingInt(sym)));
+        }
+    }
+    return @as(u32, @intCast(@backingInt(hoistTable(ctx, scope_id))));
+}
+
+/// 声明将要落入的表；跨表重声明的 suppress 判断用它。
+pub fn declarationTableKey(ctx: *const Ctx, scope_id: scope.ScopeId, name: []const u8) u32 {
+    return tableKey(ctx, scope_id, name);
+}
+
+/// 已有符号占据的表。
+pub fn symbolTableKey(ctx: *const Ctx, symbol_id: binder.SymbolId) u32 {
+    const sym = ctx.symbols.symbol(symbol_id);
+    if (ctx.scope.get(sym.scope).kind == .ts_module) {
+        return ts_module_table_bit | @as(u32, @intCast(@backingInt(symbol_id)));
+    }
+    return @as(u32, @intCast(@backingInt(hoistTable(ctx, sym.scope))));
+}
+
+/// tsc 的 namesShareScope：块级声明落在函数体、模块体、模块或源文件这一层时不报 TS2481。
+fn sharesHoistScope(kind: scope.Scope.Kind) bool {
+    return switch (kind) {
+        .global, .module, .function, .function_body, .ts_module => true,
+        else => false,
+    };
+}
+
+pub const HoistConflict = struct { node: NodeIndex, code: u16 };
+
+pub const HoistGroup = struct {
+    first_node: NodeIndex,
+    first_flags: Symbol.Flags,
+    name: []const u8,
+    conflicts: []HoistConflict,
+};
+
+pub const HoistEntry = struct {
+    table: u32,
     name: []const u8,
     flags: Symbol.Flags,
+    /// 建立块级变量位的那条声明，文案取它的源码写法
+    block_node: NodeIndex,
+    block_scope: scope.ScopeId,
+};
+
+pub const Tables = struct {
+    allocator: Allocator,
+    groups: []HoistGroup = &.{},
+    entries: []HoistEntry = &.{},
+    /// 已由表模型结算（含故意压掉）的声明节点，事件闭包只处理以外的
+    covered: std.AutoHashMapUnmanaged(NodeIndex, void) = .empty,
+
+    pub fn deinit(self: *Tables) void {
+        for (self.groups) |group| self.allocator.free(group.conflicts);
+        self.allocator.free(self.groups);
+        self.allocator.free(self.entries);
+        self.covered.deinit(self.allocator);
+        self.* = undefined;
+    }
+};
+
+const HoistSortable = struct {
+    rec: HoistDecl,
+    table: u32,
+};
+
+fn hoistLessThan(_: void, a: HoistSortable, b: HoistSortable) bool {
+    if (a.table != b.table) return a.table < b.table;
+    switch (std.mem.order(u8, a.rec.name, b.rec.name)) {
+        .lt => return true,
+        .gt => return false,
+        .eq => {},
+    }
+    if (a.rec.function_first != b.rec.function_first) return a.rec.function_first;
+    if (a.rec.start != b.rec.start) return a.rec.start < b.rec.start;
+    return @backingInt(a.rec.node) < @backingInt(b.rec.node);
+}
+
+fn hoistKeyOrder(entry_table: u32, entry_name: []const u8, table: u32, name: []const u8) std.math.Order {
+    if (entry_table < table) return .lt;
+    if (entry_table > table) return .gt;
+    return std.mem.order(u8, entry_name, name);
+}
+
+fn findHoistEntry(entries: []const HoistEntry, table: u32, name: []const u8) ?*const HoistEntry {
+    var lo: usize = 0;
+    var hi: usize = entries.len;
+    while (lo < hi) {
+        const mid = lo + (hi - lo) / 2;
+        switch (hoistKeyOrder(entries[mid].table, entries[mid].name, table, name)) {
+            .lt => lo = mid + 1,
+            .gt => hi = mid,
+            .eq => return &entries[mid],
+        }
+    }
+    return null;
+}
+
+fn conflictSlot(diagnostic_code: u16) usize {
+    return switch (diagnostic_code) {
+        code.duplicate_identifier => 0,
+        code.block_scoped_redeclaration => 1,
+        code.enum_merge => 2,
+        else => unreachable,
+    };
+}
+
+/// 按 tsc binder 的顺序重建名字表：同一张表同名的一组声明里，函数先绑、按源码顺序合并/冲突，
+/// 冲突对按当时表里的符号 flags 选 2300/2451/2567 并覆盖表里已有声明与本次声明。
+pub fn buildHoistTables(
+    allocator: Allocator,
+    ctx: *const Ctx,
+    decls: []const HoistDecl,
+) Error!Tables {
+    var tables: Tables = .{ .allocator = allocator };
+    if (decls.len == 0) return tables;
+    const items = try allocator.alloc(HoistSortable, decls.len);
+    defer allocator.free(items);
+    for (decls, 0..) |decl, index| {
+        items[index] = .{
+            .rec = decl,
+            .table = tableKey(ctx, decl.pending.scope, decl.name),
+        };
+    }
+    std.mem.sort(HoistSortable, items, {}, hoistLessThan);
+
+    var groups: std.ArrayList(HoistGroup) = .empty;
+    var entries: std.ArrayList(HoistEntry) = .empty;
+    var index: usize = 0;
+    while (index < items.len) {
+        const table = items[index].table;
+        const name = items[index].rec.name;
+        var end = index + 1;
+        while (end < items.len and items[end].table == table and
+            std.mem.eql(u8, items[end].rec.name, name))
+        {
+            end += 1;
+        }
+        const group_items = items[index..end];
+
+        var first_node = group_items[0].rec.node;
+        var first_flags = group_items[0].rec.pending.flags;
+        var first_start = group_items[0].rec.start;
+        var has_function = false;
+        var has_class = false;
+        var has_conflict_decl = false;
+        var last_variable_start: u32 = 0;
+        for (group_items) |item| {
+            const flags = item.rec.pending.flags;
+            if (item.rec.start < first_start) {
+                first_start = item.rec.start;
+                first_node = item.rec.node;
+                first_flags = flags;
+            }
+            if (flags.function) has_function = true;
+            if (flags.class) has_class = true;
+            if (flags.block_scoped_var or flags.function_scoped_var or
+                flags.regular_enum or flags.const_enum)
+            {
+                has_conflict_decl = true;
+                if ((flags.block_scoped_var or flags.function_scoped_var) and
+                    item.rec.start > last_variable_start)
+                {
+                    last_variable_start = item.rec.start;
+                }
+            }
+        }
+        // class 与函数在 tsc 里直接合并（2813/2814）；只有组里还有变量/枚举冲突时才发重声明
+        const merge_group = has_function and has_class and !has_conflict_decl;
+
+        const codes = try allocator.alloc(u16, group_items.len);
+        defer allocator.free(codes);
+        @memset(codes, 0);
+        var stored: std.ArrayList(usize) = .empty;
+        defer stored.deinit(allocator);
+        var watermark: [3]usize = .{ 0, 0, 0 };
+        var flags: Symbol.Flags = .{};
+        var started = false;
+        var block_node: NodeIndex = .null;
+        var block_scope: scope.ScopeId = .none;
+        var any_pair = false;
+
+        for (group_items, 0..) |item, k| {
+            const pending = item.rec.pending;
+            if (!started) {
+                started = true;
+                flags = pending.flags;
+                if (flags.block_scoped_var) {
+                    block_node = item.rec.node;
+                    block_scope = pending.scope;
+                }
+                try stored.append(allocator, k);
+                continue;
+            }
+            if (pending.conflicts(flags)) {
+                any_pair = true;
+                if (merge_group) continue;
+                // 函数先绑后，排在最后一条冲突变量之后的 class 不被 tsc 的冲突诊断看见
+                if (has_function and pending.flags.class and
+                    item.rec.start >= last_variable_start) continue;
+                const enum_conflict = flags.regular_enum or flags.const_enum or
+                    pending.flags.regular_enum or pending.flags.const_enum;
+                const diagnostic_code: u16 = if (enum_conflict)
+                    code.enum_merge
+                else if (flags.block_scoped_var)
+                    code.block_scoped_redeclaration
+                else
+                    code.duplicate_identifier;
+                const slot = conflictSlot(diagnostic_code);
+                const bit: u16 = @as(u16, 1) << @intCast(slot);
+                while (watermark[slot] < stored.items.len) : (watermark[slot] += 1) {
+                    codes[stored.items[watermark[slot]]] |= bit;
+                }
+                codes[k] |= bit;
+            } else {
+                var merged = flags.merge(pending.flags);
+                merged.ambient = flags.ambient and pending.flags.ambient;
+                flags = merged;
+                if (flags.block_scoped_var and block_node == .null) {
+                    block_node = item.rec.node;
+                    block_scope = pending.scope;
+                }
+                try stored.append(allocator, k);
+            }
+        }
+        if (any_pair) {
+            for (group_items) |item| try tables.covered.put(allocator, item.rec.node, {});
+        }
+        try entries.append(allocator, .{
+            .table = table,
+            .name = name,
+            .flags = flags,
+            .block_node = block_node,
+            .block_scope = block_scope,
+        });
+        var count: usize = 0;
+        for (codes) |mask| {
+            if (mask & 1 != 0) count += 1;
+            if (mask & 2 != 0) count += 1;
+            if (mask & 4 != 0) count += 1;
+        }
+        if (count > 0) {
+            const conflict_list = try allocator.alloc(HoistConflict, count);
+            var at: usize = 0;
+            for (group_items, codes) |item, mask| {
+                if (mask & 1 != 0) {
+                    conflict_list[at] = .{ .node = item.rec.node, .code = code.duplicate_identifier };
+                    at += 1;
+                }
+                if (mask & 2 != 0) {
+                    conflict_list[at] = .{ .node = item.rec.node, .code = code.block_scoped_redeclaration };
+                    at += 1;
+                }
+                if (mask & 4 != 0) {
+                    conflict_list[at] = .{ .node = item.rec.node, .code = code.enum_merge };
+                    at += 1;
+                }
+            }
+            try groups.append(allocator, .{
+                .first_node = first_node,
+                .first_flags = first_flags,
+                .name = name,
+                .conflicts = conflict_list,
+            });
+        }
+        index = end;
+    }
+    tables.groups = try groups.toOwnedSlice(allocator);
+    tables.entries = try entries.toOwnedSlice(allocator);
+    return tables;
+}
+
+/// TS2481：`var` 与同一可见范围里的块级声明同名。
+///
+/// tsc 在绑定完成后由 `checkVarDeclaredNamesNotShadowed` 从 `var` 所在位置按 Variable 语义
+/// 往外解析名字：函数声明在语句表里先绑，非变量声明占住表就让解析继续往外；解析到块级变量
+/// 且其声明不落在函数体 / 模块体 / 模块 / 源文件这一层时，报在 `var` 的名字上。
+pub fn reportHoistingVars(
+    tree: *const ast.Tree,
+    allocator: Allocator,
+    ctx: *const Ctx,
+    decls: []const HoistDecl,
+    entries: []const HoistEntry,
+    out: *std.ArrayList(ast.Diagnostic),
 ) Error!void {
-    if (!flags.isHoistingVar()) return;
-    const symbols = &ctx.symbols;
-    // 最近的变量绑定；类、函数、接口等不参与这条，继续往外找
-    var iter = ctx.scope.ancestors(ctx.scope.current);
-    while (iter.next()) |scope_id| {
-        const kind = ctx.scope.get(scope_id).kind;
-        const found = symbols.ownBinding(scope_id, name) orelse {
-            // 函数体是名字解析的边界，笔直往外看会看穿一层函数
-            if (kind == .function_body or kind == .function) return;
-            continue;
-        };
-        const existing = symbols.symbol(found).flags;
-        if (!existing.function_scoped_var and !existing.block_scoped_var) continue;
-        if (!existing.block_scoped_var) return;
-        const declared_in = ctx.scope.get(symbols.symbol(found).scope).kind;
-        const shares_scope = switch (declared_in) {
-            .global, .module, .function_body, .function, .ts_module => true,
-            else => false,
-        };
-        if (shares_scope) return;
-        // tsc 打印的是块级声明本身的写法，两处都取它
-        const spelled = nameText(tree, symbols.firstDeclOf(found)).text;
-        const message = try tree.allocator().print(
-            "Cannot initialize outer scoped variable '{s}' in the same scope as" ++
-                " block scoped declaration '{s}'.",
-            .{ spelled, spelled },
-        );
-        try report(tree, node, message, code.static_block_variable);
-        return;
+    if (decls.len == 0 or entries.len == 0) return;
+    const max_steps = ctx.scope.scopes.items.len + 1;
+    for (decls) |decl| {
+        if (!decl.pending.flags.isHoistingVar()) continue;
+        var cursor = decl.decl_scope;
+        var steps: usize = 0;
+        while (cursor != .none and steps <= max_steps) : (steps += 1) {
+            const table_scope = hoistTable(ctx, cursor);
+            if (findHoistEntry(entries, tableKey(ctx, cursor, decl.name), decl.name)) |entry| {
+                if (entry.flags.block_scoped_var) {
+                    if (!sharesHoistScope(ctx.scope.get(entry.block_scope).kind)) {
+                        const spelled = nameText(tree, entry.block_node).text;
+                        const message = try allocator.print(
+                            "Cannot initialize outer scoped variable '{s}' in the same scope as" ++
+                                " block scoped declaration '{s}'.",
+                            .{ spelled, spelled },
+                        );
+                        try out.append(allocator, .{
+                            .message = message,
+                            .span = nameText(tree, decl.node).span,
+                            .layer = .semantic,
+                            .code = code.static_block_variable,
+                        });
+                    }
+                    break;
+                }
+                if (entry.flags.function_scoped_var) break;
+            }
+            const parent = ctx.scope.get(table_scope).parent;
+            if (parent == cursor) break;
+            cursor = parent;
+        }
     }
 }
 

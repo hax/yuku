@@ -4452,6 +4452,8 @@ test "a typed arrow head keeps the declaration its grammar rule reports on" {
         source,
         .{ .lang = .ts },
         &.{
+            .{ .start = 4, .end = 5, .code = 2451, .message = "Cannot redeclare block-scoped variable 'x'." },
+            .{ .start = 11, .end = 12, .code = 2451, .message = "Cannot redeclare block-scoped variable 'x'." },
             .{
                 .start = 23,
                 .end = 24,
@@ -4459,7 +4461,6 @@ test "a typed arrow head keeps the declaration its grammar rule reports on" {
                 .message = "A rest element cannot have a property name.",
             },
             .{ .start = 65, .end = 71, .code = 1174, .message = "Classes can only extend a single class." },
-            .{ .start = 11, .end = 12, .code = 2451, .message = "Cannot redeclare block-scoped variable 'x'." },
         },
     );
 
@@ -4474,27 +4475,26 @@ test "a typed arrow head keeps the declaration its grammar rule reports on" {
         "let x; let x = async (...a,): Promise<void> => {};\n",
         .{ .lang = .ts },
         &.{
+            .{ .start = 4, .end = 5, .code = 2451, .message = "Cannot redeclare block-scoped variable 'x'." },
+            .{ .start = 11, .end = 12, .code = 2451, .message = "Cannot redeclare block-scoped variable 'x'." },
             .{
                 .start = 26,
                 .end = 27,
                 .code = 1013,
                 .message = rest_parameter_comma_message,
             },
-            .{ .start = 11, .end = 12, .code = 2451, .message = "Cannot redeclare block-scoped variable 'x'." },
         },
     );
 
-    // 负例：头部没有诊断时照旧读成箭头，只留重名一条
+    // 负例：头部没有诊断时照旧读成箭头，只留两个重名声明位
     try expectCheckedDiagnostics(
         "a plain typed arrow keeps its declaration",
         "let x; let x = (a): number => 0;\n",
         .{ .lang = .ts },
-        &.{.{
-            .start = 11,
-            .end = 12,
-            .code = 2451,
-            .message = "Cannot redeclare block-scoped variable 'x'.",
-        }},
+        &.{
+            .{ .start = 4, .end = 5, .code = 2451, .message = "Cannot redeclare block-scoped variable 'x'." },
+            .{ .start = 11, .end = 12, .code = 2451, .message = "Cannot redeclare block-scoped variable 'x'." },
+        },
     );
 
     // conditional 的分支里那 `:` 是不是返回类型的冒号只看位置：箭头读完后 `:` 还在，箭头

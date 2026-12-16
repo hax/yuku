@@ -721,6 +721,26 @@
       "severity": "error",
       "message": "Duplicate identifier 'g'.",
       "path": null,
+      "start": 261,
+      "end": 262,
+      "labels": [
+        {
+          "start": 261,
+          "end": 262,
+          "message": "'g' was first declared as a function here"
+        },
+        {
+          "start": 261,
+          "end": 262,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'g'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'g'.",
+      "path": null,
       "start": 277,
       "end": 278,
       "labels": [
@@ -736,6 +756,26 @@
         }
       ],
       "help": "Rename or remove this declaration of 'g'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'h'.",
+      "path": null,
+      "start": 297,
+      "end": 298,
+      "labels": [
+        {
+          "start": 297,
+          "end": 298,
+          "message": "'h' was first declared as a function here"
+        },
+        {
+          "start": 297,
+          "end": 298,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'h'"
     },
     {
       "severity": "error",
@@ -761,6 +801,26 @@
       "severity": "error",
       "message": "Duplicate identifier 'i'.",
       "path": null,
+      "start": 334,
+      "end": 335,
+      "labels": [
+        {
+          "start": 334,
+          "end": 335,
+          "message": "'i' was first declared as a function here"
+        },
+        {
+          "start": 334,
+          "end": 335,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'i'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'i'.",
+      "path": null,
       "start": 345,
       "end": 346,
       "labels": [
@@ -776,6 +836,26 @@
         }
       ],
       "help": "Rename or remove this declaration of 'i'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'j'.",
+      "path": null,
+      "start": 356,
+      "end": 357,
+      "labels": [
+        {
+          "start": 356,
+          "end": 357,
+          "message": "'j' was first declared as a variable here"
+        },
+        {
+          "start": 356,
+          "end": 357,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'j'"
     },
     {
       "severity": "error",
@@ -801,6 +881,26 @@
       "severity": "error",
       "message": "Duplicate identifier 'k'.",
       "path": null,
+      "start": 388,
+      "end": 389,
+      "labels": [
+        {
+          "start": 388,
+          "end": 389,
+          "message": "'k' was first declared as a function here"
+        },
+        {
+          "start": 388,
+          "end": 389,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'k'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'k'.",
+      "path": null,
       "start": 401,
       "end": 402,
       "labels": [
@@ -821,6 +921,26 @@
       "severity": "error",
       "message": "Duplicate identifier 'm'.",
       "path": null,
+      "start": 422,
+      "end": 423,
+      "labels": [
+        {
+          "start": 422,
+          "end": 423,
+          "message": "'m' was first declared as a catch parameter here"
+        },
+        {
+          "start": 422,
+          "end": 423,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'm'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'm'.",
+      "path": null,
       "start": 436,
       "end": 437,
       "labels": [
@@ -836,6 +956,26 @@
         }
       ],
       "help": "Rename or remove this declaration of 'm'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'o'.",
+      "path": null,
+      "start": 485,
+      "end": 486,
+      "labels": [
+        {
+          "start": 485,
+          "end": 486,
+          "message": "'o' was first declared as a function here"
+        },
+        {
+          "start": 485,
+          "end": 486,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'o'"
     },
     {
       "severity": "error",

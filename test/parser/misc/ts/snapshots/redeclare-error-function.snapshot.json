@@ -329,6 +329,26 @@
       "severity": "error",
       "message": "Duplicate identifier 'F1'.",
       "path": null,
+      "start": 77,
+      "end": 79,
+      "labels": [
+        {
+          "start": 77,
+          "end": 79,
+          "message": "'F1' was first declared as a variable here"
+        },
+        {
+          "start": 77,
+          "end": 79,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'F1'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'F1'.",
+      "path": null,
       "start": 94,
       "end": 96,
       "labels": [
@@ -344,6 +364,26 @@
         }
       ],
       "help": "Rename or remove this declaration of 'F1'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'F2'.",
+      "path": null,
+      "start": 130,
+      "end": 132,
+      "labels": [
+        {
+          "start": 130,
+          "end": 132,
+          "message": "'F2' was first declared as a function here"
+        },
+        {
+          "start": 130,
+          "end": 132,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'F2'"
     },
     {
       "severity": "error",
@@ -369,6 +409,26 @@
       "severity": "error",
       "message": "Duplicate identifier 'F3'.",
       "path": null,
+      "start": 213,
+      "end": 215,
+      "labels": [
+        {
+          "start": 213,
+          "end": 215,
+          "message": "'F3' was first declared as a variable here"
+        },
+        {
+          "start": 213,
+          "end": 215,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'F3'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'F3'.",
+      "path": null,
       "start": 232,
       "end": 234,
       "labels": [
@@ -384,6 +444,26 @@
         }
       ],
       "help": "Rename or remove this declaration of 'F3'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'F5'.",
+      "path": null,
+      "start": 297,
+      "end": 299,
+      "labels": [
+        {
+          "start": 297,
+          "end": 299,
+          "message": "'F5' was first declared as a variable here"
+        },
+        {
+          "start": 297,
+          "end": 299,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'F5'"
     },
     {
       "severity": "error",

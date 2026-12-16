@@ -797,6 +797,26 @@
       "severity": "error",
       "message": "Duplicate identifier 'D1'.",
       "path": null,
+      "start": 120,
+      "end": 122,
+      "labels": [
+        {
+          "start": 120,
+          "end": 122,
+          "message": "'D1' was first declared as a namespace here"
+        },
+        {
+          "start": 120,
+          "end": 122,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'D1'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'D1'.",
+      "path": null,
       "start": 153,
       "end": 155,
       "labels": [
@@ -812,6 +832,26 @@
         }
       ],
       "help": "Rename or remove this declaration of 'D1'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'D2'.",
+      "path": null,
+      "start": 198,
+      "end": 200,
+      "labels": [
+        {
+          "start": 198,
+          "end": 200,
+          "message": "'D2' was first declared as a variable here"
+        },
+        {
+          "start": 198,
+          "end": 200,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'D2'"
     },
     {
       "severity": "error",
@@ -837,6 +877,26 @@
       "severity": "error",
       "message": "Duplicate identifier 'D3'.",
       "path": null,
+      "start": 288,
+      "end": 290,
+      "labels": [
+        {
+          "start": 288,
+          "end": 290,
+          "message": "'D3' was first declared as a namespace here"
+        },
+        {
+          "start": 288,
+          "end": 290,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'D3'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'D3'.",
+      "path": null,
       "start": 321,
       "end": 323,
       "labels": [
@@ -852,6 +912,26 @@
         }
       ],
       "help": "Rename or remove this declaration of 'D3'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'D4'.",
+      "path": null,
+      "start": 374,
+      "end": 376,
+      "labels": [
+        {
+          "start": 374,
+          "end": 376,
+          "message": "'D4' was first declared as a namespace here"
+        },
+        {
+          "start": 374,
+          "end": 376,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'D4'"
     },
     {
       "severity": "error",
@@ -877,6 +957,26 @@
       "severity": "error",
       "message": "Cannot redeclare block-scoped variable 'a'.",
       "path": null,
+      "start": 477,
+      "end": 478,
+      "labels": [
+        {
+          "start": 477,
+          "end": 478,
+          "message": "'a' was first declared as a variable here"
+        },
+        {
+          "start": 477,
+          "end": 478,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'a'"
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare block-scoped variable 'a'.",
+      "path": null,
       "start": 514,
       "end": 515,
       "labels": [
@@ -897,6 +997,26 @@
       "severity": "error",
       "message": "Duplicate identifier 'a'.",
       "path": null,
+      "start": 594,
+      "end": 595,
+      "labels": [
+        {
+          "start": 594,
+          "end": 595,
+          "message": "'a' was first declared as a variable here"
+        },
+        {
+          "start": 594,
+          "end": 595,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'a'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'a'.",
+      "path": null,
       "start": 636,
       "end": 637,
       "labels": [
@@ -908,6 +1028,26 @@
         {
           "start": 636,
           "end": 637,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'a'"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate identifier 'a'.",
+      "path": null,
+      "start": 749,
+      "end": 750,
+      "labels": [
+        {
+          "start": 749,
+          "end": 750,
+          "message": "'a' was first declared as a class here"
+        },
+        {
+          "start": 749,
+          "end": 750,
           "message": "cannot be redeclared here"
         }
       ],
