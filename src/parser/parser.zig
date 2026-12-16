@@ -203,7 +203,7 @@ pub const Parser = struct {
         if (self.string_escape_issues.items.len != 0 or self.numeric_suffix_issues.items.len != 0) {
             try self.mergeScanIssues();
         }
-        if (self.hasParseError()) self.dropCheckerGrammarDiagnostics();
+        if (ast.hasParseError(self.diagnostics.items)) self.dropCheckerGrammarDiagnostics();
 
         std.debug.assert(self.at(.eof));
         if (collect_tokens) try self.tokens.append(self.allocator(), self.current_token);
@@ -260,17 +260,6 @@ pub const Parser = struct {
         @memcpy(children[1..], old);
         program.body = try self.tree.addExtra(children);
         self.tree.setData(self.tree.root, .{ .program = program });
-    }
-
-    /// 整份文件有没有解析/词法错误。tsc 的判据是 `file.parseDiagnostics` 非空，对应
-    /// 到 yuku 就是诊断上的 `parse_error` 事实：期望缺失、词法错误由 `reportExpected` /
-    /// `reportLexicalError` 统一打标，其余直接报解析错误的发射点在调用点打标。不看 `code`。
-    fn hasParseError(self: *const Parser) bool {
-        @branchHint(.cold);
-        for (self.diagnostics.items) |diagnostic| {
-            if (diagnostic.parse_error) return true;
-        }
-        return false;
     }
 
     /// tsc 的 checker 语法规则整批让位。这些规则都走 checker 的 `grammarError*`，而

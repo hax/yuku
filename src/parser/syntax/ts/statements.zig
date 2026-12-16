@@ -1919,9 +1919,7 @@ pub fn checkFilePlacement(
     module_syntax: bool,
     late: *std.ArrayList(ast.Diagnostic),
 ) std.mem.Allocator.Error!void {
-    const has_parse_error = for (tree.diagnostics.items) |diagnostic| {
-        if (diagnostic.parse_error) break true;
-    } else false;
+    const has_parse_error = ast.hasParseError(tree.diagnostics.items);
     const program = tree.data(tree.root).program;
     for (tree.extra(program.body)) |statement| {
         const declaration = switch (tree.data(statement)) {

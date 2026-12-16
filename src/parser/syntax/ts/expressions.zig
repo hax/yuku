@@ -244,10 +244,7 @@ pub fn classifyArrowHead(parser: *Parser) ArrowHead {
 /// 进 tsc 的 `parseDiagnostics`；`checker_grammar` 只说明读完了却违反某条规则
 /// （参数表尾逗号、rest 带属性名），把这类规则当成失败会退回外侧读法并丢声明。
 fn headReadFailed(parser: *const Parser, from: usize) bool {
-    for (parser.diagnostics.items[from..]) |diagnostic| {
-        if (diagnostic.parse_error) return true;
-    }
-    return false;
+    return ast.hasParseError(parser.diagnostics.items[from..]);
 }
 
 pub fn parseArrow(
