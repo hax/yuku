@@ -926,7 +926,7 @@ pub const Checker = struct {
                 try self.report(node, message, .{});
             }
         }
-        try self.checkForInOfInitializer(ctx, stmt.left, false);
+        try self.checkForInOfInitializer(ctx, node, stmt.left, false);
         if (isStrict(ctx)) try self.checkAssignTargetEvalArguments(stmt.left, ctx);
     }
 
@@ -934,10 +934,10 @@ pub const Checker = struct {
     pub fn enter_for_in_statement(
         self: *Self,
         stmt: ast.ForInStatement,
-        _: NodeIndex,
+        node: NodeIndex,
         ctx: *Ctx,
     ) Error!void {
-        try self.checkForInOfInitializer(ctx, stmt.left, true);
+        try self.checkForInOfInitializer(ctx, node, stmt.left, true);
         if (isStrict(ctx)) try self.checkAssignTargetEvalArguments(stmt.left, ctx);
     }
 
@@ -1244,9 +1244,11 @@ pub const Checker = struct {
     fn checkForInOfInitializer(
         self: *Self,
         ctx: *Ctx,
+        statement: NodeIndex,
         left: NodeIndex,
         comptime is_for_in: bool,
     ) Error!void {
+        try self.checkForHeadTypeAnnotation(ctx, statement, left, is_for_in);
         if (is_for_in) try self.checkForInDestructuringPattern(ctx, left);
         if (ctx.tree.data(left) != .variable_declaration) return;
         const decl = ctx.tree.data(left).variable_declaration;
@@ -1267,6 +1269,47 @@ pub const Checker = struct {
                 return self.report(child, message, .{ .help = "Remove the initializer" });
             }
         }
+    }
+
+    /// TS2404 / TS2483：tsc 的 checker grammar 规则，`for...in` / `for...of` 的
+    /// 声明位不能带类型注解。tsc 在 ambient 首条非声明语句（已报 TS1036）、for-in
+    /// 的 using、多 declarator 与带初始化式之后才检查注解，那些形态都让位；锚在
+    /// 声明 id 的起点，不是 `:` 或整个 declarator。和 TS2491 一样：文件有解析错时
+    /// 让位，`with` 的 body 里不报，JS 只在开启 TS 规则时判。
+    fn checkForHeadTypeAnnotation(
+        self: *Self,
+        ctx: *Ctx,
+        statement: NodeIndex,
+        left: NodeIndex,
+        comptime is_for_in: bool,
+    ) Error!void {
+        if (!self.tsRulesOn(ctx) or self.hasParseError() or insideWithBody(ctx, left)) return;
+        if (chargedAmbientStatement(ctx, statement)) return;
+        const decl = switch (ctx.tree.data(left)) {
+            .variable_declaration => |decl| decl,
+            else => return,
+        };
+        if (is_for_in and (decl.kind == .using or decl.kind == .await_using)) return;
+        const declarators = ctx.tree.extra(decl.declarators);
+        if (declarators.len != 1) return;
+        const declarator = ctx.tree.data(declarators[0]).variable_declarator;
+        if (declarator.init != .null) return;
+        const annotation = bindingTypeAnnotation(self.tree.data(declarator.id));
+        if (annotation == .null) return;
+        var span = self.tree.span(declarator.id);
+        // id 节点带注解时 span 含 `: T`，tsc 锚在名字或图案本身
+        span.end = self.tree.span(annotation).start;
+        const message = if (is_for_in)
+            "The left-hand side of a 'for...in' statement cannot use a type annotation."
+        else
+            "The left-hand side of a 'for...of' statement cannot use a type annotation.";
+        try self.tree.addDiagnostic(.{
+            .message = message,
+            .span = span,
+            .layer = .semantic,
+            .code = if (is_for_in) 2404 else 2483,
+            .checker_grammar = true,
+        });
     }
 
     /// TS2491：tsc 的 checker grammar 规则，`for...in` 的左边不能是解构图案。
@@ -1293,11 +1336,7 @@ pub const Checker = struct {
             "The left-hand side of a 'for...in' statement cannot be a destructuring pattern.";
         // 图案节点带类型注解时 span 含 `: T`，tsc 的 TS2491 只覆盖图案本身
         var span = self.tree.span(pattern);
-        const annotation = switch (self.tree.data(pattern)) {
-            .array_pattern => |p| p.type_annotation,
-            .object_pattern => |p| p.type_annotation,
-            else => .null,
-        };
+        const annotation = bindingTypeAnnotation(self.tree.data(pattern));
         if (annotation != .null) span.end = self.tree.span(annotation).start;
         try self.tree.addDiagnostic(.{
             .message = message,
@@ -2111,6 +2150,61 @@ fn strictTypeContext(ctx: *const Ctx) ?enum { class, other } {
         if (data == .class) in_class = true;
     }
     return if (in_class) .class else .other;
+}
+
+fn bindingTypeAnnotation(data: ast.NodeData) NodeIndex {
+    return switch (data) {
+        .binding_identifier => |p| p.type_annotation,
+        .array_pattern => |p| p.type_annotation,
+        .object_pattern => |p| p.type_annotation,
+        .assignment_pattern => |p| p.type_annotation,
+        else => .null,
+    };
+}
+
+/// ambient 容器里第一条不声明的语句收 TS1036；tsc 在那条语句上已报过 1036 后
+/// 跳过 for 头的 grammar 检查（多声明、using、初值、注解一起让位），TS2491 不在
+/// 那条路径上所以照报。容器与「首条」口径跟 parser 的 `statement_reported` 一致：
+/// 每个 program / block / module block / static block 各算一份，函数体开头就占掉。
+fn chargedAmbientStatement(ctx: *const Ctx, node: NodeIndex) bool {
+    if (!inAmbientContext(ctx)) return false;
+    const parent = ctx.path.parent() orelse return false;
+    const siblings: []const NodeIndex = switch (ctx.tree.data(parent)) {
+        .program => |program| ctx.tree.extra(program.body),
+        .block_statement => |block| ctx.tree.extra(block.body),
+        .ts_module_block => |block| ctx.tree.extra(block.body),
+        .static_block => |block| ctx.tree.extra(block.body),
+        else => return false,
+    };
+    for (siblings) |sibling| {
+        if (sibling == node) return true;
+        if (!declaresSomething(ctx.tree.data(sibling))) return false;
+    }
+    return false;
+}
+
+fn inAmbientContext(ctx: *const Ctx) bool {
+    if (ctx.tree.lang == .dts) return true;
+    const is_ts = ctx.tree.isTs();
+    var iter = ctx.path.ancestors();
+    while (iter.next()) |ancestor| {
+        switch (ctx.tree.data(ancestor)) {
+            .variable_declaration => |decl| if (decl.declare) return true,
+            .function => |func| if (func.declare and is_ts) return true,
+            .class => |cls| if (cls.declare and is_ts) return true,
+            .ts_enum_declaration => |decl| if (decl.declare and is_ts) return true,
+            .ts_module_declaration => |decl| if (decl.declare and is_ts) return true,
+            .ts_global_declaration => |decl| if (decl.declare and is_ts) return true,
+            else => {},
+        }
+    }
+    return false;
+}
+
+fn declaresSomething(data: ast.NodeData) bool {
+    return data.isDeclaration() or
+        data == .ts_export_assignment or
+        data == .ts_namespace_export_declaration;
 }
 
 /// 节点是否落在某个 `with` 语句的 body 里。tsc 的 checker 不进 body，那里的语义诊断
