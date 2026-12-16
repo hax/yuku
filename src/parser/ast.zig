@@ -169,8 +169,8 @@ pub const Tree = struct {
     strings: strings.ASTStringPool = .{},
     source_type: SourceType = .module,
     lang: Lang = .js,
-    /// 解析器的递归预算（`Options.max_depth`）：语义层的深度扫描沿用同一个值，
-    /// 避免在解析器已放行的树上报出更低的截断点。
+    /// 解析器的递归预算（`Options.max_depth`）：语义层的深度扫描据此按 AST 包装层
+    /// 校准出安全网预算，避免在解析器已放行的树上误报截断。
     max_depth: u32 = 256,
 
     /// Creates a tree for `source`, or an empty one to build an AST with `addString()`.

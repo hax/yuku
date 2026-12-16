@@ -464,11 +464,27 @@ pub fn checkParameterInitializer(
     try checkBindingInitializers(tree, root, false);
 }
 
+/// 语义扫描的深度预算只是安全网：parser 的 `descend` 数解析递归，而这里的 AST 层数
+/// 会被 `try` 的块包装、解构默认值和 rest 放大约两倍。按 parser 深度取 4 倍留余量，
+/// 再加一个绝对上限，避免调用方把 max_depth 调得过大时预算失去边界。
+fn analysisDepthLimit(tree: *const ast.Tree) u32 {
+    const scale: u32 = 4;
+    const cap: u32 = 32_768;
+    const scaled = @as(u64, tree.max_depth) * scale;
+    return @intCast(@min(scaled, cap));
+}
+
 /// 码 0 的自有诊断：分析到限时留痕，不把没走到当成结论。
-fn reportAnalysisLimited(tree: *ast.Tree, span: ast.Span, reason: []const u8, depth: u32) Error!void {
+fn reportAnalysisLimited(
+    tree: *ast.Tree,
+    span: ast.Span,
+    reason: []const u8,
+    depth: u32,
+    limit: u32,
+) Error!void {
     const message = try tree.allocator().print(
         "Semantic analysis is limited: {s} at nesting depth {d} exceeds the maximum depth of {d}.",
-        .{ reason, depth, tree.max_depth },
+        .{ reason, depth, limit },
     );
     try tree.addDiagnostic(.{
         .span = span,
@@ -478,7 +494,7 @@ fn reportAnalysisLimited(tree: *ast.Tree, span: ast.Span, reason: []const u8, de
     });
 }
 
-/// 解构模式里带初始化器的绑定元素。深度预算跟 `Tree.max_depth` 走；显式栈避免
+/// 解构模式里带初始化器的绑定元素。深度预算按 parser 深度校准；显式栈避免
 /// 预算调高后递归爆栈，命中预算时发诊断而不是静默丢掉更深的分支。
 fn checkBindingInitializers(tree: *ast.Tree, root: NodeIndex, renamed: bool) Error!void {
     // 普通标识符参数不进入模式树，直接返回，避免每次参数表都分配遍历栈
@@ -487,16 +503,23 @@ fn checkBindingInitializers(tree: *ast.Tree, root: NodeIndex, renamed: bool) Err
         else => return,
     }
     const allocator = tree.allocator();
+    const limit = analysisDepthLimit(tree);
     const Entry = struct { node: NodeIndex, renamed: bool, depth: u32 };
     var stack: std.ArrayList(Entry) = .empty;
     defer stack.deinit(allocator);
     try stack.append(allocator, .{ .node = root, .renamed = renamed, .depth = 0 });
     var limited = false;
     while (stack.pop()) |entry| {
-        if (entry.depth > tree.max_depth) {
+        if (entry.depth > limit) {
             if (!limited) {
                 limited = true;
-                try reportAnalysisLimited(tree, tree.span(entry.node), "the binding pattern", entry.depth);
+                try reportAnalysisLimited(
+                    tree,
+                    tree.span(entry.node),
+                    "the binding pattern",
+                    entry.depth,
+                    limit,
+                );
             }
             continue;
         }
@@ -568,9 +591,16 @@ pub fn checkAccessorReturns(
         else => return,
     };
     if (func.body == .null) return;
-    const fold = try foldGetterBody(tree, tree.allocator(), func.body);
+    const limit = analysisDepthLimit(tree);
+    const fold = try foldGetterBody(tree, tree.allocator(), func.body, limit);
     if (fold.limited_depth) |depth| {
-        try reportAnalysisLimited(tree, accessorNameSpan(tree, key, computed), "the getter body", depth);
+        try reportAnalysisLimited(
+            tree,
+            accessorNameSpan(tree, key, computed),
+            "the getter body",
+            depth,
+            limit,
+        );
         return;
     }
     if (fold.facts.returns == .yes) return;
@@ -716,9 +746,14 @@ const GetterTask = union(enum) {
     finish: struct { node: NodeIndex, children: u32 },
 };
 
-/// 显式栈后序遍历 getter 体，三条判定在同一个 AST 边界里折叠。预算跟 `Tree.max_depth`
-/// 走：超过时留下受限事实与首次超限深度，由调用方发诊断，不静默截断。
-fn foldGetterBody(tree: *const ast.Tree, allocator: Allocator, root: NodeIndex) Error!GetterFold {
+/// 显式栈后序遍历 getter 体，三条判定在同一个 AST 边界里折叠。按校准后的 AST 深度
+/// 预算检查：超过时留下受限事实与首次超限深度，由调用方发诊断，不静默截断。
+fn foldGetterBody(
+    tree: *const ast.Tree,
+    allocator: Allocator,
+    root: NodeIndex,
+    limit: u32,
+) Error!GetterFold {
     var tasks: std.ArrayList(GetterTask) = .empty;
     defer tasks.deinit(allocator);
     var values: std.ArrayList(GetterFacts) = .empty;
@@ -728,7 +763,7 @@ fn foldGetterBody(tree: *const ast.Tree, allocator: Allocator, root: NodeIndex) 
     while (tasks.pop()) |task| {
         switch (task) {
             .visit => |visit| {
-                if (visit.depth > tree.max_depth) {
+                if (visit.depth > limit) {
                     if (limited_depth == null) limited_depth = visit.depth;
                     try values.append(allocator, .{
                         .completes = .limited,

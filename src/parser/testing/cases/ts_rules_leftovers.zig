@@ -1326,31 +1326,33 @@ test "a deep binding pattern keeps its initializer diagnostic at a raised parser
     });
 }
 
-// 语义预算超过 max_depth 时留一条码 0 的受限诊断；这里直接压低树上的预算，
-// 因为 parser 自己会把更深的源码先挡在解析期。
+// 非 parser 产出的树（transfer / reanalyze 只带默认预算）超过语义安全网时留一条码 0 的
+// 受限诊断；用调高 parser 预算解析出的深树模拟预算与树深脱节的情况。
 test "a binding pattern past the semantic depth budget reports analysis limited" {
     const alloc = testing.allocator;
-    var tree = try parser.parse(alloc, "declare function f({ a: { b = 1 } }: any): void;\n", .{ .lang = .ts });
+    const depth: usize = 1030;
+    var source: std.ArrayList(u8) = .empty;
+    defer source.deinit(alloc);
+    try source.appendSlice(alloc, "declare function f(");
+    for (0..depth) |_| try source.append(alloc, '[');
+    try source.appendSlice(alloc, "x = 1");
+    for (0..depth) |_| try source.append(alloc, ']');
+    try source.appendSlice(alloc, ": any): void;\n");
+
+    var tree = try parser.parse(alloc, source.items, .{ .lang = .ts, .max_depth = 2000 });
     defer tree.deinit();
-    tree.max_depth = 2;
+    // transfer / reanalyze 的树只带参数里的默认预算 256；按校准后的 4×256=1024 在第 1025 层截断
+    tree.max_depth = 256;
     _ = try parser.semantic.analyze(&tree, .{ .check = true });
     try expectTreeDiagnostics(&tree, .{
         .name = "binding pattern depth budget",
-        .source = "",
-        .expect = &.{
-            .{
-                .code = 2371,
-                .start = 26,
-                .end = 27,
-                .message = "A parameter initializer is only allowed in a function or constructor implementation.",
-            },
-            .{
-                .code = 0,
-                .start = 26,
-                .end = 27,
-                .message = "Semantic analysis is limited: the binding pattern at nesting depth 3 exceeds the maximum depth of 2.",
-            },
-        },
+        .source = source.items,
+        .expect = &.{.{
+            .code = 0,
+            .start = 1044,
+            .end = 1059,
+            .message = "Semantic analysis is limited: the binding pattern at nesting depth 1025 exceeds the maximum depth of 1024.",
+        }},
     });
 }
 
@@ -1393,7 +1395,38 @@ test "a deep getter is still checked at a raised parser budget" {
     });
 }
 
-// getter 扫描超过预算时发一条码 0 诊断，不把没扫完的分支当成「没有 return」或「能走完」。
+// 默认预算下 parser 放行的深 try getter 不应触发语义受限：128 层曾因语义层按 AST 包装层
+// 计数、parser 按递归层数计数而误报；252 层是默认 256 预算下仍能解析的最深边界附近。
+test "a getter within the parser budget stays silent at default depth" {
+    const alloc = testing.allocator;
+    var source: std.ArrayList(u8) = .empty;
+    defer source.deinit(alloc);
+
+    const build = struct {
+        fn make(allocator: std.mem.Allocator, out: *std.ArrayList(u8), depth: usize) !void {
+            try out.appendSlice(allocator, "const o = { get x() { ");
+            for (0..depth) |_| try out.appendSlice(allocator, "try { ");
+            try out.appendSlice(allocator, "throw 1;");
+            for (0..depth) |_| try out.appendSlice(allocator, " } catch (e) { throw 2; }");
+            try out.appendSlice(allocator, " } };\n");
+        }
+    };
+
+    for ([_]usize{ 127, 128, 252 }) |depth| {
+        source.clearRetainingCapacity();
+        try build.make(alloc, &source, depth);
+        var tree = try parser.parse(alloc, source.items, .{ .lang = .ts });
+        defer tree.deinit();
+        _ = try parser.semantic.analyze(&tree, .{ .check = true });
+        try expectTreeDiagnostics(&tree, .{
+            .name = "getter within parser budget",
+            .source = source.items,
+            .expect = &.{},
+        });
+    }
+}
+
+// getter 扫描超过语义安全网时发一条码 0 诊断，不把没扫完的分支当成「没有 return」或「能走完」。
 test "a getter past the semantic depth budget reports analysis limited" {
     const alloc = testing.allocator;
     var source: std.ArrayList(u8) = .empty;
@@ -1409,31 +1442,21 @@ test "a getter past the semantic depth budget reports analysis limited" {
         }
     };
 
-    // 默认预算下的边界：127 层还没到预算（全部 throw，本来就没有 2378）
-    try build.make(alloc, &source, 127);
-    var below = try parser.parse(alloc, source.items, .{ .lang = .ts });
-    defer below.deinit();
-    _ = try parser.semantic.analyze(&below, .{ .check = true });
-    try expectTreeDiagnostics(&below, .{
-        .name = "getter below depth budget",
-        .source = source.items,
-        .expect = &.{},
-    });
-
-    // 128 层 try 的块把语义深度推到 257，超过 parser 的 256 预算，发受限诊断
-    source.clearRetainingCapacity();
-    try build.make(alloc, &source, 128);
-    var over = try parser.parse(alloc, source.items, .{ .lang = .ts });
-    defer over.deinit();
-    _ = try parser.semantic.analyze(&over, .{ .check = true });
-    try expectTreeDiagnostics(&over, .{
+    // 520 层 try 在调高预算下解析；重置为 transfer / reanalyze 带的默认预算 256 后，
+    // 校准预算 1024 在第 1025 层（try 语句）截断并发诊断。
+    try build.make(alloc, &source, 520);
+    var tree = try parser.parse(alloc, source.items, .{ .lang = .ts, .max_depth = 1000 });
+    defer tree.deinit();
+    tree.max_depth = 256;
+    _ = try parser.semantic.analyze(&tree, .{ .check = true });
+    try expectTreeDiagnostics(&tree, .{
         .name = "getter past depth budget",
         .source = source.items,
         .expect = &.{.{
             .code = 0,
             .start = 16,
             .end = 17,
-            .message = "Semantic analysis is limited: the getter body at nesting depth 257 exceeds the maximum depth of 256.",
+            .message = "Semantic analysis is limited: the getter body at nesting depth 1025 exceeds the maximum depth of 1024.",
         }},
     });
 }
