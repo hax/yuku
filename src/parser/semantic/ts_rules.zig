@@ -29,6 +29,7 @@ const code = struct {
     const duplicate_property: u16 = 1117;
     const duplicate_accessor: u16 = 1118;
     const property_and_accessor: u16 = 1119;
+    const decorator_placement: u16 = 1206;
     const duplicate_identifier: u16 = 2300;
     const parameter_initializer: u16 = 2371;
     const getter_returns: u16 = 2378;
@@ -55,6 +56,42 @@ const code = struct {
     const class_implements_overloads: u16 = 2813;
     const function_merges_class: u16 = 2814;
 };
+
+pub fn checkDecorators(
+    tree: *ast.Tree,
+    reports: *std.ArrayList(ast.Diagnostic),
+    has_parse_error: bool,
+) Error!void {
+    const is_ts = tree.isTs();
+    if (is_ts and has_parse_error) return;
+    for (tree.decorator_sites.items) |site| {
+        if (is_ts and site.with_body) continue;
+        if (site.context != .parameter) {
+            const owner: ast.NodeData = if (site.owner == .null) .{ .empty_statement = .{} } else tree.data(site.owner);
+            switch (owner) {
+                .class => continue,
+                .export_single_declaration => |exported| if (tree.data(exported.declaration) == .class) continue,
+                .export_default_declaration => |exported| {
+                    const declaration = tree.data(exported.declaration);
+                    if (declaration == .class) continue;
+                    if (is_ts and site.context != .file and declaration.isExpression()) continue;
+                },
+                // 嵌套的说明符导出先报自己的位置规则。
+                .export_named_declaration, .export_all_declaration => if (is_ts and site.context == .nested) continue,
+                else => {},
+            }
+        }
+        const span = tree.span(site.first);
+        // `.js` 的 jsDiagnostic 标整个装饰器，不进 parseDiagnostics，也不受文件语法错误闸门影响。
+        try reports.append(tree.allocator(), .{
+            .span = if (is_ts) .{ .start = span.start, .end = span.start + 1 } else span,
+            .message = "Decorators are not valid here.",
+            .code = code.decorator_placement,
+            .layer = .semantic,
+            .checker_grammar = is_ts,
+        });
+    }
+}
 
 /// The name a member contributes, as tsc's effective name: a number names its value, so
 /// `1e3` and `1000` are one name, and a private name shares with no property name. A

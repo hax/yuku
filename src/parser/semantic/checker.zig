@@ -1667,7 +1667,7 @@ pub const Checker = struct {
                     &late,
                 );
             }
-            try self.insertLateExportDiagnostics(late.items);
+            try self.insertLateDiagnostics(late.items, .by_span);
         }
         // 合并体在脚本里同样成立，先于模块判定
         if (self.tree.isTs()) try self.ts_merged.check(self.tree, self.allocator);
@@ -1692,7 +1692,7 @@ pub const Checker = struct {
             try exports.checkMixedExports(self.tree, self.allocator, &late);
         }
         try self.ts_exports.checkImportConflicts(self.tree, self.allocator, symbols, ctx.scope.scopes.items, &late);
-        try self.insertLateExportDiagnostics(late.items);
+        try self.insertLateDiagnostics(late.items, .by_span);
     }
 
     fn diagnosticBefore(_: void, a: ast.Diagnostic, b: ast.Diagnostic) bool {
@@ -1701,8 +1701,19 @@ pub const Checker = struct {
         return a.code < b.code;
     }
 
-    /// 文件级信息确定后才来的导出诊断插回源码位置；已有诊断之间的顺序不变。
-    fn insertLateExportDiagnostics(self: *Self, late: []ast.Diagnostic) Error!void {
+    pub fn checkDecorators(self: *Self, ctx: *const Ctx) Error!void {
+        // JS 的 jsDiagnostic 在 auto 下仍有效；off 则显式关闭这条规则。
+        if (!self.tsRulesOn(ctx) and !(self.ts_rules == .auto and !self.tree.isTs())) return;
+        var reports: std.ArrayList(ast.Diagnostic) = .empty;
+        defer reports.deinit(self.allocator);
+        try ts_rules.checkDecorators(self.tree, &reports, self.hasParseError());
+        try self.insertLateDiagnostics(reports.items, .before_same_start);
+    }
+
+    const MergeOrder = enum { by_span, before_same_start };
+
+    /// 文件级规则插回源码位置，不重排已经发出的诊断。
+    fn insertLateDiagnostics(self: *Self, late: []ast.Diagnostic, order: MergeOrder) Error!void {
         if (late.len == 0) return;
         std.mem.sort(ast.Diagnostic, late, {}, diagnosticBefore);
         const diagnostics = &self.tree.diagnostics;
@@ -1711,7 +1722,10 @@ pub const Checker = struct {
         var pending = late.len;
         while (pending > 0) {
             const at = earlier + pending - 1;
-            if (earlier > 0 and diagnosticBefore({}, late[pending - 1], diagnostics.items[earlier - 1])) {
+            if (earlier > 0 and switch (order) {
+                .by_span => diagnosticBefore({}, late[pending - 1], diagnostics.items[earlier - 1]),
+                .before_same_start => late[pending - 1].span.start <= diagnostics.items[earlier - 1].span.start,
+            }) {
                 earlier -= 1;
                 diagnostics.items[at] = diagnostics.items[earlier];
             } else {
@@ -1818,7 +1832,7 @@ pub const Checker = struct {
         );
         try self.settleEventGroups(ctx, if (ts_rules_on) &tables.covered else null, &seen, &fresh);
         if (fresh.items.len == 0) return;
-        try self.insertLateExportDiagnostics(fresh.items);
+        try self.insertLateDiagnostics(fresh.items, .by_span);
     }
 
     fn recordFreshDiagnostic(

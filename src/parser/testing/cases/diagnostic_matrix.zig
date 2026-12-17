@@ -2757,7 +2757,7 @@ const parser_code_cases = [_]CodedCase{
     .{
         .name = "ts1233/decorated-declaration-is-not-a-specifier-list",
         .source = "{ @dec export const x = 1; }\n",
-        .expect = &.{},
+        .expect = &.{.{ .code = 1206, .start = 2, .end = 3, .message = "Decorators are not valid here." }},
     },
     .{
         // 反面：命名空间里的 `export {}` 归自己的 TS1194，不是嵌套位置那条
@@ -4808,15 +4808,17 @@ const parser_code_cases = [_]CodedCase{
         .source = "{ @dec export {}; }\n",
         .lang = .js,
         .expect = &.{
+            .{ .code = 1206, .start = 2, .end = 6, .message = "Decorators are not valid here." },
             .{ .code = 1474, .start = 2, .end = 3, .message = "An export declaration can only be used at the top level of a module." },
         },
     },
     .{
         // 解析错仍让 checker 的 TS1474 退场。
-        .name = "decorator/js-block-bare-export-yields-with-parse-error",
+        .name = "decorator/js-block-bare-export-keeps-1206-with-parse-error",
         .source = "{ @dec export {}; }\nconst t = ;\n",
         .lang = .js,
         .expect = &.{
+            .{ .code = 1206, .start = 2, .end = 6, .message = "Decorators are not valid here." },
             .{ .code = 0, .start = 30, .end = 31, .message = "Expected an expression, but found ';'" },
         },
     },
@@ -4824,19 +4826,20 @@ const parser_code_cases = [_]CodedCase{
         .name = "decorator/ts-top-level-bare-export",
         .source = "@dec export {};\n",
         .module = true,
-        .expect = &.{},
+        .expect = &.{.{ .code = 1206, .start = 0, .end = 1, .message = "Decorators are not valid here." }},
     },
     .{
         .name = "decorator/js-top-level-bare-export",
         .source = "@dec export {};\n",
         .lang = .js,
         .module = true,
-        .expect = &.{},
+        .expect = &.{.{ .code = 1206, .start = 0, .end = 4, .message = "Decorators are not valid here." }},
     },
     .{
         .name = "decorator/namespace-bare-export-keeps-1194",
         .source = "namespace N { @d export {}; }\n",
         .expect = &.{
+            .{ .code = 1206, .start = 14, .end = 15, .message = "Decorators are not valid here." },
             .{ .code = 1194, .start = 17, .end = 27, .message = "Export declarations are not permitted in a namespace." },
         },
     },

@@ -553,9 +553,10 @@ pub fn parseTsDeclaration(
     placement: Placement,
     statement_start: u32,
     head: ast.Span,
-    leading: ast.IndexRange,
+    statement_decorators: *ast.IndexRange,
 ) Error!?ast.NodeIndex {
     std.debug.assert(head.start == statement_start);
+    const leading = statement_decorators.*;
     const start = parser.current_token.span.start;
     // 这条语句自己的诊断从哪里开始：import 别名要把 TS1392 按位置插回修饰符诊断之前
     const statement_diagnostics = parser.diagnostics.items.len;
@@ -619,12 +620,14 @@ pub fn parseTsDeclaration(
     const decorator_start: ?u32 = if (parser.at(.at)) parser.current_token.span.start else null;
     if (decorator_start != null) {
         decorators = try class.parseDecorators(parser, leading) orelse return null;
+        statement_decorators.* = decorators;
         const starts = if (is_default)
             isDefaultDeclarationHead(parser) or ((parser.at(.declare) or parser.at(.abstract)) and class.isClassModifiersNext(parser))
         else
             statements.decoratedHeadStartsDeclaration(parser);
         if (!starts) {
             try statements.reportDeclarationExpected(parser, decorators);
+            statement_decorators.* = .empty;
             if (default_end) |end| return try modules.finishDefaultExport(parser, start, end, true, null);
             if (parser.at(.eof)) return null;
             return statements.parseStatement(parser, switch (placement) {

@@ -40,16 +40,17 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
         false,
     );
 
-    const decorators = if (parser.at(.at))
+    var decorators = if (parser.at(.at))
         try parseStatementDecorators(parser) orelse return null
     else
         ast.IndexRange.empty;
+    const leading_decorators = decorators.len != 0;
     const statement = switch (parser.current_token.tag) {
         .await => parseAwaitUsingOrExpression(parser),
         // JS 里的 `import x = ...` 走 TS 的 import 别名声明，好让 TS8002 落在码上
         .import => checkImportExportPosition(parser, if (!parser.tree.isTs() and
             ts_decl.isStartOfDeclaration(parser))
-            try ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span, decorators)
+            try ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span, &decorators)
         else switch (parser.peekAhead().tag) {
             .left_paren, .dot => try parseExpressionStatement(parser),
             else => try modules.parseImportDeclaration(parser, null, null),
@@ -57,18 +58,18 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
         .async => parseAsyncFunctionOrExpression(parser),
         // `.js` 里带注解的变量声明按 TS 声明读，好让 TS8010 落在码上
         .@"var" => if (ts_decl.isJsAnnotatedVariableHead(parser))
-            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span, decorators)
+            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span, &decorators)
         else
             variables.parseVariableDeclaration(parser, .{}, null),
         .@"const" => if (ts_decl.isConstEnumHead(parser.peekAhead()) or
             ts_decl.isJsAnnotatedVariableHead(parser))
-            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span, decorators)
+            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span, &decorators)
         else
             variables.parseVariableDeclaration(parser, .{}, null),
         .let => if (variables.isLetIdentifier(parser))
             parseExpressionStatement(parser)
         else if (ts_decl.isJsAnnotatedVariableHead(parser))
-            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span, decorators)
+            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span, &decorators)
         else
             variables.parseVariableDeclaration(parser, .{}, null),
         .using => if (variables.isUsingIdentifier(parser))
@@ -104,7 +105,7 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
                     ts_decl.placementOf(body),
                     head_span.start,
                     head_span,
-                    decorators,
+                    &decorators,
                 ) orelse break :blk null;
                 // 默认导出的表达式与 `export default` 开头那条同一条位置规则，走同一个
                 // 入口；默认导出的是声明时位置错误归修饰符那条（见 parseTsDeclaration）
@@ -123,7 +124,7 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
         },
         .@"export" => checkImportExportPosition(
             parser,
-            try modules.parseExportDeclaration(parser, body, decorators),
+            try modules.parseExportDeclaration(parser, body, &decorators),
             body,
             head_span,
             statement_diagnostics,
@@ -164,7 +165,10 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
         .semicolon => parser.leaf(.{ .empty_statement = .{} }),
         else => parseExpressionOrLabeledStatementOrDirective(parser),
     };
-    return ts_decl.afterStatement(parser, try statement, body, head_span, statement_diagnostics, decorators.len != 0);
+    const node = try statement;
+    if (decorators.len != 0)
+        try parser.recordStatementDecorators(decorators, node, body);
+    return ts_decl.afterStatement(parser, node, body, head_span, statement_diagnostics, leading_decorators);
 }
 
 pub fn parseSingleStatement(parser: *Parser) Error!?ast.NodeIndex {
@@ -348,6 +352,7 @@ noinline fn parseStatementDecorators(parser: *Parser) Error!?ast.IndexRange {
     if (!decoratedHeadStartsDeclaration(parser)) {
         try reportDeclarationExpected(parser, decorators);
         if (parser.at(.eof)) return null;
+        return .empty;
     }
     return decorators;
 }

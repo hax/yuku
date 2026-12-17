@@ -54,6 +54,55 @@ fn expectDiagnostics(case: Case) !void {
     }
 }
 
+test "decorator placement uses semantic options and the file parse gate" {
+    const message = "Decorators are not valid here.";
+    const source = "@dec() @d let x = 0;\nexport @d function f() {}\nclass C { @ok m(@d @e x: number, @f ...rest: string[]) {} }";
+    inline for (.{ .auto, .on, .off }) |mode| {
+        var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+        try testing.expectEqual(@as(usize, 4), tree.decorator_sites.items.len);
+        try parser.semantic.checkWith(&tree, .{ .ts_rules = mode });
+        const diagnostics = tree.diagnostics.items;
+        if (mode == .off) {
+            try testing.expectEqual(@as(usize, 0), diagnostics.len);
+        } else {
+            const anchors = [_]u32{ 0, 28, 63, 80 };
+            try testing.expectEqual(anchors.len, diagnostics.len);
+            for (diagnostics, anchors) |d, start| {
+                try testing.expectEqual(@as(u16, 1206), d.code);
+                try testing.expectEqual(ast.Span{ .start = start, .end = start + 1 }, d.span);
+                try testing.expectEqualStrings(message, d.message);
+                try testing.expectEqual(ast.Layer.semantic, d.layer);
+                try testing.expect(d.checker_grammar and !d.parse_error);
+            }
+        }
+    }
+
+    const broken = "@dec() function f() {}\nconst broken = ;";
+    try expectDiagnostics(.{
+        .name = "file parse error gates TS checker grammar",
+        .source = broken,
+        .expect = &.{.{ .code = 0, .start = 38, .end = 39, .message = "Expected an expression, but found ';'" }},
+    });
+    try expectDiagnostics(.{
+        .name = "JavaScript checks decorator placement outside checker grammar",
+        .source = broken,
+        .lang = .js,
+        .expect = &.{
+            .{ .code = 1206, .start = 0, .end = 6, .message = message },
+            .{ .code = 0, .start = 38, .end = 39, .message = "Expected an expression, but found ';'" },
+        },
+    });
+    try expectDiagnostics(.{
+        .name = "off also disables the JavaScript decorator rule",
+        .source = "@dec() function f() {}",
+        .lang = .js,
+        .ts_rules = .off,
+        .expect = &.{},
+    });
+}
+
 // ts 7.1.1-rc 默认（preserveConstEnums=false）：只含 const enum 的 namespace 不发射值，
 // 不算 TS2434 的实例化；有其它值成员时照报。
 test "a const enum only namespace is not instantiated for TS2434" {

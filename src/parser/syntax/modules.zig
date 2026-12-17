@@ -294,15 +294,18 @@ fn canStartModuleExportName(tag: TokenTag) bool {
     return tag.isIdentifierLike() or tag == .string_literal;
 }
 
-pub fn parseExportDeclaration(parser: *Parser, body: Parser.BodyKind, leading: ast.IndexRange) Error!?ast.NodeIndex {
+pub fn parseExportDeclaration(parser: *Parser, body: Parser.BodyKind, decorators: *ast.IndexRange) Error!?ast.NodeIndex {
+    const leading = decorators.*;
     const is_ts = parser.tree.isTs();
     const start = try parser.take(.@"export") orelse return null;
     const modifiers = if (parser.at(.at))
         try parseExportDecorators(parser, .{ .items = leading }) orelse return null
     else
         ExportDecorators{ .items = leading };
+    decorators.* = modifiers.items;
     if (modifiers.after != null and !statements.decoratedHeadStartsDeclaration(parser)) {
         try statements.reportDeclarationExpected(parser, modifiers.items);
+        decorators.* = .empty;
         if (parser.at(.eof)) return null;
         return statements.parseStatement(parser, body);
     }
@@ -325,7 +328,7 @@ pub fn parseExportDeclaration(parser: *Parser, body: Parser.BodyKind, leading: a
     };
 
     return switch (parser.current_token.tag) {
-        .default => parseExportDefaultDeclaration(parser, start, body, modifiers),
+        .default => parseExportDefaultDeclaration(parser, start, body, modifiers, decorators),
         .star => parseExportAllDeclaration(parser, start, .value),
         .left_brace => parseExportNamedFromClause(parser, start, .value),
         else => parseExportWithDeclaration(parser, start, body, modifiers),
@@ -357,6 +360,7 @@ fn parseExportDefaultDeclaration(
     start: u32,
     body: Parser.BodyKind,
     leading: ExportDecorators,
+    decorators: *ast.IndexRange,
 ) Error!?ast.NodeIndex {
     _ = try parser.take(.default) orelse return null;
     // `default` 自己的末尾：表达式缺失时 tsc 的语句就到这里（`export default }` 的
@@ -372,6 +376,7 @@ fn parseExportDefaultDeclaration(
             }
         }
         modifiers = try parseExportDecorators(parser, leading) orelse return null;
+        decorators.* = modifiers.items;
     }
     const tag = parser.current_token.tag;
     const declaration_start = parser.current_token.span.start;
@@ -425,6 +430,7 @@ fn parseExportDefaultDeclaration(
         is_expression = true;
         if (modifiers.after != null) {
             try statements.reportDeclarationExpected(parser, modifiers.items);
+            decorators.* = .empty;
             return try finishDefaultExport(parser, expression_start, default_end, true, null);
         }
         if (try ts.parseMissingDefaultExport(parser, expression_start, default_end)) |statement| return statement;
@@ -584,10 +590,11 @@ fn parseExportWithDeclaration(
 
     if (ts.isStartOfDeclaration(parser)) {
         // 这条路径上语句的第一个标记是 `export`，位置错误锚在它上面
+        var inner_decorators: ast.IndexRange = .empty;
         const declaration = try ts.parseTsDeclaration(parser, ts.placementOf(body), start, .{
             .start = start,
             .end = start + @as(u32, "export".len),
-        }, .empty) orelse return null;
+        }, &inner_decorators) orelse return null;
         const export_kind = exportKindForDeclaration(parser, declaration);
         return try addExportSingleDeclaration(parser, start, declaration, export_kind, decorators.items);
     }

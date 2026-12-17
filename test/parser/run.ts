@@ -4,7 +4,9 @@ import equal from "fast-deep-equal";
 import { diff } from "jest-diff";
 import {
   parse,
+  walk,
   type Diagnostic,
+  type MethodDefinition,
   type ParseOptions,
   type SourceFile,
   type SourceLang,
@@ -17,6 +19,7 @@ interface TestSuite {
   expect: "pass" | "fail" | "snapshot";
   lang: SourceLang[];
   recursive?: boolean;
+  legacyParameterDecorators?: boolean;
   options?: Partial<ParseOptions>;
 }
 
@@ -49,6 +52,7 @@ const suites: TestSuite[] = [
     path: `${SUITE_DIR}/js/fail`,
     expect: "fail",
     lang: ["js"],
+    options: { semanticErrors: true },
   },
   {
     path: `${SUITE_DIR}/js/semantic`,
@@ -77,6 +81,7 @@ const suites: TestSuite[] = [
     path: `${SUITE_DIR}/ts/pass`,
     expect: "pass",
     lang: ["ts", "tsx", "dts"],
+    legacyParameterDecorators: true,
     options: { semanticErrors: true },
   },
   {
@@ -190,6 +195,7 @@ function parseFile(source: string, file: string, suite: TestSuite): SourceFile {
 async function checkSnapshot(
   file: string,
   parsed: SourceFile,
+  diagnostics: readonly Diagnostic[],
   suite: TestSuite,
 ): Promise<SnapshotResult> {
   const snapshotFile = join(dirname(file), "snapshots", `${stem(file)}.snapshot.json`);
@@ -197,7 +203,7 @@ async function checkSnapshot(
   const comparable = {
     program: parsed.program,
     comments: parsed.comments,
-    diagnostics: parsed.diagnostics,
+    diagnostics,
   };
 
   if (await Bun.file(snapshotFile).exists()) {
@@ -250,10 +256,31 @@ async function runSuite(suite: TestSuite, files: string[]): Promise<SuiteResult>
   return result;
 }
 
+function legacyDecoratorAnchors(parsed: SourceFile): Set<number> {
+  const anchors = new Set<number>();
+  walk(parsed.program, {
+    MethodDefinition(node: MethodDefinition) {
+      if (node.value.body === null) return;
+      for (const parameter of node.value.params) {
+        const first = parameter.decorators?.[0];
+        if (first) anchors.add(first.start);
+      }
+    },
+  });
+  return anchors;
+}
+
 async function runFile(suite: TestSuite, file: string): Promise<FileResult> {
   const source = await Bun.file(file).text();
   const parsed = parseFile(source, file, suite);
-  const { diagnostics } = parsed;
+  let { diagnostics } = parsed;
+  // ts/pass 收录 legacy 装饰器语料；没有统一的 compilerOptions，也不能关闭其他 TS 检查。
+  // TS1206 的公开 JS 投影没有码，按参数 AST 锚点、span 和固定消息匹配这一个例外。
+  if (suite.legacyParameterDecorators && diagnostics.length !== 0) {
+    const anchors = legacyDecoratorAnchors(parsed);
+    diagnostics = diagnostics.filter((d) =>
+      !anchors.has(d.start) || d.end !== d.start + 1 || d.message !== "Decorators are not valid here.");
+  }
   const entry: FileResult = { file, passed: true, snapshotCompared: false };
   if (diagnostics.length > 0) {
     entry.source = source;
@@ -271,7 +298,7 @@ async function runFile(suite: TestSuite, file: string): Promise<FileResult> {
     return entry;
   }
 
-  const snapshot = await checkSnapshot(file, parsed, suite);
+  const snapshot = await checkSnapshot(file, parsed, diagnostics, suite);
   entry.snapshotCompared = snapshot.status !== "no_snapshot";
   if (snapshot.status === "mismatch") {
     markFailed(entry, "snapshot mismatch");

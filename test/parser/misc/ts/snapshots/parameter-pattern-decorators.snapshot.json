@@ -1005,5 +1005,105 @@
       "end": 559
     }
   ],
-  "diagnostics": []
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Decorators are not valid here.",
+      "path": null,
+      "start": 288,
+      "end": 289,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Decorators are not valid here.",
+      "path": null,
+      "start": 319,
+      "end": 320,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Decorators are not valid here.",
+      "path": null,
+      "start": 343,
+      "end": 344,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Decorators are not valid here.",
+      "path": null,
+      "start": 389,
+      "end": 390,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Decorators are not valid here.",
+      "path": null,
+      "start": 419,
+      "end": 420,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Decorators are not valid here.",
+      "path": null,
+      "start": 584,
+      "end": 585,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Decorators are not valid here.",
+      "path": null,
+      "start": 621,
+      "end": 622,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Decorators are not valid here.",
+      "path": null,
+      "start": 649,
+      "end": 650,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Decorators are not valid here.",
+      "path": null,
+      "start": 701,
+      "end": 702,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Decorators are not valid here.",
+      "path": null,
+      "start": 728,
+      "end": 729,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Decorators are not valid here.",
+      "path": null,
+      "start": 736,
+      "end": 737,
+      "labels": [],
+      "help": null
+    }
+  ]
 }

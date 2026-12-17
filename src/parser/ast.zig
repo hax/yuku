@@ -158,6 +158,8 @@ pub const Tree = struct {
     /// Child lists of all nodes, read with `extra()`.
     extras: std.ArrayList(NodeIndex) = .empty,
     diagnostics: std.ArrayList(Diagnostic) = .empty,
+    /// 无槽的装饰器也要保留归属，语义检查不必猜测相邻节点。
+    decorator_sites: std.ArrayList(DecoratorSite) = .empty,
     /// Every comment of the source in order, unless the comment mode is `.none`.
     comments: []const Comment = &.{},
     /// The comments of each node, read with `commentsOf()`.
@@ -414,6 +416,14 @@ pub const EmptyStatement = struct {};
 pub const Decorator = struct {
     /// Any expression.
     expression: NodeIndex,
+};
+
+pub const DecoratorSite = struct {
+    first: NodeIndex,
+    /// 恢复后没有声明节点时，仍保留已读到的声明头。
+    owner: NodeIndex,
+    context: enum { file, module_block, nested, parameter },
+    with_body: bool,
 };
 
 /// Form of a `class` node.
