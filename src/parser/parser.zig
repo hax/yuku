@@ -141,6 +141,7 @@ pub const Parser = struct {
     lexer: lexer.Lexer,
     diagnostics: std.ArrayList(ast.Diagnostic) = .empty,
     tokens: std.ArrayList(Token) = .empty,
+    collect_tokens: bool,
     // 已有终点的坏字符串与 token 一起归属词法进度，不归属可能被丢弃的候选节点。
     string_escape_issues: std.ArrayList(ScannedStringEscape) = .empty,
     /// 扫描位置先于语法诊断；到收尾再把同位的数值后缀诊断排在语法诊断后。
@@ -159,8 +160,8 @@ pub const Parser = struct {
     context: Context = .{},
     await_reads: ?*AwaitContext.Set = null,
     jsx_recovery_head: bool = false,
-    jsx_recovery_frames: bool = false,
-    recovery_tokens: std.ArrayList(Token) = .empty,
+    jsx_recovery_log: enum { inactive, private, public } = .inactive,
+    jsx_skipped_tokens: std.ArrayList(JsxTokenRange) = .empty,
     discard_jsx_children: bool = false,
     jsx_shared_depth: ?u32 = null,
     ts_context: TsContext = .{},
@@ -288,26 +289,9 @@ pub const Parser = struct {
         self.diagnostics.shrinkRetainingCapacity(kept);
     }
 
-    fn isRecoveryFrameToken(tag: TokenTag) bool {
-        return switch (tag) {
-            .left_brace, .right_brace, .template_head, .template_tail => true,
-            else => false,
-        };
-    }
-
     inline fn commitToken(self: *Parser, token: Token) Error!void {
-        // 初始占位符或空 JSX 文本不进入任何日志。
-        if (token.span.start == token.span.end) return;
-        if (self.options.tokens) try self.appendToken(token);
-        if (self.jsx_recovery_frames and isRecoveryFrameToken(token.tag)) try self.appendRecoveryToken(token);
-    }
-
-    noinline fn appendRecoveryToken(self: *Parser, token: Token) Error!void {
-        @branchHint(.cold);
-        try self.recovery_tokens.append(self.allocator(), token);
-    }
-
-    inline fn appendToken(self: *Parser, token: Token) Error!void {
+        // 初始占位符和空 JSX 文本没有可输出的标记。
+        if (!self.collect_tokens or token.span.start == token.span.end) return;
         if (self.tokens.items.len < self.tokens.capacity) {
             self.tokens.appendAssumeCapacity(token);
         } else {
@@ -576,18 +560,14 @@ pub const Parser = struct {
     }
 
     inline fn advanceToken(self: *Parser, failed_string: ?*?ast.Span) Error!?void {
-        const frame = if (isRecoveryFrameToken(self.current_token.tag) and self.jsx_recovery_frames) self.current_token else null;
         self.prev_token_end = self.current_token.span.end;
-        if (self.lexer.tryNextToken(&self.current_token)) {
-            if (frame) |token| try self.appendRecoveryToken(token);
-            return {};
-        }
+        if (self.lexer.tryNextToken(&self.current_token)) return {};
         return if (try self.advanceSlow(failed_string)) {} else null;
     }
 
     noinline fn advanceSlow(self: *Parser, failed_string: ?*?ast.Span) Error!bool {
         const leaving = self.current_token;
-        const fast = self.options.tokens and self.lexer.tryNextTokenAlways(&self.current_token);
+        const fast = self.collect_tokens and self.lexer.tryNextTokenAlways(&self.current_token);
         if (!fast) {
             const scanned = @call(.always_inline, nextTokenInto, .{ self, &self.current_token, failed_string });
             if (!try scanned) return false;
@@ -849,7 +829,7 @@ pub const Parser = struct {
             .extras_len = self.tree.extras.items.len,
             .diagnostics_len = self.diagnostics.items.len,
             .tokens_len = self.tokens.items.len,
-            .recovery_tokens_len = self.recovery_tokens.items.len,
+            .jsx_skipped_tokens_len = self.jsx_skipped_tokens.items.len,
             .rest_property_names_len = self.rest_property_names.items.len,
             .strings_extra_len = self.tree.strings.extra.items.len,
             .context = self.context,
@@ -858,11 +838,14 @@ pub const Parser = struct {
         };
     }
 
+    pub const JsxTokenRange = struct { start: usize, end: usize };
+
     const JsxChildCheckpoint = struct {
         nodes: usize,
         extras: usize,
         rest_properties: usize,
-        frames: usize,
+        tokens: usize,
+        skipped: usize,
         state: ParserState,
     };
 
@@ -871,18 +854,40 @@ pub const Parser = struct {
             .nodes = self.tree.nodes.len,
             .extras = self.tree.extras.items.len,
             .rest_properties = self.rest_property_names.items.len,
-            .frames = self.recovery_tokens.items.len,
+            .tokens = self.tokens.items.len,
+            .skipped = self.jsx_skipped_tokens.items.len,
             .state = self.state,
         };
     }
 
-    pub inline fn discardJsxChild(self: *Parser, cp: JsxChildCheckpoint) void {
-        std.debug.assert(self.jsx_recovery_frames);
+    pub fn discardJsxChild(self: *Parser, cp: JsxChildCheckpoint, siblings_start: usize) Error!void {
         self.tree.nodes.shrinkRetainingCapacity(cp.nodes);
         self.tree.extras.shrinkRetainingCapacity(cp.extras);
         self.rest_property_names.shrinkRetainingCapacity(cp.rest_properties);
-        self.recovery_tokens.shrinkRetainingCapacity(cp.frames);
         self.state = cp.state;
+        switch (self.jsx_recovery_log) {
+            .inactive => unreachable,
+            .private => self.tokens.shrinkRetainingCapacity(cp.tokens),
+            .public => {
+                // 公开流必须留全；外层回收后，内层区间已被它覆盖。
+                self.jsx_skipped_tokens.shrinkRetainingCapacity(cp.skipped);
+                const end = self.tokens.items.len;
+                if (cp.tokens == end) return;
+                // 同一循环里，前一个子元素留到下一轮才消费的 `>` 不贡献恢复层级。
+                // 不合并外层检查点仍可能回退的前缀。
+                const skipped = self.jsx_skipped_tokens.items;
+                if (skipped.len > siblings_start) {
+                    const last = &skipped[skipped.len - 1];
+                    if (last.end == cp.tokens or
+                        (last.end + 1 == cp.tokens and self.tokens.items[last.end].tag == .greater_than))
+                    {
+                        last.end = end;
+                        return;
+                    }
+                }
+                try self.jsx_skipped_tokens.append(self.allocator(), .{ .start = cp.tokens, .end = end });
+            },
+        }
     }
 
     pub fn rewind(self: *Parser, cp: Checkpoint) void {
@@ -901,7 +906,7 @@ pub const Parser = struct {
         self.tree.extras.shrinkRetainingCapacity(cp.extras_len);
         self.diagnostics.shrinkRetainingCapacity(cp.diagnostics_len);
         self.tokens.shrinkRetainingCapacity(cp.tokens_len);
-        self.recovery_tokens.shrinkRetainingCapacity(cp.recovery_tokens_len);
+        self.jsx_skipped_tokens.shrinkRetainingCapacity(cp.jsx_skipped_tokens_len);
         // 试解析读出来的 `{ ...a: b }` 记录跟着一起回退：不然后面同一收尾位置的
         // 对象会拿到上一遍留下的重复记录
         self.rest_property_names.shrinkRetainingCapacity(cp.rest_property_names_len);
@@ -1242,7 +1247,7 @@ pub const Checkpoint = struct {
     extras_len: usize,
     diagnostics_len: usize,
     tokens_len: usize,
-    recovery_tokens_len: usize,
+    jsx_skipped_tokens_len: usize,
     rest_property_names_len: usize,
     strings_extra_len: usize,
 
@@ -1262,6 +1267,7 @@ pub fn parse(
         .tree = ast.Tree.init(child_allocator, source),
         .source = source,
         .options = options,
+        .collect_tokens = options.tokens,
         .lexer = undefined,
         .current_token = Token.eof(0),
     };

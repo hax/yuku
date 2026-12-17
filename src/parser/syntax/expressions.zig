@@ -175,7 +175,6 @@ inline fn parsePrefix(
         @branchHint(.likely);
         return literals.parseIdentifier(parser);
     }
-    if (tag.isNumericLiteral()) return literals.parseNumericLiteral(parser);
 
     if (tag == .increment or tag == .decrement) return parseUpdateExpression(parser, true, .null);
     if (tag.isUnaryOperator()) return parseUnaryExpression(parser);

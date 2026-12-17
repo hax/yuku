@@ -217,6 +217,8 @@ fn parseJsxChildren(parser: *Parser, opening: ast.NodeIndex) Error!?ast.IndexRan
 
     parser.lexer.setMode(.normal);
     var scan_from = parser.tree.span(opening).end;
+    const discard_children = parser.discard_jsx_children;
+    const skipped_before_children = if (discard_children) parser.jsx_skipped_tokens.items.len else 0;
     while (true) {
         if (comptime dialect.has(.jsx_child)) {
             if (try dialect.at(.jsx_child, parser, .{ scan_from, opening })) |claimed| {
@@ -242,12 +244,12 @@ fn parseJsxChildren(parser: *Parser, opening: ast.NodeIndex) Error!?ast.IndexRan
         const child = switch (parser.current_token.tag) {
             .less_than => blk: {
                 if (parser.nextMayStartWith('/') and parser.peekAhead().tag == .slash) break;
-                if (!parser.discard_jsx_children) break :blk try parseJsxElement(parser, .child) orelse return null;
+                if (!discard_children) break :blk try parseJsxElement(parser, .child) orelse return null;
 
                 const checkpoint = parser.jsxChildCheckpoint();
                 const element = try parseJsxElement(parser, .child) orelse return null;
                 scan_from = parser.tree.span(element).end;
-                parser.discardJsxChild(checkpoint);
+                try parser.discardJsxChild(checkpoint, skipped_before_children);
                 continue;
             },
             .left_brace => try parseJsxBraces(parser, .child) orelse return null,
@@ -494,25 +496,34 @@ fn discardJsxCandidate(parser: *Parser, start: Checkpoint) void {
     keep.lexer_mode = end.lexer_mode;
     keep.lexer_comments_len = end.lexer_comments_len;
     keep.tokens_len = end.tokens_len;
-    keep.recovery_tokens_len = end.recovery_tokens_len;
+    keep.jsx_skipped_tokens_len = end.jsx_skipped_tokens_len;
     parser.rewind(keep);
 }
 
 const RecoveryTokens = struct {
-    temporary_start: ?usize = null,
+    start: ?usize = null,
 
     fn init(parser: *Parser, recovering: bool) RecoveryTokens {
-        if (!recovering or parser.jsx_recovery_frames) return .{};
-        // 两种模式共用恢复括号日志；公开 token 独立保留。
-        parser.jsx_recovery_frames = true;
-        return .{ .temporary_start = parser.recovery_tokens.items.len };
+        if (!recovering or parser.jsx_recovery_log != .inactive) return .{};
+        // 只在坏属性内复用公开 token 的提交与回退规则，避免重猜词法目标。
+        const start = parser.tokens.items.len;
+        parser.jsx_recovery_log = if (parser.options.tokens) .public else .private;
+        if (parser.jsx_recovery_log == .private) {
+            parser.collect_tokens = true;
+            parser.lexer.setFastOpen(false);
+        }
+        return .{ .start = start };
     }
 
     fn deinit(self: RecoveryTokens, parser: *Parser) void {
-        if (self.temporary_start) |start| {
-            parser.recovery_tokens.shrinkRetainingCapacity(start);
-            parser.jsx_recovery_frames = false;
+        const start = self.start orelse return;
+        if (parser.jsx_recovery_log == .private) {
+            parser.tokens.shrinkRetainingCapacity(start);
+            parser.collect_tokens = false;
+            parser.lexer.setFastOpen(true);
         }
+        parser.jsx_skipped_tokens.clearRetainingCapacity();
+        parser.jsx_recovery_log = .inactive;
     }
 };
 
@@ -531,12 +542,14 @@ fn skipJunkTemplate(parser: *Parser) Error!bool {
 const RecoveryHead = struct {
     offset: u32,
     tokens: usize,
+    skipped: usize,
     nodes: usize,
 
     fn init(parser: *const Parser) RecoveryHead {
         return .{
             .offset = parser.current_token.span.start,
-            .tokens = parser.recovery_tokens.items.len,
+            .tokens = parser.tokens.items.len,
+            .skipped = parser.jsx_skipped_tokens.items.len,
             .nodes = parser.tree.nodes.len,
         };
     }
@@ -592,7 +605,7 @@ fn recoverJsxEnd(
 }
 
 fn recordUnfinishedFrames(parser: *Parser, head: RecoveryHead, frames: *std.ArrayList(Frame)) Error!void {
-    var tokens = parser.recovery_tokens.items[head.tokens..];
+    const tokens = parser.tokens.items[head.tokens..];
     if (tokens.len == 0) return;
     var elements: std.ArrayList(ast.Span) = .empty;
     defer elements.deinit(parser.allocator());
@@ -618,11 +631,33 @@ fn recordUnfinishedFrames(parser: *Parser, head: RecoveryHead, frames: *std.Arra
         }
         try elements.append(parser.allocator(), tree.span(node));
     }
+    var skipped: []const Parser.JsxTokenRange = parser.jsx_skipped_tokens.items[head.skipped..];
+    var start = head.tokens;
     while (elements.pop()) |span| {
-        try recordFrames(parser, frames, tokens[0..tokenAtOffset(tokens, span.start)]);
-        tokens = tokens[tokenAtOffset(tokens, span.end)..];
+        const before = parser.tokens.items[start..];
+        const first = start + tokenAtOffset(before, span.start);
+        try recordUnskippedFrames(parser, frames, start, first, &skipped);
+        start = first + tokenAtOffset(parser.tokens.items[first..], span.end);
     }
-    try recordFrames(parser, frames, tokens);
+    try recordUnskippedFrames(parser, frames, start, parser.tokens.items.len, &skipped);
+}
+
+fn recordUnskippedFrames(
+    parser: *Parser,
+    frames: *std.ArrayList(Frame),
+    start: usize,
+    end: usize,
+    skipped: *[]const Parser.JsxTokenRange,
+) Error!void {
+    var next = start;
+    while (skipped.*.len != 0 and skipped.*[0].start < end) {
+        const range = skipped.*[0];
+        if (range.start > next) try recordFrames(parser, frames, parser.tokens.items[next..range.start]);
+        next = @max(next, range.end);
+        if (next >= end) return;
+        skipped.* = skipped.*[1..];
+    }
+    try recordFrames(parser, frames, parser.tokens.items[next..end]);
 }
 
 fn tokenAtOffset(tokens: []const ast.Token, offset: u32) usize {
