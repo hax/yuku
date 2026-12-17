@@ -1719,17 +1719,26 @@ const Printer = struct {
         idx: NodeIndex,
         d: *const ast.ExportNamedDeclaration,
     ) void {
-        const hoisted = self.hoistedDecorators(d.declaration);
-        self.printDecorators(hoisted, .own_line);
         self.out.writeStr("export");
-        if (d.declaration != .null) {
-            self.out.writeByte(' ');
-            return self.emitExpr(d.declaration, .{ .no_decorators = hoisted.len > 0 });
-        }
         self.print(.{ .{ d.export_kind == .type, " type" }, sp, "{", inside(idx) });
         self.printBraced(self.tree.extra(d.specifiers), .null);
         self.print(.{.{ " from ", d.source }});
         self.print(.{ .{ " with ", "{", sp, d.attributes, sp, "}" }, semi });
+    }
+
+    fn emit_export_single_declaration(self: *Self, idx: NodeIndex, d: *const ast.ExportSingleDeclaration) void {
+        const hoisted = self.hoistedDecorators(d.declaration);
+        self.printDecorators(hoisted, .own_line);
+        const decorators = self.tree.extra(d.decorators);
+        var first_after: usize = 0;
+        while (first_after < decorators.len and
+            self.tree.span(decorators[first_after]).start < self.tree.span(idx).start) : (first_after += 1)
+        {
+            self.print(.{ decorators[first_after], " " });
+        }
+        self.out.writeStr("export ");
+        for (decorators[first_after..]) |decorator| self.print(.{ decorator, " " });
+        self.emitExpr(d.declaration, .{ .no_decorators = hoisted.len > 0 });
     }
 
     fn emit_export_default_declaration(self: *Self, d: *const ast.ExportDefaultDeclaration) void {

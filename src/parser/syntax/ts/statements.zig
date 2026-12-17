@@ -15,6 +15,7 @@ const class = @import("../class.zig");
 const types = @import("types.zig");
 const ts_expressions = @import("expressions.zig");
 const modules = @import("../modules.zig");
+const statements = @import("../statements.zig");
 
 pub const Modifiers = struct {
     declare: bool = false,
@@ -324,18 +325,6 @@ fn defaultDeclarationHead(head: Token, next: Token) bool {
     };
 }
 
-/// `export default <表达式>`：装饰器贴在它上面时报位置错误（TS1258 / TS1319），不是
-/// TS1206；语句从装饰器起，位置规则的锚点在那里。`default` 后面是声明头时归
-/// `modules.parseExportDeclaration` 那条路。
-pub fn exportDefaultExpression(parser: *Parser) bool {
-    std.debug.assert(parser.at(.@"export"));
-    var peek = parser.beginPeek();
-    defer peek.end();
-    if (peek.next().tag != .default) return false;
-    const head = peek.next();
-    return !defaultDeclarationHead(head, peek.next());
-}
-
 /// `default` 后面能起表达式的保留字：字面量、`this`、`super`、`new`、`import` 与一元
 /// 算子。其余保留字（`const`、`enum`、`in` …）tsc 那边也起不了表达式，停在标记上报
 /// TS1109；能起表达式的那些照常解析，`null` 之类的结果由 TS2714 判。
@@ -556,71 +545,6 @@ fn parseDefaultExportAssignment(
     ));
 }
 
-/// `export default declare ...`：`declare` 不在 tsc 的声明头里（class / function /
-/// interface / abstract class / 装饰器才是），所以这条是默认导出的表达式。装饰器写在
-/// `export` 前面时同一条判定照用，调用点因此只是把这类语句交给同一条表达式入口。
-pub fn isDeclaredDefaultExport(parser: *Parser) bool {
-    var peek = parser.beginPeek();
-    defer peek.end();
-    if (peek.next().tag != .default) return false;
-    return peek.next().tag == .declare;
-}
-
-/// 读 `export default declare ...` 的表达式部分。`declare` 不是修饰符，TS1120 与
-/// TS2714 都不成立，与 `declare export default <表达式>` 共用同一条路径。
-pub fn parseDeclaredDefaultExport(
-    parser: *Parser,
-    body: Parser.BodyKind,
-    start: u32,
-) Error!?ast.NodeIndex {
-    _ = try parser.take(.@"export") orelse return null;
-    _ = try parser.take(.default) orelse return null;
-    // 装饰器不是声明头，`declare` 也不是修饰符：TS1120 与 TS2714 都不成立
-    return parseDefaultExportAssignment(
-        parser,
-        placementOf(body),
-        start,
-        parser.current_token.span,
-        .{},
-    );
-}
-
-/// 装饰器只能贴在 class 声明上。TS 里 tsc 从 checker 报这条，锚第一个装饰器的 `@`；
-/// `.js` 里是 parser 的规则，锚整个装饰器——两处的位置与层都照 tsc 分。
-pub fn reportDecoratorsHere(parser: *Parser, decorator: ast.Span) Error!void {
-    // tsc 的 binder 不进入 `with` 的 body，TS 里那条（checker 报的）在那里不报；
-    // `.js` 里的 TS1206 是 parser 的规则，body 里照报
-    if (fileIsTs(parser) and skipsEarlyErrors(parser)) return;
-    if (!fileIsTs(parser)) {
-        return parser.report(decorator, decorators_here, .{ .code = codes.decorators_here });
-    }
-    // TS 里 tsc 从 checker 报这条，锚第一个装饰器的 `@`；调用方给的是语句的第一个标记
-    try parser.report(
-        .{ .start = decorator.start, .end = decorator.start + 1 },
-        decorators_here,
-        .{ .code = codes.decorators_here, .layer = .semantic, .checker_grammar = true },
-    );
-}
-
-/// `export`（可带 `default`）后面的头是不是 class 声明：装饰器贴在 class 上才合法。
-pub fn exportHeadIsClass(parser: *Parser) bool {
-    std.debug.assert(parser.at(.@"export"));
-    var peek = parser.beginPeek();
-    defer peek.end();
-    var token = peek.next();
-    const is_default = token.tag == .default;
-    if (is_default) token = peek.next();
-    return switch (token.tag) {
-        // `export @dec class`、`export abstract class` 是 class 声明头；其余（`var`、
-        // 函数、表达式）装饰器都不合法
-        .at, .class, .abstract => true,
-        // `export declare class` 是声明；`export default declare` 不是——`declare` 在那里
-        // 是默认导出的表达式
-        .declare => !is_default,
-        else => false,
-    };
-}
-
 /// `statement_start` 是整条语句从哪个字节起：`export` / `declare` 包在外面的写法
 /// 里声明节点自己不包含它们，而 tsc 报 TS8002 时锚整条语句。`head` 是语句的第一个
 /// 标记；位置错误现在只在 `afterStatement` 那一处发射，这里只校验两个起点一致。
@@ -629,6 +553,7 @@ pub fn parseTsDeclaration(
     placement: Placement,
     statement_start: u32,
     head: ast.Span,
+    leading: ast.IndexRange,
 ) Error!?ast.NodeIndex {
     std.debug.assert(head.start == statement_start);
     const start = parser.current_token.span.start;
@@ -648,7 +573,7 @@ pub fn parseTsDeclaration(
     var abstract_span = parser.current_token.span;
     var export_span: ?ast.Span = null;
     var first_modifier: ?TokenTag = null;
-    var is_default = false;
+    var default_end: ?u32 = null;
 
     while (true) {
         if (first_modifier == null and parser.current_token.tag != .@"export") {
@@ -680,8 +605,8 @@ pub fn parseTsDeclaration(
                 // `declare export default ...` 仍是 default 导出，声明节点不变。它后面是
                 // 默认导出的表达式，修饰符扫描到此为止：`declare export default declare;`
                 // 里第二个 `declare` 是名字，不是重复的修饰符
-                if (is_default or export_span == null) return null;
-                is_default = true;
+                if (export_span == null) return null;
+                default_end = parser.current_token.span.end;
                 try parser.advance() orelse return null;
                 break;
             },
@@ -689,10 +614,28 @@ pub fn parseTsDeclaration(
         }
         try parser.advance() orelse return null;
     }
-    // `default` 后面只有 class / function / interface 还是声明，其余都是默认导出的
-    // 表达式：修饰符在那里一条都不报（`declare` 让它成了带修饰符的 export assignment，
-    // 见 parseDefaultExportAssignment），`export` 的顺序也就无从谈起。
-    if (is_default and !isDefaultDeclarationHead(parser)) {
+    const is_default = default_end != null;
+    var decorators = leading;
+    const decorator_start: ?u32 = if (parser.at(.at)) parser.current_token.span.start else null;
+    if (decorator_start != null) {
+        decorators = try class.parseDecorators(parser, leading) orelse return null;
+        const starts = if (is_default)
+            isDefaultDeclarationHead(parser) or ((parser.at(.declare) or parser.at(.abstract)) and class.isClassModifiersNext(parser))
+        else
+            statements.decoratedHeadStartsDeclaration(parser);
+        if (!starts) {
+            try statements.reportDeclarationExpected(parser, decorators);
+            if (default_end) |end| return try modules.finishDefaultExport(parser, start, end, true, null);
+            if (parser.at(.eof)) return null;
+            return statements.parseStatement(parser, switch (placement) {
+                .file => .program,
+                .module_block => .module_block,
+                .nested => .other,
+            });
+        }
+    }
+    // 默认导出表达式上的修饰符走 export assignment 规则，不能报声明位置错。
+    if (is_default and decorator_start == null and !isDefaultDeclarationHead(parser)) {
         return parseDefaultExportAssignment(parser, placement, start, declare_span, modifiers);
     }
     // tsc 在解析声明体之前就报这条，但语境自己报错时它让位，`with` 的 body 里 binder
@@ -771,23 +714,16 @@ pub fn parseTsDeclaration(
                 .is_default_export = is_default,
             }, start);
         },
-        .class => class.parseClass(
-            parser,
-            .{
-                .is_declare = modifiers.declare,
-                .is_abstract = modifiers.abstract,
-                .is_default_export = is_default,
-            },
-            start,
-        ),
-        .at => class.parseDecoratedClass(parser, .{
+        .class, .declare, .abstract => class.parseClass(parser, .{
             .is_declare = modifiers.declare,
             .is_abstract = modifiers.abstract,
             .is_default_export = is_default,
-            .placement = placement,
-            .exported = true,
-            .modifier_order = order.continued(),
-        }),
+            .decorators = decorators,
+            .head_span = if (decorator_start == null and head.start == start) head else null,
+            .placement = if (decorator_start != null) placement else .file,
+            .exported = decorator_start != null,
+            .modifier_order = if (decorator_start != null) order.continued() else .{},
+        }, decorator_start orelse start),
         .import => {
             try parser.advance() orelse return null;
             var import_kind: ast.ImportOrExportKind = .value;
@@ -825,7 +761,10 @@ pub fn parseTsDeclaration(
             );
             return import_equals;
         },
-        else => unreachable,
+        else => if (decorator_start != null)
+            parser.failExpected("Expected a declaration after 'export'", .{})
+        else
+            unreachable,
     };
     const node = declaration orelse return null;
     if (export_span == null) return node;
@@ -834,11 +773,9 @@ pub fn parseTsDeclaration(
     });
     // 和 `export declare class` 那条路径同一形态：export 包在声明外面，`declare`
     // 仍留在声明节点上，ambient 判定照旧。
-    return try parser.finishAt(start, node, .{ .export_named_declaration = .{
+    return try parser.finishAt(start, node, .{ .export_single_declaration = .{
+        .decorators = if (parser.tree.data(node) == .class) .empty else decorators,
         .declaration = node,
-        .specifiers = .empty,
-        .source = .null,
-        .attributes = .empty,
         .export_kind = if (modifiers.declare) .type else .value,
     } });
 }
@@ -850,7 +787,6 @@ const ambient_module_nesting =
 const import_nesting =
     "An import declaration can only be used at the top level of a namespace or module.";
 const modifiers_here = "Modifiers cannot appear here.";
-const decorators_here = "Decorators are not valid here.";
 const modifier_order = "'{s}' modifier must precede '{s}' modifier.";
 const namespace_nesting =
     "A namespace declaration is only allowed at the top level of a namespace or module.";
@@ -911,7 +847,6 @@ pub const codes = struct {
     /// `.js` 的 import / export 位置规则走 tsc 的 jsDiagnostic。
     pub const js_import_declaration_placement: u16 = 1473;
     pub const js_export_declaration_placement: u16 = 1474;
-    pub const decorators_here: u16 = 1206;
     pub const optional_chain_write: u16 = 2779;
 
     const statements_in_ambient: u16 = 1036;
@@ -1039,18 +974,17 @@ pub inline fn afterStatement(
     body: Parser.BodyKind,
     head_span: ast.Span,
     from: usize,
+    decorated: bool,
 ) Error!?ast.NodeIndex {
     const node = statement orelse return null;
     const data = parser.tree.data(node);
     // every other rule here belongs to a declaration, and an expression statement
     // is the common case: keep it from paying for their checks
     if (!declaresSomething(data)) {
-        // 装饰器贴在非声明语句上：TS1206 / TS1146 由装饰器入口那一个分类报（那里才拿得
-        // 到装饰器自己的 span），这里不再重判
         if (body != .single) try reportAmbientStatement(parser, data, head_span);
         return node;
     }
-    return afterDeclarationStatement(parser, node, data, body, head_span, from);
+    return afterDeclarationStatement(parser, node, data, body, head_span, from, decorated);
 }
 
 fn afterDeclarationStatement(
@@ -1060,6 +994,7 @@ fn afterDeclarationStatement(
     body: Parser.BodyKind,
     head_span: ast.Span,
     from: usize,
+    decorated: bool,
 ) Error!?ast.NodeIndex {
     const placement = placementOf(body);
     const nested = placement == .nested;
@@ -1077,9 +1012,8 @@ fn afterDeclarationStatement(
         });
     }
 
-    // 装饰器贴在非 class 声明上时 tsc 只报 TS1206，同一条语句上的位置规则让位：那条
-    // TS1206 已经由装饰器入口按同一个分类报过，这里只留下让位本身
-    if (!(fileIsTs(parser) and decoratedNonClass(parser, node, head_span)) and nested) {
+    // tsc 在检查前置装饰器后不再检查同一声明的位置；默认导出的表达式不走这条规则。
+    if (nested and !(decorated and fileIsTs(parser) and placementYieldsToDecorators(parser, data))) {
         try reportNestedPlacement(parser, node, head_span, from);
     }
     // a `switch` case and a single statement body hold their statements without
@@ -1088,17 +1022,11 @@ fn afterDeclarationStatement(
 
     switch (data) {
         .ts_global_declaration => try reportGlobalPlacement(parser, node, placement),
-        .export_named_declaration => |named| {
-            try reportExportedAmbientModule(parser, named.declaration, head_span);
-            try reportGlobalPlacement(parser, named.declaration, placement);
-            // `export declare const x = foo()` 的包装不改声明本身，初值规则照跑
-            if (named.declaration != .null and
-                parser.tree.data(named.declaration) == .variable_declaration)
-            {
-                try reportAmbientInitializers(
-                    parser,
-                    parser.tree.data(named.declaration).variable_declaration,
-                );
+        .export_single_declaration => |single| {
+            try reportExportedAmbientModule(parser, single.declaration, head_span);
+            try reportGlobalPlacement(parser, single.declaration, placement);
+            if (parser.tree.data(single.declaration) == .variable_declaration) {
+                try reportAmbientInitializers(parser, parser.tree.data(single.declaration).variable_declaration);
             }
         },
         .export_default_declaration => |default| {
@@ -1106,7 +1034,6 @@ fn afterDeclarationStatement(
             if (!parser.tree.data(default.declaration).isExpression()) return node;
             // 顶层 `export default <expression>` 与 `export =` 同一条规则；tsc 的
             // TS2714 排在表达式自己的诊断之前，而后者在解析表达式时就已进表。
-            // 装饰器贴在表达式上的 TS1206 由装饰器入口按同一条分类报过，这里不重报。
             if (placement == .file and parser.ts_context.ambient) {
                 try reportAmbientExportAssignment(parser, default.declaration, .{
                     .before = parser.insertionBefore(from, parser.tree.span(default.declaration)),
@@ -1155,7 +1082,7 @@ fn defaultExpressionMissing(parser: *const Parser, node: ast.NodeIndex) bool {
 /// 声明（去掉 export 包装）的 body 零宽：接口体与 class 体只在没读到 `{` 时合成零宽节点。
 fn declarationBodyMissing(parser: *const Parser, node: ast.NodeIndex) bool {
     const declaration = switch (parser.tree.data(node)) {
-        .export_named_declaration => |named| named.declaration,
+        .export_single_declaration => |single| single.declaration,
         .export_default_declaration => |default| default.declaration,
         else => node,
     };
@@ -1243,7 +1170,7 @@ pub fn reportMissingImplementation(parser: *Parser, statement: ast.NodeIndex) Er
     if (!fileIsTs(parser)) return;
     if (parser.ts_context.ambient) return;
     const declaration = switch (parser.tree.data(statement)) {
-        .export_named_declaration => |named| named.declaration,
+        .export_single_declaration => |single| single.declaration,
         .export_default_declaration => |default| default.declaration,
         else => statement,
     };
@@ -1288,7 +1215,7 @@ pub fn isDefaultExportAssignment(parser: *const Parser, data: ast.NodeData) bool
 /// export of an expression.
 pub fn exportedDeclaration(parser: *const Parser, data: ast.NodeData) ast.NodeIndex {
     return switch (data) {
-        .export_named_declaration => |named| named.declaration,
+        .export_single_declaration => |single| single.declaration,
         .export_default_declaration => |default| if (parser.tree.data(default.declaration).isExpression())
             .null
         else
@@ -1443,8 +1370,6 @@ fn checkModuleBlockExports(
                 );
             },
             .export_named_declaration => |named| {
-                // `export const x = 1` 是声明，不是 export 声明
-                if (named.declaration != .null) continue;
                 switch (kind) {
                     // ambient 命名空间里的 `export {}` 合法，带来源的仍然不许；
                     // 带来源时 tsc 像 `export *` 一样锚在模块说明符上
@@ -1551,26 +1476,16 @@ fn reportAmbientExportAssignment(
     }
 }
 
-/// 语句以装饰器开头：语句的第一个标记就是 `@`。
-fn decoratedAtHead(parser: *const Parser, head_span: ast.Span) bool {
-    return head_span.start < parser.source.len and parser.source[head_span.start] == '@';
-}
-
-/// 装饰器贴在 class 声明以外的东西上：tsc 只报 TS1206，同一条语句上的位置规则让位。
-/// 那条 TS1206 由 `parseDecoratedStatement` 按装饰器后面那个标记分类报，这里只回答
-/// 「位置规则要不要让位」。默认导出的表达式例外——它报自己的位置错误（TS1258 / TS1319）。
-fn decoratedNonClass(parser: *const Parser, node: ast.NodeIndex, head_span: ast.Span) bool {
-    if (!decoratedAtHead(parser, head_span)) return false;
-    const declaration = switch (parser.tree.data(node)) {
-        .export_default_declaration => |default| if (parser.tree.data(default.declaration).isExpression())
-            return false
-        else
-            default.declaration,
-        .export_named_declaration => |named| named.declaration,
-        else => node,
+fn placementYieldsToDecorators(parser: *const Parser, data: ast.NodeData) bool {
+    return switch (data) {
+        .class, .export_named_declaration => false,
+        .export_single_declaration => |exported| parser.tree.data(exported.declaration) != .class,
+        .export_default_declaration => |exported| blk: {
+            const declaration = parser.tree.data(exported.declaration);
+            break :blk declaration != .class and !declaration.isExpression();
+        },
+        else => true,
     };
-    if (declaration == .null) return false;
-    return parser.tree.data(declaration) != .class;
 }
 
 /// 语句以装饰器开头（`@a class C {}`，第一个装饰器就落在语句起点上）。
@@ -1915,7 +1830,7 @@ pub fn checkFilePlacement(
     const program = tree.data(tree.root).program;
     for (tree.extra(program.body)) |statement| {
         const declaration = switch (tree.data(statement)) {
-            .export_named_declaration => |named| named.declaration,
+            .export_single_declaration => |single| single.declaration,
             .export_default_declaration => |default| default.declaration,
             else => statement,
         };
@@ -1932,7 +1847,7 @@ pub fn checkFilePlacement(
                 if (!has_parse_error) try checkGlobalAugmentationExports(tree, global.body, late);
                 for (tree.extra(tree.data(global.body).ts_module_block.body)) |child| {
                     const nested = switch (tree.data(child)) {
-                        .export_named_declaration => |named| named.declaration,
+                        .export_single_declaration => |single| single.declaration,
                         else => child,
                     };
                     if (nested == .null or tree.data(nested) != .ts_module_declaration) continue;
@@ -1959,7 +1874,7 @@ pub fn checkFilePlacement(
         for (tree.extra(tree.data(module.body).ts_module_block.body)) |child| {
             // `export declare module "inner" { }` 仍在 block 里，`export` 只是修饰符
             const nested_declaration = switch (tree.data(child)) {
-                .export_named_declaration => |named| named.declaration,
+                .export_single_declaration => |single| single.declaration,
                 else => child,
             };
             if (nested_declaration == .null) continue;
@@ -2001,8 +1916,7 @@ fn checkGlobalAugmentationExports(
 ) std.mem.Allocator.Error!void {
     for (tree.extra(tree.data(block).ts_module_block.body)) |statement| {
         const forbidden = switch (tree.data(statement)) {
-            .ts_export_assignment, .export_all_declaration => true,
-            .export_named_declaration => |named| named.declaration == .null,
+            .ts_export_assignment, .export_all_declaration, .export_named_declaration => true,
             .export_default_declaration => |default| tree.data(default.declaration).isExpression(),
             else => false,
         };

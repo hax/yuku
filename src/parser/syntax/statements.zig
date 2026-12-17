@@ -18,12 +18,7 @@ const ts_decl = @import("ts/statements.zig");
 const dialect = @import("../dialect.zig");
 
 pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeIndex {
-    // tsc's placement reports anchor on the statement's first token, and only the
-    // entry point still has it: the span of the finished statement is not enough.
     const head_span = parser.current_token.span;
-    const saved_head = parser.statement_head;
-    parser.statement_head = head_span;
-    defer parser.statement_head = saved_head;
     // 本语句的诊断从这里开始：语句层规则要插到表达式已经报过的诊断之前
     const statement_diagnostics = parser.diagnostics.items.len;
     try parser.descend();
@@ -36,28 +31,25 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
         if (try dialect.at(.statement, parser, .{})) |statement| return statement;
     }
 
-    const statement = try parseStatementHead(parser, body, head_span, statement_diagnostics);
-    return ts_decl.afterStatement(parser, statement, body, head_span, statement_diagnostics);
-}
+    if (parser.at(.identifier)) return ts_decl.afterStatement(
+        parser,
+        try parseExpressionOrLabeledStatementOrDirective(parser),
+        body,
+        head_span,
+        statement_diagnostics,
+        false,
+    );
 
-/// 语句头之后的分类。装饰器不是 class 声明时，装饰器读掉之后从这里接着读后面的语句。
-fn parseStatementHead(
-    parser: *Parser,
-    body: Parser.BodyKind,
-    head_span: ast.Span,
-    statement_diagnostics: usize,
-) Error!?ast.NodeIndex {
-    if (parser.at(.identifier)) return parseExpressionOrLabeledStatementOrDirective(parser);
-
-    return switch (parser.current_token.tag) {
-        // 装饰器读掉之后可能不是 class：位置规则由 parseDecoratedStatement 按实际读完的
-        // 语句报，入口这里不再包一层
-        .at => parseDecoratedStatement(parser, body, head_span, statement_diagnostics),
+    const decorators = if (parser.at(.at))
+        try parseStatementDecorators(parser) orelse return null
+    else
+        ast.IndexRange.empty;
+    const statement = switch (parser.current_token.tag) {
         .await => parseAwaitUsingOrExpression(parser),
         // JS 里的 `import x = ...` 走 TS 的 import 别名声明，好让 TS8002 落在码上
         .import => checkImportExportPosition(parser, if (!parser.tree.isTs() and
             ts_decl.isStartOfDeclaration(parser))
-            try ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span)
+            try ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span, decorators)
         else switch (parser.peekAhead().tag) {
             .left_paren, .dot => try parseExpressionStatement(parser),
             else => try modules.parseImportDeclaration(parser, null, null),
@@ -65,18 +57,18 @@ fn parseStatementHead(
         .async => parseAsyncFunctionOrExpression(parser),
         // `.js` 里带注解的变量声明按 TS 声明读，好让 TS8010 落在码上
         .@"var" => if (ts_decl.isJsAnnotatedVariableHead(parser))
-            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span)
+            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span, decorators)
         else
             variables.parseVariableDeclaration(parser, .{}, null),
         .@"const" => if (ts_decl.isConstEnumHead(parser.peekAhead()) or
             ts_decl.isJsAnnotatedVariableHead(parser))
-            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span)
+            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span, decorators)
         else
             variables.parseVariableDeclaration(parser, .{}, null),
         .let => if (variables.isLetIdentifier(parser))
             parseExpressionStatement(parser)
         else if (ts_decl.isJsAnnotatedVariableHead(parser))
-            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span)
+            ts_decl.parseTsDeclaration(parser, ts_decl.placementOf(body), head_span.start, head_span, decorators)
         else
             variables.parseVariableDeclaration(parser, .{}, null),
         .using => if (variables.isUsingIdentifier(parser))
@@ -84,8 +76,25 @@ fn parseStatementHead(
         else
             variables.parseVariableDeclaration(parser, .{}, null),
         .function => functions.parseFunction(parser, .{}, null),
-        .class => class.parseClass(parser, .{}, null),
+        .class => if (decorators.len == 0)
+            class.parseClass(parser, .{}, null)
+        else
+            class.parseClass(parser, .{ .decorators = decorators, .head_span = head_span }, head_span.start),
         .type, .interface, .@"enum", .namespace, .module, .global, .declare, .abstract => blk: {
+            if (decorators.len != 0 and (parser.at(.declare) or parser.at(.abstract)) and
+                class.isClassModifiersNext(parser))
+            {
+                if (parser.at(.declare) and ts_decl.placementOf(body) == .nested and
+                    ts_decl.fileIsTs(parser) and !ts_decl.skipsEarlyErrors(parser))
+                {
+                    try ts_decl.reportModifiersHere(parser, parser.current_token.span);
+                }
+                break :blk class.parseClass(parser, .{
+                    .decorators = decorators,
+                    .head_span = head_span,
+                    .placement = ts_decl.placementOf(body),
+                }, head_span.start);
+            }
             // 保留字当 interface 名的恢复：tsc 解析成声明、名字的错误留给类型检查
             if (ts_decl.isStartOfDeclaration(parser) or
                 ts_decl.isInterfaceWithReservedName(parser))
@@ -95,6 +104,7 @@ fn parseStatementHead(
                     ts_decl.placementOf(body),
                     head_span.start,
                     head_span,
+                    decorators,
                 ) orelse break :blk null;
                 // 默认导出的表达式与 `export default` 开头那条同一条位置规则，走同一个
                 // 入口；默认导出的是声明时位置错误归修饰符那条（见 parseTsDeclaration）
@@ -113,7 +123,7 @@ fn parseStatementHead(
         },
         .@"export" => checkImportExportPosition(
             parser,
-            try modules.parseExportDeclaration(parser, body),
+            try modules.parseExportDeclaration(parser, body, decorators),
             body,
             head_span,
             statement_diagnostics,
@@ -154,6 +164,7 @@ fn parseStatementHead(
         .semicolon => parser.leaf(.{ .empty_statement = .{} }),
         else => parseExpressionOrLabeledStatementOrDirective(parser),
     };
+    return ts_decl.afterStatement(parser, try statement, body, head_span, statement_diagnostics, decorators.len != 0);
 }
 
 pub fn parseSingleStatement(parser: *Parser) Error!?ast.NodeIndex {
@@ -264,7 +275,7 @@ fn checkImportExportPosition(
     }
     const outside_module = switch (data) {
         .import_declaration => "Cannot use an import declaration outside a module",
-        .export_named_declaration => "Cannot use an export declaration outside a module",
+        .export_named_declaration, .export_single_declaration => "Cannot use an export declaration outside a module",
         .export_default_declaration => "Cannot use 'export default' outside a module",
         .export_all_declaration => "Cannot use 'export *' outside a module",
         else => return node,
@@ -278,7 +289,7 @@ fn checkImportExportPosition(
             "An import declaration can only be used at the top level of a module."
         else
             "An import declaration can only be used at the top level of a module.",
-        .export_named_declaration, .export_all_declaration => if (ts_file)
+        .export_named_declaration, .export_single_declaration, .export_all_declaration => if (ts_file)
             "An export declaration can only be used at the top level of a namespace or module."
         else
             "An export declaration can only be used at the top level of a module.",
@@ -313,15 +324,8 @@ fn checkImportExportPosition(
                 // tsc 的 TS1233 只给没有声明的 export：带声明的那条由修饰符规则报
                 // （TS1184），两条不并存。锚点是语句的第一个标记 —— 装饰器写在前面时
                 // 就是那个 `@`
-                .export_named_declaration => |named| if (named.declaration == .null)
-                    try parser.report(head_span, nested, .{
-                        .code = if (ts_file)
-                            ts_decl.codes.export_declaration_placement
-                        else
-                            ts_decl.codes.js_export_declaration_placement,
-                        .checker_grammar = true,
-                    }),
-                .export_all_declaration => try parser.report(head_span, nested, .{
+                .export_single_declaration => {},
+                .export_named_declaration, .export_all_declaration => try parser.report(head_span, nested, .{
                     .code = if (ts_file)
                         ts_decl.codes.export_declaration_placement
                     else
@@ -339,141 +343,27 @@ fn checkImportExportPosition(
     return node;
 }
 
-noinline fn parseDecoratedStatement(
-    parser: *Parser,
-    body: Parser.BodyKind,
-    head_span: ast.Span,
-    statement_diagnostics: usize,
-) Error!?ast.NodeIndex {
-    std.debug.assert(parser.at(.at));
-    const start = parser.current_token.span.start;
+noinline fn parseStatementDecorators(parser: *Parser) Error!?ast.IndexRange {
     const decorators = try class.parseDecorators(parser, .empty) orelse return null;
-    const head_is_class = if (parser.at(.@"export"))
-        ts_decl.exportHeadIsClass(parser)
-    else
-        parser.at(.class) or class.isClassModifiersNext(parser);
-    // 装饰器后面读到什么，这是 tsc parser 的那一个分类，两个语言共用：读不成声明头是
-    // TS1146（parser 的规则，锚装饰器末尾那个零宽位置，`with` 的 body 里照报）；读得成
-    // 声明头才轮到 TS1206——`.js` 那条是 parser 的规则，锚整个装饰器（那个 span 只有这里
-    // 还看得到）；TS 里是同一条规则由 checker 报的版本，锚第一个装饰器的 `@`，默认导出的
-    // 表达式只在文件顶层报（嵌套位置报的是位置规则 TS1258 / TS1319）。
-    if (!head_is_class) {
-        const list = parser.tree.extra(decorators);
-        if (decoratedHeadStartsDeclaration(parser)) {
-            // 没有声明的 export 声明在嵌套位置归模块元素规则（TS1233，锚这个装饰器的 `@`）：
-            // tsc 的 `checkSourceElement` 在那条规则上报出后返回，同一个节点的装饰器检查
-            // （TS1206）不再跑，同一个标记因此只有一条。让位的是**那条规则真的报了**这件事：
-            // `.js` 的 TS1206 是 parser 报的，命名空间里报的是另一条（TS1194），两处都照报。
-            const bare_export_placement = parser.at(.@"export") and
-                decoratedBareExportDeclaration(parser) and
-                ts_decl.fileIsTs(parser) and ts_decl.placementOf(body) == .nested;
-            const default_expression = parser.at(.@"export") and
-                (ts_decl.isDeclaredDefaultExport(parser) or ts_decl.exportDefaultExpression(parser));
-            if (!bare_export_placement and (!ts_decl.fileIsTs(parser) or
-                !default_expression or ts_decl.placementOf(body) == .file))
-            {
-                try ts_decl.reportDecoratorsHere(parser, parser.tree.span(list[0]));
-            }
-        } else {
-            const after = parser.tree.span(list[list.len - 1]).end;
-            try parser.report(.{ .start = after, .end = after }, "Declaration expected.", .{
-                .code = 1146,
-                .parse_error = true,
-            });
-        }
+    if (!decoratedHeadStartsDeclaration(parser)) {
+        try reportDeclarationExpected(parser, decorators);
+        if (parser.at(.eof)) return null;
     }
-    if (parser.at(.@"export")) {
-        // 装饰器后面是没有声明的 export 声明（`@dec export {}`）：语句照常读，位置规则由
-        // `checkImportExportPosition` 报（嵌套位置锚语句第一个标记，也就是这个装饰器）；
-        // TS1206 在那边报出模块元素规则时让位，其余位置照报（见上面那条判据）
-        if (decoratedBareExportDeclaration(parser)) return checkImportExportPosition(
-            parser,
-            try modules.parseExportDeclaration(parser, body),
-            body,
-            head_span,
-            statement_diagnostics,
-        );
-        // tsc 的声明头里没有 `declare`：`export default declare ...` 是默认导出的表达式
-        // `declare` 加后面的语句。装饰器写在 `export` 前面不改变这条（装饰器本来就不是
-        // 声明头），所以这条语句走与 `declare export default <表达式>` 同一个入口，而不是
-        // 交给 class 那条路读成 declare class。语句从装饰器起：tsc 的 TS1319 覆盖它。
-        if (ts_decl.isDeclaredDefaultExport(parser))
-            return checkImportExportPosition(
-                parser,
-                try ts_decl.parseDeclaredDefaultExport(parser, body, start),
-                body,
-                head_span,
-                statement_diagnostics,
-            );
-        if (ts_decl.exportHeadIsClass(parser)) return checkImportExportPosition(
-            parser,
-            try modules.parseExportDecorated(parser, decorators, body),
-            body,
-            head_span,
-            statement_diagnostics,
-        );
-        // `export default <表达式>` 的语句从装饰器起：tsc 的 TS1258 / TS1319 覆盖它
-        if (ts_decl.exportDefaultExpression(parser)) return checkImportExportPosition(
-            parser,
-            try ts_decl.parseDeclaredDefaultExport(parser, body, start),
-            body,
-            head_span,
-            statement_diagnostics,
-        );
-        // 装饰器后面不是 class 声明：语句照常读，TS1206 与位置规则在 afterStatement 报
-        return parseStatementHead(parser, body, head_span, statement_diagnostics);
-    }
-    if (parser.at(.class) or class.isClassModifiersNext(parser)) {
-        // tsc 的 TS1184 锚第一个修饰符 token，装饰器不是修饰符：`@a declare class C {}` 报在
-        // `declare` 上，而不是 `@a`。那个 span 只有这里还看得到（声明解析完就只剩声明节点），
-        // 所以位置错误在声明体之前就在这里报。`@a declare function` 不是声明，tsc 只报
-        // TS1206 / TS1183，那条判据由 `isClassModifiersNext` 挡掉。
-        if (parser.at(.declare) and class.isClassModifiersNext(parser) and
-            ts_decl.placementOf(body) == .nested and ts_decl.fileIsTs(parser) and
-            !ts_decl.skipsEarlyErrors(parser))
-        {
-            try ts_decl.reportModifiersHere(parser, parser.current_token.span);
-        }
-        return checkImportExportPosition(
-            parser,
-            try class.parseClass(parser, .{
-                .decorators = decorators,
-                .placement = ts_decl.placementOf(body),
-            }, start),
-            body,
-            head_span,
-            statement_diagnostics,
-        );
-    }
-    // 装饰器贴在别的语句上：语句照常读，位置规则在 afterStatement 判（TS1206 / TS1146
-    // 已经在上面按标记分过类）
-    return parseStatementHead(parser, body, head_span, statement_diagnostics);
+    return decorators;
 }
 
-/// 装饰器后面 tsc 还读成声明头的标记：`parseDeclaration` 认得的关键字，以及 `.js` 里
-/// yuku 照 TS 读的那几个声明（好让 TS8006 / TS8008 / TS8009 落在码上）。其余标记起不了
-/// 声明，tsc 报 TS1146 而不是 TS1206——两个语言共用这一处分类。判定按标记而不是按读完
-/// 的节点：`@dec let;` 与 `@dec import.meta;` 里 tsc 照样把 `let` / `import` 当声明头
-/// （实测 7.1.0-beta）。
-/// `@dec export {}` / `@dec export * from "m"`：装饰器后面那条 export 声明没有声明本体，
-/// 位置规则与它共用同一条判据（TS1233 的锚点就是装饰器那个 `@`），TS1206 不再另报。
-fn decoratedBareExportDeclaration(parser: *Parser) bool {
-    std.debug.assert(parser.at(.@"export"));
-    var peek = parser.beginPeek();
-    defer peek.end();
-    const default_or_type = peek.next();
-    return switch (default_or_type.tag) {
-        .left_brace, .star => true,
-        // `export type {}` / `export type * from`：`type` 后面才是那句 export 声明
-        .type => switch (peek.next().tag) {
-            .left_brace, .star => true,
-            else => false,
-        },
-        else => false,
-    };
+pub fn reportDeclarationExpected(parser: *Parser, decorators: ast.IndexRange) Error!void {
+    // tsc 锚在最后一个装饰器的末尾，不含后面的空白或注释。
+    const nodes = parser.tree.extra(decorators);
+    const after = parser.tree.span(nodes[nodes.len - 1]).end;
+    try parser.report(.{ .start = after, .end = after }, "Declaration expected.", .{
+        .code = 1146,
+        .parse_error = true,
+    });
 }
 
-fn decoratedHeadStartsDeclaration(parser: *Parser) bool {
+/// tsc 也把 `@d let;` 和 `@d import.meta;` 的关键字认作声明头。
+pub fn decoratedHeadStartsDeclaration(parser: *Parser) bool {
     return switch (parser.current_token.tag) {
         .@"var", .let, .@"const", .using, .function, .class => true,
         .type, .interface, .@"enum", .namespace, .module, .global => true,
@@ -481,15 +371,13 @@ fn decoratedHeadStartsDeclaration(parser: *Parser) bool {
         // `declare` 只有后面跟着一个声明头时才是修饰符（`@dec declare var n;`）；
         // 单独一个 `declare` 起不了声明，tsc 报 TS1146（实测 7.1.0-beta）
         .declare => ts_decl.isStartOfDeclaration(parser),
-        // `abstract` 只给 class：`abstract class` 由 head_is_class 挡掉，走到这里的是
-        // `@dec abstract foo;` 那种，tsc 报 TS1146
-        .abstract => false,
+        .abstract => class.isClassModifiersNext(parser),
         // `async` 只和函数一起构成声明头；`await` 只在 `using` 前面
         .async => blk: {
             const next = parser.peekAhead();
             break :blk next.tag == .function and !next.hasLineTerminatorBefore();
         },
-        .await => parser.peekAhead().tag == .using,
+        .await => variables.isAwaitUsingDeclarationAhead(parser),
         else => false,
     };
 }

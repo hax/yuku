@@ -1172,7 +1172,7 @@ test "a class implements index in a js file keeps the class" {
     try testing.expectEqual(@as(usize, 1), countTag(&tree, .variable_declaration));
 
     // 装饰器后面读不成声明头时 tsc 报 TS1146（`Declaration expected.`），锚装饰器末尾
-    // 那个零宽位置；那条语句照常读成 `if`，不是 class 的 TS1206
+    // 那个零宽位置；那条语句照常读成 `if`。
     var if_statement = try parser.parse(testing.allocator, "@dec if (true) {}\n", .{ .lang = .js });
     defer if_statement.deinit();
     try testing.expectEqual(@as(usize, 1), if_statement.diagnostics.items.len);
@@ -1182,14 +1182,11 @@ test "a class implements index in a js file keeps the class" {
     try testing.expectEqualStrings("Declaration expected.", if_statement.diagnostics.items[0].message);
     try testing.expectEqual(@as(usize, 1), countTag(&if_statement, .if_statement));
 
-    // 负例：读得成声明头（`var`）时仍是 TS1206，锚整个装饰器——同一处判定取另一支，
-    // 所以这两条证明 TS1146 那支真的按标记分类过，而不是碰巧沉默
     var declares = try parser.parse(testing.allocator, "@dec var x = 1;\n", .{ .lang = .js });
     defer declares.deinit();
-    try testing.expectEqual(@as(usize, 1), declares.diagnostics.items.len);
-    try testing.expectEqual(@as(u16, 1206), declares.diagnostics.items[0].code);
-    try testing.expectEqual(@as(u32, 0), declares.diagnostics.items[0].span.start);
-    try testing.expectEqual(@as(u32, 4), declares.diagnostics.items[0].span.end);
+    try testing.expectEqual(@as(usize, 0), declares.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 1), countTag(&declares, .variable_declaration));
+    try testing.expectEqual(@as(usize, 1), countTag(&declares, .decorator));
 
     // 负例：class 头一条都不报
     var decorated_class = try parser.parse(testing.allocator, "@dec class C {}\n", .{ .lang = .js });
@@ -1229,10 +1226,8 @@ test "a class implements index in a js file keeps the class" {
     }
     try testing.expectEqual(@as(?u16, 17012), meta_code);
 
-    // 同一处分类在 TS 里也走 TS1146：`@` 之后读不成声明头，锚装饰器末尾那个零宽位置。
-    // 负例是同一处判定的另一支——`var` 是声明头，报的是 TS1206（锚第一个 `@`），两半
-    // 只差装饰器后面那个标记，所以 1146 那支真的按标记分类过，而不是碰巧沉默
-    var ts_statement = try parser.parse(testing.allocator, "@dec if (true) {}\n", .{
+    // 注释和空白不应把锚点推到 `if`。
+    var ts_statement = try parser.parse(testing.allocator, "@dec  /* 间隔 */ if (true) {}\n", .{
         .lang = .ts,
     });
     defer ts_statement.deinit();
@@ -1246,10 +1241,9 @@ test "a class implements index in a js file keeps the class" {
         .lang = .ts,
     });
     defer ts_declaration.deinit();
-    try testing.expectEqual(@as(usize, 1), ts_declaration.diagnostics.items.len);
-    try testing.expectEqual(@as(u16, 1206), ts_declaration.diagnostics.items[0].code);
-    try testing.expectEqual(@as(u32, 0), ts_declaration.diagnostics.items[0].span.start);
-    try testing.expectEqual(@as(u32, 1), ts_declaration.diagnostics.items[0].span.end);
+    try testing.expectEqual(@as(usize, 0), ts_declaration.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 1), countTag(&ts_declaration, .variable_declaration));
+    try testing.expectEqual(@as(usize, 1), countTag(&ts_declaration, .decorator));
 
     // `with` 的 body 里 tsc 的 binder 不跑，但 TS1146 是 parser 的规则：body 里照报
     var with_body = try parser.parse(
@@ -1262,20 +1256,16 @@ test "a class implements index in a js file keeps the class" {
     try testing.expectEqual(@as(u16, 1146), with_body.diagnostics.items[0].code);
     try testing.expectEqual(@as(u32, 17), with_body.diagnostics.items[0].span.start);
 
-    // 上一条语句读失败后恢复停在装饰器上：`@` 是语句边界，`@tag function f() {}` 照常
-    // 读成一条语句，`.js` 的 TS1206 还在。负例是同一份输入的 `.ts` 版本：那条 1206 是
-    // checker grammar，文件有解析错误时让位，所以两支只差文件语言
+    // 两种语言都在 `@` 处恢复，整个函数仍进树。
     var after_error = try parser.parse(
         testing.allocator,
         "const tail = ;\n@tag function f() {}\n",
         .{ .lang = .js },
     );
     defer after_error.deinit();
-    try testing.expectEqual(@as(usize, 2), after_error.diagnostics.items.len);
-    try testing.expectEqual(@as(u16, 1206), after_error.diagnostics.items[1].code);
-    try testing.expectEqual(@as(u32, 15), after_error.diagnostics.items[1].span.start);
-    try testing.expectEqual(@as(u32, 19), after_error.diagnostics.items[1].span.end);
+    try testing.expectEqual(@as(usize, 1), after_error.diagnostics.items.len);
     try testing.expectEqual(@as(usize, 1), countTag(&after_error, .function));
+    try testing.expectEqual(@as(usize, 1), countTag(&after_error, .decorator));
 
     var after_error_ts = try parser.parse(
         testing.allocator,
@@ -1285,6 +1275,42 @@ test "a class implements index in a js file keeps the class" {
     defer after_error_ts.deinit();
     try testing.expectEqual(@as(usize, 1), after_error_ts.diagnostics.items.len);
     try testing.expectEqual(@as(usize, 1), countTag(&after_error_ts, .function));
+}
+
+test "decorated exports keep non-class declarations and following statements" {
+    const source =
+        \\@a export const x = 1;
+        \\export @b function f() {}
+        \\@c export interface I {}
+        \\@d export { x };
+        \\export @e class C {}
+    ;
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+    const body = tree.extra(tree.data(tree.root).program.body);
+    try testing.expectEqual(@as(usize, 5), body.len);
+    for (body[0..3], [_]ast.NodeTag{ .variable_declaration, .function, .ts_interface_declaration }) |index, tag| {
+        const exported = tree.data(index).export_single_declaration;
+        try testing.expectEqual(tag, std.meta.activeTag(tree.data(exported.declaration)));
+        try testing.expectEqual(@as(u32, 1), exported.decorators.len);
+        try testing.expectEqual(ast.NodeTag.decorator, std.meta.activeTag(tree.data(tree.extra(exported.decorators)[0])));
+    }
+    try testing.expectEqual(@as(u32, 1), tree.data(body[3]).export_named_declaration.specifiers.len);
+    const exported_class = tree.data(body[4]).export_single_declaration;
+    try testing.expectEqual(@as(u32, 0), exported_class.decorators.len);
+    try testing.expectEqual(@as(u32, 1), tree.data(exported_class.declaration).class.decorators.len);
+    try testing.expectEqual(@as(usize, 5), countTag(&tree, .decorator));
+
+    var recovered = try parser.parse(testing.allocator, "export @d if (true) {}\nconst keep = 1;", .{ .lang = .ts });
+    defer recovered.deinit();
+    const diagnostics = recovered.diagnostics.items;
+    try testing.expectEqual(@as(usize, 1), diagnostics.len);
+    try testing.expectEqual(@as(u16, 1146), diagnostics[0].code);
+    try testing.expectEqual(ast.Span{ .start = 9, .end = 9 }, diagnostics[0].span);
+    try testing.expectEqualStrings("Declaration expected.", diagnostics[0].message);
+    try testing.expectEqual(@as(usize, 1), countTag(&recovered, .if_statement));
+    try testing.expectEqual(@as(usize, 1), countTag(&recovered, .variable_declaration));
 }
 
 // 负例：下标正常收在 `]` 上时接口体照常读 `{`，空 body 的合成不触发。

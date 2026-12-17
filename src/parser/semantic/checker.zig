@@ -239,7 +239,7 @@ pub const Checker = struct {
                     var above = up + 1;
                     while (path.ancestor(above)) |parent| : (above += 1) {
                         switch (tree.data(parent)) {
-                            .export_named_declaration, .export_default_declaration => continue,
+                            .export_single_declaration, .export_named_declaration, .export_default_declaration => continue,
                             .program, .block_statement, .static_block, .function_body, .ts_module_block => return true,
                             else => return false,
                         }
@@ -433,6 +433,7 @@ pub const Checker = struct {
             .block_statement,
             .switch_case,
             .export_named_declaration,
+            .export_single_declaration,
             .export_default_declaration,
             .ts_module_block,
             .dialect,
@@ -742,7 +743,7 @@ pub const Checker = struct {
         if (!self.tsRulesOn(ctx)) return;
         // 只有文件顶层的别名与 `import x = A.B` 的符号在同一个作用域里
         const parent = ctx.path.parent() orelse return;
-        const owner = if (ctx.tree.data(parent) == .export_named_declaration)
+        const owner = if (ctx.tree.data(parent) == .export_single_declaration)
             ctx.path.ancestor(1) orelse return
         else
             parent;

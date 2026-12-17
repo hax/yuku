@@ -165,7 +165,6 @@ pub const Parser = struct {
     discard_jsx_children: bool = false,
     jsx_shared_depth: ?u32 = null,
     ts_context: TsContext = .{},
-    statement_head: ?ast.Span = null,
     single_statement_start: ?u32 = null,
     state: ParserState = .{},
 

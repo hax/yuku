@@ -1475,12 +1475,9 @@ pub const SymbolTracker = struct {
         });
         switch (tag) {
             .export_named_declaration => {
-                const decl = data.export_named_declaration;
-                // a type-only specifier list must not tag the value side
-                if (decl.declaration != .null or decl.export_kind != .type) {
-                    self.export_state = .named;
-                }
+                if (data.export_named_declaration.export_kind != .type) self.export_state = .named;
             },
+            .export_single_declaration => self.export_state = .named,
             .export_default_declaration => self.export_state = .default,
 
             .variable_declaration => {
@@ -1686,7 +1683,7 @@ pub const SymbolTracker = struct {
             // a parameter list leaves the export state cleared, so its body exports nothing
             if (tag != .formal_parameters) self.export_state = saved.export_state;
         } else switch (tag) {
-            .export_named_declaration, .export_default_declaration => self.export_state = .none,
+            .export_named_declaration, .export_single_declaration, .export_default_declaration => self.export_state = .none,
             else => {},
         }
     }
@@ -2131,12 +2128,11 @@ pub const SymbolTracker = struct {
                 .non_instantiated,
             // const enum 不发射值，但仍占值空间，只到 ConstEnumOnly
             .ts_enum_declaration => |e| return if (e.is_const) .const_enum_only else .instantiated,
+            .export_single_declaration => |e| {
+                if (self.tree.data(e.declaration) == .ts_import_equals_declaration) return .instantiated;
+                return self.moduleStateOfStatement(e.declaration, list, found);
+            },
             .export_named_declaration => |e| {
-                // `export declare` is a type-only export of a value
-                if (e.declaration != .null) {
-                    if (self.tree.data(e.declaration) == .ts_import_equals_declaration) return .instantiated;
-                    return self.moduleStateOfStatement(e.declaration, list, found);
-                }
                 if (e.export_kind == .type) return .non_instantiated;
                 if (e.source != .null) return .instantiated;
                 return self.exportsState(e.specifiers, list);
@@ -2518,6 +2514,7 @@ pub fn hasModuleSyntax(tree: *const ast.Tree, statements: []const NodeIndex) boo
     for (statements) |stmt| switch (tree.data(stmt)) {
         .import_declaration,
         .export_named_declaration,
+        .export_single_declaration,
         .export_default_declaration,
         .export_all_declaration,
         .ts_export_assignment,
@@ -2555,8 +2552,7 @@ fn identifierNameOf(tree: *const ast.Tree, node: NodeIndex) []const u8 {
 // `export default function` is a declaration
 fn hasExportStatement(tree: *const ast.Tree, statements: []const NodeIndex) bool {
     for (statements) |stmt| switch (tree.data(stmt)) {
-        .export_named_declaration => |e| if (e.declaration == .null) return true,
-        .export_all_declaration, .ts_export_assignment => return true,
+        .export_named_declaration, .export_all_declaration, .ts_export_assignment => return true,
         .export_default_declaration => |e| switch (tree.data(e.declaration)) {
             .function => |func| if (func.type == .function_expression) return true,
             .class => |cls| if (cls.type == .class_expression) return true,
@@ -2585,9 +2581,7 @@ fn declaresName(tree: *const ast.Tree, stmt: NodeIndex, name: []const u8) bool {
             }
             return false;
         },
-        .export_named_declaration => |e| {
-            return e.declaration != .null and declaresName(tree, e.declaration, name);
-        },
+        .export_single_declaration => |e| return declaresName(tree, e.declaration, name),
         else => return false,
     };
     return namedIdentifier(tree, id, name);

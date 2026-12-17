@@ -1456,17 +1456,18 @@ pub const ImportAttribute = struct {
     value: NodeIndex,
 };
 
-/// An `export { ... }` list or an exported declaration.
+/// `export { ... }`，可带来源。
 pub const ExportNamedDeclaration = struct {
-    /// `.null` for the `export { ... }` form.
-    declaration: NodeIndex,
-    /// `export_specifier`.
     specifiers: IndexRange,
-    /// `string_literal`. `.null` when absent.
     source: NodeIndex,
-    /// `import_attribute`.
     attributes: IndexRange,
-    /// `.type` for `export type { ... }` and exported types and `declare` declarations.
+    export_kind: ImportOrExportKind = .value,
+};
+
+/// `export` 包装的单条声明；class 的装饰器仍在 class 节点上。
+pub const ExportSingleDeclaration = struct {
+    decorators: IndexRange = .empty,
+    declaration: NodeIndex,
     export_kind: ImportOrExportKind = .value,
 };
 
@@ -2342,6 +2343,7 @@ pub const NodeData = union(enum) {
     jsx_spread_child: JSXSpreadChild,
 
     dialect: Dialect,
+    export_single_declaration: ExportSingleDeclaration,
 
     /// Whether the node is an expression, counting only expression forms of `function` and `class`.
     pub fn isExpression(self: NodeData) bool {
@@ -2415,6 +2417,7 @@ pub const NodeData = union(enum) {
             .variable_declaration,
             .import_declaration,
             .export_named_declaration,
+            .export_single_declaration,
             .export_default_declaration,
             .export_all_declaration,
             .ts_type_alias_declaration,
@@ -2475,6 +2478,7 @@ pub const NodeData = union(enum) {
             .variable_declaration,
             .import_declaration,
             .export_named_declaration,
+            .export_single_declaration,
             .export_default_declaration,
             .export_all_declaration,
             .ts_type_alias_declaration,
@@ -2582,4 +2586,6 @@ comptime {
     std.debug.assert(@sizeOf(Node) == 52);
     std.debug.assert(@sizeOf(Class) == 40);
     std.debug.assert(@sizeOf(PropertyDefinition) == 32);
+    std.debug.assert(@sizeOf(ExportNamedDeclaration) == 24);
+    std.debug.assert(@sizeOf(ExportSingleDeclaration) == 16);
 }
