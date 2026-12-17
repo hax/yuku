@@ -83,6 +83,8 @@ test "failed jsx group expressions retain their original closing brace" {
         "const x=<D a=1 {`t${/[{]/ + }x`} keep />; let tail;",
         "const x=<D a=1 `t${/[{]/ + }x` keep />; let tail;",
         "const x=<D a=1 {({ x: <E>}</E> + }), /[}]/} keep />; let tail;",
+        // 父元素尚未闭合，不能靠它的 AST span 跳过两个已回收子元素的裸 `}`。
+        "const x=<D a=1 {({ x: <E><F>}</F><F>}</F>{x + }})} keep />; let tail;",
     };
     for (cases) |source| {
         // 不要求公开 token 时，恢复的临时记录也不能改变结果。
