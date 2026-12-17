@@ -82,13 +82,14 @@ pub fn checkDecorators(
             }
         }
         const span = tree.span(site.first);
-        // `.js` 的 jsDiagnostic 标整个装饰器，不进 parseDiagnostics，也不受文件语法错误闸门影响。
+        // tsc 将 JS 的整段装饰器作为语法诊断；这里不回写已确定的文件级语法闸门。
         try reports.append(tree.allocator(), .{
             .span = if (is_ts) .{ .start = span.start, .end = span.start + 1 } else span,
             .message = "Decorators are not valid here.",
             .code = code.decorator_placement,
             .layer = .semantic,
             .checker_grammar = is_ts,
+            .suppressible = is_ts,
         });
     }
 }

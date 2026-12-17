@@ -146,6 +146,30 @@ test "strict mode numeric early errors stay" {
     try expectCodes("export {};\n// @ts-ignore\nwith (globalThis) {}\n", module, &.{});
 }
 
+test "comment directives keep JavaScript decorator diagnostics only" {
+    const js_module: Options = .{ .lang = .js, .source_type = .module };
+    const js_body = "@dec() function f() {} with (globalThis) {}\n";
+    const ts_head = "declare const d: any;\n";
+    const ts_body = "@d let x = 0;\n";
+    inline for (.{ "", "// @ts-ignore\n", "// @ts-expect-error\n" }) |directive| {
+        var tree = try parser.parse(testing.allocator, directive ++ js_body, js_module);
+        defer tree.deinit();
+        try parser.semantic.check(&tree);
+        const diagnostics = tree.diagnostics.items;
+        // 同行的严格模式 `with` 诊断消失，证明指令确实覆盖了 TS1206 所在行。
+        try testing.expectEqual(@as(usize, if (directive.len == 0) 2 else 1), diagnostics.len);
+        const decorator = diagnostics[0];
+        try testing.expectEqual(@as(u16, 1206), decorator.code);
+        try testing.expectEqual(ast.Span{ .start = directive.len, .end = directive.len + 6 }, decorator.span);
+        try testing.expectEqualStrings("Decorators are not valid here.", decorator.message);
+        try testing.expect(!decorator.parse_error);
+        if (directive.len == 0) {
+            try testing.expectEqualStrings("'with' statements are not allowed in strict mode.", diagnostics[1].message);
+        }
+        try expectCodes(ts_head ++ directive ++ ts_body, script, if (directive.len == 0) &.{1206} else &.{});
+    }
+}
+
 // `@ts-expect-error` 的抑制面与 `@ts-ignore` 相同
 test "expect error suppresses the same way" {
     try expectCodes("declare var x: any;\n// @ts-expect-error\nwith (x) {}\n", script, &.{});
