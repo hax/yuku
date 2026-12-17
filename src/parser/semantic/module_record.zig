@@ -146,6 +146,16 @@ const Collector = struct {
             .import_declaration => |decl| try self.importDeclaration(decl, index),
             .ts_import_equals_declaration => |decl| try self.importEquals(decl, index),
             .export_named_declaration => |decl| try self.exportNamed(decl, index),
+            .export_single_declaration => |decl| {
+                const type_only = decl.export_kind == .type;
+                switch (self.tree.data(decl.declaration)) {
+                    .ts_import_equals_declaration => |alias| {
+                        try self.importEquals(alias, decl.declaration);
+                        try self.exportLocal(alias.id, type_only or alias.import_kind == .type);
+                    },
+                    else => try self.declarationNames(decl.declaration, type_only),
+                }
+            },
             .export_default_declaration => |decl| {
                 const declaration = self.tree.data(decl.declaration);
                 const symbol: SymbolId = switch (declaration) {
@@ -260,14 +270,6 @@ const Collector = struct {
         index: NodeIndex,
     ) Allocator.Error!void {
         const type_only = decl.export_kind == .type;
-        if (decl.declaration != .null) switch (self.tree.data(decl.declaration)) {
-            .ts_import_equals_declaration => |alias| {
-                try self.importEquals(alias, decl.declaration);
-                return self.exportLocal(alias.id, type_only or alias.import_kind == .type);
-            },
-            else => return self.declarationNames(decl.declaration, type_only),
-        };
-
         const has_source = decl.source != .null;
         const specifier = if (has_source) self.stringOf(decl.source) else ast.String.empty;
         if (has_source and decl.specifiers.len == 0) return self.imports.append(self.allocator, .{

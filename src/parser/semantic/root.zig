@@ -69,6 +69,7 @@ fn walk(tree: *ast.Tree, ctx: *Ctx, ts_rules: TsRules) Error!void {
     var visitor = checker.Checker{ .tree = tree, .allocator = tree.allocator(), .ts_rules = ts_rules };
     try traverser.walk(Ctx, checker.Checker, &visitor, ctx, .{ .whole_tree = false });
     try visitor.checkExports(ctx);
+    if (tree.decorator_sites.items.len != 0) try visitor.checkDecorators(ctx);
     // 注释指令在整份文件的语义诊断都到位后收尾：抑制要看诊断落在哪一行
     try comments.suppressDirectives(tree);
 }

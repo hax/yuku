@@ -42,6 +42,10 @@ const choosers = .{
             " : ctx === LABEL ? _LabelIdentifier(n, ctx, d) : _IdentifierReference(n, ctx, d)",
     },
     .{ "Literal", "_literal(n)" },
+    .{
+        "ExportNamedDeclaration",
+        "n.declaration == null ? _ExportNamedDeclaration(n, ctx, d) : _ExportSingleDeclaration(n, ctx, d)",
+    },
     .{ "Property", "_ObjectProperty(n, ctx, d)" },
     .{ "BlockStatement", "ctx === BODY ? _FunctionBody(n, ctx, d) : _BlockStatement(n, ctx, d)" },
     .{

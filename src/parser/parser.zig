@@ -165,7 +165,6 @@ pub const Parser = struct {
     discard_jsx_children: bool = false,
     jsx_shared_depth: ?u32 = null,
     ts_context: TsContext = .{},
-    statement_head: ?ast.Span = null,
     single_statement_start: ?u32 = null,
     state: ParserState = .{},
 
@@ -827,6 +826,7 @@ pub const Parser = struct {
             .prev_token_end = self.prev_token_end,
             .nodes_len = self.tree.nodes.len,
             .extras_len = self.tree.extras.items.len,
+            .decorator_sites_len = self.tree.decorator_sites.items.len,
             .diagnostics_len = self.diagnostics.items.len,
             .tokens_len = self.tokens.items.len,
             .jsx_skipped_tokens_len = self.jsx_skipped_tokens.items.len,
@@ -843,6 +843,7 @@ pub const Parser = struct {
     const JsxChildCheckpoint = struct {
         nodes: usize,
         extras: usize,
+        decorator_sites: usize,
         rest_properties: usize,
         tokens: usize,
         skipped: usize,
@@ -853,6 +854,7 @@ pub const Parser = struct {
         return .{
             .nodes = self.tree.nodes.len,
             .extras = self.tree.extras.items.len,
+            .decorator_sites = self.tree.decorator_sites.items.len,
             .rest_properties = self.rest_property_names.items.len,
             .tokens = self.tokens.items.len,
             .skipped = self.jsx_skipped_tokens.items.len,
@@ -863,6 +865,7 @@ pub const Parser = struct {
     pub fn discardJsxChild(self: *Parser, cp: JsxChildCheckpoint, siblings_start: usize) Error!void {
         self.tree.nodes.shrinkRetainingCapacity(cp.nodes);
         self.tree.extras.shrinkRetainingCapacity(cp.extras);
+        self.tree.decorator_sites.shrinkRetainingCapacity(cp.decorator_sites);
         self.rest_property_names.shrinkRetainingCapacity(cp.rest_properties);
         self.state = cp.state;
         switch (self.jsx_recovery_log) {
@@ -904,6 +907,7 @@ pub const Parser = struct {
         self.prev_token_end = cp.prev_token_end;
         self.tree.nodes.shrinkRetainingCapacity(cp.nodes_len);
         self.tree.extras.shrinkRetainingCapacity(cp.extras_len);
+        self.tree.decorator_sites.shrinkRetainingCapacity(cp.decorator_sites_len);
         self.diagnostics.shrinkRetainingCapacity(cp.diagnostics_len);
         self.tokens.shrinkRetainingCapacity(cp.tokens_len);
         self.jsx_skipped_tokens.shrinkRetainingCapacity(cp.jsx_skipped_tokens_len);
@@ -1022,6 +1026,28 @@ pub const Parser = struct {
             .buffer = &self.scratch_side,
             .start = self.scratch_side.items.len,
         };
+    }
+
+    pub noinline fn recordStatementDecorators(self: *Parser, decorators: ast.IndexRange, owner: ?ast.NodeIndex, body: BodyKind) Error!void {
+        try self.tree.decorator_sites.append(self.allocator(), .{
+            .first = self.tree.extra(decorators)[0],
+            .owner = owner orelse .null,
+            .context = switch (body) {
+                .program => .file,
+                .module_block => .module_block,
+                else => .nested,
+            },
+            .with_body = self.ts_context.with_body,
+        });
+    }
+
+    pub noinline fn recordParameterDecorators(self: *Parser, decorators: ast.IndexRange, owner: ast.NodeIndex) Error!void {
+        try self.tree.decorator_sites.append(self.allocator(), .{
+            .first = self.tree.extra(decorators)[0],
+            .owner = owner,
+            .context = .parameter,
+            .with_body = self.ts_context.with_body,
+        });
     }
 
     pub const ReportOptions = struct {
@@ -1245,6 +1271,7 @@ pub const Checkpoint = struct {
 
     nodes_len: usize,
     extras_len: usize,
+    decorator_sites_len: usize,
     diagnostics_len: usize,
     tokens_len: usize,
     jsx_skipped_tokens_len: usize,

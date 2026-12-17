@@ -399,7 +399,7 @@ const CHILD_SLOTS = [
   [0, 1],
   [0, 1],
   [0, 1, 0, 2],
-  [0, 1, 1, 2, 0, 4, 1, 5],
+  [1, 1, 0, 3, 1, 4],
   [0, 1],
   [0, 1, 0, 2, 1, 3],
   [0, 1, 0, 2],
@@ -491,6 +491,7 @@ const CHILD_SLOTS = [
   [],
   [0, 1],
   [1, 1],
+  [0, 3],
 ];
 const IS_NODE = [
   true,
@@ -501,6 +502,7 @@ const IS_NODE = [
   true,
   false,
   false,
+  true,
   true,
   true,
   true,
@@ -795,7 +797,10 @@ function _decodeImportSpecifier(decoder, i, b, flags, start, end) { const { _isT
 function _decodeImportDefaultSpecifier(decoder, i, b, flags, start, end) { const { _u32, node } = decoder; const f1 = _u32[b + 1]; return { type: "ImportDefaultSpecifier", start, end, local: f1 !== NULL ? node(f1) : null }; }
 function _decodeImportNamespaceSpecifier(decoder, i, b, flags, start, end) { const { _u32, node } = decoder; const f1 = _u32[b + 1]; return { type: "ImportNamespaceSpecifier", start, end, local: f1 !== NULL ? node(f1) : null }; }
 function _decodeImportAttribute(decoder, i, b, flags, start, end) { const { _u32, node } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2]; return { type: "ImportAttribute", start, end, key: f1 !== NULL ? node(f1) : null, value: f2 !== NULL ? node(f2) : null }; }
-function _decodeExportNamedDeclaration(decoder, i, b, flags, start, end) { const { _isTs, _u32, node, nodeArr } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2], f3 = _u32[b + 3], f4 = _u32[b + 4], f5 = _u32[b + 5], f6 = _u32[b + 6]; return _isTs ? { type: "ExportNamedDeclaration", start, end, declaration: f1 !== NULL ? node(f1) : null, specifiers: nodeArr(f2, f3), source: f4 !== NULL ? node(f4) : null, attributes: nodeArr(f5, f6), exportKind: IMPORT_EXPORT_KINDS[flags & 1] } : { type: "ExportNamedDeclaration", start, end, declaration: f1 !== NULL ? node(f1) : null, specifiers: nodeArr(f2, f3), source: f4 !== NULL ? node(f4) : null, attributes: nodeArr(f5, f6) }; }
+function _decodeExportNamedDeclaration(decoder, i, b, flags, start, end) { const { _isTs, _u32, node, nodeArr } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2], f3 = _u32[b + 3], f4 = _u32[b + 4], f5 = _u32[b + 5]; const r = { type: "ExportNamedDeclaration", start, end, declaration: null,
+  specifiers: nodeArr(f1, f2), source: f3 !== NULL ? node(f3) : null, attributes: nodeArr(f4, f5) };
+if (_isTs) r.exportKind = IMPORT_EXPORT_KINDS[flags & 1];
+return r; }
 function _decodeExportDefaultDeclaration(decoder, i, b, flags, start, end) { const { _isTs, _u32, node } = decoder; const f1 = _u32[b + 1]; return _isTs ? { type: "ExportDefaultDeclaration", start, end, declaration: f1 !== NULL ? node(f1) : null, exportKind: "value" } : { type: "ExportDefaultDeclaration", start, end, declaration: f1 !== NULL ? node(f1) : null }; }
 function _decodeExportAllDeclaration(decoder, i, b, flags, start, end) { const { _isTs, _u32, node, nodeArr } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2], f3 = _u32[b + 3], f4 = _u32[b + 4]; return _isTs ? { type: "ExportAllDeclaration", start, end, exported: f1 !== NULL ? node(f1) : null, source: f2 !== NULL ? node(f2) : null, attributes: nodeArr(f3, f4), exportKind: IMPORT_EXPORT_KINDS[flags & 1] } : { type: "ExportAllDeclaration", start, end, exported: f1 !== NULL ? node(f1) : null, source: f2 !== NULL ? node(f2) : null, attributes: nodeArr(f3, f4) }; }
 function _decodeExportSpecifier(decoder, i, b, flags, start, end) { const { _isTs, _u32, node } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2]; return _isTs ? { type: "ExportSpecifier", start, end, local: f1 !== NULL ? node(f1) : null, exported: f2 !== NULL ? node(f2) : null, exportKind: IMPORT_EXPORT_KINDS[flags & 1] } : { type: "ExportSpecifier", start, end, local: f1 !== NULL ? node(f1) : null, exported: f2 !== NULL ? node(f2) : null }; }
@@ -893,6 +898,10 @@ const children = nodeArrHoles(f1, f2);
 markBindings(f1, children);
 const r = _shaped(shape, start, end, children);
 if (shape.keyed) dialect.nodes.set(r, flags);
+return r; }
+function _decodeExportSingleDeclaration(decoder, i, b, flags, start, end) { const { _isTs, _u32, node } = decoder; const f3 = _u32[b + 3]; const r = { type: "ExportNamedDeclaration", start, end, declaration: f3 !== NULL ? node(f3) : null,
+  specifiers: [], source: null, attributes: [] };
+if (_isTs) r.exportKind = IMPORT_EXPORT_KINDS[flags & 1];
 return r; }
 const KIND_DECODERS = [
   _decodeSequenceExpression,
@@ -1068,6 +1077,7 @@ const KIND_DECODERS = [
   null,
   _decodeJSXSpreadChild,
   _decodeDialect,
+  _decodeExportSingleDeclaration,
 ];
 function decode(buffer, source, path, encoded, dialect) {
   const _u8 = new Uint8Array(buffer);

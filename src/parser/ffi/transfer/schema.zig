@@ -164,9 +164,8 @@ const fields = .{
     .import_default_specifier = .{ .local = .{.binding_identifier} },
     .import_namespace_specifier = .{ .local = .{.binding_identifier} },
     .import_attribute = .{ .key = names, .value = .{.string_literal} },
-    .export_named_declaration = .{
+    .export_single_declaration = .{
         .declaration = .{
-            .null,
             .function,
             .class,
             .variable_declaration,
@@ -178,6 +177,8 @@ const fields = .{
             .ts_import_equals_declaration,
             .import_declaration,
         },
+    },
+    .export_named_declaration = .{
         .specifiers = .{.export_specifier},
         .source = .{ .null, .string_literal },
         .attributes = .{.import_attribute},

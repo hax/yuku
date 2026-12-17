@@ -18,6 +18,7 @@ pub const ParseClassOptions = struct {
     is_declare: bool = false,
     is_abstract: bool = false,
     decorators: ast.IndexRange = .empty,
+    head_span: ?ast.Span = null,
     /// 装饰器 / `export` 之后的修饰符仍走同一条声明头规则：位置与是否已带 export
     /// 决定 TS1184 是否让顺序诊断让位，`modifier_order` 延续 `export` / 装饰器之前的扫描。
     placement: ts_decl.Placement = .file,
@@ -58,10 +59,7 @@ pub fn parseClass(
     std.debug.assert(start_from_param != null or
         parser.at(.class) or parser.at(.abstract) or parser.at(.declare));
     const start = start_from_param orelse parser.current_token.span.start;
-    const head_span = if (parser.statement_head) |head| blk: {
-        if (head.start == start) break :blk head;
-        break :blk parser.current_token.span;
-    } else parser.current_token.span;
+    const head_span = options.head_span orelse parser.current_token.span;
     const short_initializer = options.is_expression and parser.isVariableInitializerClass(start);
     const is_ts = parser.tree.isTs();
     const previous_class_strict = parser.context.class_strict;
@@ -183,7 +181,7 @@ pub fn parseClass(
                 &clause_rules,
             ) orelse return null;
             // TS8005：JS 文件里子句整段。这是 tsc 的 jsDiagnostic，不进 parseDiagnostics，
-            // 因此不打开 `checker_grammar` 那道闸门（同 TS1206 的 JS 那条）。它排在子句内
+            // 因此不打开 `checker_grammar` 那道闸门。它排在子句内
             // 部那几条之前：tsc 按位置印，子句的头在它们前面。判据是文件语言：JS 里的
             // `declare class` 会把这棵子树按 TS 读，而那不改变「这个文件是 JS」。
             if (!ts_decl.fileIsTs(parser)) {

@@ -29,6 +29,7 @@ const code = struct {
     const duplicate_property: u16 = 1117;
     const duplicate_accessor: u16 = 1118;
     const property_and_accessor: u16 = 1119;
+    const decorator_placement: u16 = 1206;
     const duplicate_identifier: u16 = 2300;
     const parameter_initializer: u16 = 2371;
     const getter_returns: u16 = 2378;
@@ -55,6 +56,43 @@ const code = struct {
     const class_implements_overloads: u16 = 2813;
     const function_merges_class: u16 = 2814;
 };
+
+pub fn checkDecorators(
+    tree: *ast.Tree,
+    reports: *std.ArrayList(ast.Diagnostic),
+    has_parse_error: bool,
+) Error!void {
+    const is_ts = tree.isTs();
+    if (is_ts and has_parse_error) return;
+    for (tree.decorator_sites.items) |site| {
+        if (is_ts and site.with_body) continue;
+        if (site.context != .parameter) {
+            const owner: ast.NodeData = if (site.owner == .null) .{ .empty_statement = .{} } else tree.data(site.owner);
+            switch (owner) {
+                .class => continue,
+                .export_single_declaration => |exported| if (tree.data(exported.declaration) == .class) continue,
+                .export_default_declaration => |exported| {
+                    const declaration = tree.data(exported.declaration);
+                    if (declaration == .class) continue;
+                    if (is_ts and site.context != .file and declaration.isExpression()) continue;
+                },
+                // 嵌套的说明符导出先报自己的位置规则。
+                .export_named_declaration, .export_all_declaration => if (is_ts and site.context == .nested) continue,
+                else => {},
+            }
+        }
+        const span = tree.span(site.first);
+        // tsc 将 JS 的整段装饰器作为语法诊断；这里不回写已确定的文件级语法闸门。
+        try reports.append(tree.allocator(), .{
+            .span = if (is_ts) .{ .start = span.start, .end = span.start + 1 } else span,
+            .message = "Decorators are not valid here.",
+            .code = code.decorator_placement,
+            .layer = .semantic,
+            .checker_grammar = is_ts,
+            .suppressible = is_ts,
+        });
+    }
+}
 
 /// The name a member contributes, as tsc's effective name: a number names its value, so
 /// `1e3` and `1000` are one name, and a private name shares with no property name. A
@@ -1281,10 +1319,7 @@ fn classDeclarationOf(tree: *const ast.Tree, child: NodeIndex) ?ClassDeclaration
     var node = child;
     var default_exported = false;
     switch (tree.data(child)) {
-        .export_named_declaration => |decl| {
-            if (decl.declaration == .null) return null;
-            node = decl.declaration;
-        },
+        .export_single_declaration => |decl| node = decl.declaration,
         .export_default_declaration => |decl| {
             node = decl.declaration;
             default_exported = true;
@@ -1306,7 +1341,7 @@ fn classDeclarationOf(tree: *const ast.Tree, child: NodeIndex) ?ClassDeclaration
         .declare = class.declare,
         .export_kind = if (default_exported)
             .default
-        else if (tree.data(child) == .export_named_declaration)
+        else if (tree.data(child) == .export_single_declaration)
             .named
         else
             .none,
@@ -1458,10 +1493,7 @@ fn overloadOf(tree: *const ast.Tree, node: NodeIndex) ?Overload {
                 .anonymous = func.id == .null,
             };
         },
-        .export_named_declaration => |decl| if (decl.declaration != .null)
-            overloadOf(tree, decl.declaration)
-        else
-            null,
+        .export_single_declaration => |decl| overloadOf(tree, decl.declaration),
         .export_default_declaration => |decl| blk: {
             var overload = overloadOf(tree, decl.declaration) orelse break :blk null;
             overload.default_exported = true;
@@ -1518,7 +1550,7 @@ fn overloadExportContext(ctx: *const Ctx) bool {
 /// Whether the container child is an exported declaration, as tsc's modifier flags record it.
 fn isExportedChild(tree: *const ast.Tree, child: NodeIndex) bool {
     return switch (tree.data(child)) {
-        .export_named_declaration, .export_default_declaration => true,
+        .export_single_declaration, .export_default_declaration => true,
         else => false,
     };
 }
@@ -2361,7 +2393,7 @@ fn isHoistedDeclaration(ctx: *const Ctx, node: NodeIndex) bool {
     _ = iter.next(); // function
     const wrapper = iter.next() orelse return false;
     switch (tree.data(wrapper)) {
-        .export_named_declaration, .export_default_declaration => {},
+        .export_single_declaration, .export_default_declaration => {},
         else => return false,
     }
     const container = iter.next() orelse return false;
@@ -2715,7 +2747,7 @@ pub const Merged = struct {
         const pending = ctx.symbols.pending.flags;
         const ambient = pending.ambient;
         const explicit = if (ctx.path.parent()) |parent| switch (tree.data(parent)) {
-            .export_named_declaration, .export_default_declaration => true,
+            .export_single_declaration, .export_default_declaration => true,
             else => false,
         } else false;
         const exported = explicit or declarationExportedFromContainer(ctx);
@@ -2820,7 +2852,7 @@ pub const Merged = struct {
                     .ts_module_block,
                     .ts_module_declaration,
                     .ts_global_declaration,
-                    .export_named_declaration,
+                    .export_single_declaration,
                     .export_default_declaration,
                     => continue,
                     else => {
@@ -2830,7 +2862,7 @@ pub const Merged = struct {
                 }
             }
             switch (data) {
-                .export_named_declaration, .export_default_declaration => {
+                .export_single_declaration, .export_default_declaration => {
                     explicit = true;
                     continue;
                 },
@@ -3731,17 +3763,19 @@ fn namespaceMembers(
     for (statements) |statement| {
         var node = statement;
         var exported = implicit;
-        if (tree.data(statement) == .export_named_declaration) {
-            const declaration = tree.data(statement).export_named_declaration;
-            exported = true;
-            node = declaration.declaration;
-            if (node == .null) {
-                // `export { a }`：导出的是 local 上的名字，要等成员的导出表齐了才判得了
+        switch (tree.data(statement)) {
+            .export_single_declaration => |declaration| {
+                exported = true;
+                node = declaration.declaration;
+            },
+            .export_named_declaration => |declaration| {
+                // `export { a }` 要等成员的导出表齐了才判得了。
                 if (declaration.source == .null) {
                     try namespaceSpecifiers(tree, allocator, declaration, out);
                 }
                 continue;
-            }
+            },
+            else => {},
         }
         // 不导出的声明也进 locals：说明符可以把它导出成别的名字
         try addLocalNames(tree, allocator, out, node);
@@ -3806,8 +3840,7 @@ fn namespaceMembers(
 
 fn hasStandaloneExport(tree: *const ast.Tree, statements: []const NodeIndex) bool {
     for (statements) |statement| switch (tree.data(statement)) {
-        .export_named_declaration => |named| if (named.declaration == .null) return true,
-        .export_all_declaration, .ts_export_assignment => return true,
+        .export_named_declaration, .export_all_declaration, .ts_export_assignment => return true,
         .export_default_declaration => |default| if (tree.data(default.declaration).isExpression()) return true,
         else => {},
     };

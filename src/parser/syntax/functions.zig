@@ -290,7 +290,10 @@ pub fn parseFormalParametersTail(
         if (parser.at(.spread)) {
             const had_rest = rest_before or rest != .null;
             rest = try parseRestParameter(parser, is_ts) orelse .null;
-            if (rest != .null) ts.applyDecoratorsToPattern(parser, rest, decorators);
+            if (rest != .null) {
+                ts.applyDecoratorsToPattern(parser, rest, decorators);
+                if (decorators.len != 0) try parser.recordParameterDecorators(decorators, rest);
+            }
 
             if (rest_modifier_start) |modifier_start| {
                 if (rest != .null) {
@@ -319,6 +322,11 @@ pub fn parseFormalParametersTail(
                 decorators,
                 param_start,
             ) orelse break;
+            if (decorators.len != 0 and (parser.tree.data(param) != .formal_parameter or
+                parser.tree.data(parser.tree.data(param).formal_parameter.pattern) != .ts_this_parameter))
+            {
+                try parser.recordParameterDecorators(decorators, param);
+            }
             try items.append(param);
         }
 

@@ -2124,7 +2124,6 @@ const default_export_in_namespace =
     "A default export can only be used in an ECMAScript-style module.";
 const export_declaration_placement =
     "An export declaration can only be used at the top level of a namespace or module.";
-const decorators_here = "Decorators are not valid here.";
 const export_in_namespace = "Export declarations are not permitted in a namespace.";
 const trailing_comma_not_allowed = "Trailing comma not allowed.";
 const class_body_expected = "Expected '{' to start the class body, but found end of file";
@@ -2700,7 +2699,7 @@ const parser_code_cases = [_]CodedCase{
         .expect = &.{},
     },
     // ---- 没有声明的 export 声明（`export {}`、`export * from`）在嵌套位置归 TS1233，
-    // 锚语句的第一个标记；装饰器写在前面时那条位置规则自己报，TS1206 让位 ----
+    // 锚语句的第一个标记，包括前置装饰器 ----
     .{
         .name = "ts1233/nested-named",
         .source = "function f() { export {}; }\n",
@@ -2756,10 +2755,9 @@ const parser_code_cases = [_]CodedCase{
         .expect = &.{},
     },
     .{
-        // 反面：同一个装饰器挡住带声明的 export 时仍是 TS1206，位置规则那条不成立
-        .name = "ts1233/decorated-declaration-keeps-1206",
+        .name = "ts1233/decorated-declaration-is-not-a-specifier-list",
         .source = "{ @dec export const x = 1; }\n",
-        .expect = &.{.{ .code = 1206, .start = 2, .end = 3, .message = decorators_here }},
+        .expect = &.{.{ .code = 1206, .start = 2, .end = 3, .message = "Decorators are not valid here." }},
     },
     .{
         // 反面：命名空间里的 `export {}` 归自己的 TS1194，不是嵌套位置那条
@@ -4805,11 +4803,8 @@ const parser_code_cases = [_]CodedCase{
             .{ .code = 2300, .start = 29, .end = 30, .message = "Duplicate identifier 'C'." },
         },
     },
-    // 没有声明的 export 声明：TS1206 只在那条模块元素规则（TS1233）真的报出来时让位。
-    // `.js` 的 TS1206 是 parser 报的，命名空间里报的是 TS1194，顶层文件里一条位置规则都
-    // 不成立——这三处 TS1206 都照报。
     .{
-        .name = "decorator/js-block-bare-export-keeps-1206",
+        .name = "decorator/js-block-bare-export-keeps-1474",
         .source = "{ @dec export {}; }\n",
         .lang = .js,
         .expect = &.{
@@ -4818,7 +4813,7 @@ const parser_code_cases = [_]CodedCase{
         },
     },
     .{
-        // 真解析错让 checker 的 TS1474 退场，parser 的 TS1206 留下（tsc 的 sync 同形）
+        // 解析错仍让 checker 的 TS1474 退场。
         .name = "decorator/js-block-bare-export-keeps-1206-with-parse-error",
         .source = "{ @dec export {}; }\nconst t = ;\n",
         .lang = .js,
@@ -4828,24 +4823,20 @@ const parser_code_cases = [_]CodedCase{
         },
     },
     .{
-        .name = "decorator/ts-top-level-bare-export-keeps-1206",
+        .name = "decorator/ts-top-level-bare-export",
         .source = "@dec export {};\n",
         .module = true,
-        .expect = &.{
-            .{ .code = 1206, .start = 0, .end = 1, .message = "Decorators are not valid here." },
-        },
+        .expect = &.{.{ .code = 1206, .start = 0, .end = 1, .message = "Decorators are not valid here." }},
     },
     .{
-        .name = "decorator/js-top-level-bare-export-keeps-1206",
+        .name = "decorator/js-top-level-bare-export",
         .source = "@dec export {};\n",
         .lang = .js,
         .module = true,
-        .expect = &.{
-            .{ .code = 1206, .start = 0, .end = 4, .message = "Decorators are not valid here." },
-        },
+        .expect = &.{.{ .code = 1206, .start = 0, .end = 4, .message = "Decorators are not valid here." }},
     },
     .{
-        .name = "decorator/namespace-bare-export-keeps-1206",
+        .name = "decorator/namespace-bare-export-keeps-1194",
         .source = "namespace N { @d export {}; }\n",
         .expect = &.{
             .{ .code = 1206, .start = 14, .end = 15, .message = "Decorators are not valid here." },
@@ -5031,7 +5022,7 @@ test "a missing default expression separates async expressions from exported fun
     const cases = [_]struct { source: []const u8, tags: []const ast.NodeTag }{
         .{ .source = "export default export async;", .tags = &.{ .export_default_declaration, .expression_statement } },
         .{ .source = "export default export async /*\n*/ function f() {}", .tags = &.{ .export_default_declaration, .expression_statement, .function } },
-        .{ .source = "export default export async /* c */ function f() {}", .tags = &.{ .export_default_declaration, .export_named_declaration } },
+        .{ .source = "export default export async /* c */ function f() {}", .tags = &.{ .export_default_declaration, .export_single_declaration } },
     };
     for (cases) |case| {
         var tree = try parseChecked(case.source);
@@ -5052,7 +5043,7 @@ test "a missing default expression separates async expressions from exported fun
             try expectNodeTag(&tree, next.expression_statement.expression, .identifier_reference);
             try testing.expectEqual(ast.Span{ .start = 22, .end = 27 }, tree.span(next.expression_statement.expression));
         } else {
-            const declaration = next.export_named_declaration.declaration;
+            const declaration = next.export_single_declaration.declaration;
             try expectNodeTag(&tree, declaration, .function);
             try testing.expect(tree.data(declaration).function.async);
         }

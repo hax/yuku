@@ -89,24 +89,5 @@
     ]
   },
   "comments": [],
-  "diagnostics": [
-    {
-      "severity": "error",
-      "message": "Decorators are not valid here.",
-      "path": null,
-      "start": 0,
-      "end": 2,
-      "labels": [],
-      "help": null
-    },
-    {
-      "severity": "error",
-      "message": "Decorators are not valid here.",
-      "path": null,
-      "start": 30,
-      "end": 32,
-      "labels": [],
-      "help": null
-    }
-  ]
+  "diagnostics": []
 }

@@ -6,6 +6,7 @@ const Token = @import("../token.zig").Token;
 const TokenTag = @import("../token.zig").TokenTag;
 
 const expressions = @import("expressions.zig");
+const statements = @import("statements.zig");
 const literals = @import("literals.zig");
 const functions = @import("functions.zig");
 const class = @import("class.zig");
@@ -293,9 +294,21 @@ fn canStartModuleExportName(tag: TokenTag) bool {
     return tag.isIdentifierLike() or tag == .string_literal;
 }
 
-pub fn parseExportDeclaration(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeIndex {
+pub fn parseExportDeclaration(parser: *Parser, body: Parser.BodyKind, decorators: *ast.IndexRange) Error!?ast.NodeIndex {
+    const leading = decorators.*;
     const is_ts = parser.tree.isTs();
     const start = try parser.take(.@"export") orelse return null;
+    const modifiers = if (parser.at(.at))
+        try parseExportDecorators(parser, .{ .items = leading }) orelse return null
+    else
+        ExportDecorators{ .items = leading };
+    decorators.* = modifiers.items;
+    if (modifiers.after != null and !statements.decoratedHeadStartsDeclaration(parser)) {
+        try statements.reportDeclarationExpected(parser, modifiers.items);
+        decorators.* = .empty;
+        if (parser.at(.eof)) return null;
+        return statements.parseStatement(parser, body);
+    }
 
     if (is_ts) switch (parser.current_token.tag) {
         .assign => return parseTSExportAssignment(parser, start),
@@ -315,10 +328,10 @@ pub fn parseExportDeclaration(parser: *Parser, body: Parser.BodyKind) Error!?ast
     };
 
     return switch (parser.current_token.tag) {
-        .default => parseExportDefaultDeclaration(parser, start, body),
+        .default => parseExportDefaultDeclaration(parser, start, body, modifiers, decorators),
         .star => parseExportAllDeclaration(parser, start, .value),
         .left_brace => parseExportNamedFromClause(parser, start, .value),
-        else => parseExportWithDeclaration(parser, start, body),
+        else => parseExportWithDeclaration(parser, start, body, modifiers),
     };
 }
 
@@ -346,13 +359,29 @@ fn parseExportDefaultDeclaration(
     parser: *Parser,
     start: u32,
     body: Parser.BodyKind,
+    leading: ExportDecorators,
+    decorators: *ast.IndexRange,
 ) Error!?ast.NodeIndex {
     _ = try parser.take(.default) orelse return null;
     // `default` 自己的末尾：表达式缺失时 tsc 的语句就到这里（`export default }` 的
     // TS1319 覆盖 `export` 到 `default` 这一段）
     const default_end = parser.prev_token_end;
+    var modifiers = leading;
+    if (parser.at(.at)) {
+        if (comptime dialect.has(.expression)) {
+            if (try dialect.at(.expression, parser, .{})) |claimed| {
+                const first = claimed orelse return null;
+                const expression = try expressions.parseExpressionFrom(parser, first, .Assignment, .{});
+                return try finishDefaultExport(parser, start, default_end, true, expression);
+            }
+        }
+        modifiers = try parseExportDecorators(parser, leading) orelse return null;
+        decorators.* = modifiers.items;
+    }
     const tag = parser.current_token.tag;
     const declaration_start = parser.current_token.span.start;
+    var expression_start = start;
+    if (leading.items.len != 0) expression_start = parser.tree.span(parser.tree.extra(leading.items)[0]).start;
 
     var is_expression = false;
     const parsed = try blk: {
@@ -374,20 +403,15 @@ fn parseExportDefaultDeclaration(
 
         const options: class.ParseClassOptions = .{
             .is_default_export = true,
+            .decorators = modifiers.items,
             .placement = ts.placementOf(body),
             .exported = true,
         };
-        if (tag == .class) break :blk class.parseClass(parser, options, null);
-        if (tag == .at) {
-            if (comptime dialect.has(.expression)) {
-                if (try dialect.at(.expression, parser, .{})) |claimed| {
-                    is_expression = true;
-                    const first = claimed orelse return null;
-                    const precedence = ast.Precedence.Assignment;
-                    break :blk expressions.parseExpressionFrom(parser, first, precedence, .{});
-                }
-            }
-            break :blk class.parseDecoratedClass(parser, options);
+        if (tag == .class or (parser.tree.isTs() and
+            ((tag == .abstract and modifiers.items.len != 0) or (tag == .declare and modifiers.after != null)) and
+            class.isClassModifiersNext(parser)))
+        {
+            break :blk class.parseClass(parser, options, modifiers.classStart());
         }
 
         if (parser.tree.isTs()) {
@@ -404,9 +428,12 @@ fn parseExportDefaultDeclaration(
         }
 
         is_expression = true;
-        // 起不了表达式的标记先按共享的那条分类判（TS1109 + 语句停在 `default` 末尾），
-        // 与装饰器 / `declare` 入口同一个事实、同一处判定
-        if (try ts.parseMissingDefaultExport(parser, start, default_end)) |statement| return statement;
+        if (modifiers.after != null) {
+            try statements.reportDeclarationExpected(parser, modifiers.items);
+            decorators.* = .empty;
+            return try finishDefaultExport(parser, expression_start, default_end, true, null);
+        }
+        if (try ts.parseMissingDefaultExport(parser, expression_start, default_end)) |statement| return statement;
         break :blk expressions.parseAssignment(parser);
     };
     // 表达式缺失（`export default }`）：tsc 只报表达式那条错误，语句本身仍然进树——模块
@@ -414,7 +441,7 @@ fn parseExportDefaultDeclaration(
     // 名字节点零宽，落在 `default` 之后：tsc 的语句到那里为止，名字也让 TS2714 自然让位。
     return @as(?ast.NodeIndex, try finishDefaultExport(
         parser,
-        start,
+        if (is_expression) expression_start else start,
         default_end,
         is_expression,
         parsed,
@@ -534,7 +561,6 @@ fn parseExportNamedFromClause(
     }
 
     return parser.finishStatement(start, .{ .export_named_declaration = .{
-        .declaration = .null,
         .specifiers = specifiers,
         .source = source,
         .attributes = attributes,
@@ -546,18 +572,31 @@ fn parseExportWithDeclaration(
     parser: *Parser,
     start: u32,
     body: Parser.BodyKind,
+    decorators: ExportDecorators,
 ) Error!?ast.NodeIndex {
     const is_ts = parser.tree.isTs();
     const missing_declaration = "Expected a declaration after 'export'";
 
+    if (decorators.items.len != 0 and (parser.at(.class) or
+        (is_ts and (parser.at(.declare) or parser.at(.abstract)) and class.isClassModifiersNext(parser))))
+    {
+        const declaration = try class.parseClass(parser, .{
+            .decorators = decorators.items,
+            .placement = ts.placementOf(body),
+            .exported = true,
+        }, decorators.classStart()) orelse return null;
+        return try addExportSingleDeclaration(parser, start, declaration, .value, .empty);
+    }
+
     if (ts.isStartOfDeclaration(parser)) {
         // 这条路径上语句的第一个标记是 `export`，位置错误锚在它上面
+        var inner_decorators: ast.IndexRange = .empty;
         const declaration = try ts.parseTsDeclaration(parser, ts.placementOf(body), start, .{
             .start = start,
             .end = start + @as(u32, "export".len),
-        }) orelse return null;
+        }, &inner_decorators) orelse return null;
         const export_kind = exportKindForDeclaration(parser, declaration);
-        return try addExportNamedDeclaration(parser, start, declaration, export_kind);
+        return try addExportSingleDeclaration(parser, start, declaration, export_kind, decorators.items);
     }
 
     const declaration = try switch (parser.current_token.tag) {
@@ -568,10 +607,16 @@ fn parseExportWithDeclaration(
             break :blk functions.parseFunction(parser, .{ .is_async = true }, async_start);
         },
         .class => class.parseClass(parser, .{}, null),
-        .at => class.parseDecoratedClass(parser, .{
-            .placement = ts.placementOf(body),
-            .exported = true,
-        }),
+        .using => if (decorators.items.len != 0)
+            variables.parseVariableDeclaration(parser, .{}, null)
+        else
+            return parser.failExpected(missing_declaration, .{}),
+        .await => blk: {
+            if (decorators.items.len == 0 or !variables.isAwaitUsingDeclarationAhead(parser))
+                return parser.failExpected(missing_declaration, .{});
+            const await_start = try parser.take(.await) orelse return null;
+            break :blk variables.parseVariableDeclaration(parser, .{ .await_using = true }, await_start);
+        },
         .import => if (is_ts)
             parseImportDeclaration(parser, null, start)
         else
@@ -601,38 +646,42 @@ fn parseExportWithDeclaration(
         );
     }
 
-    return try addExportNamedDeclaration(parser, start, declaration, .value);
+    return try addExportSingleDeclaration(parser, start, declaration, .value, decorators.items);
 }
 
-fn addExportNamedDeclaration(
+fn addExportSingleDeclaration(
     parser: *Parser,
     start: u32,
     declaration: ast.NodeIndex,
     export_kind: ast.ImportOrExportKind,
+    decorators: ast.IndexRange,
 ) Error!ast.NodeIndex {
-    return parser.finishAt(start, declaration, .{ .export_named_declaration = .{
+    return parser.finishAt(start, declaration, .{ .export_single_declaration = .{
+        .decorators = decorators,
         .declaration = declaration,
-        .specifiers = .empty,
-        .source = .null,
-        .attributes = .empty,
         .export_kind = export_kind,
     } });
 }
 
-pub fn parseExportDecorated(
-    parser: *Parser,
-    decorators: ast.IndexRange,
-    body: Parser.BodyKind,
-) Error!?ast.NodeIndex {
-    std.debug.assert(decorators.len > 0);
-    const start = try parser.take(.@"export") orelse return null;
-    const is_default = try parser.eat(.default) orelse return null;
+const ExportDecorators = struct {
+    items: ast.IndexRange,
+    after: ?u32 = null,
+    before: bool = false,
 
-    var class_decorators = decorators;
-    if (parser.at(.at)) {
-        class_decorators = try class.parseDecorators(parser, decorators) orelse return null;
+    fn classStart(self: ExportDecorators) ?u32 {
+        return if (self.before) null else self.after;
+    }
+};
+
+noinline fn parseExportDecorators(parser: *Parser, leading: ExportDecorators) Error!?ExportDecorators {
+    const after = leading.after orelse parser.current_token.span.start;
+    const items = try class.parseDecorators(parser, leading.items) orelse return null;
+    const before = leading.after == null and leading.items.len != 0;
+    if (before and (parser.at(.class) or
+        (parser.tree.isTs() and (parser.at(.declare) or parser.at(.abstract)) and class.isClassModifiersNext(parser))))
+    {
         try parser.report(
-            parser.tree.span(parser.tree.extra(class_decorators)[decorators.len]),
+            parser.tree.span(parser.tree.extra(items)[leading.items.len]),
             "Decorators may not appear after 'export' or 'export default' if they " ++
                 "also appear before 'export'.",
             .{
@@ -641,26 +690,7 @@ pub fn parseExportDecorated(
             },
         );
     }
-
-    if (!parser.at(.class) and !(parser.tree.isTs() and class.isClassModifiersNext(parser))) {
-        return parser.failExpected("Expected 'class' after the decorators", .{});
-    }
-
-    const declaration = try class.parseClass(
-        parser,
-        .{
-            .is_default_export = is_default,
-            .decorators = class_decorators,
-            .placement = ts.placementOf(body),
-            .exported = true,
-        },
-        null,
-    ) orelse return null;
-
-    if (!is_default) return try addExportNamedDeclaration(parser, start, declaration, .value);
-    return try parser.finishAt(start, declaration, .{
-        .export_default_declaration = .{ .declaration = declaration },
-    });
+    return .{ .items = items, .after = after, .before = before or leading.before };
 }
 
 fn exportKindForDeclaration(parser: *Parser, declaration: ast.NodeIndex) ast.ImportOrExportKind {

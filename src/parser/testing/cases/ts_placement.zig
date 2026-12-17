@@ -97,8 +97,8 @@ fn exportedClass(tree: *const ast.Tree) !Exported {
     while (i < tree.nodes.len) : (i += 1) {
         const node: ast.NodeIndex = @fromBackingInt(i);
         const data = tree.data(node);
-        if (std.meta.activeTag(data) != .export_named_declaration) continue;
-        const named = data.export_named_declaration;
+        if (std.meta.activeTag(data) != .export_single_declaration) continue;
+        const named = data.export_single_declaration;
         if (named.declaration == .null) continue;
         const declaration = tree.data(named.declaration);
         if (std.meta.activeTag(declaration) != .class or found != null) {
@@ -822,41 +822,36 @@ test "a declared default export after a decorator is an expression" {
         &.{.{ .start = 14, .end = 42, .code = 1319, .message = default_in_namespace }},
     );
 
-    // 装饰器贴在非 class 声明上：tsc 只报 TS1206，锚第一个装饰器的 `@`。文件顶层没有
-    // 别的位置规则，所以那条默认导出表达式在这里也报它
-    const decorators_here = "Decorators are not valid here.";
+    // 装饰器的合法位置取决于编译器选项，不由 parser 判定。
     try expectDiagnostics(
         "decorated variable declaration",
         "@d var x = 1;\n",
         .{ .lang = .ts },
-        &.{.{ .start = 0, .end = 1, .code = 1206, .message = decorators_here }},
+        &.{},
     );
     try expectDiagnostics(
         "decorated function declaration",
         "namespace N { @d function f() {} }\n",
         .{ .lang = .ts },
-        &.{.{ .start = 14, .end = 15, .code = 1206, .message = decorators_here }},
+        &.{},
     );
     try expectDiagnostics(
         "decorated default export at the top level",
         "@d export default declare;\n",
         .{ .lang = .ts },
-        &.{.{ .start = 0, .end = 1, .code = 1206, .message = decorators_here }},
+        &.{},
     );
-    // `.js` 里同一条来自 parser：锚整个装饰器
     try expectDiagnostics(
         "decorated variable declaration in JavaScript",
         "@d var x = 1;\n",
         .{ .lang = .js },
-        &.{.{ .start = 0, .end = 2, .code = 1206, .message = decorators_here }},
+        &.{},
     );
-    // `.js` 的 TS1206 是 parser 的规则，`with` 的 body 里照报：tsc 的 binder 闸门只管
-    // 它自己那批（下面那条负例是同一道闸门的 TS 一侧）
     try expectDiagnostics(
         "decorated variable declaration in a JavaScript with body",
         "with ({}) { @d const n = 0; }\n",
         .{ .lang = .js },
-        &.{.{ .start = 12, .end = 14, .code = 1206, .message = decorators_here }},
+        &.{},
     );
     // 负例自证：`with` 的 body 里 binder 不跑，这条一条都不报（同一条判据见
     // `skipsEarlyErrors` 的其它调用点）
@@ -3580,24 +3575,19 @@ test "a batch of nested declarations reports one modifier error each" {
         }},
     );
 
-    // `.js` 的 TS1206 是 tsc 的 jsDiagnostic：它既不让位（下面这条），也不触发闸门。
-    // 同一份输入在 TS 里是 checker 的 grammar 规则，有解析错误时让位（再下一条）。
     try expectDiagnostics(
-        "a javascript decorator survives a later parse error",
+        "a decorated JavaScript declaration keeps the later parse error",
         "@tag function f() {}\nconst malformed = ;\n",
         .{ .lang = .js },
-        &.{
-            .{ .start = 0, .end = 4, .code = 1206, .message = "Decorators are not valid here." },
-            .{
-                .start = 39,
-                .end = 40,
-                .code = 0,
-                .message = "Expected an expression, but found ';'",
-            },
-        },
+        &.{.{
+            .start = 39,
+            .end = 40,
+            .code = 0,
+            .message = "Expected an expression, but found ';'",
+        }},
     );
     try expectDiagnostics(
-        "a typescript decorator yields to a later parse error",
+        "a decorated TypeScript declaration keeps the later parse error",
         "@tag function f() {}\nconst malformed = ;\n",
         .{ .lang = .ts },
         &.{.{
