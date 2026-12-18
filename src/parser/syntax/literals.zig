@@ -226,6 +226,19 @@ pub inline fn parseBindingIdentifier(parser: *Parser) Error!?ast.NodeIndex {
     );
 }
 
+/// 把出现在只允许绑定名的位置（变量声明、参数）的私有名保成绑定标识符。
+/// 仅用于恢复：位置错误由调用方报告。
+pub inline fn parsePrivateBindingIdentifier(parser: *Parser) Error!?ast.NodeIndex {
+    std.debug.assert(parser.current_token.tag == .private_identifier);
+    const token = parser.current_token;
+    try parser.advance() orelse return null;
+
+    return try parser.tree.addNode(
+        .{ .binding_identifier = .{ .name = try parser.identifierName(token) } },
+        token.span,
+    );
+}
+
 pub inline fn parsePrivateIdentifier(parser: *Parser) Error!?ast.NodeIndex {
     std.debug.assert(parser.at(.private_identifier));
     const token = parser.current_token;

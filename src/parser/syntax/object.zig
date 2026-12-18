@@ -163,9 +163,17 @@ pub fn parsePropertyKey(
         try literals.parseStringLiteral(parser) orelse return null
     else if (token.tag.isNumericLiteral())
         try literals.parseNumericLiteral(parser) orelse return null
-    else if (owner == .class and token.tag == .private_identifier)
-        try literals.parsePrivateIdentifier(parser) orelse return null
-    else {
+    else if (token.tag == .private_identifier) blk: {
+        // 私有名只在 class body 里合法。先保成名字，让成员、对象字面量和后续语句都进 AST，
+        // 再报告位置错误而不是让整个外围结构失败（tsc 报 TS18016 并继续检查）。
+        const name = try literals.parsePrivateIdentifier(parser) orelse return null;
+        if (owner != .class) try parser.report(
+            parser.tree.span(name),
+            "Private identifiers are not allowed outside class bodies",
+            .{ .help = "Move the private name into a class body, or use a normal property name" },
+        );
+        break :blk name;
+    } else {
         const message, const help = switch (owner) {
             .object => .{
                 "Expected a property name",

@@ -381,6 +381,16 @@ fn parseEnumMemberName(parser: *Parser) Error!?struct { ast.NodeIndex, bool } {
             if (token.tag.isIdentifierLike()) {
                 return .{ try literals.parseIdentifierName(parser) orelse return null, false };
             }
+            if (token.tag == .private_identifier) {
+                // tsc 保住私有名并报 TS18024，枚举体和后续语句仍继续解析（issue #9）。
+                const id = try literals.parsePrivateIdentifier(parser) orelse return null;
+                try parser.report(
+                    parser.tree.span(id),
+                    "An enum member cannot be named with a private identifier",
+                    .{ .help = "Name the member with an identifier or a string literal" },
+                );
+                return .{ id, false };
+            }
             if (token.tag.isNumericLiteral()) {
                 try reportEnumMemberNumericName(parser, token.span);
             } else {
