@@ -137,6 +137,24 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
       for (const options of variants) expect(agrees(source, options)).toBeNull();
     }
   });
+
+  test("agrees with WebAssembly on missing initializers through reanalysis and print", () => {
+    const sources = [
+      `let x = ;\nlet y = , z = 1;\nlet plain;`,
+      `function f() { let x = }\nconst after = 1;`,
+      `let x = /*c*/ ;`,
+      `for (let x = ;;) {}`,
+      `for (let v of []) {}\nfor (const k in {}) {}`,
+      `let eof =`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+  });
 });
 
 test("only runtimes with the node condition load an addon, each from its own package", () => {

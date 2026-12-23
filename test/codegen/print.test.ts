@@ -616,6 +616,36 @@ test("an unnamed enum declaration keeps its comments through print", () => {
   expect(gen(once)).toBe(once);
 });
 
+test("a missing initializer keeps its equals and commas through print", () => {
+  const source = `let x = ;\nlet y = , z = 1;\nlet plain;`;
+  expect(gen(source)).toMatchInlineSnapshot(`
+      "let x = ;
+      let y = , z = 1;
+      let plain;"
+    `);
+  const once = gen(source);
+  expect(gen(once)).toBe(once);
+});
+
+test("a missing initializer keeps a leading comment through print", () => {
+  const source = `let x = /*c*/ ;`;
+  expect(gen(source)).toMatchInlineSnapshot(`"let x = /*c*/ ;"`);
+  const once = gen(source);
+  expect(gen(once)).toBe(once);
+});
+
+test("a missing initializer at a block end keeps the block through print", () => {
+  const source = `function f() { let x = }\nconst after = 1;`;
+  expect(gen(source)).toMatchInlineSnapshot(`
+      "function f() {
+        let x = ;
+      }
+      const after = 1;"
+    `);
+  const once = gen(source);
+  expect(gen(once)).toBe(once);
+});
+
 test("a misplaced deferred clause keeps its phase and specifiers through print", () => {
   const shape = (source: string) => {
     const decl = parse(source, { path: "input.ts" }).program.body.filter(is.ImportDeclaration)[0]!;
