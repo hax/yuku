@@ -1351,6 +1351,21 @@ pub const MetaProperty = struct {
     meta: NodeIndex,
     /// `identifier_name`.
     property: NodeIndex,
+
+    /// 两个名字都按解码后的标识符比较；无效的恢复节点不算。
+    pub inline fn isNamed(
+        self: MetaProperty,
+        tree: *const Tree,
+        meta_name: []const u8,
+        property_name: []const u8,
+    ) bool {
+        if (self.meta == .null or self.property == .null) return false;
+        const meta = tree.data(self.meta);
+        const property = tree.data(self.property);
+        if (meta != .identifier_name or property != .identifier_name) return false;
+        return std.mem.eql(u8, tree.string(meta.identifier_name.name), meta_name) and
+            std.mem.eql(u8, tree.string(property.identifier_name.name), property_name);
+    }
 };
 
 /// Whether an import or export is type-only, as in `import type`.

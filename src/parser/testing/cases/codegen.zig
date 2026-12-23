@@ -78,6 +78,20 @@ test "an empty regular expression pattern prints as an empty group" {
         "<a b=\"&amp;\" c=\"&amp;\">&copy;&#10;<i>old</i></a>;");
 }
 
+test "a recovered wrong meta property prints its property spelling" {
+    for ([_][]const u8{
+        "import.foo;",
+        "import.#meta;",
+        "new.foo;",
+        "new.#target;",
+    }) |text| {
+        var tree = try parser.parse(testing.allocator, text, .{ .lang = .js });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        try expectPrinted(&tree, text);
+    }
+}
+
 test "a printing problem reports at the emit layer" {
     var tree = try parser.parse(testing.allocator, "[[[[[[1]]]]]];", .{});
     defer tree.deinit();

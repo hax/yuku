@@ -383,9 +383,7 @@ const Collector = struct {
                     });
                 },
                 .meta_property => |meta| {
-                    if (meta.meta == .null or tree.data(meta.meta) != .identifier_name) continue;
-                    const head = tree.string(tree.data(meta.meta).identifier_name.name);
-                    if (std.mem.eql(u8, head, "import")) self.flags.uses_import_meta = true;
+                    if (meta.isNamed(tree, "import", "meta")) self.flags.uses_import_meta = true;
                 },
                 else => {},
             }

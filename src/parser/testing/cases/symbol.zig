@@ -1194,3 +1194,72 @@ test "legal update forms are unchanged" {
     const body = broken.extra(broken.data(broken.root).program.body);
     try testing.expectEqual(@as(usize, 2), body.len);
 }
+
+test "wrong meta property names keep their node without meta semantics" {
+    const Case = struct { source: []const u8, name: []const u8, diagnostics: usize };
+    for ([_]Case{
+        .{ .source = "import.meta;", .name = "meta", .diagnostics = 0 },
+        .{ .source = "import.foo;", .name = "foo", .diagnostics = 1 },
+        .{ .source = "import.#meta;", .name = "#meta", .diagnostics = 1 },
+        .{ .source = "new.target;", .name = "target", .diagnostics = 1 },
+        .{ .source = "new.foo;", .name = "foo", .diagnostics = 1 },
+        .{ .source = "new.#target;", .name = "#target", .diagnostics = 1 },
+    }) |item| {
+        var a = try helpers.analyzeAllowErrors(item.source, .{
+            .lang = .js,
+            .source_type = .module,
+        });
+        defer a.deinit();
+        try testing.expectEqual(item.diagnostics, a.tree.diagnostics.items.len);
+
+        var metas: usize = 0;
+        for (a.tree.nodes.items(.data)) |data| switch (data) {
+            .meta_property => |meta| {
+                metas += 1;
+                const property = a.tree.data(meta.property);
+                try testing.expect(property == .identifier_name);
+                try testing.expectEqualStrings(
+                    item.name,
+                    a.tree.string(property.identifier_name.name),
+                );
+            },
+            else => {},
+        };
+        try testing.expectEqual(@as(usize, 1), metas);
+
+        const records = try semantic.module_record.collect(&a.tree, &a.sem);
+        try testing.expectEqual(
+            std.mem.eql(u8, item.source, "import.meta;"),
+            records.flags.uses_import_meta,
+        );
+    }
+
+    // 错名 import 只保留恢复节点，不是模块事实，也不触发定位规则。
+    for ([_][]const u8{ "import.foo;", "import.#meta;" }) |source| {
+        var a = try helpers.analyzeAllowErrors(source, .{
+            .lang = .js,
+            .source_type = .script,
+        });
+        defer a.deinit();
+        try testing.expectEqual(@as(usize, 1), a.tree.diagnostics.items.len);
+        try testing.expectEqual(ast.SourceType.script, a.tree.source_type);
+        const records = try semantic.module_record.collect(&a.tree, &a.sem);
+        try testing.expect(!records.flags.uses_import_meta);
+    }
+
+    // 转义拼写仍走未恢复的现有失败路径（不留下节点）。
+    var escaped = try helpers.analyzeAllowErrors("import.m\\u0065ta;", .{
+        .lang = .js,
+        .source_type = .module,
+    });
+    defer escaped.deinit();
+    try testing.expectEqual(@as(usize, 1), escaped.tree.diagnostics.items.len);
+    try testing.expect(
+        std.mem.indexOf(u8, escaped.tree.diagnostics.items[0].message, "not a valid meta-property") !=
+            null,
+    );
+    for (escaped.tree.nodes.items(.data)) |data| switch (data) {
+        .meta_property => return error.EscapedMetaPropertyRecovered,
+        else => {},
+    };
+}
