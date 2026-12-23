@@ -260,7 +260,7 @@ error: Expected ';' after the statement, but found '{'
 error: Default imports are not allowed in a deferred import
    |
  1 | import defer from from "x";
-   |        ^^^^^
+   |        ^^^^^^^^^^
  2 | 
    |
    = help: Use a namespace import, such as 'import defer * as ns from "m"'

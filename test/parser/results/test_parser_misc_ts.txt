@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       122/122 (100.00%)
+Passed:       123/123 (100.00%)
 Failed:       0
-AST mismatch: 0/122
+AST mismatch: 0/123
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -265,6 +265,16 @@ error: Expected ')' to close the call arguments, but found ':'
  2 | 
    |
    = help: Separate the arguments with ','
+
+
+✓ test/parser/misc/ts/import-defer-misplaced-clauses.module.ts
+error: Named imports are not allowed in a deferred import
+   |
+ 1 | import defer { foo } from "m";
+   |        ^^^^^^^^^^^^^
+ 2 | import defer bar from "m";
+   |
+   = help: Use a namespace import, such as 'import defer * as ns from "m"'
 
 
 ✓ test/parser/misc/ts/import-export-in-namespace.ts

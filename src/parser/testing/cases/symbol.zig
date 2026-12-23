@@ -716,3 +716,128 @@ test "every allocation failure returns an error" {
         break;
     }
 }
+
+// R05：`import defer` 后错位的命名/默认 clause 不再毁掉整条 import，读完
+// clause 后按整段 `defer <clause>` 报 TS18059 / TS18058（D0 layer/code 契约）。
+test "a misplaced deferred clause keeps the import and its bindings" {
+    const source = "import defer { foo } from \"m\";\nconst after = 1;";
+    var tree = try parser.parse(testing.allocator, source, .{
+        .lang = .ts,
+        .source_type = .module,
+    });
+    defer tree.deinit();
+
+    // import 与后继声明都从 program 可达
+    const body = tree.extra(tree.data(tree.root).program.body);
+    try testing.expectEqual(@as(usize, 2), body.len);
+    const declaration = tree.data(body[0]);
+    try testing.expect(declaration == .import_declaration);
+    try testing.expectEqual(ast.ImportPhase.@"defer", declaration.import_declaration.phase.?);
+
+    // 命名 clause 的绑定还在
+    const specifiers = tree.extra(declaration.import_declaration.specifiers);
+    try testing.expectEqual(@as(usize, 1), specifiers.len);
+    const specifier = tree.data(specifiers[0]);
+    try testing.expect(specifier == .import_specifier);
+    const foo = tree.data(specifier.import_specifier.local);
+    try testing.expectEqualStrings("foo", tree.string(foo.binding_identifier.name));
+
+    const statement = tree.data(body[1]);
+    try testing.expect(statement == .variable_declaration);
+    const declarator = tree.data(tree.extra(statement.variable_declaration.declarators)[0]);
+    const after = tree.data(declarator.variable_declarator.id);
+    try testing.expectEqualStrings("after", tree.string(after.binding_identifier.name));
+
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    const diagnostic = tree.diagnostics.items[0];
+    try testing.expectEqualStrings(
+        "Named imports are not allowed in a deferred import",
+        diagnostic.message,
+    );
+    try testing.expectEqual(@as(u32, 7), diagnostic.span.start);
+    try testing.expectEqual(@as(u32, 20), diagnostic.span.end);
+    try testing.expectEqual(ast.Layer.syntax, diagnostic.layer);
+    try testing.expectEqual(@as(u16, 18059), diagnostic.code);
+}
+
+// tsc 圈整段 `defer <clause>`（TS18059 / TS18058），从 `defer` 起到 clause 末尾。
+test "a misplaced deferred clause reports the clause span" {
+    const cases = [_]struct { source: []const u8, end: u32, code: u16 }{
+        .{ .source = "import defer { foo } from \"m\";\n", .end = 20, .code = 18059 },
+        .{ .source = "import defer foo from \"m\";\n", .end = 16, .code = 18058 },
+        .{ .source = "import defer foo, { a } from \"m\";\n", .end = 23, .code = 18058 },
+    };
+    for (cases) |case| {
+        var tree = try parser.parse(testing.allocator, case.source, .{
+            .lang = .ts,
+            .source_type = .module,
+        });
+        defer tree.deinit();
+        const body = tree.extra(tree.data(tree.root).program.body);
+        const declaration = tree.data(body[0]);
+        try testing.expectEqual(ast.ImportPhase.@"defer", declaration.import_declaration.phase.?);
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        const diagnostic = tree.diagnostics.items[0];
+        try testing.expectEqual(@as(u32, 7), diagnostic.span.start);
+        try testing.expectEqual(case.end, diagnostic.span.end);
+        try testing.expectEqual(case.code, diagnostic.code);
+        try testing.expectEqual(ast.Layer.syntax, diagnostic.layer);
+    }
+}
+
+// 合法 `* as` 与名为 `defer` 的默认导入、普通 import 都不误报。
+test "a legal deferred import and a binding named defer report nothing" {
+    const cases = [_]struct { source: []const u8, phase: ?ast.ImportPhase }{
+        .{ .source = "import defer * as ns from \"m\";\n", .phase = .@"defer" },
+        .{ .source = "import defer from \"m\";\n", .phase = null },
+        .{ .source = "import defer, { a } from \"m\";\n", .phase = null },
+        .{ .source = "import { defer } from \"m\";\n", .phase = null },
+    };
+    for (cases) |case| {
+        var tree = try parser.parse(testing.allocator, case.source, .{
+            .lang = .ts,
+            .source_type = .module,
+        });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+        const body = tree.extra(tree.data(tree.root).program.body);
+        try testing.expectEqual(case.phase, tree.data(body[0]).import_declaration.phase);
+    }
+
+    // 默认绑定落进 defer 分支时仍报 18058，span 盖住 `defer from`
+    var binding = try parser.parse(testing.allocator, "import defer from from \"m\";\n", .{
+        .lang = .ts,
+        .source_type = .module,
+    });
+    defer binding.deinit();
+    const body = binding.extra(binding.data(binding.root).program.body);
+    try testing.expectEqual(
+        @as(?ast.ImportPhase, .@"defer"),
+        binding.data(body[0]).import_declaration.phase,
+    );
+    try testing.expectEqual(@as(usize, 1), binding.diagnostics.items.len);
+    const diagnostic = binding.diagnostics.items[0];
+    try testing.expectEqual(@as(u32, 7), diagnostic.span.start);
+    try testing.expectEqual(@as(u32, 17), diagnostic.span.end);
+    try testing.expectEqual(@as(u16, 18058), diagnostic.code);
+}
+
+// 没有全文件闸门：解析错误与错位规则各自报各自的。
+test "a misplaced deferred clause reports beside a parse error" {
+    const source = "import defer { foo } from \"m\";\nconst malformed = ;";
+    var tree = try parser.parse(testing.allocator, source, .{
+        .lang = .ts,
+        .source_type = .module,
+    });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    try testing.expectEqualStrings(
+        "Named imports are not allowed in a deferred import",
+        tree.diagnostics.items[0].message,
+    );
+    try testing.expectEqual(@as(u16, 18059), tree.diagnostics.items[0].code);
+    try testing.expectEqualStrings(
+        "Expected an expression, but found ';'",
+        tree.diagnostics.items[1].message,
+    );
+}
