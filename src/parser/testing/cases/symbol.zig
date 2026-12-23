@@ -130,6 +130,19 @@ test "member resolves a qualified name across merged bodies" {
     try testing.expectEqual(@as(?SymbolId, null), a.sem.member(plain, "plain", .value));
 }
 
+test "an unnamed enum body does not attach to a body-less namespace" {
+    var a = try helpers.analyzeAllowErrors(
+        \\namespace N { export const x = 1 }
+        \\declare namespace N;
+        \\enum { A }
+    , .{ .lang = .ts });
+    defer a.deinit();
+
+    const n = (try a.symbolNamed("N")).id;
+    try testing.expectEqual(@as(?SymbolId, null), a.sem.member(n, "A", .type));
+    try testing.expectEqual((try a.symbolNamed("x")).id, a.sem.member(n, "x", .value).?);
+}
+
 const CtxProbeVisitor = struct {
     saw_probe: bool = false,
     saw_type_ref: bool = false,

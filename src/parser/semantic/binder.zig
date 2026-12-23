@@ -1130,6 +1130,14 @@ pub const SymbolTracker = struct {
             .binding_identifier => {
                 const id = data.binding_identifier;
                 const flags = self.pending.flags;
+                // 缺名恢复的零宽空名占位（如缺名 enum 的 id）不建符号；enum 成员
+                // 作用域由 ts_enum_body 自建，成员与初值引用的归属不受影响。
+                // 不设 body_owner；清掉前一个无体 namespace 可能留下的悬留 owner，
+                // 避免 enum 体被挂到那个符号上
+                if (isEmptyNamePlaceholder(self.tree, index)) {
+                    self.body_owner = .none;
+                    return;
+                }
                 // in a type, only type parameters and parameters declare
                 if (type_position and !flags.type_parameter and !flags.parameter) return;
 
@@ -1864,6 +1872,16 @@ pub fn isSimpleCatch(tree: *const ast.Tree, scope: sc.Scope) bool {
         } else return true,
         else => unreachable,
     }
+}
+
+/// 缺名恢复的零宽空名占位（如缺名 enum 的 id）：空名且零宽的
+/// `binding_identifier`。按节点种类与跨度判断，不按名字长度一刀切——合法的
+/// 空字符串键成员（`enum E { "" = 1 }`）是 `string_literal`，跨度非零。
+pub fn isEmptyNamePlaceholder(tree: *const ast.Tree, node: NodeIndex) bool {
+    if (tree.data(node) != .binding_identifier) return false;
+    const span = tree.span(node);
+    return span.start == span.end and
+        tree.string(tree.data(node).binding_identifier.name).len == 0;
 }
 
 /// Whether a declaration module without export statements exports all but its imports.

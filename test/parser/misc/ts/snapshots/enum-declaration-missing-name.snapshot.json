@@ -1,0 +1,499 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 378,
+    "sourceType": "module",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSEnumDeclaration",
+        "start": 85,
+        "end": 102,
+        "id": {
+          "type": "Identifier",
+          "start": 89,
+          "end": 89,
+          "name": "",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "body": {
+          "type": "TSEnumBody",
+          "start": 90,
+          "end": 102,
+          "members": [
+            {
+              "type": "TSEnumMember",
+              "start": 92,
+              "end": 93,
+              "id": {
+                "type": "Identifier",
+                "start": 92,
+                "end": 93,
+                "name": "A",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "initializer": null,
+              "computed": false
+            },
+            {
+              "type": "TSEnumMember",
+              "start": 95,
+              "end": 100,
+              "id": {
+                "type": "Identifier",
+                "start": 95,
+                "end": 96,
+                "name": "B",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "initializer": {
+                "type": "Identifier",
+                "start": 99,
+                "end": 100,
+                "name": "A",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "computed": false
+            }
+          ]
+        },
+        "const": false,
+        "declare": false
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 103,
+        "end": 127,
+        "declaration": {
+          "type": "TSEnumDeclaration",
+          "start": 110,
+          "end": 127,
+          "id": {
+            "type": "Identifier",
+            "start": 114,
+            "end": 114,
+            "name": "",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "body": {
+            "type": "TSEnumBody",
+            "start": 115,
+            "end": 127,
+            "members": [
+              {
+                "type": "TSEnumMember",
+                "start": 117,
+                "end": 118,
+                "id": {
+                  "type": "Identifier",
+                  "start": 117,
+                  "end": 118,
+                  "name": "A",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "initializer": null,
+                "computed": false
+              },
+              {
+                "type": "TSEnumMember",
+                "start": 120,
+                "end": 125,
+                "id": {
+                  "type": "Identifier",
+                  "start": 120,
+                  "end": 121,
+                  "name": "B",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "initializer": {
+                  "type": "Identifier",
+                  "start": 124,
+                  "end": 125,
+                  "name": "A",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "computed": false
+              }
+            ]
+          },
+          "const": false,
+          "declare": false
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "EmptyStatement",
+        "start": 127,
+        "end": 128
+      },
+      {
+        "type": "TSEnumDeclaration",
+        "start": 163,
+        "end": 181,
+        "id": {
+          "type": "Identifier",
+          "start": 175,
+          "end": 175,
+          "name": "",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "body": {
+          "type": "TSEnumBody",
+          "start": 176,
+          "end": 181,
+          "members": [
+            {
+              "type": "TSEnumMember",
+              "start": 178,
+              "end": 179,
+              "id": {
+                "type": "Identifier",
+                "start": 178,
+                "end": 179,
+                "name": "A",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "initializer": null,
+              "computed": false
+            }
+          ]
+        },
+        "const": false,
+        "declare": true
+      },
+      {
+        "type": "TSEnumDeclaration",
+        "start": 182,
+        "end": 198,
+        "id": {
+          "type": "Identifier",
+          "start": 192,
+          "end": 192,
+          "name": "",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "body": {
+          "type": "TSEnumBody",
+          "start": 193,
+          "end": 198,
+          "members": [
+            {
+              "type": "TSEnumMember",
+              "start": 195,
+              "end": 196,
+              "id": {
+                "type": "Identifier",
+                "start": 195,
+                "end": 196,
+                "name": "A",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "initializer": null,
+              "computed": false
+            }
+          ]
+        },
+        "const": true,
+        "declare": false
+      },
+      {
+        "type": "TSEnumDeclaration",
+        "start": 233,
+        "end": 250,
+        "id": {
+          "type": "Identifier",
+          "start": 238,
+          "end": 239,
+          "name": "E",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "body": {
+          "type": "TSEnumBody",
+          "start": 240,
+          "end": 250,
+          "members": [
+            {
+              "type": "TSEnumMember",
+              "start": 242,
+              "end": 248,
+              "id": {
+                "type": "Literal",
+                "start": 242,
+                "end": 244,
+                "value": "",
+                "raw": "\"\""
+              },
+              "initializer": {
+                "type": "Literal",
+                "start": 247,
+                "end": 248,
+                "value": 1,
+                "raw": "1"
+              },
+              "computed": false
+            }
+          ]
+        },
+        "const": false,
+        "declare": false
+      },
+      {
+        "type": "TSEnumDeclaration",
+        "start": 251,
+        "end": 262,
+        "id": {
+          "type": "Identifier",
+          "start": 256,
+          "end": 259,
+          "name": "123",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "body": {
+          "type": "TSEnumBody",
+          "start": 260,
+          "end": 262,
+          "members": []
+        },
+        "const": false,
+        "declare": false
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 322,
+        "end": 339,
+        "declaration": {
+          "type": "TSEnumDeclaration",
+          "start": 329,
+          "end": 339,
+          "id": {
+            "type": "Identifier",
+            "start": 333,
+            "end": 333,
+            "name": "",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "body": {
+            "type": "TSEnumBody",
+            "start": 334,
+            "end": 339,
+            "members": [
+              {
+                "type": "TSEnumMember",
+                "start": 336,
+                "end": 337,
+                "id": {
+                  "type": "Identifier",
+                  "start": 336,
+                  "end": 337,
+                  "name": "A",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "initializer": null,
+                "computed": false
+              }
+            ]
+          },
+          "const": false,
+          "declare": false
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "EmptyStatement",
+        "start": 339,
+        "end": 340
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 341,
+        "end": 355,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 347,
+            "end": 354,
+            "id": {
+              "type": "Identifier",
+              "start": 347,
+              "end": 350,
+              "name": "foo",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 353,
+              "end": 354,
+              "value": 1,
+              "raw": "1"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 356,
+        "end": 377,
+        "declaration": null,
+        "specifiers": [
+          {
+            "type": "ExportSpecifier",
+            "start": 365,
+            "end": 374,
+            "local": {
+              "type": "Identifier",
+              "start": 365,
+              "end": 368,
+              "name": "foo",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Literal",
+              "start": 372,
+              "end": 374,
+              "value": "",
+              "raw": "\"\""
+            },
+            "exportKind": "value"
+          }
+        ],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " 枚举声明名明确缺失：零宽空名 BindingIdentifier 保住枚举与成员，不吃 `{`；",
+      "start": 0,
+      "end": 51
+    },
+    {
+      "type": "Line",
+      "value": " 成员作用域与初值引用归属不变，不建空名符号、不以空名导出。",
+      "start": 52,
+      "end": 84
+    },
+    {
+      "type": "Line",
+      "value": " declare / const enum 的缺名走同一恢复",
+      "start": 130,
+      "end": 162
+    },
+    {
+      "type": "Line",
+      "value": " 合法空字符串成员名保持不变；非法名字不特殊恢复（既有行为）",
+      "start": 200,
+      "end": 232
+    },
+    {
+      "type": "Line",
+      "value": " 缺名 enum 自身仍只报缺名；外部导出名 \"\" 合法，不因此多报 Duplicate export ''。",
+      "start": 264,
+      "end": 321
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Expected an identifier, but found '{'",
+      "path": null,
+      "start": 90,
+      "end": 91,
+      "labels": [],
+      "help": "Identifiers start with a letter, '_', or '$'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected an identifier, but found '{'",
+      "path": null,
+      "start": 115,
+      "end": 116,
+      "labels": [],
+      "help": "Identifiers start with a letter, '_', or '$'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected an identifier, but found '{'",
+      "path": null,
+      "start": 176,
+      "end": 177,
+      "labels": [],
+      "help": "Identifiers start with a letter, '_', or '$'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected an identifier, but found '{'",
+      "path": null,
+      "start": 193,
+      "end": 194,
+      "labels": [],
+      "help": "Identifiers start with a letter, '_', or '$'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected an identifier, but found '123'",
+      "path": null,
+      "start": 256,
+      "end": 259,
+      "labels": [],
+      "help": "Identifiers start with a letter, '_', or '$'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected an identifier, but found '{'",
+      "path": null,
+      "start": 334,
+      "end": 335,
+      "labels": [],
+      "help": "Identifiers start with a letter, '_', or '$'"
+    }
+  ]
+}

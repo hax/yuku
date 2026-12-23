@@ -54,6 +54,8 @@ pub const Checker = struct {
         node: NodeIndex,
         ctx: *Ctx,
     ) Error!void {
+        // 缺名恢复的零宽空名占位不是声明：不查重名，也不记入导出名或本地种类表
+        if (binder.isEmptyNamePlaceholder(ctx.tree, node)) return;
         const name = ctx.tree.string(id.name);
         const flags = ctx.symbols.pending.flags;
 

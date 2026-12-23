@@ -128,6 +128,21 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
       for (const options of variants) expect(agrees(source, options)).toBeNull();
     }
   });
+
+  test("agrees with WebAssembly on unnamed enum recovery through reanalysis and print", () => {
+    const sources = [
+      `enum { A, B = A }\nconst after = 1;`,
+      `export enum { A };\nconst foo = 1;\nexport { foo as "" };`,
+      `enum /*c*/ { A }\nconst after = 1;`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+  });
 });
 
 test("only runtimes with the node condition load an addon, each from its own package", () => {

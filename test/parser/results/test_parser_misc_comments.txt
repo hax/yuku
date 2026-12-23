@@ -1,8 +1,8 @@
 test/parser/misc/comments
 =========================
-Passed:       53/53 (100.00%)
+Passed:       54/54 (100.00%)
 Failed:       0
-AST mismatch: 0/53
+AST mismatch: 0/54
 
 ✓ test/parser/misc/comments/after-block-not-leaking.js
 ✓ test/parser/misc/comments/array-destructure-mid.js
@@ -17,6 +17,17 @@ AST mismatch: 0/53
 ✓ test/parser/misc/comments/class-property-leading.js
 ✓ test/parser/misc/comments/decorator-class-between.js
 ✓ test/parser/misc/comments/dense-mixed.module.js
+✓ test/parser/misc/comments/enum-missing-name.ts
+error: Expected an identifier, but found '{'
+   |
+ 1 | // 缺名 enum 的零宽 id 在 enum 关键字末尾；注释按既有 host 归属，不丢。
+ 2 | enum /*c*/ { A }
+   |            ^
+ 3 | enum /*d*/
+   |
+   = help: Identifiers start with a letter, '_', or '$'
+
+
 ✓ test/parser/misc/comments/for-loop-init-inline.js
 ✓ test/parser/misc/comments/hashbang-not-comment.js
 ✓ test/parser/misc/comments/html-close-indented-at-file-start.js

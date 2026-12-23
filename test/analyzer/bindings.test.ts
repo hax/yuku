@@ -172,6 +172,61 @@ describe("TypeScript declarations", () => {
             B#2  "
     `);
   });
+
+  test("an unnamed enum keeps its members and local references without a name binding", () => {
+    expect(summary(`declare enum { A, B = A }`)).toMatchInlineSnapshot(`
+      "diagnostics
+        error: Expected an identifier, but found '{'
+      global
+        module [strict]
+          block TSEnumBody
+            A#0  ambient
+            B#1  ambient
+            A → #0"
+    `);
+  });
+
+  test("an unnamed enum exports no empty name and leaves a legal empty export name alone", () => {
+    expect(summary(`export declare enum { A, B = A };`)).toMatchInlineSnapshot(`
+      "diagnostics
+        error: Expected an identifier, but found '{'
+      global
+        module [strict]
+          block TSEnumBody
+            A#0  ambient
+            B#1  ambient
+            A → #0"
+    `);
+    expect(
+      summary(`export declare enum { A }; const foo = 1; export { foo as "" };`, {
+        semanticErrors: true,
+      }),
+    ).toMatchInlineSnapshot(`
+      "diagnostics
+        error: Expected an identifier, but found '{'
+      global
+        module [strict]
+          foo#1  const
+          foo → #1 any
+          block TSEnumBody
+            A#0  ambient
+      exports
+         → #1"
+    `);
+  });
+
+  test("an unnamed enum binds and exports no empty name", () => {
+    const file = parse(`export enum { A, B = A };`, {
+      analyze: true,
+      path: "input.ts",
+      semanticErrors: true,
+    });
+    expect(file.diagnostics.map((d) => d.message)).toEqual(["Expected an identifier, but found '{'"]);
+    expect(file.bindings.map((b) => b.name)).toEqual(["A", "B"]);
+    expect(file.bindings.find((b) => b.name === "A")!.has(BindingFlags.EnumMember)).toBe(true);
+    expect(file.references.map((r) => [r.name, r.binding?.name])).toEqual([["A", "A"]]);
+    expect(file.exportedNames()).toEqual([]);
+  });
 });
 
 describe("declaration merging", () => {

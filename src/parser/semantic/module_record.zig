@@ -350,6 +350,8 @@ const Collector = struct {
     }
 
     fn exportLocal(self: *Collector, binding: NodeIndex, type_only: bool) Allocator.Error!void {
+        // 缺名恢复的零宽空名占位不作为导出名：不以空名导出
+        if (binder.isEmptyNamePlaceholder(self.tree, binding)) return;
         const name = self.tree.data(binding).binding_identifier.name;
         try self.exports.append(self.allocator, .{
             .kind = .named,
