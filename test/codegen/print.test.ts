@@ -645,6 +645,35 @@ test("a missing initializer at a block end keeps the block through print", () =>
   expect(gen(once)).toBe(once);
 });
 
+test("a missing computed index keeps its brackets through print", () => {
+  const source = `obj[];\nobj[] = 1;\nobj[]++;\na?.[];\n(obj[]);\n[obj[]];\ntype T = A[];`;
+  expect(gen(source)).toMatchInlineSnapshot(`
+      "obj[];
+      obj[] = 1;
+      obj[]++;
+      a?.[];
+      (obj[]);
+      [obj[]];
+      type T = A[];"
+    `);
+  const once = gen(source);
+  expect(gen(once)).toBe(once);
+});
+
+test("a missing computed index keeps its comment through print", () => {
+  const source = `obj[ /*c*/ ];`;
+  expect(gen(source)).toMatchInlineSnapshot(`"obj[ /*c*/ ];"`);
+  const once = gen(source);
+  expect(gen(once)).toBe(once);
+});
+
+test("a missing computed index in TSX keeps its expression container", () => {
+  const source = `<div>{obj[]}</div>;`;
+  expect(gen(source, {}, "input.tsx")).toMatchInlineSnapshot(`"<div>{obj[]}</div>;"`);
+  const once = gen(source, {}, "input.tsx");
+  expect(gen(once, {}, "input.tsx")).toBe(once);
+});
+
 test("a misplaced deferred clause keeps its phase and specifiers through print", () => {
   const shape = (source: string) => {
     const decl = parse(source, { path: "input.ts" }).program.body.filter(is.ImportDeclaration)[0]!;

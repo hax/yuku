@@ -461,3 +461,37 @@ describe("await operand recovery", () => {
     expect(file.references[0]!.binding?.name).toBe("await");
   });
 });
+
+describe("missing computed index", () => {
+  test("keeps the computed member and only references the object", () => {
+    expect(summary(`obj[] = 1; obj[]++; a?.[];`, { semanticErrors: true })).toMatchInlineSnapshot(`
+      "diagnostics
+        error: Expected an expression, but found ']'
+        error: Expected an expression, but found ']'
+        error: Expected an expression, but found ']'
+      global
+        module [strict]
+          obj → free
+          obj → free
+          a → free"
+    `);
+  });
+
+  test("adds no empty-name reference and keeps type-position A[] unchanged", () => {
+    const file = parse(`obj[] = 1; a?.[]; type T = A[];`, {
+      analyze: true,
+      path: "input.ts",
+      semanticErrors: true,
+    });
+    expect(file.references.map((r) => [r.name, r.isWrite])).toEqual([
+      ["obj", false],
+      ["a", false],
+      ["A", false],
+    ]);
+    expect(file.bindings.map((b) => b.name)).toEqual(["T"]);
+    expect(file.diagnostics.map((d) => d.message)).toEqual([
+      "Expected an expression, but found ']'",
+      "Expected an expression, but found ']'",
+    ]);
+  });
+});

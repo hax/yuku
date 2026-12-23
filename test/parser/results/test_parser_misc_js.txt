@@ -1,8 +1,8 @@
 test/parser/misc/js
 ===================
-Passed:       89/89 (100.00%)
+Passed:       90/90 (100.00%)
 Failed:       0
-AST mismatch: 0/89
+AST mismatch: 0/90
 
 ✓ test/parser/misc/js/accessor-line-terminator.js
 ✓ test/parser/misc/js/arrow-parameter-parenthesized-with-computed-key.js
@@ -207,6 +207,15 @@ error: Expected 'class' after the decorators, but found 'const'
 
 ✓ test/parser/misc/js/dynamic-import-in-script.js
 ✓ test/parser/misc/js/dynamic-import.module.js
+✓ test/parser/misc/js/empty-subscript.js
+error: Expected an expression, but found ']'
+   |
+ 1 | // JS 的配对 [] 缺索引同规则：computed member 保留、无空名 reference
+ 2 | obj[];
+   |     ^
+ 3 | obj[] = 1;
+   |
+
 ✓ test/parser/misc/js/escaped-dollar-underscore-identifier.js
 ✓ test/parser/misc/js/export-default-async-linebreak.module.js
 ✓ test/parser/misc/js/export-default-contextual.module.js

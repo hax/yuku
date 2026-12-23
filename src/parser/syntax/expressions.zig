@@ -1040,7 +1040,12 @@ fn parseComputedMemberExpression(
     const open_bracket = parser.current_token.span;
     _ = try parser.take(.left_bracket) orelse return null;
 
-    const property = try parseFull(parser) orelse return null;
+    const property = if (parser.at(.right_bracket)) blk: {
+        // `obj[]`：仅配对的 `]` 明确缺索引，用零宽空名占位。缺失 `]` 的
+        // `A[` + 外层 `}`/EOF 不在这里造闭合符，保持原失败路径。
+        try parser.reportExpected("Expected an expression", .{});
+        break :blk try addMissingExpression(parser);
+    } else try parseFull(parser) orelse return null;
 
     if (!parser.at(.right_bracket)) {
         return parser.failExpected("Expected ']' to close the element access", .{
