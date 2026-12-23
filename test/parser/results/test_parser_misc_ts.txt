@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       125/125 (100.00%)
+Passed:       126/126 (100.00%)
 Failed:       0
-AST mismatch: 0/125
+AST mismatch: 0/126
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -199,6 +199,17 @@ error: An enum member cannot have a numeric name
 
 
 ✓ test/parser/misc/ts/enum-declaration-line-terminator.ts
+✓ test/parser/misc/ts/enum-declaration-missing-name.module.ts
+error: Expected an identifier, but found '{'
+   |
+ 2 | // 成员作用域与初值引用归属不变，不建空名符号、不以空名导出。
+ 3 | enum { A, B = A }
+   |      ^
+ 4 | export enum { A, B = A };
+   |
+   = help: Identifiers start with a letter, '_', or '$'
+
+
 ✓ test/parser/misc/ts/enum-numeric-member-name.ts
 error: An enum member cannot have a numeric name
    |

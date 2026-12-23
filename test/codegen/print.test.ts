@@ -591,6 +591,31 @@ test("an unnamed class declaration keeps its body through print", () => {
   expect(gen(once)).toBe(once);
 });
 
+test("an unnamed enum declaration keeps its members through print", () => {
+  const source = `enum { A, B = A }\nconst after = 1;`;
+  expect(gen(source)).toMatchInlineSnapshot(`
+      "enum  {
+        A,
+        B = A
+      }
+      const after = 1;"
+    `);
+  const once = gen(source);
+  expect(gen(once)).toBe(once);
+});
+
+test("an unnamed enum declaration keeps its comments through print", () => {
+  const source = `enum /*c*/ { A }\nconst after = 1;`;
+  expect(gen(source)).toMatchInlineSnapshot(`
+      "enum  /*c*/ {
+        A
+      }
+      const after = 1;"
+    `);
+  const once = gen(source);
+  expect(gen(once)).toBe(once);
+});
+
 test("a misplaced deferred clause keeps its phase and specifiers through print", () => {
   const shape = (source: string) => {
     const decl = parse(source, { path: "input.ts" }).program.body.filter(is.ImportDeclaration)[0]!;

@@ -292,7 +292,18 @@ fn parseHeritageExpression(parser: *Parser) Error!?ast.NodeIndex {
 
 fn parseEnumDeclaration(parser: *Parser, modifiers: Modifiers, start: u32) Error!?ast.NodeIndex {
     _ = try parser.take(.@"enum") orelse return null;
-    const id = try literals.parseBindingIdentifier(parser) orelse return null;
+    // 枚举名明确缺失（后随即 `{`）：沿用既有缺名诊断，用零宽空名
+    // BindingIdentifier 保住枚举与成员，不吃 `{`；占位不建符号、不导出
+    // （semantic 侧 guard）。非法名字（`enum 123 {}`）等其余形态走既有路径，
+    // 不特殊恢复
+    const id = if (parser.at(.left_brace)) blk: {
+        try literals.validateIdentifier(parser, "a binding identifier", parser.current_token);
+        const end = parser.prev_token_end;
+        break :blk try parser.tree.addNode(
+            .{ .binding_identifier = .{} },
+            .{ .start = end, .end = end },
+        );
+    } else try literals.parseBindingIdentifier(parser) orelse return null;
 
     const body_start = parser.current_token.span.start;
     if (!try parser.expect(
