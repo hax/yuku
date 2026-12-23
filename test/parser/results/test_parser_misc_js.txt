@@ -1,8 +1,8 @@
 test/parser/misc/js
 ===================
-Passed:       82/82 (100.00%)
+Passed:       83/83 (100.00%)
 Failed:       0
-AST mismatch: 0/82
+AST mismatch: 0/83
 
 ✓ test/parser/misc/js/accessor-line-terminator.js
 ✓ test/parser/misc/js/arrow-parameter-parenthesized-with-computed-key.js
@@ -74,18 +74,35 @@ error: An 'await' expression is not allowed in the left-hand side of an exponent
 
 
 ✓ test/parser/misc/js/await-expression-in-non-async-arrow-function.js
-error: Expected ';' after the statement, but found 'promise'
+error: 'await' cannot be used as an operator in this context
    |
  1 | const execute = (promise) => {
  2 |   await promise;
-   |         ^^^^^^^
+   |   ^^^^^
  3 | };
+   |
+
+✓ test/parser/misc/js/await-id-in-non-async-arrow-function.js
+✓ test/parser/misc/js/await-operand.module.js
+error: 'await' cannot be used as an operator in this context
+   |
+ 1 | function read() {
+ 2 |   return await work();
+   |          ^^^^^
+ 3 | }
+   |
+
+✓ test/parser/misc/js/await-using-contexts.js
+error: Expected ';' after the statement, but found 'using'
+   |
+26 | function sloppy_same_line() {
+27 |   await using x = h();
+   |         ^^^^^
+28 |   for (await using x of xs) {}
    |
    = help: Add ';' or a line break before it
 
 
-✓ test/parser/misc/js/await-id-in-non-async-arrow-function.js
-✓ test/parser/misc/js/await-using-contexts.js
 ✓ test/parser/misc/js/await-using-lexical-error.module.js
 error: An identifier or keyword cannot immediately follow a numeric literal
    |

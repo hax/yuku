@@ -1,0 +1,124 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 86,
+    "sourceType": "module",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "FunctionDeclaration",
+        "start": 0,
+        "end": 42,
+        "id": {
+          "type": "Identifier",
+          "start": 9,
+          "end": 13,
+          "name": "read"
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 16,
+          "end": 42,
+          "body": [
+            {
+              "type": "ReturnStatement",
+              "start": 20,
+              "end": 40,
+              "argument": {
+                "type": "AwaitExpression",
+                "start": 27,
+                "end": 39,
+                "argument": {
+                  "type": "CallExpression",
+                  "start": 33,
+                  "end": 39,
+                  "callee": {
+                    "type": "Identifier",
+                    "start": 33,
+                    "end": 37,
+                    "name": "work"
+                  },
+                  "arguments": [],
+                  "optional": false
+                }
+              }
+            }
+          ]
+        },
+        "expression": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 44,
+        "end": 85,
+        "id": {
+          "type": "Identifier",
+          "start": 53,
+          "end": 60,
+          "name": "reading"
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 63,
+          "end": 85,
+          "body": [
+            {
+              "type": "ReturnStatement",
+              "start": 67,
+              "end": 83,
+              "argument": {
+                "type": "CallExpression",
+                "start": 74,
+                "end": 82,
+                "callee": {
+                  "type": "Identifier",
+                  "start": 74,
+                  "end": 79,
+                  "name": "await"
+                },
+                "arguments": [
+                  {
+                    "type": "Identifier",
+                    "start": 80,
+                    "end": 81,
+                    "name": "x"
+                  }
+                ],
+                "optional": false
+              }
+            }
+          ]
+        },
+        "expression": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "'await' cannot be used as an operator in this context",
+      "path": null,
+      "start": 27,
+      "end": 32,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'await' is a reserved word in async functions and modules and cannot be used as an identifier",
+      "path": null,
+      "start": 74,
+      "end": 79,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

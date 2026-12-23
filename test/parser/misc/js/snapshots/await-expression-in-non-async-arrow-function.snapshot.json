@@ -2,7 +2,7 @@
   "program": {
     "type": "Program",
     "start": 0,
-    "end": 51,
+    "end": 256,
     "sourceType": "script",
     "hashbang": null,
     "body": [
@@ -41,9 +41,261 @@
                 "type": "BlockStatement",
                 "start": 29,
                 "end": 49,
-                "body": []
+                "body": [
+                  {
+                    "type": "ExpressionStatement",
+                    "start": 33,
+                    "end": 47,
+                    "expression": {
+                      "type": "AwaitExpression",
+                      "start": 33,
+                      "end": 46,
+                      "argument": {
+                        "type": "Identifier",
+                        "start": 39,
+                        "end": 46,
+                        "name": "promise"
+                      }
+                    }
+                  }
+                ]
               },
               "expression": false
+            }
+          }
+        ]
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 52,
+        "end": 94,
+        "id": {
+          "type": "Identifier",
+          "start": 61,
+          "end": 65,
+          "name": "read"
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 68,
+          "end": 94,
+          "body": [
+            {
+              "type": "ReturnStatement",
+              "start": 72,
+              "end": 92,
+              "argument": {
+                "type": "AwaitExpression",
+                "start": 79,
+                "end": 91,
+                "argument": {
+                  "type": "CallExpression",
+                  "start": 85,
+                  "end": 91,
+                  "callee": {
+                    "type": "Identifier",
+                    "start": 85,
+                    "end": 89,
+                    "name": "work"
+                  },
+                  "arguments": [],
+                  "optional": false
+                }
+              }
+            }
+          ]
+        },
+        "expression": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 96,
+        "end": 212,
+        "id": {
+          "type": "Identifier",
+          "start": 105,
+          "end": 113,
+          "name": "literals"
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 116,
+          "end": 212,
+          "body": [
+            {
+              "type": "ExpressionStatement",
+              "start": 120,
+              "end": 128,
+              "expression": {
+                "type": "AwaitExpression",
+                "start": 120,
+                "end": 127,
+                "argument": {
+                  "type": "Literal",
+                  "start": 126,
+                  "end": 127,
+                  "value": 1,
+                  "raw": "1"
+                }
+              }
+            },
+            {
+              "type": "ExpressionStatement",
+              "start": 131,
+              "end": 144,
+              "expression": {
+                "type": "AwaitExpression",
+                "start": 131,
+                "end": 143,
+                "argument": {
+                  "type": "Literal",
+                  "start": 137,
+                  "end": 143,
+                  "value": "text",
+                  "raw": "\"text\""
+                }
+              }
+            },
+            {
+              "type": "ExpressionStatement",
+              "start": 147,
+              "end": 165,
+              "expression": {
+                "type": "AwaitExpression",
+                "start": 147,
+                "end": 164,
+                "argument": {
+                  "type": "NewExpression",
+                  "start": 153,
+                  "end": 164,
+                  "callee": {
+                    "type": "Identifier",
+                    "start": 157,
+                    "end": 162,
+                    "name": "Thing"
+                  },
+                  "arguments": []
+                }
+              }
+            },
+            {
+              "type": "ExpressionStatement",
+              "start": 168,
+              "end": 187,
+              "expression": {
+                "type": "AwaitExpression",
+                "start": 168,
+                "end": 186,
+                "argument": {
+                  "type": "UnaryExpression",
+                  "start": 174,
+                  "end": 186,
+                  "operator": "typeof",
+                  "prefix": true,
+                  "argument": {
+                    "type": "Identifier",
+                    "start": 181,
+                    "end": 186,
+                    "name": "value"
+                  }
+                }
+              }
+            },
+            {
+              "type": "ExpressionStatement",
+              "start": 190,
+              "end": 210,
+              "expression": {
+                "type": "AwaitExpression",
+                "start": 190,
+                "end": 209,
+                "argument": {
+                  "type": "ImportExpression",
+                  "start": 196,
+                  "end": 209,
+                  "source": {
+                    "type": "Literal",
+                    "start": 203,
+                    "end": 208,
+                    "value": "mod",
+                    "raw": "\"mod\""
+                  },
+                  "options": null,
+                  "phase": null
+                }
+              }
+            }
+          ]
+        },
+        "expression": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 214,
+        "end": 255,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 220,
+            "end": 254,
+            "id": {
+              "type": "Identifier",
+              "start": 220,
+              "end": 228,
+              "name": "fallback"
+            },
+            "init": {
+              "type": "ArrowFunctionExpression",
+              "start": 231,
+              "end": 254,
+              "id": null,
+              "generator": false,
+              "async": false,
+              "params": [
+                {
+                  "type": "AssignmentPattern",
+                  "start": 232,
+                  "end": 248,
+                  "left": {
+                    "type": "Identifier",
+                    "start": 232,
+                    "end": 233,
+                    "name": "x"
+                  },
+                  "right": {
+                    "type": "AwaitExpression",
+                    "start": 236,
+                    "end": 248,
+                    "argument": {
+                      "type": "CallExpression",
+                      "start": 242,
+                      "end": 248,
+                      "callee": {
+                        "type": "Identifier",
+                        "start": 242,
+                        "end": 246,
+                        "name": "work"
+                      },
+                      "arguments": [],
+                      "optional": false
+                    }
+                  }
+                }
+              ],
+              "body": {
+                "type": "Identifier",
+                "start": 253,
+                "end": 254,
+                "name": "x"
+              },
+              "expression": true
             }
           }
         ]
@@ -54,12 +306,75 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Expected ';' after the statement, but found 'promise'",
+      "message": "'await' cannot be used as an operator in this context",
       "path": null,
-      "start": 39,
-      "end": 46,
+      "start": 33,
+      "end": 38,
       "labels": [],
-      "help": "Add ';' or a line break before it"
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'await' cannot be used as an operator in this context",
+      "path": null,
+      "start": 79,
+      "end": 84,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'await' cannot be used as an operator in this context",
+      "path": null,
+      "start": 120,
+      "end": 125,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'await' cannot be used as an operator in this context",
+      "path": null,
+      "start": 131,
+      "end": 136,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'await' cannot be used as an operator in this context",
+      "path": null,
+      "start": 147,
+      "end": 152,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'await' cannot be used as an operator in this context",
+      "path": null,
+      "start": 168,
+      "end": 173,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'await' cannot be used as an operator in this context",
+      "path": null,
+      "start": 190,
+      "end": 195,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'await' cannot be used as an operator in this context",
+      "path": null,
+      "start": 236,
+      "end": 241,
+      "labels": [],
+      "help": null
     }
   ]
 }

@@ -1263,3 +1263,230 @@ test "wrong meta property names keep their node without meta semantics" {
         else => {},
     };
 }
+
+fn countAwaitExpressions(tree: *const ast.Tree) usize {
+    var count: usize = 0;
+    for (tree.nodes.items(.data)) |*data| switch (data.*) {
+        .await_expression => count += 1,
+        else => {},
+    };
+    return count;
+}
+
+fn countAwaitReferences(tree: *const ast.Tree, name: []const u8) usize {
+    var count: usize = 0;
+    for (tree.nodes.items(.data)) |*data| switch (data.*) {
+        .identifier_reference => |ref| if (std.mem.eql(u8, tree.string(ref.name), name)) {
+            count += 1;
+        },
+        else => {},
+    };
+    return count;
+}
+
+test "an unambiguous await operand recovers in a non-async function" {
+    const Case = struct {
+        source: []const u8,
+        source_type: ast.SourceType,
+        lang: ast.Lang,
+        reference: ?[]const u8 = null,
+    };
+    const cases = [_]Case{
+        .{
+            .source = "function f() { return await work(); }",
+            .source_type = .script,
+            .lang = .js,
+            .reference = "work",
+        },
+        .{
+            .source = "function f() { return await work(); }",
+            .source_type = .module,
+            .lang = .js,
+            .reference = "work",
+        },
+        .{
+            .source = "function f() { return await work<T>(); }",
+            .source_type = .script,
+            .lang = .ts,
+            .reference = "work",
+        },
+        .{
+            .source = "function f() { return await x as any; }",
+            .source_type = .script,
+            .lang = .ts,
+            .reference = "x",
+        },
+        .{
+            .source = "function f() { return await 1; }",
+            .source_type = .script,
+            .lang = .js,
+        },
+        .{
+            .source = "function f() { return await new X(); }",
+            .source_type = .script,
+            .lang = .js,
+            .reference = "X",
+        },
+        .{
+            .source = "function f() { return await typeof x; }",
+            .source_type = .script,
+            .lang = .js,
+            .reference = "x",
+        },
+    };
+
+    for (cases) |case| {
+        var tree = try parser.parse(testing.allocator, case.source, .{
+            .source_type = case.source_type,
+            .lang = case.lang,
+        });
+        defer tree.deinit();
+
+        try testing.expectEqual(@as(usize, 1), countAwaitExpressions(&tree));
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        const diagnostic = tree.diagnostics.items[0];
+        const at: u32 = @intCast(std.mem.indexOf(u8, case.source, "await").?);
+        try testing.expectEqual(at, diagnostic.span.start);
+        try testing.expectEqual(at + 5, diagnostic.span.end);
+        try testing.expectEqual(ast.Layer.syntax, diagnostic.layer);
+        try testing.expectEqual(@as(u16, 0), diagnostic.code);
+        try testing.expectEqualStrings(
+            "'await' cannot be used as an operator in this context",
+            diagnostic.message,
+        );
+
+        // The operator await is not an identifier reference; its operand still is.
+        try testing.expectEqual(@as(usize, 0), countAwaitReferences(&tree, "await"));
+        if (case.reference) |name| {
+            try testing.expectEqual(@as(usize, 1), countAwaitReferences(&tree, name));
+        }
+    }
+}
+
+test "await keeps every identifier reading before it becomes an operator" {
+    const Case = struct {
+        source: []const u8,
+        lang: ast.Lang = .js,
+    };
+    const cases = [_]Case{
+        .{ .source = "function f() { await(x); }" },
+        .{ .source = "function f() { return await + x; }" },
+        .{ .source = "function f() { return await.x; }" },
+        .{ .source = "function f() { return await[x]; }" },
+        .{ .source = "function f() { return await`x`; }" },
+        .{ .source = "function f() { return await => x; }" },
+        .{ .source = "function f() { return await in x; }" },
+        .{ .source = "function f() { return await instanceof X; }" },
+        .{ .source = "function f() { return await as any; }", .lang = .ts },
+        .{ .source = "function f() { return await satisfies any; }", .lang = .ts },
+        .{ .source = "function f() { return await<T>(x); }", .lang = .ts },
+        .{ .source = "const f = (await) => await(x);" },
+        .{ .source = "const f = (await = work()) => await(x);" },
+        .{ .source = "const f = (x = await) => x;" },
+        .{ .source = "const f = (x = await + 1) => x;" },
+        .{ .source = "const f = (x = await(x)) => x;" },
+        .{ .source = "function f() { for (await of xs) {} }" },
+        .{ .source = "function f() { for (await in xs) {} }" },
+        .{ .source = "function f() { return await\nwork(); }" },
+        .{ .source = "function f() { return await\n(x); }" },
+    };
+
+    for (cases) |case| {
+        var tree = try parser.parse(testing.allocator, case.source, .{
+            .source_type = .script,
+            .lang = case.lang,
+        });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+        try testing.expectEqual(@as(usize, 0), countAwaitExpressions(&tree));
+    }
+}
+
+test "await using declarations and for heads keep their own entries" {
+    const Case = struct {
+        source: []const u8,
+        source_type: ast.SourceType,
+    };
+    const valid = [_]Case{
+        .{ .source = "await using x = res;", .source_type = .module },
+        .{ .source = "for (await using x of xs) {}", .source_type = .module },
+        .{ .source = "async function f() { await using x = res; }", .source_type = .script },
+        .{ .source = "async function f() { for (await using x of xs) {} }", .source_type = .script },
+        .{ .source = "async function f() { for await (await using x of xs) {} }", .source_type = .script },
+    };
+    for (valid) |case| {
+        var tree = try parser.parse(testing.allocator, case.source, .{
+            .source_type = case.source_type,
+        });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+        try testing.expectEqual(@as(usize, 0), countAwaitExpressions(&tree));
+    }
+
+    // Outside an await context these are still not declarations. In particular the
+    // new recovery must not turn `.using` into an operand token (the baseline
+    // diagnostics stay at `using` instead of becoming an `await` operator error).
+    const invalid = [_][]const u8{
+        "await using x = res;",
+        "function f() { await using x = res; }",
+        "for (await using x of xs) {}",
+        "function f() { for (await using x of xs) {} }",
+    };
+    for (invalid) |source| {
+        var tree = try parser.parse(testing.allocator, source, .{ .source_type = .script });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 0), countAwaitExpressions(&tree));
+        try testing.expect(tree.diagnostics.items.len > 0);
+        try testing.expect(std.mem.indexOf(u8, tree.diagnostics.items[0].message, "using") != null);
+        const using_at: u32 = @intCast(std.mem.indexOf(u8, source, "using").?);
+        try testing.expectEqual(using_at, tree.diagnostics.items[0].span.start);
+    }
+}
+
+test "an await default keeps its arrow parameters" {
+    for ([_]ast.Lang{ .js, .ts }) |lang| {
+        const source = "const f = (x = await work()) => x;";
+        var tree = try parser.parse(testing.allocator, source, .{
+            .source_type = .script,
+            .lang = lang,
+        });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 1), countAwaitExpressions(&tree));
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        var arrows: usize = 0;
+        for (tree.nodes.items(.data)) |*data| switch (data.*) {
+            .arrow_function_expression => arrows += 1,
+            else => {},
+        };
+        try testing.expectEqual(@as(usize, 1), arrows);
+    }
+}
+
+test "an await context keeps the existing operator path" {
+    const Case = struct {
+        source: []const u8,
+        source_type: ast.SourceType,
+    };
+    const cases = [_]Case{
+        .{
+            .source = "async function f() { return await work(); }",
+            .source_type = .script,
+        },
+        .{
+            .source = "async function f() { return await + x; }",
+            .source_type = .script,
+        },
+        .{
+            .source = "const x = await work();",
+            .source_type = .module,
+        },
+    };
+    for (cases) |case| {
+        var tree = try parser.parse(testing.allocator, case.source, .{
+            .source_type = case.source_type,
+        });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 1), countAwaitExpressions(&tree));
+        try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+    }
+}

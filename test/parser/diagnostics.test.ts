@@ -207,3 +207,21 @@ describe("nesting", () => {
     expect(parse("(".repeat(200) + "1" + ")".repeat(200)).diagnostics).toEqual([]);
   });
 });
+
+describe("await operand recovery", () => {
+  test("reports at await once without a module reserved-word duplicate", () => {
+    for (const sourceType of ["script", "module"] as const) {
+      const source = "function f() { return await work(); }";
+      const file = parse(source, { sourceType });
+      expect(file.diagnostics, sourceType).toHaveLength(1);
+      const diagnostic = file.diagnostics[0]!;
+      expect(diagnostic.message).toBe(
+        "'await' cannot be used as an operator in this context",
+      );
+      expect([diagnostic.start, diagnostic.end]).toEqual([
+        source.indexOf("await"),
+        source.indexOf("await") + 5,
+      ]);
+    }
+  });
+});

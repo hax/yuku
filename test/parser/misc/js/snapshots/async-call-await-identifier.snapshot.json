@@ -347,6 +347,36 @@
       },
       {
         "type": "ExpressionStatement",
+        "start": 171,
+        "end": 186,
+        "expression": {
+          "type": "CallExpression",
+          "start": 171,
+          "end": 185,
+          "callee": {
+            "type": "Identifier",
+            "start": 171,
+            "end": 176,
+            "name": "async"
+          },
+          "arguments": [
+            {
+              "type": "AwaitExpression",
+              "start": 177,
+              "end": 184,
+              "argument": {
+                "type": "Identifier",
+                "start": 183,
+                "end": 184,
+                "name": "x"
+              }
+            }
+          ],
+          "optional": false
+        }
+      },
+      {
+        "type": "ExpressionStatement",
         "start": 187,
         "end": 206,
         "expression": {
@@ -398,12 +428,12 @@
     },
     {
       "severity": "error",
-      "message": "Expected ',' or ')' in the parenthesized expression, but found 'x'",
+      "message": "'await' cannot be used as an operator in this context",
       "path": null,
-      "start": 183,
-      "end": 184,
+      "start": 177,
+      "end": 182,
       "labels": [],
-      "help": "Separate the expressions with ','"
+      "help": null
     },
     {
       "severity": "error",
