@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       125/125 (100.00%)
+Passed:       126/126 (100.00%)
 Failed:       0
-AST mismatch: 0/125
+AST mismatch: 0/126
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -639,5 +639,13 @@ error: Expected a type, but found ')'
  1 | type A = B | () => void;
    |               ^
  2 | type UnionTail = Handler | () => void;
+   |
+
+✓ test/parser/misc/ts/update-invalid-targets.ts
+error: The operand of an increment or decrement operator must be a variable or a property access
+   |
+ 1 | (a++)++;
+   | ^^^^^
+ 2 | (++a)++;
    |
 

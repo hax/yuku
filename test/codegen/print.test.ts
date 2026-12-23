@@ -665,3 +665,65 @@ test("a recovered empty JSX attribute round-trips through print", () => {
     expect(shape(program)).toEqual([]);
   }
 });
+
+test("an invalid update operand keeps its tree across parens modes and formats", () => {
+  // pp 两档 × pretty/compact/minify：嵌套同异号前后置全形状（operator/prefix/operand/
+  // 后继语句）逐一对上，复杂操作数不成另一棵树；句首 object/function/class 括号与
+  // cast 合法/非法路线一并核验
+  const cases: [string, string, string][] = [
+    [`(a++)++;\nconst after = 1;`, `(a++)++;\nconst after = 1;`, `(a++)++;\nconst after = 1;`],
+    [`(++a)++;\nconst after = 1;`, `(++a)++;\nconst after = 1;`, `(++a)++;\nconst after = 1;`],
+    [`(a--)--;\nconst after = 1;`, `(a--)--;\nconst after = 1;`, `(a--)--;\nconst after = 1;`],
+    [`(a++)--;\nconst after = 1;`, `(a++)--;\nconst after = 1;`, `(a++)--;\nconst after = 1;`],
+    [`++(a--);\nconst after = 1;`, `++(a--);\nconst after = 1;`, `++a--;\nconst after = 1;`],
+    [`++(a++);\nconst after = 1;`, `++(a++);\nconst after = 1;`, `++a++;\nconst after = 1;`],
+    [`((a++)++)++;\nconst after = 1;`, `((a++)++)++;\nconst after = 1;`, `((a++)++)++;\nconst after = 1;`],
+    [`++(++a);\nconst after = 1;`, `++(++a);\nconst after = 1;`, `++ ++a;\nconst after = 1;`],
+    [`(a + b)++;\nconst after = 1;`, `(a + b)++;\nconst after = 1;`, `(a + b)++;\nconst after = 1;`],
+    [`++(a, b);\nconst after = 1;`, `++(a, b);\nconst after = 1;`, `++(a, b);\nconst after = 1;`],
+    [`obj?.x++;\nconst after = 1;`, `obj?.x++;\nconst after = 1;`, `obj?.x++;\nconst after = 1;`],
+    [`f()++;\nconst after = 1;`, `f()++;\nconst after = 1;`, `f()++;\nconst after = 1;`],
+    [`1++;\nconst after = 1;`, `1++;\nconst after = 1;`, `1++;\nconst after = 1;`],
+    [`(x as T)++;\nconst after = 1;`, `(x as T)++;\nconst after = 1;`, `(x as T)++;\nconst after = 1;`],
+    [`(1 as T)++;\nconst after = 1;`, `(1 as T)++;\nconst after = 1;`, `(1 as T)++;\nconst after = 1;`],
+    [`({ a: 1 })++;\nconst after = 1;`, `({ a: 1 })++;\nconst after = 1;`, `({ a: 1 })++;\nconst after = 1;`],
+    [
+      `(function () {})++;\nconst after = 1;`,
+      `(function() {})++;\nconst after = 1;`,
+      `(function() {})++;\nconst after = 1;`,
+    ],
+    [`(class {})++;\nconst after = 1;`, `(class {})++;\nconst after = 1;`, `(class {})++;\nconst after = 1;`],
+  ];
+  const layouts: PrintOptions[] = [{}, { format: "compact" }, { minify: true }];
+  // 全形状：operator | pre/postfix | 直接操作数形态（递归嵌套各有独立行）
+  const shapesOf = (program: Program) =>
+    nodesOf(program, "UpdateExpression").map(
+      (u) => `${u.operator}|${u.prefix ? "pre" : "post"}|${u.argument.type}`,
+    );
+  for (const preserveParens of [true, false]) {
+    const parseOptions: ParseOptions = { lang: "ts", preserveParens };
+    for (const [source, printedOn, printedOff] of cases) {
+      const expected = preserveParens ? printedOn : printedOff;
+      const { program } = parse(source, parseOptions);
+      expect(print(program).code, source).toBe(expected);
+      const shapes = shapesOf(program);
+      expect(shapes.length, source).toBeGreaterThan(0);
+      for (const options of layouts) {
+        const code = print(program, options).code;
+        const reparsed = parse(code, parseOptions);
+        expect(astDiffPath(program, reparsed.program), code).toBeNull();
+        expect(shapesOf(reparsed.program), code).toEqual(shapes);
+        expect(reparsed.program.body.at(-1)?.type, code).toBe("VariableDeclaration");
+      }
+      // 脱离源码：清掉 raw 词法后打印仍从值还原，输出不变
+      const detached = structuredClone(program);
+      walk(detached, {
+        enter(node) {
+          const holder = node as { raw?: unknown };
+          if (typeof holder.raw === "string") holder.raw = "";
+        },
+      });
+      expect(print(detached).code, source).toBe(expected);
+    }
+  }
+});

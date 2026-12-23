@@ -948,3 +948,236 @@ test "an unclosed or valueless JSX attribute is not recovered" {
         };
     }
 }
+
+test "an invalid update target keeps its operand and node" {
+    // 非法更新目标通用保节点：链、调用、字面量等操作数一律保留，诊断照报；
+    // optional 专用与通用两分支文案按 unwrapped 判形，层与 code 原样
+    const cases = [_]struct { source: []const u8, optional: bool }{
+        .{ .source = "obj?.x++;", .optional = true },
+        .{ .source = "--obj?.x;", .optional = true },
+        .{ .source = "(obj?.x)++;", .optional = true },
+        .{ .source = "(obj?.x.y)++;", .optional = true },
+        .{ .source = "1++;", .optional = false },
+        .{ .source = "f()++;", .optional = false },
+        .{ .source = "(a + b)++;", .optional = false },
+    };
+    for (cases) |c| {
+        var tree = try parser.parse(testing.allocator, c.source, .{
+            .lang = .ts,
+            .source_type = .module,
+        });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        const d = tree.diagnostics.items[0];
+        try testing.expectEqual(
+            c.optional,
+            std.mem.indexOf(u8, d.message, "may not be an optional") != null,
+        );
+        try testing.expectEqual(ast.Layer.syntax, d.layer);
+        try testing.expectEqual(@as(u16, 0), d.code);
+
+        var updates: usize = 0;
+        for (tree.nodes.items(.data)) |data| switch (data) {
+            .update_expression => updates += 1,
+            else => {},
+        };
+        try testing.expectEqual(@as(usize, 1), updates);
+    }
+}
+
+// 两棵树的更新链全形状一致：operator/prefix/operand 递归比较（打印字符串幂等
+// 不足以发现前/后置互换一类的结构漂移）
+fn sameUpdateShape(
+    a_tree: *const ast.Tree,
+    a: ast.NodeIndex,
+    b_tree: *const ast.Tree,
+    b: ast.NodeIndex,
+) bool {
+    if (!std.mem.eql(u8, @tagName(a_tree.data(a)), @tagName(b_tree.data(b)))) return false;
+    switch (a_tree.data(a)) {
+        .update_expression => |au| {
+            const bu = b_tree.data(b).update_expression;
+            return au.operator == bu.operator and au.prefix == bu.prefix and
+                sameUpdateShape(a_tree, au.argument, b_tree, bu.argument);
+        },
+        .member_expression => |am| {
+            const bm = b_tree.data(b).member_expression;
+            return am.optional == bm.optional and
+                sameUpdateShape(a_tree, am.object, b_tree, bm.object);
+        },
+        .parenthesized_expression => |ap| return sameUpdateShape(
+            a_tree,
+            ap.expression,
+            b_tree,
+            b_tree.data(b).parenthesized_expression.expression,
+        ),
+        else => return true,
+    }
+}
+
+// 语句根上的更新表达式：直接取表达式语句的表达式（穿透 as-written 括号），
+// 不依赖节点数组顺序（pp:false 剥括号会留下孤儿副本）
+fn statementUpdate(tree: *const ast.Tree) ast.NodeIndex {
+    const body = tree.extra(tree.data(tree.root).program.body);
+    var node = tree.data(body[0]).expression_statement.expression;
+    while (tree.data(node) == .parenthesized_expression)
+        node = tree.data(node).parenthesized_expression.expression;
+    return node;
+}
+
+test "a kept update operand round-trips without becoming another tree" {
+    // 操作数形态与打印逐模式对照：pp:true 保 as-written；pp:false 补必要括号；
+    // 重解析树与原树更新链全形状一致，后继语句保留
+    const cases = [_]struct {
+        source: []const u8,
+        pp_on: []const u8,
+        pp_off: []const u8,
+        printed_on: []const u8,
+        printed_off: []const u8,
+    }{
+        .{ .source = "(a + b)++;", .pp_on = "parenthesized_expression", .pp_off = "binary_expression", .printed_on = "(a + b)++;", .printed_off = "(a + b)++;" },
+        .{ .source = "++(a + b);", .pp_on = "parenthesized_expression", .pp_off = "binary_expression", .printed_on = "++(a + b);", .printed_off = "++(a + b);" },
+        .{ .source = "(a, b)++;", .pp_on = "parenthesized_expression", .pp_off = "sequence_expression", .printed_on = "(a, b)++;", .printed_off = "(a, b)++;" },
+        .{ .source = "(a = b)++;", .pp_on = "parenthesized_expression", .pp_off = "assignment_expression", .printed_on = "(a = b)++;", .printed_off = "(a = b)++;" },
+        .{ .source = "(void x)++;", .pp_on = "parenthesized_expression", .pp_off = "unary_expression", .printed_on = "(void x)++;", .printed_off = "(void x)++;" },
+        .{ .source = "++(void x);", .pp_on = "parenthesized_expression", .pp_off = "unary_expression", .printed_on = "++(void x);", .printed_off = "++void x;" },
+        .{ .source = "(x ? y : z)++;", .pp_on = "parenthesized_expression", .pp_off = "conditional_expression", .printed_on = "(x ? y : z)++;", .printed_off = "(x ? y : z)++;" },
+        .{ .source = "(a || b)++;", .pp_on = "parenthesized_expression", .pp_off = "logical_expression", .printed_on = "(a || b)++;", .printed_off = "(a || b)++;" },
+        .{ .source = "(x => x)++;", .pp_on = "parenthesized_expression", .pp_off = "arrow_function_expression", .printed_on = "((x) => x)++;", .printed_off = "((x) => x)++;" },
+        .{ .source = "(x as T)++;", .pp_on = "ts_as_expression", .pp_off = "ts_as_expression", .printed_on = "(x as T)++;", .printed_off = "(x as T)++;" },
+        .{ .source = "(1 as T)++;", .pp_on = "parenthesized_expression", .pp_off = "ts_as_expression", .printed_on = "(1 as T)++;", .printed_off = "(1 as T)++;" },
+        .{ .source = "(obj?.x).y++;", .pp_on = "member_expression", .pp_off = "member_expression", .printed_on = "(obj?.x).y++;", .printed_off = "(obj?.x).y++;" },
+        .{ .source = "obj?.x++;", .pp_on = "chain_expression", .pp_off = "chain_expression", .printed_on = "obj?.x++;", .printed_off = "obj?.x++;" },
+        .{ .source = "f()++;", .pp_on = "call_expression", .pp_off = "call_expression", .printed_on = "f()++;", .printed_off = "f()++;" },
+        .{ .source = "(1)++;", .pp_on = "parenthesized_expression", .pp_off = "numeric_literal", .printed_on = "(1)++;", .printed_off = "1++;" },
+        .{ .source = "(a++)++;", .pp_on = "parenthesized_expression", .pp_off = "update_expression", .printed_on = "(a++)++;", .printed_off = "(a++)++;" },
+        .{ .source = "(++a)++;", .pp_on = "parenthesized_expression", .pp_off = "update_expression", .printed_on = "(++a)++;", .printed_off = "(++a)++;" },
+        .{ .source = "(a--)--;", .pp_on = "parenthesized_expression", .pp_off = "update_expression", .printed_on = "(a--)--;", .printed_off = "(a--)--;" },
+        .{ .source = "(a++)--;", .pp_on = "parenthesized_expression", .pp_off = "update_expression", .printed_on = "(a++)--;", .printed_off = "(a++)--;" },
+        .{ .source = "++(a--);", .pp_on = "parenthesized_expression", .pp_off = "update_expression", .printed_on = "++(a--);", .printed_off = "++a--;" },
+        .{ .source = "++(a++);", .pp_on = "parenthesized_expression", .pp_off = "update_expression", .printed_on = "++(a++);", .printed_off = "++a++;" },
+        .{ .source = "((a++)++)++;", .pp_on = "parenthesized_expression", .pp_off = "update_expression", .printed_on = "((a++)++)++;", .printed_off = "((a++)++)++;" },
+        .{ .source = "++(++a);", .pp_on = "parenthesized_expression", .pp_off = "update_expression", .printed_on = "++(++a);", .printed_off = "++ ++a;" },
+        .{ .source = "({ a: 1 })++;", .pp_on = "parenthesized_expression", .pp_off = "object_expression", .printed_on = "({ a: 1 })++;", .printed_off = "({ a: 1 })++;" },
+        .{ .source = "(function () {})++;", .pp_on = "parenthesized_expression", .pp_off = "function", .printed_on = "(function() {})++;", .printed_off = "(function() {})++;" },
+        .{ .source = "(class {})++;", .pp_on = "parenthesized_expression", .pp_off = "class", .printed_on = "(class {})++;", .printed_off = "(class {})++;" },
+    };
+    for (cases) |c| {
+        for ([_]bool{ true, false }) |preserve| {
+            const source = try std.fmt.allocPrint(
+                testing.allocator,
+                "{s}\nconst after = 1;",
+                .{c.source},
+            );
+            defer testing.allocator.free(source);
+            var tree = try parser.parse(testing.allocator, source, .{
+                .lang = .ts,
+                .source_type = .module,
+                .preserve_parens = preserve,
+            });
+            defer tree.deinit();
+            try testing.expectEqual(@as(usize, 2), tree.extra(tree.data(tree.root).program.body).len);
+
+            const update = statementUpdate(&tree);
+            try testing.expect(update != .null);
+            try testing.expectEqualStrings(
+                if (preserve) c.pp_on else c.pp_off,
+                @tagName(tree.data(tree.data(update).update_expression.argument)),
+            );
+
+            const printed = try parser.codegen.generate(testing.allocator, &tree, .{});
+            defer printed.deinit(testing.allocator);
+            const expected = try std.fmt.allocPrint(
+                testing.allocator,
+                "{s}\nconst after = 1;",
+                .{if (preserve) c.printed_on else c.printed_off},
+            );
+            defer testing.allocator.free(expected);
+            try testing.expectEqualStrings(expected, printed.code);
+
+            var reparsed = try parser.parse(testing.allocator, printed.code, .{
+                .lang = .ts,
+                .source_type = .module,
+                .preserve_parens = preserve,
+            });
+            defer reparsed.deinit();
+            const again = statementUpdate(&reparsed);
+            try testing.expect(again != .null);
+            try testing.expect(sameUpdateShape(&tree, update, &reparsed, again));
+            try testing.expectEqual(
+                @as(usize, 2),
+                reparsed.extra(reparsed.data(reparsed.root).program.body).len,
+            );
+        }
+    }
+}
+
+test "a kept update operand survives source-less printing" {
+    // 脱离源码：清掉 raw 词法后打印仍从值还原同一形态
+    const source = "(\"s\")++; (a + b)++; obj?.x++;";
+    var tree = try parser.parse(testing.allocator, source, .{
+        .lang = .ts,
+        .source_type = .module,
+    });
+    defer tree.deinit();
+    const before = try parser.codegen.generate(testing.allocator, &tree, .{});
+    defer before.deinit(testing.allocator);
+
+    for (tree.nodes.items(.data)) |*data| switch (data.*) {
+        .string_literal => |*literal| literal.raw = .empty,
+        else => {},
+    };
+    const after = try parser.codegen.generate(testing.allocator, &tree, .{});
+    defer after.deinit(testing.allocator);
+    try testing.expectEqualStrings(before.code, after.code);
+}
+
+test "adjacent update operators keep their token boundary" {
+    // `+ ++` / `- --` 相邻 token 的留空：pretty 与 compact 打印后重解析都打回同一串
+    for ([_][]const u8{ "a + ++b;", "a - --b;", "a++ + ++b;", "a-- - --b;", "++ +a;", "-- -a;" }) |source| {
+        for ([_]*const parser.codegen.Options{ &.{}, &.{ .format = .compact } }) |options| {
+            var tree = try parser.parse(testing.allocator, source, .{
+                .lang = .ts,
+                .source_type = .module,
+            });
+            defer tree.deinit();
+            const printed = try parser.codegen.generate(testing.allocator, &tree, options.*);
+            defer printed.deinit(testing.allocator);
+
+            var reparsed = try parser.parse(testing.allocator, printed.code, .{
+                .lang = .ts,
+                .source_type = .module,
+            });
+            defer reparsed.deinit();
+            const again = try parser.codegen.generate(testing.allocator, &reparsed, options.*);
+            defer again.deinit(testing.allocator);
+            try testing.expectEqualStrings(printed.code, again.code);
+        }
+    }
+}
+
+test "legal update forms are unchanged" {
+    // 合法前后置与换行限制：零诊断、逐字、换行仍是两句
+    for ([_][]const u8{
+        "a++;", "++a;", "a.b++;", "++a.b;", "x[0]++;", "--x.y;", "(obj?.x).y++;",
+    }) |source| {
+        var tree = try parser.parse(testing.allocator, source, .{
+            .lang = .ts,
+            .source_type = .module,
+        });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+        const printed = try parser.codegen.generate(testing.allocator, &tree, .{});
+        defer printed.deinit(testing.allocator);
+        try testing.expectEqualStrings(source, printed.code);
+    }
+
+    var broken = try parser.parse(testing.allocator, "a\n++b;", .{
+        .lang = .ts,
+        .source_type = .module,
+    });
+    defer broken.deinit();
+    try testing.expectEqual(@as(usize, 0), broken.diagnostics.items.len);
+    const body = broken.extra(broken.data(broken.root).program.body);
+    try testing.expectEqual(@as(usize, 2), body.len);
+}

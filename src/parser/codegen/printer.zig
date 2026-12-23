@@ -1249,7 +1249,16 @@ const Printer = struct {
     fn emit_update_expression(self: *Self, e: *const ast.UpdateExpression) void {
         const op = e.operator.toString();
         if (e.prefix) self.out.writeStr(op);
-        self.emitAssignTarget(e.argument, .{ .postfix_operand = !e.prefix });
+        // 操作数按更新表达式的结合级别打印：恢复保下的低优先级操作数要加回必要括号；
+        // cast 操作数由 emitAssignTarget 的 cast 括号负责，不再叠加优先级括号
+        const prec: u8 = switch (self.nodeData(e.argument)) {
+            .ts_as_expression, .ts_satisfies_expression, .ts_type_assertion => Precedence.Lowest,
+            else => if (e.prefix) Precedence.Unary else Precedence.Postfix,
+        };
+        self.emitAssignTarget(e.argument, .{
+            .prec = prec,
+            .postfix_operand = !e.prefix,
+        });
         if (!e.prefix) self.out.writeStr(op);
     }
 
@@ -1263,7 +1272,9 @@ const Printer = struct {
             .ts_as_expression, .ts_satisfies_expression, .ts_type_assertion => true,
             else => false,
         };
-        const wrap = cast or (ctx.postfix_operand and self.breaksLineAfter(idx));
+        // 更新操作数按语法须是左值：后置运算符的嵌套更新要把括号加回来
+        const nested_update = ctx.postfix_operand and self.tagOf(idx) == .update_expression;
+        const wrap = cast or nested_update or (ctx.postfix_operand and self.breaksLineAfter(idx));
         self.in_assign_target = !wrap;
         self.print(.{ .{ wrap, "(" }, at(idx, ctx), .{ wrap, ")" } });
     }
