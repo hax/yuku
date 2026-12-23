@@ -616,18 +616,32 @@ fn parseMetaProperty(
     comptime property_name: []const u8,
     help: []const u8,
 ) Error!?ast.NodeIndex {
-    if (!std.mem.eql(u8, parser.current_token.text(parser.source), property_name)) {
-        return parser.fail(
-            parser.current_token.span,
-            try parser.fmt(
-                "{s} is not a valid meta-property for keyword '" ++ keyword ++ "'",
-                .{try parser.describeToken(parser.current_token)},
-            ),
-            .{ .help = help },
+    const token = parser.current_token;
+    const is_name = token.tag.isIdentifierLike() or token.tag == .private_identifier;
+    // 属性名中的转义拼写不在本轮恢复范围：保留现有失败路径，报告后丢弃节点，
+    // 避免把非法转义打印成合法的 import.meta / new.target。
+    if (!is_name or token.isEscaped() or
+        !std.mem.eql(u8, token.text(parser.source), property_name))
+    {
+        const invalid_message = try parser.fmt(
+            "{s} is not a valid meta-property for keyword '" ++ keyword ++ "'",
+            .{try parser.describeToken(token)},
         );
+        if (!is_name or token.isEscaped()) {
+            return parser.fail(token.span, invalid_message, .{ .help = help });
+        }
+        // 普通错名恢复为 MetaProperty 并保留节点；`#name` 是名字文本含 '#'
+        // 的 IdentifierName，不是 PrivateIdentifier 节点，也不是合法的 meta-property。
+        try parser.report(token.span, invalid_message, .{ .help = help });
     }
 
-    const property = try literals.parseIdentifierName(parser) orelse return null;
+    const property = if (token.tag == .private_identifier) blk: {
+        try parser.advanceWithoutEscapeCheck() orelse return null;
+        break :blk try parser.tree.addNode(
+            .{ .identifier_name = .{ .name = parser.tree.sourceSlice(token.span.start, token.span.end) } },
+            token.span,
+        );
+    } else try literals.parseIdentifierName(parser) orelse return null;
     return try parser.finishAt(parser.tree.span(meta).start, property, .{
         .meta_property = .{ .meta = meta, .property = property },
     });

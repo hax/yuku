@@ -530,18 +530,15 @@ pub const Checker = struct {
         node: NodeIndex,
         ctx: *Ctx,
     ) Error!void {
-        const meta = ctx.tree.data(prop.meta);
-        if (meta != .identifier_name) return;
-        const name = ctx.tree.string(meta.identifier_name.name);
-
-        if (eql(u8, name, "import") and !ctx.tree.isModule()) {
+        if (prop.isNamed(ctx.tree, "import", "meta") and !ctx.tree.isModule()) {
             try self.report(node, "Cannot use 'import.meta' outside a module", .{});
         }
 
         // https://tc39.es/ecma262/#sec-scripts-static-semantics-early-errors
         // https://tc39.es/ecma262/#sec-module-semantics-static-semantics-early-errors
         // commonjs top level is a function body
-        if (eql(u8, name, "new") and ctx.tree.source_type != .commonjs and
+        if (prop.isNamed(ctx.tree, "new", "target") and
+            ctx.tree.source_type != .commonjs and
             enclosing(ctx, &.{ .function, .static_block, .property_definition }) == null)
         {
             const message = "'new.target' is only allowed in functions, class field" ++

@@ -1,0 +1,279 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 156,
+    "sourceType": "module",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExpressionStatement",
+        "start": 0,
+        "end": 12,
+        "expression": {
+          "type": "MetaProperty",
+          "start": 0,
+          "end": 11,
+          "meta": {
+            "type": "Identifier",
+            "start": 0,
+            "end": 6,
+            "name": "import"
+          },
+          "property": {
+            "type": "Identifier",
+            "start": 7,
+            "end": 11,
+            "name": "meta"
+          }
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 13,
+        "end": 24,
+        "expression": {
+          "type": "MetaProperty",
+          "start": 13,
+          "end": 23,
+          "meta": {
+            "type": "Identifier",
+            "start": 13,
+            "end": 19,
+            "name": "import"
+          },
+          "property": {
+            "type": "Identifier",
+            "start": 20,
+            "end": 23,
+            "name": "foo"
+          }
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 25,
+        "end": 38,
+        "expression": {
+          "type": "MetaProperty",
+          "start": 25,
+          "end": 37,
+          "meta": {
+            "type": "Identifier",
+            "start": 25,
+            "end": 31,
+            "name": "import"
+          },
+          "property": {
+            "type": "Identifier",
+            "start": 32,
+            "end": 37,
+            "name": "#meta"
+          }
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 39,
+        "end": 50,
+        "expression": {
+          "type": "MetaProperty",
+          "start": 39,
+          "end": 49,
+          "meta": {
+            "type": "Identifier",
+            "start": 39,
+            "end": 42,
+            "name": "new"
+          },
+          "property": {
+            "type": "Identifier",
+            "start": 43,
+            "end": 49,
+            "name": "target"
+          }
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 51,
+        "end": 59,
+        "expression": {
+          "type": "MetaProperty",
+          "start": 51,
+          "end": 58,
+          "meta": {
+            "type": "Identifier",
+            "start": 51,
+            "end": 54,
+            "name": "new"
+          },
+          "property": {
+            "type": "Identifier",
+            "start": 55,
+            "end": 58,
+            "name": "foo"
+          }
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 60,
+        "end": 72,
+        "expression": {
+          "type": "MetaProperty",
+          "start": 60,
+          "end": 71,
+          "meta": {
+            "type": "Identifier",
+            "start": 60,
+            "end": 63,
+            "name": "new"
+          },
+          "property": {
+            "type": "Identifier",
+            "start": 64,
+            "end": 71,
+            "name": "#target"
+          }
+        }
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 73,
+        "end": 103,
+        "id": {
+          "type": "Identifier",
+          "start": 82,
+          "end": 83,
+          "name": "f"
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 86,
+          "end": 103,
+          "body": [
+            {
+              "type": "ExpressionStatement",
+              "start": 90,
+              "end": 101,
+              "expression": {
+                "type": "MetaProperty",
+                "start": 90,
+                "end": 100,
+                "meta": {
+                  "type": "Identifier",
+                  "start": 90,
+                  "end": 93,
+                  "name": "new"
+                },
+                "property": {
+                  "type": "Identifier",
+                  "start": 94,
+                  "end": 100,
+                  "name": "target"
+                }
+              }
+            }
+          ]
+        },
+        "expression": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 104,
+        "end": 120,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 110,
+            "end": 119,
+            "id": {
+              "type": "Identifier",
+              "start": 110,
+              "end": 115,
+              "name": "after"
+            },
+            "init": {
+              "type": "Literal",
+              "start": 118,
+              "end": 119,
+              "value": 1,
+              "raw": "1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "'foo' is not a valid meta-property for keyword 'import'",
+      "path": null,
+      "start": 20,
+      "end": 23,
+      "labels": [],
+      "help": "Use 'import.meta', 'import.source()', or 'import.defer()'"
+    },
+    {
+      "severity": "error",
+      "message": "'#meta' is not a valid meta-property for keyword 'import'",
+      "path": null,
+      "start": 32,
+      "end": 37,
+      "labels": [],
+      "help": "Use 'import.meta', 'import.source()', or 'import.defer()'"
+    },
+    {
+      "severity": "error",
+      "message": "'foo' is not a valid meta-property for keyword 'new'",
+      "path": null,
+      "start": 55,
+      "end": 58,
+      "labels": [],
+      "help": "Use 'new.target'"
+    },
+    {
+      "severity": "error",
+      "message": "'#target' is not a valid meta-property for keyword 'new'",
+      "path": null,
+      "start": 64,
+      "end": 71,
+      "labels": [],
+      "help": "Use 'new.target'"
+    },
+    {
+      "severity": "error",
+      "message": "'m\\u0065ta' is not a valid meta-property for keyword 'import'",
+      "path": null,
+      "start": 128,
+      "end": 137,
+      "labels": [],
+      "help": "Use 'import.meta', 'import.source()', or 'import.defer()'"
+    },
+    {
+      "severity": "error",
+      "message": "'t\\u0061rget' is not a valid meta-property for keyword 'new'",
+      "path": null,
+      "start": 143,
+      "end": 154,
+      "labels": [],
+      "help": "Use 'new.target'"
+    },
+    {
+      "severity": "error",
+      "message": "'new.target' is only allowed in functions, class field initializers, and static blocks",
+      "path": null,
+      "start": 39,
+      "end": 49,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

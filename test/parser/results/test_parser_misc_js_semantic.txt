@@ -1,8 +1,8 @@
 test/parser/misc/js/semantic
 ============================
-Passed:       12/12 (100.00%)
+Passed:       14/14 (100.00%)
 Failed:       0
-AST mismatch: 0/12
+AST mismatch: 0/14
 
 ✓ test/parser/misc/js/semantic/duplicate-parameters-methods-arrows.js
 error: Duplicate identifier 'a'
@@ -67,6 +67,27 @@ error: Duplicate identifier 'a'
 
 
 ✓ test/parser/misc/js/semantic/if-clause-function-beside-let.js
+✓ test/parser/misc/js/semantic/meta-property-recovery-script.js
+error: 'foo' is not a valid meta-property for keyword 'import'
+   |
+ 1 | import.foo;
+   |        ^^^
+ 2 | import.#meta;
+   |
+   = help: Use 'import.meta', 'import.source()', or 'import.defer()'
+
+
+✓ test/parser/misc/js/semantic/meta-property-recovery.module.js
+error: 'foo' is not a valid meta-property for keyword 'import'
+   |
+ 1 | import.meta;
+ 2 | import.foo;
+   |        ^^^
+ 3 | import.#meta;
+   |
+   = help: Use 'import.meta', 'import.source()', or 'import.defer()'
+
+
 ✓ test/parser/misc/js/semantic/redeclare-block-functions.js
 error: Duplicate identifier 'g'
    |
