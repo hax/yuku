@@ -820,6 +820,7 @@ const Printer = struct {
             .severity = .@"error",
             .message = message,
             .span = self.tree.span(idx),
+            .layer = .emit,
         }) catch {
             self.out.failed = true;
         };

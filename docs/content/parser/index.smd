@@ -62,6 +62,8 @@ pub const Diagnostic = struct {
     span: Span,                     // bytes
     help: ?[]const u8 = null,
     labels: []const Label = &.{},   // .{ .span, .message } pointing at related code
+    layer: Layer = .syntax,         // .lexical, .syntax, .semantic, or .emit
+    code: u16 = 0,                  // the rule's TypeScript code; 0 while unconfirmed, unassigned, or none exists
 };
 ```
 
@@ -73,5 +75,7 @@ for (tree.diagnostics.items) |d| {
 tree.hasErrors();      // any .@"error"
 try tree.addDiagnostic(.{ .message = "unused", .span = span });
 ```
+
+Each diagnostic names the layer of the rule it breaks — `Layer.lexical`, `.syntax`, `.semantic`, or `.emit` — not the module that reported it, and carries the TypeScript code of that rule in `code`, which stays `0` while the mapping is unconfirmed or unassigned, or when the rule has no code of its own. Both fields are Zig API metadata: the wire format and the JavaScript diagnostics are unchanged.
 
 [Semantic analysis](/parser/semantic/) adds the early errors that need scopes, such as redeclarations.
