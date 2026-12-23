@@ -1,0 +1,120 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 72,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExpressionStatement",
+        "start": 50,
+        "end": 63,
+        "expression": {
+          "type": "MemberExpression",
+          "start": 50,
+          "end": 62,
+          "object": {
+            "type": "Identifier",
+            "start": 50,
+            "end": 53,
+            "name": "obj",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "property": {
+            "type": "Identifier",
+            "start": 61,
+            "end": 61,
+            "name": "",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null,
+            "comments": [
+              {
+                "type": "Block",
+                "value": "c",
+                "start": 55,
+                "end": 60,
+                "position": "before",
+                "sameLine": true
+              }
+            ]
+          },
+          "computed": true,
+          "optional": false
+        },
+        "directive": null,
+        "comments": [
+          {
+            "type": "Line",
+            "value": " 配对 [] 缺索引的零宽 property 在 `]` 之前，注释归 property 前导",
+            "start": 0,
+            "end": 49,
+            "position": "before",
+            "sameLine": false
+          }
+        ]
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 64,
+        "end": 71,
+        "expression": {
+          "type": "MemberExpression",
+          "start": 64,
+          "end": 70,
+          "object": {
+            "type": "Identifier",
+            "start": 64,
+            "end": 67,
+            "name": "obj",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "property": {
+            "type": "Literal",
+            "start": 68,
+            "end": 69,
+            "value": 0,
+            "raw": "0"
+          },
+          "computed": true,
+          "optional": false
+        },
+        "directive": null
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " 配对 [] 缺索引的零宽 property 在 `]` 之前，注释归 property 前导",
+      "start": 0,
+      "end": 49,
+      "position": "before",
+      "sameLine": false
+    },
+    {
+      "type": "Block",
+      "value": "c",
+      "start": 55,
+      "end": 60,
+      "position": "before",
+      "sameLine": true
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found ']'",
+      "path": null,
+      "start": 61,
+      "end": 62,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

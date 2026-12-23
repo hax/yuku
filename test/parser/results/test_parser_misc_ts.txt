@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       132/132 (100.00%)
+Passed:       134/134 (100.00%)
 Failed:       0
-AST mismatch: 0/132
+AST mismatch: 0/134
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -184,6 +184,24 @@ error: Duplicate identifier 'a'
    |
    = help: Rename or remove this declaration of 'a'
 
+
+✓ test/parser/misc/ts/empty-subscript-tsx.tsx
+error: Expected an expression, but found ']'
+   |
+ 1 | // TSX 表达式容器里的配对 [] 缺索引
+ 2 | <div>{obj[]}</div>;
+   |           ^
+ 3 | <div>{a?.[]}</div>;
+   |
+
+✓ test/parser/misc/ts/empty-subscript.ts
+error: Expected an expression, but found ']'
+   |
+ 2 | // 打印保留 []，不产生空名 reference。
+ 3 | obj[];
+   |     ^
+ 4 | obj[] = 1;
+   |
 
 ✓ test/parser/misc/ts/empty-type-argument-list.ts
 error: Type argument list cannot be empty
