@@ -1,8 +1,8 @@
 test/parser/misc/jsx
 ====================
-Passed:       7/7 (100.00%)
+Passed:       8/8 (100.00%)
 Failed:       0
-AST mismatch: 0/7
+AST mismatch: 0/8
 
 ✓ test/parser/misc/jsx/closing-tag-name-spacing.jsx
 error: Expected corresponding JSX closing tag for '<a.b>', but found '</a.c>'
@@ -27,6 +27,7 @@ error: A JSX attribute value cannot be an empty expression
 
 
 ✓ test/parser/misc/jsx/entities.jsx
+✓ test/parser/misc/jsx/export-default-missing-controls.module.jsx
 ✓ test/parser/misc/jsx/fragment-child-text.jsx
 ✓ test/parser/misc/jsx/primary-expression.jsx
 error: Expected corresponding JSX closing tag for '<a>', but found '</b>'

@@ -260,6 +260,35 @@ test("an export default value keeps the parens that stop it reading as a declara
   `);
 });
 
+test("a missing default export prints its placeholder and reparses", () => {
+  const source = "export default ;\nconst after = 1;";
+  const file = parse(source, { lang: "js", sourceType: "module", semanticErrors: true });
+  const printed = print(file.program).code;
+  expect(printed).toBe(source);
+  const reparsed = parse(printed, { lang: "js", sourceType: "module", semanticErrors: true });
+  expect(reparsed.diagnostics.map((d) => d.message)).toEqual([
+    "Expected an expression, but found ';'",
+  ]);
+  expect(reparsed.program.body.map((node) => node.type)).toEqual([
+    "ExportDefaultDeclaration",
+    "VariableDeclaration",
+  ]);
+  const exported = reparsed.program.body[0]!;
+  if (exported.type !== "ExportDefaultDeclaration") throw new Error("expected an export default");
+  const declaration = exported.declaration as any;
+  expect(declaration.type).toBe("Identifier");
+  expect(declaration.name).toBe("");
+  expect(declaration.start).toBe(declaration.end);
+
+  const commented = parse("export default /*c*/ ;", {
+    lang: "js",
+    sourceType: "module",
+    semanticErrors: true,
+    attachComments: true,
+  });
+  expect(print(commented).code).toBe("export default /*c*/ ;");
+});
+
 test("an async function as a new callee or class heritage prints without parens", () => {
   const source = [
     "new (async function () {})();",

@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       130/130 (100.00%)
+Passed:       132/132 (100.00%)
 Failed:       0
-AST mismatch: 0/130
+AST mismatch: 0/132
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -239,6 +239,24 @@ error: Expected an identifier, but found '1'
    |
    = help: Identifiers start with a letter, '_', or '$'
 
+
+✓ test/parser/misc/ts/export-default-contextual.module.ts
+error: Expected an expression, but found 'type'
+   |
+ 1 | // 缺值默认导出后紧接完整 contextual 声明（TS declaration 入口）。
+ 2 | export default type T = number;
+   |                ^^^^
+ 3 | export default namespace N {}
+   |
+
+✓ test/parser/misc/ts/export-default-missing-value.module.ts
+error: Expected an expression, but found ';'
+   |
+ 2 | namespace M {
+ 3 |   export default ;
+   |                  ^
+ 4 | }
+   |
 
 ✓ test/parser/misc/ts/export-duplicate-error.module.ts
 error: Duplicate export 'E1'

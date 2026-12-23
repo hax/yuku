@@ -1,8 +1,8 @@
 test/parser/misc/js
 ===================
-Passed:       86/86 (100.00%)
+Passed:       89/89 (100.00%)
 Failed:       0
-AST mismatch: 0/86
+AST mismatch: 0/89
 
 ✓ test/parser/misc/js/accessor-line-terminator.js
 ✓ test/parser/misc/js/arrow-parameter-parenthesized-with-computed-key.js
@@ -209,15 +209,40 @@ error: Expected 'class' after the decorators, but found 'const'
 ✓ test/parser/misc/js/dynamic-import.module.js
 ✓ test/parser/misc/js/escaped-dollar-underscore-identifier.js
 ✓ test/parser/misc/js/export-default-async-linebreak.module.js
+✓ test/parser/misc/js/export-default-contextual.module.js
+error: Expected an expression, but found 'let'
+   |
+ 1 | // 缺值导出后紧接完整 contextual 声明：导出与下一声明都要保留。
+ 2 | export default let x = 1;
+   |                ^^^
+ 3 | export default using y = z;
+   |
+
+✓ test/parser/misc/js/export-default-missing-clauses.module.js
+error: Expected an expression, but found ';'
+   |
+ 1 | // 缺默认值后是外层等待的子句：块完整闭合时由 try/switch 认领。
+ 2 | try { export default ; } catch {}
+   |                      ^
+ 3 | try { export default } catch (e) {}
+   |
+
+✓ test/parser/misc/js/export-default-missing-value.module.js
+error: Expected an expression, but found ';'
+   |
+ 1 | // `;`、换行 `;` 与块结束都是明确缺默认值：保留导出与零宽占位。
+ 2 | export default ;
+   |                ^
+ 3 | export default
+   |
+
 ✓ test/parser/misc/js/export-default-using.module.js
-error: Expected ';' after the statement, but found 'resource'
+error: Expected an expression, but found 'using'
    |
  1 | export default using resource = Bun;
-   |                      ^^^^^^^^
+   |                ^^^^^
  2 | 
    |
-   = help: Add ';' or a line break before it
-
 
 ✓ test/parser/misc/js/for-await-errors.module.js
 error: Expected 'of' in the 'for await' loop, but found ';'

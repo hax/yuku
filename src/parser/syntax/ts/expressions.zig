@@ -158,7 +158,7 @@ fn canFollowTypeArgumentsInExpression(token: Token) bool {
     };
 }
 
-fn isStartOfExpression(tag: TokenTag) bool {
+pub fn isStartOfExpression(tag: TokenTag) bool {
     return switch (tag) {
         .private_identifier,
         .string_literal,
