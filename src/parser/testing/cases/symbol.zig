@@ -841,3 +841,110 @@ test "a misplaced deferred clause reports beside a parse error" {
         tree.diagnostics.items[1].message,
     );
 }
+
+// JSX：配对闭合的空属性容器（`a={}` / `a={/* c */}`）保住 container 与
+// empty expression，沿用原诊断，后继属性/语句继续；未闭合与缺值不混入。
+test "a closed empty JSX attribute keeps its container" {
+    const source = "<X a={} b=\"1\" />;\nconst after = 1;";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .jsx });
+    defer tree.deinit();
+
+    const body = tree.extra(tree.data(tree.root).program.body);
+    try testing.expectEqual(@as(usize, 2), body.len);
+    var containers: usize = 0;
+    var empties: usize = 0;
+    var attributes: usize = 0;
+    for (tree.nodes.items(.data)) |*data| switch (data.*) {
+        .jsx_expression_container => containers += 1,
+        .jsx_empty_expression => empties += 1,
+        .jsx_attribute => attributes += 1,
+        else => {},
+    };
+    try testing.expectEqual(@as(usize, 1), containers);
+    try testing.expectEqual(@as(usize, 1), empties);
+    try testing.expectEqual(@as(usize, 2), attributes);
+
+    const statement = tree.data(body[1]);
+    try testing.expect(statement == .variable_declaration);
+    const declarator = tree.data(tree.extra(statement.variable_declaration.declarators)[0]);
+    const after = tree.data(declarator.variable_declarator.id);
+    try testing.expectEqualStrings("after", tree.string(after.binding_identifier.name));
+
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    const diagnostic = tree.diagnostics.items[0];
+    try testing.expectEqualStrings(
+        "A JSX attribute value cannot be an empty expression",
+        diagnostic.message,
+    );
+    try testing.expectEqual(@as(u32, 5), diagnostic.span.start);
+    try testing.expectEqual(@as(u32, 7), diagnostic.span.end);
+}
+
+test "a commented empty JSX attribute covers the comment span" {
+    const source = "<X a={/* c */} />;";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .jsx });
+    defer tree.deinit();
+
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expectEqualStrings(
+        "A JSX attribute value cannot be an empty expression",
+        tree.diagnostics.items[0].message,
+    );
+    try testing.expectEqual(@as(u32, 5), tree.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 14), tree.diagnostics.items[0].span.end);
+
+    // empty expression 的 span 盖住 `/* c */`
+    var i: u32 = 0;
+    var found: usize = 0;
+    while (i < tree.nodes.len) : (i += 1) {
+        const data = tree.data(@fromBackingInt(i));
+        if (data != .jsx_empty_expression) continue;
+        found += 1;
+        const span = tree.span(@fromBackingInt(i));
+        try testing.expectEqual(@as(u32, 6), span.start);
+        try testing.expectEqual(@as(u32, 13), span.end);
+    }
+    try testing.expectEqual(@as(usize, 1), found);
+}
+
+test "a JSX child comment container stays legal" {
+    const source = "<X>{/* c */}</X>;";
+    var tree = try parser.parse(testing.allocator, source, .{ .lang = .jsx });
+    defer tree.deinit();
+
+    try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+    var containers: usize = 0;
+    var empties: usize = 0;
+    for (tree.nodes.items(.data)) |*data| switch (data.*) {
+        .jsx_expression_container => containers += 1,
+        .jsx_empty_expression => empties += 1,
+        else => {},
+    };
+    try testing.expectEqual(@as(usize, 1), containers);
+    try testing.expectEqual(@as(usize, 1), empties);
+}
+
+test "an unclosed or valueless JSX attribute is not recovered" {
+    var unclosed = try parser.parse(testing.allocator, "<X a={", .{ .lang = .jsx });
+    defer unclosed.deinit();
+    try testing.expect(unclosed.diagnostics.items.len > 0);
+
+    var missing = try parser.parse(testing.allocator, "<X a= />;", .{ .lang = .jsx });
+    defer missing.deinit();
+    try testing.expect(missing.diagnostics.items.len > 0);
+    var reported = false;
+    for (missing.diagnostics.items) |diagnostic| {
+        if (std.mem.indexOf(u8, diagnostic.message, "Expected an attribute value") != null) {
+            reported = true;
+        }
+    }
+    try testing.expect(reported);
+
+    // 两种失败都不许凭空造出空容器节点
+    for ([_]*const ast.Tree{ &unclosed, &missing }) |tree| {
+        for (tree.nodes.items(.data)) |*data| switch (data.*) {
+            .jsx_expression_container, .jsx_empty_expression => return error.EmptyContainerInvented,
+            else => {},
+        };
+    }
+}

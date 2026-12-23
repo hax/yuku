@@ -1,8 +1,8 @@
 test/parser/misc/jsx
 ====================
-Passed:       6/6 (100.00%)
+Passed:       7/7 (100.00%)
 Failed:       0
-AST mismatch: 0/6
+AST mismatch: 0/7
 
 ✓ test/parser/misc/jsx/closing-tag-name-spacing.jsx
 error: Expected corresponding JSX closing tag for '<a.b>', but found '</a.c>'
@@ -14,6 +14,16 @@ error: Expected corresponding JSX closing tag for '<a.b>', but found '</a.c>'
  9 | let b = <a.b.c></a.c.b>;
    |
    = help: Rename the closing tag to '</a.b>'
+
+
+✓ test/parser/misc/jsx/empty-attribute-container.jsx
+error: A JSX attribute value cannot be an empty expression
+   |
+ 1 | <X a={} b="1" />;
+   |      ^^
+ 2 | <Y c={/* c */} />;
+   |
+   = help: Add an expression inside the braces, or use a string
 
 
 ✓ test/parser/misc/jsx/entities.jsx

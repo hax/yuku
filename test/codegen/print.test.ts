@@ -628,3 +628,40 @@ test("an empty deferred clause keeps its clause through print", () => {
     specifiers: [["ImportDefaultSpecifier", "foo"]],
   });
 });
+
+test("a recovered empty JSX attribute round-trips through print", () => {
+  const parseJsx = (source: string) => parse(source, { path: "input.jsx", attachComments: true });
+  const shape = (program: Program) => {
+    const containers: string[] = [];
+    walk(program, {
+      enter(node) {
+        if (is.JSXExpressionContainer(node)) containers.push(node.expression.type);
+      },
+    });
+    return containers;
+  };
+  for (const source of [`<X a={} b="1" />;`, `<X a={/* c */} />;`, `<X>{/* c */}</X>;`]) {
+    // detached plain AST：structuredClone 后打印再重解析，不依赖源码侧状态
+    const detached = structuredClone(parseJsx(source).program);
+    const once = print(detached).code;
+    const again = parseJsx(once);
+    expect(gen(once, {}, "input.jsx")).toBe(once);
+    expect(shape(again.program)).toEqual(shape(detached));
+    expect(shape(again.program)).toEqual(["JSXEmptyExpression"]);
+    expect(again.diagnostics.length).toBe(parseJsx(source).diagnostics.length);
+  }
+
+  // 注释仍在属性的花括号内（文本级），合法子节点注释对照零诊断
+  const commented = print(structuredClone(parseJsx(`<X a={/* c */} />;`).program)).code;
+  expect(commented).toContain(`a={/* c */}`);
+  const child = print(structuredClone(parseJsx(`<X>{/* c */}</X>;`).program)).code;
+  expect(child).toContain(`{/* c */}`);
+  expect(parseJsx(child).diagnostics).toEqual([]);
+
+  // 缺值/未闭合对照：行为原样，不造空容器节点
+  for (const source of [`<X a= />;`, `<X a={`]) {
+    const { program, diagnostics } = parseJsx(source);
+    expect(diagnostics.length).toBeGreaterThan(0);
+    expect(shape(program)).toEqual([]);
+  }
+});
