@@ -349,7 +349,9 @@ fn parseJsxAttributeValue(parser: *Parser) Error!?ast.NodeIndex {
         .left_brace => {
             const container = try parseJsxBraces(parser, .attribute_value) orelse return null;
             const expression = parser.tree.data(container).jsx_expression_container.expression;
-            if (parser.tree.data(expression) == .jsx_empty_expression) return parser.fail(
+            // 配对闭合的空容器保住 container/empty expression，诊断照报，
+            // 后继属性与语句继续；未闭合与缺值不走本路径
+            if (parser.tree.data(expression) == .jsx_empty_expression) try parser.report(
                 parser.tree.span(container),
                 "A JSX attribute value cannot be an empty expression",
                 .{ .help = "Add an expression inside the braces, or use a string" },
