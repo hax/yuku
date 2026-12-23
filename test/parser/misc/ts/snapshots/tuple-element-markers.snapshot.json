@@ -1,0 +1,883 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 1290,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start": 321,
+        "end": 357,
+        "id": {
+          "type": "Identifier",
+          "start": 326,
+          "end": 339,
+          "name": "RestAfterName",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "typeAnnotation": {
+          "type": "TSTupleType",
+          "start": 342,
+          "end": 356,
+          "elementTypes": [
+            {
+              "type": "TSNamedTupleMember",
+              "start": 343,
+              "end": 355,
+              "label": {
+                "type": "Identifier",
+                "start": 343,
+                "end": 347,
+                "name": "rest",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "elementType": {
+                "type": "TSRestType",
+                "start": 349,
+                "end": 355,
+                "typeAnnotation": {
+                  "type": "TSArrayType",
+                  "start": 352,
+                  "end": 355,
+                  "elementType": {
+                    "type": "TSTypeReference",
+                    "start": 352,
+                    "end": 353,
+                    "typeName": {
+                      "type": "Identifier",
+                      "start": 352,
+                      "end": 353,
+                      "name": "T",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    },
+                    "typeArguments": null
+                  }
+                }
+              },
+              "optional": false
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start": 358,
+        "end": 396,
+        "id": {
+          "type": "Identifier",
+          "start": 363,
+          "end": 380,
+          "name": "OptionalAfterType",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "typeAnnotation": {
+          "type": "TSTupleType",
+          "start": 383,
+          "end": 395,
+          "elementTypes": [
+            {
+              "type": "TSNamedTupleMember",
+              "start": 384,
+              "end": 394,
+              "label": {
+                "type": "Identifier",
+                "start": 384,
+                "end": 385,
+                "name": "a",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "elementType": {
+                "type": "TSJSDocNullableType",
+                "start": 387,
+                "end": 394,
+                "typeAnnotation": {
+                  "type": "TSStringKeyword",
+                  "start": 387,
+                  "end": 393
+                },
+                "postfix": true
+              },
+              "optional": false
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start": 397,
+        "end": 436,
+        "id": {
+          "type": "Identifier",
+          "start": 402,
+          "end": 417,
+          "name": "RestAndOptional",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "typeAnnotation": {
+          "type": "TSTupleType",
+          "start": 420,
+          "end": 435,
+          "elementTypes": [
+            {
+              "type": "TSRestType",
+              "start": 421,
+              "end": 434,
+              "typeAnnotation": {
+                "type": "TSNamedTupleMember",
+                "start": 424,
+                "end": 434,
+                "label": {
+                  "type": "Identifier",
+                  "start": 424,
+                  "end": 428,
+                  "name": "rest",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "elementType": {
+                  "type": "TSArrayType",
+                  "start": 431,
+                  "end": 434,
+                  "elementType": {
+                    "type": "TSTypeReference",
+                    "start": 431,
+                    "end": 432,
+                    "typeName": {
+                      "type": "Identifier",
+                      "start": 431,
+                      "end": 432,
+                      "name": "T",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    },
+                    "typeArguments": null
+                  }
+                },
+                "optional": true
+              }
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start": 464,
+        "end": 498,
+        "id": {
+          "type": "Identifier",
+          "start": 469,
+          "end": 482,
+          "name": "LegalOptional",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "typeAnnotation": {
+          "type": "TSTupleType",
+          "start": 485,
+          "end": 497,
+          "elementTypes": [
+            {
+              "type": "TSNamedTupleMember",
+              "start": 486,
+              "end": 496,
+              "label": {
+                "type": "Identifier",
+                "start": 486,
+                "end": 487,
+                "name": "a",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "elementType": {
+                "type": "TSStringKeyword",
+                "start": 490,
+                "end": 496
+              },
+              "optional": true
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start": 499,
+        "end": 531,
+        "id": {
+          "type": "Identifier",
+          "start": 504,
+          "end": 513,
+          "name": "LegalRest",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "typeAnnotation": {
+          "type": "TSTupleType",
+          "start": 516,
+          "end": 530,
+          "elementTypes": [
+            {
+              "type": "TSRestType",
+              "start": 517,
+              "end": 529,
+              "typeAnnotation": {
+                "type": "TSNamedTupleMember",
+                "start": 520,
+                "end": 529,
+                "label": {
+                  "type": "Identifier",
+                  "start": 520,
+                  "end": 524,
+                  "name": "rest",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "elementType": {
+                  "type": "TSArrayType",
+                  "start": 526,
+                  "end": 529,
+                  "elementType": {
+                    "type": "TSTypeReference",
+                    "start": 526,
+                    "end": 527,
+                    "typeName": {
+                      "type": "Identifier",
+                      "start": 526,
+                      "end": 527,
+                      "name": "T",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    },
+                    "typeArguments": null
+                  }
+                },
+                "optional": false
+              }
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start": 632,
+        "end": 694,
+        "id": {
+          "type": "Identifier",
+          "start": 637,
+          "end": 667,
+          "name": "RequiredAfterMisplacedOptional",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "typeAnnotation": {
+          "type": "TSTupleType",
+          "start": 670,
+          "end": 693,
+          "elementTypes": [
+            {
+              "type": "TSNamedTupleMember",
+              "start": 671,
+              "end": 681,
+              "label": {
+                "type": "Identifier",
+                "start": 671,
+                "end": 672,
+                "name": "a",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "elementType": {
+                "type": "TSJSDocNullableType",
+                "start": 674,
+                "end": 681,
+                "typeAnnotation": {
+                  "type": "TSStringKeyword",
+                  "start": 674,
+                  "end": 680
+                },
+                "postfix": true
+              },
+              "optional": false
+            },
+            {
+              "type": "TSNamedTupleMember",
+              "start": 683,
+              "end": 692,
+              "label": {
+                "type": "Identifier",
+                "start": 683,
+                "end": 684,
+                "name": "b",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "elementType": {
+                "type": "TSNumberKeyword",
+                "start": 686,
+                "end": 692
+              },
+              "optional": false
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start": 695,
+        "end": 752,
+        "id": {
+          "type": "Identifier",
+          "start": 700,
+          "end": 725,
+          "name": "RequiredAfterNameOptional",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "typeAnnotation": {
+          "type": "TSTupleType",
+          "start": 728,
+          "end": 751,
+          "elementTypes": [
+            {
+              "type": "TSNamedTupleMember",
+              "start": 729,
+              "end": 739,
+              "label": {
+                "type": "Identifier",
+                "start": 729,
+                "end": 730,
+                "name": "a",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "elementType": {
+                "type": "TSStringKeyword",
+                "start": 733,
+                "end": 739
+              },
+              "optional": true
+            },
+            {
+              "type": "TSNamedTupleMember",
+              "start": 741,
+              "end": 750,
+              "label": {
+                "type": "Identifier",
+                "start": 741,
+                "end": 742,
+                "name": "b",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "elementType": {
+                "type": "TSNumberKeyword",
+                "start": 744,
+                "end": 750
+              },
+              "optional": false
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start": 820,
+        "end": 868,
+        "id": {
+          "type": "Identifier",
+          "start": 825,
+          "end": 849,
+          "name": "OptionalNameWithRestType",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "typeAnnotation": {
+          "type": "TSTupleType",
+          "start": 852,
+          "end": 867,
+          "elementTypes": [
+            {
+              "type": "TSNamedTupleMember",
+              "start": 853,
+              "end": 866,
+              "label": {
+                "type": "Identifier",
+                "start": 853,
+                "end": 857,
+                "name": "rest",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "elementType": {
+                "type": "TSRestType",
+                "start": 860,
+                "end": 866,
+                "typeAnnotation": {
+                  "type": "TSArrayType",
+                  "start": 863,
+                  "end": 866,
+                  "elementType": {
+                    "type": "TSTypeReference",
+                    "start": 863,
+                    "end": 864,
+                    "typeName": {
+                      "type": "Identifier",
+                      "start": 863,
+                      "end": 864,
+                      "name": "T",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    },
+                    "typeArguments": null
+                  }
+                }
+              },
+              "optional": true
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start": 935,
+        "end": 985,
+        "id": {
+          "type": "Identifier",
+          "start": 940,
+          "end": 966,
+          "name": "RestMemberWithOptionalType",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "typeAnnotation": {
+          "type": "TSTupleType",
+          "start": 969,
+          "end": 984,
+          "elementTypes": [
+            {
+              "type": "TSRestType",
+              "start": 970,
+              "end": 983,
+              "typeAnnotation": {
+                "type": "TSNamedTupleMember",
+                "start": 973,
+                "end": 983,
+                "label": {
+                  "type": "Identifier",
+                  "start": 973,
+                  "end": 977,
+                  "name": "rest",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "elementType": {
+                  "type": "TSJSDocNullableType",
+                  "start": 979,
+                  "end": 983,
+                  "typeAnnotation": {
+                    "type": "TSArrayType",
+                    "start": 979,
+                    "end": 982,
+                    "elementType": {
+                      "type": "TSTypeReference",
+                      "start": 979,
+                      "end": 980,
+                      "typeName": {
+                        "type": "Identifier",
+                        "start": 979,
+                        "end": 980,
+                        "name": "T",
+                        "decorators": [],
+                        "optional": false,
+                        "typeAnnotation": null
+                      },
+                      "typeArguments": null
+                    }
+                  },
+                  "postfix": true
+                },
+                "optional": false
+              }
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start": 1042,
+        "end": 1093,
+        "id": {
+          "type": "Identifier",
+          "start": 1047,
+          "end": 1074,
+          "name": "RestTypeWithPostfixNullable",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "typeAnnotation": {
+          "type": "TSTupleType",
+          "start": 1077,
+          "end": 1092,
+          "elementTypes": [
+            {
+              "type": "TSNamedTupleMember",
+              "start": 1078,
+              "end": 1091,
+              "label": {
+                "type": "Identifier",
+                "start": 1078,
+                "end": 1082,
+                "name": "rest",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "elementType": {
+                "type": "TSRestType",
+                "start": 1084,
+                "end": 1091,
+                "typeAnnotation": {
+                  "type": "TSJSDocNullableType",
+                  "start": 1087,
+                  "end": 1091,
+                  "typeAnnotation": {
+                    "type": "TSArrayType",
+                    "start": 1087,
+                    "end": 1090,
+                    "elementType": {
+                      "type": "TSTypeReference",
+                      "start": 1087,
+                      "end": 1088,
+                      "typeName": {
+                        "type": "Identifier",
+                        "start": 1087,
+                        "end": 1088,
+                        "name": "T",
+                        "decorators": [],
+                        "optional": false,
+                        "typeAnnotation": null
+                      },
+                      "typeArguments": null
+                    }
+                  },
+                  "postfix": true
+                }
+              },
+              "optional": false
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start": 1094,
+        "end": 1149,
+        "id": {
+          "type": "Identifier",
+          "start": 1099,
+          "end": 1120,
+          "name": "RestAfterNameThenMore",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "typeAnnotation": {
+          "type": "TSTupleType",
+          "start": 1123,
+          "end": 1148,
+          "elementTypes": [
+            {
+              "type": "TSNamedTupleMember",
+              "start": 1124,
+              "end": 1136,
+              "label": {
+                "type": "Identifier",
+                "start": 1124,
+                "end": 1128,
+                "name": "rest",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "elementType": {
+                "type": "TSRestType",
+                "start": 1130,
+                "end": 1136,
+                "typeAnnotation": {
+                  "type": "TSArrayType",
+                  "start": 1133,
+                  "end": 1136,
+                  "elementType": {
+                    "type": "TSTypeReference",
+                    "start": 1133,
+                    "end": 1134,
+                    "typeName": {
+                      "type": "Identifier",
+                      "start": 1133,
+                      "end": 1134,
+                      "name": "T",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    },
+                    "typeArguments": null
+                  }
+                }
+              },
+              "optional": false
+            },
+            {
+              "type": "TSNamedTupleMember",
+              "start": 1138,
+              "end": 1147,
+              "label": {
+                "type": "Identifier",
+                "start": 1138,
+                "end": 1139,
+                "name": "b",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "elementType": {
+                "type": "TSNumberKeyword",
+                "start": 1141,
+                "end": 1147
+              },
+              "optional": false
+            }
+          ]
+        },
+        "declare": false
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " Misplaced tuple element markers keep their place and their identity: only a",
+      "start": 0,
+      "end": 78
+    },
+    {
+      "type": "Line",
+      "value": " `?` after the name makes the member optional, a `?` after the type stays a",
+      "start": 79,
+      "end": 156
+    },
+    {
+      "type": "Line",
+      "value": " postfix nullable type on the element type, and a `...` after the colon stays a",
+      "start": 157,
+      "end": 238
+    },
+    {
+      "type": "Line",
+      "value": " rest type on the element type. TS5085/5086/5087 report the misplaced markers.",
+      "start": 239,
+      "end": 319
+    },
+    {
+      "type": "Line",
+      "value": " legal forms stay clean",
+      "start": 438,
+      "end": 463
+    },
+    {
+      "type": "Line",
+      "value": " the misplaced `?` does not make the member optional, so `b` is not after an",
+      "start": 533,
+      "end": 611
+    },
+    {
+      "type": "Line",
+      "value": " optional element",
+      "start": 612,
+      "end": 631
+    },
+    {
+      "type": "Line",
+      "value": " the name's `?` and the type's `...` report 5087 only, not 5085",
+      "start": 754,
+      "end": 819
+    },
+    {
+      "type": "Line",
+      "value": " the name's `...` and the type's `?` report 5086 only, not 5085",
+      "start": 869,
+      "end": 934
+    },
+    {
+      "type": "Line",
+      "value": " the postfix `?` inside a rest type stays on the type",
+      "start": 986,
+      "end": 1041
+    },
+    {
+      "type": "Line",
+      "value": " a `?` on its own line binds to nothing here; the rule is unconfirmed and",
+      "start": 1151,
+      "end": 1226
+    },
+    {
+      "type": "Line",
+      "value": " reports no 5086",
+      "start": 1227,
+      "end": 1245
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "A labeled tuple element is declared as rest with a '...' before the name, rather than before the type",
+      "path": null,
+      "start": 349,
+      "end": 355,
+      "labels": [],
+      "help": "Move the '...' before the name (...rest: T[])"
+    },
+    {
+      "severity": "error",
+      "message": "A labeled tuple element is declared as optional with a question mark after the name and before the colon, rather than after the type",
+      "path": null,
+      "start": 387,
+      "end": 394,
+      "labels": [],
+      "help": "Move the '?' before the ':' (b?: T)"
+    },
+    {
+      "severity": "error",
+      "message": "A tuple member cannot be both optional and rest",
+      "path": null,
+      "start": 421,
+      "end": 434,
+      "labels": [],
+      "help": "Remove the '...' or the '?'"
+    },
+    {
+      "severity": "error",
+      "message": "A labeled tuple element is declared as optional with a question mark after the name and before the colon, rather than after the type",
+      "path": null,
+      "start": 674,
+      "end": 681,
+      "labels": [],
+      "help": "Move the '?' before the ':' (b?: T)"
+    },
+    {
+      "severity": "error",
+      "message": "A required element cannot follow an optional element",
+      "path": null,
+      "start": 741,
+      "end": 750,
+      "labels": [],
+      "help": "Mark the element optional, or move it before the optional elements"
+    },
+    {
+      "severity": "error",
+      "message": "A labeled tuple element is declared as rest with a '...' before the name, rather than before the type",
+      "path": null,
+      "start": 860,
+      "end": 866,
+      "labels": [],
+      "help": "Move the '...' before the name (...rest: T[])"
+    },
+    {
+      "severity": "error",
+      "message": "A labeled tuple element is declared as optional with a question mark after the name and before the colon, rather than after the type",
+      "path": null,
+      "start": 979,
+      "end": 983,
+      "labels": [],
+      "help": "Move the '?' before the ':' (b?: T)"
+    },
+    {
+      "severity": "error",
+      "message": "A labeled tuple element is declared as rest with a '...' before the name, rather than before the type",
+      "path": null,
+      "start": 1084,
+      "end": 1091,
+      "labels": [],
+      "help": "Move the '...' before the name (...rest: T[])"
+    },
+    {
+      "severity": "error",
+      "message": "A labeled tuple element is declared as rest with a '...' before the name, rather than before the type",
+      "path": null,
+      "start": 1130,
+      "end": 1136,
+      "labels": [],
+      "help": "Move the '...' before the name (...rest: T[])"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ']' to close the tuple type, but found '?'",
+      "path": null,
+      "start": 1286,
+      "end": 1287,
+      "labels": [],
+      "help": "Check that every '[' in the tuple has a matching ']'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected a type, but found '?'",
+      "path": null,
+      "start": 1286,
+      "end": 1287,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

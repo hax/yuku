@@ -516,7 +516,19 @@ fn parseTupleElement(parser: *Parser) Error!?ast.NodeIndex {
 
     const start = try parser.take(.spread) orelse return null;
     const inner = try parseTupleElementBody(parser) orelse return null;
-    return try parser.finishAt(start, inner, .{ .ts_rest_type = .{ .type_annotation = inner } });
+    const element = try parser.finishAt(start, inner, .{ .ts_rest_type = .{ .type_annotation = inner } });
+    // `[...rest?: T[]]` 同时带名字上的 `...` 与名字上的 `?`：成员保住两个标记，
+    // 整段成员报 TS5085
+    if (parser.tree.data(inner) == .ts_named_tuple_member and
+        parser.tree.data(inner).ts_named_tuple_member.optional)
+    {
+        try parser.report(
+            parser.tree.span(element),
+            "A tuple member cannot be both optional and rest",
+            .{ .help = "Remove the '...' or the '?'", .code = 5085 },
+        );
+    }
+    return element;
 }
 
 // a postfix jsdoc `?` in a tuple slot is an optional element
@@ -546,12 +558,46 @@ fn isNamedTupleElement(parser: *Parser) bool {
 fn parseNamedTupleMember(parser: *Parser) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
     const label = try literals.parseIdentifierName(parser) orelse return null;
+    // 只有名字后的 `?` 让成员 optional
     const optional = try parser.eat(.question) orelse return null;
     if (!try parser.expect(.colon, "Expected ':' after the tuple element name", null)) {
         return null;
     }
 
+    // `[rest: ...T[]]`：`...` 错位到类型前。照读其后的类型，元素类型里保留 rest
+    // 类型，标记打印回名字后的源码位置；错位标记报 TS5087
+    if (parser.at(.spread)) {
+        const rest_start = try parser.take(.spread) orelse return null;
+        const type_annotation = try parseType(parser) orelse return null;
+        const rest_type = try parser.finishAt(rest_start, type_annotation, .{
+            .ts_rest_type = .{ .type_annotation = type_annotation },
+        });
+        try parser.report(
+            parser.tree.span(rest_type),
+            "A labeled tuple element is declared as rest with a '...' before the name," ++
+                " rather than before the type",
+            .{ .help = "Move the '...' before the name (...rest: T[])", .code = 5087 },
+        );
+        return try parser.finishAt(start, rest_type, .{ .ts_named_tuple_member = .{
+            .label = label,
+            .element_type = rest_type,
+            .optional = optional,
+        } });
+    }
+
     const element_type = try parseType(parser) orelse return null;
+    // `[a: string?]`：`?` 错位到类型后。postfix nullable 留在类型上，标记保持在
+    // 源码位置，成员不算 optional；错位标记报 TS5086
+    if (parser.tree.data(element_type) == .ts_jsdoc_nullable_type and
+        parser.tree.data(element_type).ts_jsdoc_nullable_type.postfix)
+    {
+        try parser.report(
+            parser.tree.span(element_type),
+            "A labeled tuple element is declared as optional with a question mark after" ++
+                " the name and before the colon, rather than after the type",
+            .{ .help = "Move the '?' before the ':' (b?: T)", .code = 5086 },
+        );
+    }
     return try parser.finishAt(start, element_type, .{ .ts_named_tuple_member = .{
         .label = label,
         .element_type = element_type,

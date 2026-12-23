@@ -1129,7 +1129,7 @@ export interface TSTupleType extends BaseNode {
 export interface TSNamedTupleMember extends BaseNode {
   type: "TSNamedTupleMember";
   label: IdentifierName;
-  elementType: TSType;
+  elementType: TSType | TSRestType;
   optional: boolean;
 }
 
