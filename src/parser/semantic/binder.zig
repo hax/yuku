@@ -1191,6 +1191,8 @@ pub const SymbolTracker = struct {
     ) Allocator.Error!void {
         switch (tag) {
             .identifier_reference => {
+                // 缺表达式恢复的零宽空名占位不是源码里的名字引用，不建 Reference
+                if (isEmptyExpressionPlaceholder(self.tree, index)) return;
                 const name = data.identifier_reference.name;
                 try self.addReference(name, scope.current, index, identifier_flags);
             },
@@ -1882,6 +1884,15 @@ pub fn isEmptyNamePlaceholder(tree: *const ast.Tree, node: NodeIndex) bool {
     const span = tree.span(node);
     return span.start == span.end and
         tree.string(tree.data(node).binding_identifier.name).len == 0;
+}
+
+/// 缺表达式恢复的零宽空名 `identifier_reference`：不是源码里的名字引用，
+/// 不产生 Reference。
+pub fn isEmptyExpressionPlaceholder(tree: *const ast.Tree, node: NodeIndex) bool {
+    if (tree.data(node) != .identifier_reference) return false;
+    const span = tree.span(node);
+    return span.start == span.end and
+        tree.string(tree.data(node).identifier_reference.name).len == 0;
 }
 
 /// Whether a declaration module without export statements exports all but its imports.

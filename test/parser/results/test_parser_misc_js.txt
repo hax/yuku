@@ -1,8 +1,8 @@
 test/parser/misc/js
 ===================
-Passed:       83/83 (100.00%)
+Passed:       84/84 (100.00%)
 Failed:       0
-AST mismatch: 0/83
+AST mismatch: 0/84
 
 ✓ test/parser/misc/js/accessor-line-terminator.js
 ✓ test/parser/misc/js/arrow-parameter-parenthesized-with-computed-key.js
@@ -337,6 +337,15 @@ error: An identifier or keyword cannot immediately follow a numeric literal
    |
    = help: Add a space between the number and the identifier
 
+
+✓ test/parser/misc/js/missing-variable-initializer.js
+error: Expected an expression, but found ';'
+   |
+ 1 | // JS 缺初值同规则：占位不建引用，声明、`=` 与真实逗号都保住
+ 2 | let a = ;
+   |         ^
+ 3 | let b = , c = 1;
+   |
 
 ✓ test/parser/misc/js/module-for-in-initializer.module.js
 error: The variable declaration of a 'for...in' statement cannot have an initializer

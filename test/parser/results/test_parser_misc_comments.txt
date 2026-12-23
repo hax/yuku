@@ -1,8 +1,8 @@
 test/parser/misc/comments
 =========================
-Passed:       54/54 (100.00%)
+Passed:       55/55 (100.00%)
 Failed:       0
-AST mismatch: 0/54
+AST mismatch: 0/55
 
 ✓ test/parser/misc/comments/after-block-not-leaking.js
 ✓ test/parser/misc/comments/array-destructure-mid.js
@@ -44,6 +44,15 @@ error: Expected an identifier, but found '{'
 ✓ test/parser/misc/comments/leading-block-inline.js
 ✓ test/parser/misc/comments/leading-block-ownline.js
 ✓ test/parser/misc/comments/leading-line-ownline.js
+✓ test/parser/misc/comments/missing-variable-initializer.ts
+error: Expected an expression, but found ';'
+   |
+ 1 | // 缺初值占位在 `;` / `,` 之前；注释归 init 前导，不丢不挪
+ 2 | let a = /*c*/ ;
+   |               ^
+ 3 | let b = /*d*/ , c = 1;
+   |
+
 ✓ test/parser/misc/comments/multiple-leading-line.js
 ✓ test/parser/misc/comments/multiple-trailing-line.js
 ✓ test/parser/misc/comments/nested-function-body.js

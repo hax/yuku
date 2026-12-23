@@ -102,12 +102,23 @@ pub fn parseVariableDeclarator(
     );
 
     if (try parser.eat(.assign) orelse return null) {
-        init = try expressions.parseExpression(
-            parser,
-            Precedence.Assignment,
-            .{ .allow_in = context != .for_loop },
-        ) orelse return null;
-        end = parser.tree.span(init).end;
+        if (parser.at(.semicolon) or parser.at(.comma) or
+            parser.at(.eof) or parser.at(.right_brace))
+        {
+            // `let x = ;` / `let x = , y = 1;` / `let x =` EOF / `{ let x = }`：
+            // 表达式完全缺失。保住声明与 `=`，零宽空名 IdentifierReference 占住
+            // 值位；`,` 留给声明列表，`;`/`}`/EOF 留给语句或外层块收尾。
+            try parser.reportExpected("Expected an expression", .{});
+            init = try expressions.addMissingExpression(parser);
+            end = parser.tree.span(init).end;
+        } else {
+            init = try expressions.parseExpression(
+                parser,
+                Precedence.Assignment,
+                .{ .allow_in = context != .for_loop },
+            ) orelse return null;
+            end = parser.tree.span(init).end;
+        }
     } else if (context == .normal) {
         if (is_destructuring) {
             try parser.report(

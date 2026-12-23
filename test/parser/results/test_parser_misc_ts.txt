@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       128/128 (100.00%)
+Passed:       129/129 (100.00%)
 Failed:       0
-AST mismatch: 0/128
+AST mismatch: 0/129
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -405,6 +405,15 @@ error: An identifier or keyword cannot immediately follow a numeric literal
    |
    = help: Add a space between the number and the identifier
 
+
+✓ test/parser/misc/ts/missing-variable-initializer.ts
+error: Expected an expression, but found ';'
+   |
+ 2 | // IdentifierReference 占值位，保留声明与 `=`；`let x;` 仍是 init=null。
+ 3 | let a = ;
+   |         ^
+ 4 | let b = , c = 1;
+   |
 
 ✓ test/parser/misc/ts/module-declaration-attributes-errors.ts
 error: An ambient module declaration with import attributes must use a pattern name with an '*' character

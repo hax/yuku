@@ -74,6 +74,87 @@ describe("variable kinds", () => {
             err#0  catch"
     `);
   });
+
+  test("a missing initializer keeps the declarator and its real comma", () => {
+    expect(summary(`let x = ;`, { semanticErrors: true })).toMatchInlineSnapshot(`
+      "diagnostics
+        error: Expected an expression, but found ';'
+      global
+        module [strict]
+          x#0  let"
+    `);
+    expect(summary(`let x = , y = 1;`, { semanticErrors: true })).toMatchInlineSnapshot(`
+      "diagnostics
+        error: Expected an expression, but found ','
+      global
+        module [strict]
+          x#0  let
+          y#1  let"
+    `);
+    expect(summary(`let x;`)).toMatchInlineSnapshot(`
+      "global
+        module [strict]
+          x#0  let"
+    `);
+  });
+
+  test("a missing initializer at EOF or a block end keeps the declaration", () => {
+    expect(summary(`let x =`, { semanticErrors: true })).toMatchInlineSnapshot(`
+      "diagnostics
+        error: Expected an expression, but found end of file
+      global
+        module [strict]
+          x#0  let"
+    `);
+    expect(summary(`function f() { let x = }\nconst after = 1;`, { semanticErrors: true }))
+      .toMatchInlineSnapshot(`
+        "diagnostics
+          error: Expected an expression, but found '}'
+        global
+          module [strict]
+            f#0  function
+            after#2  const
+            function "f"
+              functionBody BlockStatement
+                x#1  let"
+      `);
+  });
+
+  test("a missing initializer in a for head keeps its semicolon and comma", () => {
+    expect(summary(`for (let x = ;;) {}`, { semanticErrors: true })).toMatchInlineSnapshot(`
+      "diagnostics
+        error: Expected an expression, but found ';'
+      global
+        module [strict]
+          block ForStatement
+            x#0  let
+            block BlockStatement"
+    `);
+    expect(summary(`for (let x = , y = 1;;) {}`, { semanticErrors: true })).toMatchInlineSnapshot(`
+      "diagnostics
+        error: Expected an expression, but found ','
+      global
+        module [strict]
+          block ForStatement
+            x#0  let
+            y#1  let
+            block BlockStatement"
+    `);
+  });
+
+  test("a missing initializer adds no reference or empty-name binding", () => {
+    const file = parse(`let x = ;\nlet y = , z = 1;`, {
+      analyze: true,
+      path: "input.ts",
+      semanticErrors: true,
+    });
+    expect(file.bindings.map((b) => b.name)).toEqual(["x", "y", "z"]);
+    expect(file.references).toEqual([]);
+    expect(file.diagnostics.map((d) => d.message)).toEqual([
+      "Expected an expression, but found ';'",
+      "Expected an expression, but found ','",
+    ]);
+  });
 });
 
 describe("TypeScript declarations", () => {

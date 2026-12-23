@@ -1,0 +1,175 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 79,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 40,
+        "end": 55,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 44,
+            "end": 54,
+            "id": {
+              "type": "Identifier",
+              "start": 44,
+              "end": 45,
+              "name": "a",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Identifier",
+              "start": 54,
+              "end": 54,
+              "name": "",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null,
+              "comments": [
+                {
+                  "type": "Block",
+                  "value": "c",
+                  "start": 48,
+                  "end": 53,
+                  "position": "before",
+                  "sameLine": true
+                }
+              ]
+            },
+            "definite": false
+          }
+        ],
+        "declare": false,
+        "comments": [
+          {
+            "type": "Line",
+            "value": " 缺初值占位在 `;` / `,` 之前；注释归 init 前导，不丢不挪",
+            "start": 0,
+            "end": 39,
+            "position": "before",
+            "sameLine": false
+          }
+        ]
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 56,
+        "end": 78,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 60,
+            "end": 70,
+            "id": {
+              "type": "Identifier",
+              "start": 60,
+              "end": 61,
+              "name": "b",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Identifier",
+              "start": 70,
+              "end": 70,
+              "name": "",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null,
+              "comments": [
+                {
+                  "type": "Block",
+                  "value": "d",
+                  "start": 64,
+                  "end": 69,
+                  "position": "before",
+                  "sameLine": true
+                }
+              ]
+            },
+            "definite": false
+          },
+          {
+            "type": "VariableDeclarator",
+            "start": 72,
+            "end": 77,
+            "id": {
+              "type": "Identifier",
+              "start": 72,
+              "end": 73,
+              "name": "c",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 76,
+              "end": 77,
+              "value": 1,
+              "raw": "1"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " 缺初值占位在 `;` / `,` 之前；注释归 init 前导，不丢不挪",
+      "start": 0,
+      "end": 39,
+      "position": "before",
+      "sameLine": false
+    },
+    {
+      "type": "Block",
+      "value": "c",
+      "start": 48,
+      "end": 53,
+      "position": "before",
+      "sameLine": true
+    },
+    {
+      "type": "Block",
+      "value": "d",
+      "start": 64,
+      "end": 69,
+      "position": "before",
+      "sameLine": true
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found ';'",
+      "path": null,
+      "start": 54,
+      "end": 55,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found ','",
+      "path": null,
+      "start": 70,
+      "end": 71,
+      "labels": [],
+      "help": null
+    }
+  ]
+}
