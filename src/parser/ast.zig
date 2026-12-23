@@ -649,7 +649,8 @@ pub const UpdateOperator = enum {
 
 /// A prefix or postfix `++` or `--` expression.
 pub const UpdateExpression = struct {
-    /// Any simple assignment target.
+    /// 简单赋值目标；非法更新目标恢复时也可持其他操作数（链、调用、字面量等），
+    /// 诊断保留。
     argument: NodeIndex,
     operator: UpdateOperator,
     prefix: bool,

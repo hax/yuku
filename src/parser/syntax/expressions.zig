@@ -730,9 +730,12 @@ fn parseUpdateExpression(parser: *Parser, prefix: bool, left: ast.NodeIndex) Err
         left;
     const argument_span = parser.tree.span(argument);
     const unwrapped = static_semantics.unwrapParens(&parser.tree, argument);
+    const valid_target = isSimpleAssignmentTarget(parser, unwrapped);
 
-    if (!isSimpleAssignmentTarget(parser, unwrapped)) {
-        return parser.fail(
+    if (!valid_target) {
+        // 与赋值侧同约定：报告但保留操作数与更新节点（链、调用、字面量等一律保留，
+        // 操作数按 as-written 留括号）；不引入允许写可选链的选项，诊断照报
+        try parser.report(
             argument_span,
             if (parser.tree.data(unwrapped) == .chain_expression)
                 "The operand of an increment or decrement operator may not be an optional" ++
@@ -750,7 +753,7 @@ fn parseUpdateExpression(parser: *Parser, prefix: bool, left: ast.NodeIndex) Err
         .{ .start = argument_span.start, .end = operator_token.span.end };
 
     return try parser.tree.addNode(.{ .update_expression = .{
-        .argument = unwrapped,
+        .argument = if (valid_target) unwrapped else argument,
         .operator = ast.UpdateOperator.fromToken(operator_token.tag),
         .prefix = prefix,
     } }, span);
