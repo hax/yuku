@@ -580,6 +580,17 @@ test("misplaced tuple element markers print where the source put them", () => {
   expect(gen(once)).toBe(once);
 });
 
+test("an unnamed class declaration keeps its body through print", () => {
+  expect(gen(`class { m() {} }\nconst after = 1;`)).toMatchInlineSnapshot(`
+      "class {
+        m() {}
+      }
+      const after = 1;"
+    `);
+  const once = gen(`class { m() {} }\nconst after = 1;`);
+  expect(gen(once)).toBe(once);
+});
+
 test("a misplaced deferred clause keeps its phase and specifiers through print", () => {
   const shape = (source: string) => {
     const decl = parse(source, { path: "input.ts" }).program.body.filter(is.ImportDeclaration)[0]!;

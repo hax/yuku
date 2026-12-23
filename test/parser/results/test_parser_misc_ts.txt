@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       123/123 (100.00%)
+Passed:       124/124 (100.00%)
 Failed:       0
-AST mismatch: 0/123
+AST mismatch: 0/124
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -50,6 +50,17 @@ error: Method 'method' cannot have an implementation because it is marked abstra
 11 |   abstract get getter() {}
    |
    = help: Remove the body, or remove the 'abstract' modifier
+
+
+✓ test/parser/misc/ts/class-declaration-missing-name.ts
+error: A class declaration without the 'default' modifier must have a name
+   |
+ 3 | // 是类名。
+ 4 | class implements I { h() {} }
+   |       ^^^^^^^^^^
+ 5 | class <T> { g() {} }
+   |
+   = help: Add a name after 'class'
 
 
 ✓ test/parser/misc/ts/class-declare-modifier.ts

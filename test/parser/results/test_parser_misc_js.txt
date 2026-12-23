@@ -1,8 +1,8 @@
 test/parser/misc/js
 ===================
-Passed:       81/81 (100.00%)
+Passed:       82/82 (100.00%)
 Failed:       0
-AST mismatch: 0/81
+AST mismatch: 0/82
 
 ✓ test/parser/misc/js/accessor-line-terminator.js
 ✓ test/parser/misc/js/arrow-parameter-parenthesized-with-computed-key.js
@@ -102,6 +102,17 @@ error: An identifier or keyword cannot immediately follow a numeric literal
 ✓ test/parser/misc/js/binary-literal-with-separator.js
 ✓ test/parser/misc/js/class-accessor-modifier-names.js
 ✓ test/parser/misc/js/class-async-line-terminator.js
+✓ test/parser/misc/js/class-declaration-missing-name.js
+error: A class declaration without the 'default' modifier must have a name
+   |
+ 5 | // decorated-export-class-type-arguments.module.ts。
+ 6 | class { m() {} }
+   |       ^
+ 7 | const after = 1;
+   |
+   = help: Add a name after 'class'
+
+
 ✓ test/parser/misc/js/class-extends-async-arrow-function-1.js
 error: Expected '{' to start the class body, but found '=>'
    |
