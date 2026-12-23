@@ -204,7 +204,7 @@ fn parseExpressionStatement(parser: *Parser) Error!?ast.NodeIndex {
 
 fn finishExpressionStatement(parser: *Parser, expression: ast.NodeIndex) Error!?ast.NodeIndex {
     const span = parser.tree.span(expression);
-    const end = try parser.eatSemicolon(span.end) orelse return null;
+    const end = try parser.eatExpressionStatementSemicolon(span.end) orelse return null;
     return try parser.tree.addNode(
         .{ .expression_statement = .{ .expression = expression } },
         .{ .start = span.start, .end = end },

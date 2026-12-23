@@ -339,6 +339,23 @@ pub const Parser = struct {
         return statement_end;
     }
 
+    /// 读完一条普通表达式语句后的终止符：真正的分号和合法 ASI 与
+    /// eatSemicolon 同路径；只有已完整读出的表达式遇到无法开始 ASI 的下一
+    /// token 时，报一次分隔符错误，保留这条表达式语句，不消费该 token。
+    /// 检查顺序与 eatSemicolon 一致，合法输入的路径不增加一次 token 判断。
+    pub inline fn eatExpressionStatementSemicolon(
+        self: *Parser,
+        end: u32,
+    ) Error!?u32 {
+        if (self.current_token.tag == .semicolon) {
+            const statement_end = self.current_token.span.end;
+            if (try self.advance() == null) return null;
+            return statement_end;
+        }
+        if (!self.canInsertSemicolon()) try self.reportMissingSemicolon();
+        return end;
+    }
+
     fn reportMissingSemicolon(self: *Parser) Error!void {
         @branchHint(.cold);
         try self.reportExpected("Expected ';' after the statement", .{
