@@ -380,7 +380,7 @@ fn parseInferConstraint(parser: *Parser) Error!ast.NodeIndex {
 
     if (conditional_allowed and parser.at(.question)) {
         parser.rewind(cp);
-        try speculation.reject(parser);
+        try speculation.reject(parser, false);
         return .null;
     }
     return constraint;
@@ -727,7 +727,7 @@ pub fn parseTypeArguments(parser: *Parser) Error!ast.NodeIndex {
     if (!isAngleOpen(parser.current_token.tag)) return .null;
     const speculation: Speculation = .at(parser, .type_arguments, .{});
     const arguments = try parseAngleList(parser, .argument, .peel);
-    if (arguments == .null) try speculation.reject(parser);
+    if (arguments == .null) try speculation.reject(parser, false);
     return arguments;
 }
 

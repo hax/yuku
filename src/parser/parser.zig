@@ -39,6 +39,10 @@ pub const Context = packed struct {
     /// `[Return]`
     @"return": bool = false,
     directive_prologue: bool = false,
+    /// 处在 async 函数/箭头的头和体里：这里的无操作数 `await` 是运算符真错，不走
+    /// module 顶层的 reserved identifier 恢复。普通 module 顶层也能用 await 运算符，
+    /// 所以这个位只区分 async 语法上下文，而不是「能否出现 await 运算符」。
+    await_operator: bool = false,
 };
 
 pub const TsContext = packed struct {
@@ -76,7 +80,12 @@ pub const Parser = struct {
     ts_context: TsContext = .{},
     state: ParserState = .{},
 
-    ts_rejected_speculations: std.AutoHashMapUnmanaged(Speculation, void) = .empty,
+    /// 当前箭头参数头试读的冲突槽。只在这次试读的形参头解析期间有效；嵌套函数
+    /// 体、方法和另一层箭头试读要么清空、要么换自己的槽，不能写到外层。事实不在
+    /// checkpoint 里，由拥有局部槽的调用方在回卷前自行读取。
+    await_head_conflict: ?*bool = null,
+
+    ts_rejected_speculations: std.AutoHashMapUnmanaged(Speculation, bool) = .empty,
 
     pub inline fn allocator(self: *Parser) std.mem.Allocator {
         return self.tree.allocator();
@@ -208,19 +217,43 @@ pub const Parser = struct {
         self.depth -= 1;
     }
 
+    pub const FunctionContext = struct {
+        context: Context,
+        await_head_conflict: ?*bool,
+    };
+
+    /// Saves the context around a nested function and suspends the enclosing
+    /// arrow-head conflict sink. Like `[Await]`/`[Yield]`, the sink belongs to the
+    /// function boundary: a nested parameter list or body cannot write through it.
+    pub inline fn saveFunctionContext(self: *Parser) FunctionContext {
+        const outer: FunctionContext = .{
+            .context = self.context,
+            .await_head_conflict = self.await_head_conflict,
+        };
+        self.await_head_conflict = null;
+        return outer;
+    }
+
     /// Sets `[Await]` and `[Yield]` for a nested function and returns the context around it,
-    pub inline fn enterFunction(self: *Parser, is_async: bool, is_generator: bool) Context {
-        const outer = self.context;
+    pub inline fn enterFunction(
+        self: *Parser,
+        is_async: bool,
+        is_generator: bool,
+    ) FunctionContext {
+        const outer = self.saveFunctionContext();
         self.context.await = is_async;
+        self.context.await_operator = is_async;
         self.context.yield = is_generator;
         return outer;
     }
 
     /// Restores `[Await]`, `[Yield]`, and `[Return]`. The other flags follow statements.
-    pub inline fn leaveFunction(self: *Parser, outer: Context) void {
-        self.context.await = outer.await;
-        self.context.yield = outer.yield;
-        self.context.@"return" = outer.@"return";
+    pub inline fn leaveFunction(self: *Parser, outer: FunctionContext) void {
+        self.context.await = outer.context.await;
+        self.context.await_operator = outer.context.await_operator;
+        self.context.yield = outer.context.yield;
+        self.context.@"return" = outer.context.@"return";
+        self.await_head_conflict = outer.await_head_conflict;
     }
 
     pub inline fn at(self: *const Parser, tag: TokenTag) bool {

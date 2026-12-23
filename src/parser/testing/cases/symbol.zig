@@ -311,6 +311,337 @@ test "an export of an undeclared local is semantic" {
     try testing.expectEqual(@as(usize, 0), found.diagnostics.items.len);
 }
 
+test "an operand-less await key recovers to an identifier reference" {
+    // 正例：TS module 顶层对象与类的 `[await]` 保住 identifier reference；
+    // 容器、值与后继声明完整，诊断锚在 `await` 上并携带 D0 元数据
+    const source = "const v = { [await]: 1 };\nclass C { [await] = 2; }\nconst after = 3;";
+    var tree = try parser.parse(testing.allocator, source, .{
+        .lang = .ts,
+        .source_type = .module,
+    });
+    defer tree.deinit();
+
+    const body = tree.extra(tree.data(tree.root).program.body);
+    try testing.expectEqual(@as(usize, 3), body.len);
+
+    var refs: usize = 0;
+    var exprs: usize = 0;
+    for (tree.nodes.items(.data)) |*data| switch (data.*) {
+        .identifier_reference => |ref| {
+            if (std.mem.eql(u8, tree.string(ref.name), "await")) refs += 1;
+        },
+        .await_expression => exprs += 1,
+        else => {},
+    };
+    try testing.expectEqual(@as(usize, 2), refs);
+    try testing.expectEqual(@as(usize, 0), exprs);
+
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    const first: u32 = @intCast(std.mem.indexOf(u8, source, "await").?);
+    const second: u32 = @intCast(std.mem.indexOfPos(u8, source, first + 5, "await").?);
+    for (tree.diagnostics.items, [2]u32{ first, second }) |d, start| {
+        try testing.expectEqual(ast.Layer.syntax, d.layer);
+        try testing.expectEqual(@as(u16, 0), d.code);
+        try testing.expectEqual(start, d.span.start);
+        try testing.expectEqual(start + 5, d.span.end);
+        try testing.expect(std.mem.indexOf(u8, d.message, "reserved word") != null);
+    }
+}
+
+test "a computed await key is a plain name in a script" {
+    // script 里 `await` 就是普通名字：合法、无诊断，键读作 identifier reference
+    const source = "var v = { [await]: foo };";
+    var tree = try parser.parse(testing.allocator, source, .{ .source_type = .script });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+
+    var refs: usize = 0;
+    for (tree.nodes.items(.data)) |*data| switch (data.*) {
+        .identifier_reference => |ref| {
+            if (std.mem.eql(u8, tree.string(ref.name), "await")) refs += 1;
+        },
+        else => {},
+    };
+    try testing.expectEqual(@as(usize, 1), refs);
+}
+
+test "an operand-less await in an async body or head is still an error" {
+    // async 环境中无操作数是真错（tsc 报 TS1109），不恢复成标识符键
+    for ([_][]const u8{
+        "async function f() {\n  const v = { [await]: 1 };\n}",
+        "async function f({ [await]: v }) {}",
+    }) |source| {
+        var tree = try parser.parse(testing.allocator, source, .{});
+        defer tree.deinit();
+        try testing.expect(tree.diagnostics.items.len > 0);
+    }
+}
+
+test "a nested plain function restores the outer await context" {
+    // 嵌套普通函数体内 `await` 恢复为名字（tsc 只从名字解析报 TS2304）；
+    // 回到外层 async 函数体仍是真错——一次解析里两种上下文都要对
+    const source = "async function f() {\n  function g() {\n    const v = { [await]: 1 };\n  }\n  const w = { [await]: 2 };\n}";
+    var tree = try parser.parse(testing.allocator, source, .{});
+    defer tree.deinit();
+    try testing.expect(tree.diagnostics.items.len > 0);
+
+    var refs: usize = 0;
+    for (tree.nodes.items(.data)) |*data| switch (data.*) {
+        .identifier_reference => |ref| {
+            if (std.mem.eql(u8, tree.string(ref.name), "await")) refs += 1;
+        },
+        else => {},
+    };
+    try testing.expectEqual(@as(usize, 1), refs);
+}
+
+test "an operand-bearing await in a computed name stays an operator" {
+    // 同一 parsePropertyKey 路径上的 `[await x]` 不受影响，仍是 await 表达式
+    const source = "const x = 1;\nconst v = { [await x]: 1 };";
+    var tree = try parser.parse(testing.allocator, source, .{ .source_type = .module });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
+
+    var exprs: usize = 0;
+    for (tree.nodes.items(.data)) |*data| switch (data.*) {
+        .await_expression => exprs += 1,
+        else => {},
+    };
+    try testing.expectEqual(@as(usize, 1), exprs);
+}
+
+test "a failed async arrow head keeps the expression error" {
+    // 泛型/非泛型 async 箭头头里的 `[await]` 是真错：不得落回外层 module 的
+    // 标识符恢复（保留字报告与键节点都不该出现）
+    for ([_][]const u8{
+        "const f = async <T>({ [await]: v }: T) => v;",
+        "const g = async <T>({ [await]: v }) => v;",
+        "const h = async ({ [await]: v }: T) => v;",
+    }) |source| {
+        var tree = try parser.parse(testing.allocator, source, .{
+            .lang = .ts,
+            .source_type = .module,
+        });
+        defer tree.deinit();
+        try testing.expect(tree.diagnostics.items.len > 0);
+        for (tree.diagnostics.items) |d| {
+            try testing.expect(std.mem.indexOf(u8, d.message, "reserved word") == null);
+        }
+        for (tree.nodes.items(.data)) |data| switch (data) {
+            .identifier_reference => |ref| try testing.expect(
+                !std.mem.eql(u8, tree.string(ref.name), "await"),
+            ),
+            else => {},
+        };
+    }
+}
+
+test "a generic call keeps its recovered computed key" {
+    // 同形的普通泛型调用是负对照：键按 Yuku 约定保住，保留字报告照常
+    const source = "const f = async<T>({ [await]: 1 });";
+    var tree = try parser.parse(testing.allocator, source, .{
+        .lang = .ts,
+        .source_type = .module,
+    });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expect(
+        std.mem.indexOf(u8, tree.diagnostics.items[0].message, "reserved word") != null,
+    );
+
+    var refs: usize = 0;
+    for (tree.nodes.items(.data)) |data| switch (data) {
+        .identifier_reference => |ref| {
+            if (std.mem.eql(u8, tree.string(ref.name), "await")) refs += 1;
+        },
+        else => {},
+    };
+    try testing.expectEqual(@as(usize, 1), refs);
+}
+
+test "an async head without the await key keeps the ordinary path" {
+    // 无 R03 冲突形态的头不进消歧冷路径：cover 读不完仍是平常失败通路，不在高
+    // 优先级位置强造箭头，也不多读一遍头
+    for ([_][]const u8{ "async(1 + );", "async(,);" }) |source| {
+        var tree = try parser.parse(testing.allocator, source, .{
+            .lang = .ts,
+            .source_type = .module,
+        });
+        defer tree.deinit();
+        try testing.expect(tree.diagnostics.items.len > 0);
+        for (tree.nodes.items(.data)) |data| switch (data) {
+            .arrow_function_expression => try testing.expect(false),
+            else => {},
+        };
+    }
+
+    // 高优先级位置的普通参数头仍是失败通路，不静默建成箭头
+    var operand = try parser.parse(testing.allocator, "const r = 1 + async(a: number) => a;", .{
+        .lang = .ts,
+        .source_type = .module,
+    });
+    defer operand.deinit();
+    try testing.expect(operand.diagnostics.items.len > 0);
+
+    // 有括号的合法对照照常建箭头、零诊断
+    var parenthesized = try parser.parse(
+        testing.allocator,
+        "const r = 1 + (async (a: number) => a);",
+        .{ .lang = .ts, .source_type = .module },
+    );
+    defer parenthesized.deinit();
+    try testing.expectEqual(@as(usize, 0), parenthesized.diagnostics.items.len);
+
+    var arrows: usize = 0;
+    for (parenthesized.nodes.items(.data)) |data| switch (data) {
+        .arrow_function_expression => arrows += 1,
+        else => {},
+    };
+    try testing.expectEqual(@as(usize, 1), arrows);
+}
+
+test "a nested async body error does not reclassify an enclosing ordinary call" {
+    // 阻塞反例：内层 async 体里 `[await]` 的真错不能写成外层普通调用的 head
+    // 冲突。没有本次试读自己的事实，就沿 D0 的原路：诊断在内层 `]`，after 还在。
+    for ([_][]const u8{
+        "const r = async(async () => ({ [await]: 1 }));\nconst after = 2;",
+        "const r = async(async <T>() => ({ [await]: 1 }));\nconst after = 2;",
+    }) |source| {
+        var tree = try parser.parse(testing.allocator, source, .{
+            .lang = .ts,
+            .source_type = .module,
+        });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        const diag = tree.diagnostics.items[0];
+        if (std.mem.indexOf(u8, source, "async <T>")) |inner| {
+            try testing.expectEqualStrings("Unexpected token '=>'", diag.message);
+            try testing.expectEqual(@as(u32, @intCast(inner)), diag.span.start);
+            try testing.expectEqual(@as(u32, @intCast(inner + 11)), diag.span.end);
+        } else {
+            const closing = (std.mem.indexOf(u8, source, "[await]") orelse unreachable) + 6;
+            try testing.expectEqualStrings("Expected an expression, but found ']'", diag.message);
+            try testing.expectEqual(@as(u32, @intCast(closing)), diag.span.start);
+            try testing.expectEqual(@as(u32, @intCast(closing + 1)), diag.span.end);
+        }
+
+        const body = tree.extra(tree.data(tree.root).program.body);
+        try testing.expectEqual(@as(usize, 1), body.len);
+        const declaration = tree.data(body[0]).variable_declaration;
+        const declarator = tree.extra(declaration.declarators)[0];
+        const id = tree.data(tree.data(declarator).variable_declarator.id).binding_identifier;
+        try testing.expectEqualStrings("after", tree.string(id.name));
+    }
+}
+
+test "a nested async body in a parameter default keeps its own error" {
+    // 泛型箭头参数默认值里的嵌套 async 体不是当前形参头的键。外层不能因为
+    // 它而重读成外层箭头头，D0 的 `]` 或 `=>` 真错位置要保留。
+    for ([_][]const u8{
+        "const r = async <T>(x = async () => ({ [await]: 1 })) => x;",
+        "const r = async <T>(x = async <U>() => ({ [await]: 1 })) => x;",
+    }) |source| {
+        var tree = try parser.parse(testing.allocator, source, .{
+            .lang = .ts,
+            .source_type = .module,
+        });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        const diag = tree.diagnostics.items[0];
+        if (std.mem.indexOf(u8, source, "async <U>")) |inner| {
+            try testing.expectEqualStrings("Unexpected token '=>'", diag.message);
+            try testing.expectEqual(@as(u32, @intCast(inner)), diag.span.start);
+            try testing.expectEqual(@as(u32, @intCast(inner + 11)), diag.span.end);
+        } else {
+            const closing = (std.mem.indexOf(u8, source, "[await]") orelse unreachable) + 6;
+            try testing.expectEqualStrings("Expected an expression, but found ']'", diag.message);
+            try testing.expectEqual(@as(u32, @intCast(closing)), diag.span.start);
+            try testing.expectEqual(@as(u32, @intCast(closing + 1)), diag.span.end);
+        }
+    }
+}
+
+test "the enclosing ordinary call stays ordinary inside an async body" {
+    const source =
+        "async function h() { const r = async(async () => ({ [await]: 1 })); const after = 2; }";
+    var tree = try parser.parse(testing.allocator, source, .{
+        .lang = .ts,
+        .source_type = .module,
+    });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    const closing = (std.mem.indexOf(u8, source, "[await]") orelse unreachable) + 6;
+    try testing.expectEqualStrings("Expected an expression, but found ']'", tree.diagnostics.items[0].message);
+    try testing.expectEqual(@as(u32, @intCast(closing)), tree.diagnostics.items[0].span.start);
+    const paren = std.mem.indexOfPos(u8, source, closing, ")") orelse unreachable;
+    try testing.expectEqualStrings("Expected an expression, but found ')'", tree.diagnostics.items[1].message);
+    try testing.expectEqual(@as(u32, @intCast(paren)), tree.diagnostics.items[1].span.start);
+}
+
+test "a rejected arrow speculation keeps the await-head fact" {
+    // 同一实参位置会在外层回退后以同一 context 再试一次：负缓存命中不能丢掉
+    // 本次试读的冲突事实，否则内层 true error 会落回 module 标识符恢复。
+    const source = "const f = <T>(x = async <U>({ [await]: 1 }) => 1) => x;";
+    var tree = try parser.parse(testing.allocator, source, .{
+        .lang = .ts,
+        .source_type = .module,
+    });
+    defer tree.deinit();
+    const closing = (std.mem.indexOf(u8, source, "[await]") orelse unreachable) + 6;
+    var found_expression_error = false;
+    for (tree.diagnostics.items) |diag| {
+        try testing.expect(std.mem.indexOf(u8, diag.message, "reserved word") == null);
+        if (diag.span.start == @as(u32, @intCast(closing)) and
+            std.mem.eql(u8, diag.message, "Expected an expression, but found ']'"))
+        {
+            found_expression_error = true;
+        }
+    }
+    try testing.expect(found_expression_error);
+}
+
+test "the await recovery cold path only applies in module identifier context" {
+    // Script/async-body/static-block outer contexts never recover `[await]` as a
+    // module identifier. They already fail at the bracket; the module cold path
+    // must not re-read the head or add its parameter-list diagnostic.
+    for ([_][]const u8{
+        "class C { static { const f = async ({ [await]: v }) => v; } }",
+        "class C { static { const f = async <T>({ [await]: v }) => v; } }",
+        "class C { static { const f = async<T>({ [await]: 1 }); } }",
+    }) |source| {
+        var tree = try parser.parse(testing.allocator, source, .{
+            .lang = .ts,
+            .source_type = .script,
+        });
+        defer tree.deinit();
+        try testing.expect(tree.diagnostics.items.len > 0);
+        for (tree.diagnostics.items) |diag| {
+            try testing.expect(std.mem.indexOf(u8, diag.message, "close the parameter list") == null);
+        }
+    }
+
+    // Script generic async arrows keep D0's ordinary-fallback diagnostics;
+    // module recovery is not in play, so there is no extra head re-read.
+    for ([_]struct { source: []const u8, expected: []const u8 }{
+        .{
+            .source = "const f = async <T>({ [await]: v }) => v;",
+            .expected = "Unexpected token '=>'",
+        },
+        .{
+            .source = "const f = async <T>({ [await]: v }: T) => v;",
+            .expected = "Expected ')' to close the call arguments, but found ':'",
+        },
+    }) |case| {
+        var tree = try parser.parse(testing.allocator, case.source, .{
+            .lang = .ts,
+            .source_type = .script,
+        });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        try testing.expectEqualStrings(case.expected, tree.diagnostics.items[0].message);
+    }
+}
+
 test "the semantic Ctx exposes type position, namespace state, and the tracker" {
     const source =
         \\namespace N {

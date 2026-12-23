@@ -31,13 +31,14 @@ pub fn parseFunction(
     const is_function_expression = options.is_expression and !options.is_default_export;
     const is_generator = try parser.eat(.star) orelse return null;
 
-    const outer = parser.context;
+    const outer = parser.saveFunctionContext();
     defer parser.leaveFunction(outer);
 
     // an expression's name follows its own yield and await rules, a declaration's the outer ones
     if (is_function_expression) {
         parser.context.yield = is_generator;
         parser.context.await = options.is_async;
+        parser.context.await_operator = options.is_async;
     }
 
     const id = if (parser.current_token.tag.isIdentifierLike())
@@ -48,6 +49,7 @@ pub fn parseFunction(
     // `function* yield(){}` is fine but `function* f(yield){}` is not
     parser.context.yield = is_generator;
     parser.context.await = options.is_async;
+    parser.context.await_operator = options.is_async;
 
     if (!options.is_expression and !options.is_default_export and id == .null) {
         try parser.report(

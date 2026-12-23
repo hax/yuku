@@ -1,0 +1,1 @@
+var v = { [await]: foo };
