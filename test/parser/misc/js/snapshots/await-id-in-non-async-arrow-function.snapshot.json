@@ -2,7 +2,7 @@
   "program": {
     "type": "Program",
     "start": 0,
-    "end": 43,
+    "end": 468,
     "sourceType": "script",
     "hashbang": null,
     "body": [
@@ -56,6 +56,622 @@
                 ]
               },
               "expression": false
+            }
+          }
+        ]
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 44,
+        "end": 145,
+        "id": {
+          "type": "Identifier",
+          "start": 53,
+          "end": 58,
+          "name": "reads"
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 61,
+          "end": 145,
+          "body": [
+            {
+              "type": "ExpressionStatement",
+              "start": 65,
+              "end": 74,
+              "expression": {
+                "type": "CallExpression",
+                "start": 65,
+                "end": 73,
+                "callee": {
+                  "type": "Identifier",
+                  "start": 65,
+                  "end": 70,
+                  "name": "await"
+                },
+                "arguments": [
+                  {
+                    "type": "Identifier",
+                    "start": 71,
+                    "end": 72,
+                    "name": "x"
+                  }
+                ],
+                "optional": false
+              }
+            },
+            {
+              "type": "ExpressionStatement",
+              "start": 77,
+              "end": 87,
+              "expression": {
+                "type": "BinaryExpression",
+                "start": 77,
+                "end": 86,
+                "left": {
+                  "type": "Identifier",
+                  "start": 77,
+                  "end": 82,
+                  "name": "await"
+                },
+                "right": {
+                  "type": "Identifier",
+                  "start": 85,
+                  "end": 86,
+                  "name": "x"
+                },
+                "operator": "+"
+              }
+            },
+            {
+              "type": "ExpressionStatement",
+              "start": 90,
+              "end": 98,
+              "expression": {
+                "type": "MemberExpression",
+                "start": 90,
+                "end": 97,
+                "object": {
+                  "type": "Identifier",
+                  "start": 90,
+                  "end": 95,
+                  "name": "await"
+                },
+                "property": {
+                  "type": "Identifier",
+                  "start": 96,
+                  "end": 97,
+                  "name": "x"
+                },
+                "computed": false,
+                "optional": false
+              }
+            },
+            {
+              "type": "ExpressionStatement",
+              "start": 101,
+              "end": 110,
+              "expression": {
+                "type": "MemberExpression",
+                "start": 101,
+                "end": 109,
+                "object": {
+                  "type": "Identifier",
+                  "start": 101,
+                  "end": 106,
+                  "name": "await"
+                },
+                "property": {
+                  "type": "Identifier",
+                  "start": 107,
+                  "end": 108,
+                  "name": "x"
+                },
+                "computed": true,
+                "optional": false
+              }
+            },
+            {
+              "type": "ExpressionStatement",
+              "start": 113,
+              "end": 122,
+              "expression": {
+                "type": "TaggedTemplateExpression",
+                "start": 113,
+                "end": 121,
+                "tag": {
+                  "type": "Identifier",
+                  "start": 113,
+                  "end": 118,
+                  "name": "await"
+                },
+                "quasi": {
+                  "type": "TemplateLiteral",
+                  "start": 118,
+                  "end": 121,
+                  "quasis": [
+                    {
+                      "type": "TemplateElement",
+                      "start": 119,
+                      "end": 120,
+                      "value": {
+                        "raw": "x",
+                        "cooked": "x"
+                      },
+                      "tail": true
+                    }
+                  ],
+                  "expressions": []
+                }
+              }
+            },
+            {
+              "type": "ReturnStatement",
+              "start": 125,
+              "end": 143,
+              "argument": {
+                "type": "ArrowFunctionExpression",
+                "start": 132,
+                "end": 142,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [
+                  {
+                    "type": "Identifier",
+                    "start": 132,
+                    "end": 137,
+                    "name": "await"
+                  }
+                ],
+                "body": {
+                  "type": "Identifier",
+                  "start": 141,
+                  "end": 142,
+                  "name": "x"
+                },
+                "expression": true
+              }
+            }
+          ]
+        },
+        "expression": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 147,
+        "end": 190,
+        "id": {
+          "type": "Identifier",
+          "start": 156,
+          "end": 159,
+          "name": "asi"
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 162,
+          "end": 190,
+          "body": [
+            {
+              "type": "ReturnStatement",
+              "start": 166,
+              "end": 178,
+              "argument": {
+                "type": "Identifier",
+                "start": 173,
+                "end": 178,
+                "name": "await"
+              }
+            },
+            {
+              "type": "ExpressionStatement",
+              "start": 181,
+              "end": 188,
+              "expression": {
+                "type": "CallExpression",
+                "start": 181,
+                "end": 187,
+                "callee": {
+                  "type": "Identifier",
+                  "start": 181,
+                  "end": 185,
+                  "name": "work"
+                },
+                "arguments": [],
+                "optional": false
+              }
+            }
+          ]
+        },
+        "expression": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 192,
+        "end": 258,
+        "id": {
+          "type": "Identifier",
+          "start": 201,
+          "end": 206,
+          "name": "loops"
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 209,
+          "end": 258,
+          "body": [
+            {
+              "type": "ForOfStatement",
+              "start": 213,
+              "end": 233,
+              "left": {
+                "type": "Identifier",
+                "start": 218,
+                "end": 223,
+                "name": "await"
+              },
+              "right": {
+                "type": "Identifier",
+                "start": 227,
+                "end": 229,
+                "name": "xs"
+              },
+              "body": {
+                "type": "BlockStatement",
+                "start": 231,
+                "end": 233,
+                "body": []
+              },
+              "await": false
+            },
+            {
+              "type": "ForInStatement",
+              "start": 236,
+              "end": 256,
+              "left": {
+                "type": "Identifier",
+                "start": 241,
+                "end": 246,
+                "name": "await"
+              },
+              "right": {
+                "type": "Identifier",
+                "start": 250,
+                "end": 252,
+                "name": "xs"
+              },
+              "body": {
+                "type": "BlockStatement",
+                "start": 254,
+                "end": 256,
+                "body": []
+              }
+            }
+          ]
+        },
+        "expression": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 260,
+        "end": 294,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 266,
+            "end": 293,
+            "id": {
+              "type": "Identifier",
+              "start": 266,
+              "end": 271,
+              "name": "paren"
+            },
+            "init": {
+              "type": "ArrowFunctionExpression",
+              "start": 274,
+              "end": 293,
+              "id": null,
+              "generator": false,
+              "async": false,
+              "params": [
+                {
+                  "type": "Identifier",
+                  "start": 275,
+                  "end": 280,
+                  "name": "await"
+                }
+              ],
+              "body": {
+                "type": "CallExpression",
+                "start": 285,
+                "end": 293,
+                "callee": {
+                  "type": "Identifier",
+                  "start": 285,
+                  "end": 290,
+                  "name": "await"
+                },
+                "arguments": [
+                  {
+                    "type": "Identifier",
+                    "start": 291,
+                    "end": 292,
+                    "name": "x"
+                  }
+                ],
+                "optional": false
+              },
+              "expression": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 295,
+        "end": 345,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 301,
+            "end": 344,
+            "id": {
+              "type": "Identifier",
+              "start": 301,
+              "end": 313,
+              "name": "defaultParam"
+            },
+            "init": {
+              "type": "ArrowFunctionExpression",
+              "start": 316,
+              "end": 344,
+              "id": null,
+              "generator": false,
+              "async": false,
+              "params": [
+                {
+                  "type": "AssignmentPattern",
+                  "start": 317,
+                  "end": 331,
+                  "left": {
+                    "type": "Identifier",
+                    "start": 317,
+                    "end": 322,
+                    "name": "await"
+                  },
+                  "right": {
+                    "type": "CallExpression",
+                    "start": 325,
+                    "end": 331,
+                    "callee": {
+                      "type": "Identifier",
+                      "start": 325,
+                      "end": 329,
+                      "name": "work"
+                    },
+                    "arguments": [],
+                    "optional": false
+                  }
+                }
+              ],
+              "body": {
+                "type": "CallExpression",
+                "start": 336,
+                "end": 344,
+                "callee": {
+                  "type": "Identifier",
+                  "start": 336,
+                  "end": 341,
+                  "name": "await"
+                },
+                "arguments": [
+                  {
+                    "type": "Identifier",
+                    "start": 342,
+                    "end": 343,
+                    "name": "x"
+                  }
+                ],
+                "optional": false
+              },
+              "expression": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 346,
+        "end": 384,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 352,
+            "end": 383,
+            "id": {
+              "type": "Identifier",
+              "start": 352,
+              "end": 364,
+              "name": "defaultAwait"
+            },
+            "init": {
+              "type": "ArrowFunctionExpression",
+              "start": 367,
+              "end": 383,
+              "id": null,
+              "generator": false,
+              "async": false,
+              "params": [
+                {
+                  "type": "AssignmentPattern",
+                  "start": 368,
+                  "end": 377,
+                  "left": {
+                    "type": "Identifier",
+                    "start": 368,
+                    "end": 369,
+                    "name": "x"
+                  },
+                  "right": {
+                    "type": "Identifier",
+                    "start": 372,
+                    "end": 377,
+                    "name": "await"
+                  }
+                }
+              ],
+              "body": {
+                "type": "Identifier",
+                "start": 382,
+                "end": 383,
+                "name": "x"
+              },
+              "expression": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 385,
+        "end": 426,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 391,
+            "end": 425,
+            "id": {
+              "type": "Identifier",
+              "start": 391,
+              "end": 402,
+              "name": "defaultPlus"
+            },
+            "init": {
+              "type": "ArrowFunctionExpression",
+              "start": 405,
+              "end": 425,
+              "id": null,
+              "generator": false,
+              "async": false,
+              "params": [
+                {
+                  "type": "AssignmentPattern",
+                  "start": 406,
+                  "end": 419,
+                  "left": {
+                    "type": "Identifier",
+                    "start": 406,
+                    "end": 407,
+                    "name": "x"
+                  },
+                  "right": {
+                    "type": "BinaryExpression",
+                    "start": 410,
+                    "end": 419,
+                    "left": {
+                      "type": "Identifier",
+                      "start": 410,
+                      "end": 415,
+                      "name": "await"
+                    },
+                    "right": {
+                      "type": "Literal",
+                      "start": 418,
+                      "end": 419,
+                      "value": 1,
+                      "raw": "1"
+                    },
+                    "operator": "+"
+                  }
+                }
+              ],
+              "body": {
+                "type": "Identifier",
+                "start": 424,
+                "end": 425,
+                "name": "x"
+              },
+              "expression": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 427,
+        "end": 467,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 433,
+            "end": 466,
+            "id": {
+              "type": "Identifier",
+              "start": 433,
+              "end": 444,
+              "name": "defaultCall"
+            },
+            "init": {
+              "type": "ArrowFunctionExpression",
+              "start": 447,
+              "end": 466,
+              "id": null,
+              "generator": false,
+              "async": false,
+              "params": [
+                {
+                  "type": "AssignmentPattern",
+                  "start": 448,
+                  "end": 460,
+                  "left": {
+                    "type": "Identifier",
+                    "start": 448,
+                    "end": 449,
+                    "name": "x"
+                  },
+                  "right": {
+                    "type": "CallExpression",
+                    "start": 452,
+                    "end": 460,
+                    "callee": {
+                      "type": "Identifier",
+                      "start": 452,
+                      "end": 457,
+                      "name": "await"
+                    },
+                    "arguments": [
+                      {
+                        "type": "Identifier",
+                        "start": 458,
+                        "end": 459,
+                        "name": "x"
+                      }
+                    ],
+                    "optional": false
+                  }
+                }
+              ],
+              "body": {
+                "type": "Identifier",
+                "start": 465,
+                "end": 466,
+                "name": "x"
+              },
+              "expression": true
             }
           }
         ]

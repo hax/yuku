@@ -5,6 +5,14 @@ Failed:       0
 AST mismatch: 0/7
 
 ✓ test/parser/misc/js/commonjs/await-as-identifier.js
+error: 'await' cannot be used as an operator in this context
+   |
+ 3 | function read() {
+ 4 |   return await getValue();
+   |          ^^^^^
+ 5 | }
+   |
+
 ✓ test/parser/misc/js/commonjs/new-target.js
 ✓ test/parser/misc/js/commonjs/return-expression.js
 ✓ test/parser/misc/js/commonjs/return-in-control-flow.js

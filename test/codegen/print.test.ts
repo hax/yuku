@@ -782,3 +782,19 @@ test("an invalid update operand keeps its tree across parens modes and formats",
     }
   }
 });
+
+test("an await operand outside async prints at unary precedence", () => {
+  expect(
+    gen(`function f() {
+  return await work<T>() as T;
+}`),
+  ).toMatchInlineSnapshot(`
+    "function f() {
+      return await work<T>() as T;
+    }"
+  `);
+
+  const fallback = `const g = (x = await work()) => x;`;
+  expect(gen(fallback, {}, "input.js", { sourceType: "script" })).toMatchInlineSnapshot(`"const g = (x = await work()) => x;"`);
+  expect(gen(fallback, { minify: true }, "input.js", { sourceType: "script" })).toMatchInlineSnapshot(`"const g=(x=await work())=>x"`);
+});

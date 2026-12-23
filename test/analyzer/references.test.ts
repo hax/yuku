@@ -437,3 +437,27 @@ describe("reference cross-indexes", () => {
     expect(x.references.every((r) => r.binding === x)).toBe(true);
   });
 });
+
+describe("await operand recovery", () => {
+  test("an await operator adds no reference to an await parameter", () => {
+    const file = parse("function f(await) { return await work(); }", {
+      path: "input.js",
+      sourceType: "script",
+      analyze: true,
+    });
+    expect(file.references.map((reference) => reference.name)).toEqual(["work"]);
+    const parameter = file.bindings.find((binding) => binding.name === "await")!;
+    expect(parameter.references).toHaveLength(0);
+    expect(file.references.find((reference) => reference.name === "work")!.binding).toBeNull();
+  });
+
+  test("the identifier reading still references its await binding", () => {
+    const file = parse("function f(await) { return await(x); }", {
+      path: "input.js",
+      sourceType: "script",
+      analyze: true,
+    });
+    expect(file.references.map((reference) => reference.name)).toEqual(["await", "x"]);
+    expect(file.references[0]!.binding?.name).toBe("await");
+  });
+});

@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       126/126 (100.00%)
+Passed:       127/127 (100.00%)
 Failed:       0
-AST mismatch: 0/126
+AST mismatch: 0/127
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -38,6 +38,15 @@ error: 'await' is a reserved word in async functions and modules and cannot be u
  1 | const v = { [await]: 1 };
    |              ^^^^^
  2 | class C {
+   |
+
+✓ test/parser/misc/ts/await-operand.ts
+error: 'await' cannot be used as an operator in this context
+   |
+ 1 | function generic() {
+ 2 |   return await work<T>();
+   |          ^^^^^
+ 3 | }
    |
 
 ✓ test/parser/misc/ts/catch-type-annotation.ts

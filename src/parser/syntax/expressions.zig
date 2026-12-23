@@ -146,7 +146,12 @@ inline fn parsePrefix(
     if (tag == .increment or tag == .decrement) return parseUpdateExpression(parser, true, .null);
     if (tag.isUnaryOperator()) return parseUnaryExpression(parser);
     if (tag == .left_paren) return parseParenthesizedOrArrowFunction(parser, precedence, options);
-    if (tag == .await and parser.context.await) return parseAwaitExpression(parser);
+    if (tag == .await) {
+        if (parser.context.await) return parseAwaitExpression(parser, false);
+        if (!parser.current_token.isEscaped() and isUnambiguousAwaitOperand(parser)) {
+            return parseAwaitExpression(parser, true);
+        }
+    }
     if (tag == .yield and parser.context.yield and precedence < Precedence.Additive) {
         return parseYieldExpression(parser, options);
     }
@@ -517,10 +522,31 @@ fn parseUnaryExpression(parser: *Parser) Error!?ast.NodeIndex {
     } }, span);
 }
 
-fn parseAwaitExpression(parser: *Parser) Error!?ast.NodeIndex {
+/// `await` outside an await context is normally an identifier. Keep the identifier
+/// reading wherever it can continue; only use it as an operator when the next token
+/// cannot continue that identifier and is an unambiguous operand start.
+fn isUnambiguousAwaitOperand(parser: *Parser) bool {
+    const next = parser.peekAhead();
+    if (next.hasLineTerminatorBefore()) return false;
+    return switch (next.tag) {
+        .this, .super, .true, .false, .null_literal, .new, .import, .function, .class, .typeof, .void, .delete, .string_literal => true,
+        // Contextual keywords (using, of, as, await, async, ...) keep their
+        // existing grammar readings instead of becoming operands here.
+        else => next.tag.isNumericLiteral() or next.tag == .identifier,
+    };
+}
+
+fn parseAwaitExpression(parser: *Parser, recover_placement: bool) Error!?ast.NodeIndex {
+    const keyword = parser.current_token.span;
     const start = try parser.take(.await) orelse return null;
     const argument = try parseExpression(parser, Precedence.Unary, .{}) orelse return null;
     const span: ast.Span = .{ .start = start, .end = parser.tree.span(argument).end };
+
+    if (recover_placement) try parser.report(
+        keyword,
+        "'await' cannot be used as an operator in this context",
+        .{},
+    );
 
     if (parser.at(.exponent)) {
         try parser.report(

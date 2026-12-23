@@ -17,3 +17,13 @@ function sloppy() {
   using
   using = h();
 }
+
+async function for_heads() {
+  for (await using x of xs) {}
+  for await (await using x of xs) {}
+}
+
+function sloppy_same_line() {
+  await using x = h();
+  for (await using x of xs) {}
+}
