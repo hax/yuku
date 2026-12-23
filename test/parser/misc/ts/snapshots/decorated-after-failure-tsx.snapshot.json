@@ -1,0 +1,279 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 169,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "FunctionDeclaration",
+        "start": 0,
+        "end": 141,
+        "id": {
+          "type": "Identifier",
+          "start": 9,
+          "end": 10,
+          "name": "f",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "Identifier",
+            "start": 11,
+            "end": 24,
+            "name": "flag",
+            "decorators": [],
+            "typeAnnotation": {
+              "type": "TSTypeAnnotation",
+              "start": 15,
+              "end": 24,
+              "typeAnnotation": {
+                "type": "TSBooleanKeyword",
+                "start": 17,
+                "end": 24
+              }
+            },
+            "optional": false
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 26,
+          "end": 141,
+          "body": [
+            {
+              "type": "ClassDeclaration",
+              "start": 44,
+              "end": 139,
+              "decorators": [
+                {
+                  "type": "Decorator",
+                  "start": 44,
+                  "end": 48,
+                  "expression": {
+                    "type": "Identifier",
+                    "start": 45,
+                    "end": 48,
+                    "name": "dec",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  }
+                }
+              ],
+              "id": {
+                "type": "Identifier",
+                "start": 55,
+                "end": 56,
+                "name": "C",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "superClass": null,
+              "body": {
+                "type": "ClassBody",
+                "start": 57,
+                "end": 139,
+                "body": [
+                  {
+                    "type": "MethodDefinition",
+                    "start": 67,
+                    "end": 133,
+                    "decorators": [],
+                    "key": {
+                      "type": "Identifier",
+                      "start": 67,
+                      "end": 73,
+                      "name": "render",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    },
+                    "value": {
+                      "type": "FunctionExpression",
+                      "start": 73,
+                      "end": 133,
+                      "id": null,
+                      "generator": false,
+                      "async": false,
+                      "params": [],
+                      "body": {
+                        "type": "BlockStatement",
+                        "start": 76,
+                        "end": 133,
+                        "body": [
+                          {
+                            "type": "ReturnStatement",
+                            "start": 90,
+                            "end": 123,
+                            "argument": {
+                              "type": "JSXElement",
+                              "start": 97,
+                              "end": 122,
+                              "openingElement": {
+                                "type": "JSXOpeningElement",
+                                "start": 97,
+                                "end": 102,
+                                "name": {
+                                  "type": "JSXIdentifier",
+                                  "start": 98,
+                                  "end": 101,
+                                  "name": "div"
+                                },
+                                "attributes": [],
+                                "selfClosing": false,
+                                "typeArguments": null
+                              },
+                              "children": [
+                                {
+                                  "type": "JSXExpressionContainer",
+                                  "start": 102,
+                                  "end": 116,
+                                  "expression": {
+                                    "type": "ConditionalExpression",
+                                    "start": 103,
+                                    "end": 115,
+                                    "test": {
+                                      "type": "Identifier",
+                                      "start": 103,
+                                      "end": 107,
+                                      "name": "flag",
+                                      "decorators": [],
+                                      "optional": false,
+                                      "typeAnnotation": null
+                                    },
+                                    "consequent": {
+                                      "type": "Identifier",
+                                      "start": 110,
+                                      "end": 111,
+                                      "name": "x",
+                                      "decorators": [],
+                                      "optional": false,
+                                      "typeAnnotation": null
+                                    },
+                                    "alternate": {
+                                      "type": "Identifier",
+                                      "start": 114,
+                                      "end": 115,
+                                      "name": "y",
+                                      "decorators": [],
+                                      "optional": false,
+                                      "typeAnnotation": null
+                                    }
+                                  }
+                                }
+                              ],
+                              "closingElement": {
+                                "type": "JSXClosingElement",
+                                "start": 116,
+                                "end": 122,
+                                "name": {
+                                  "type": "JSXIdentifier",
+                                  "start": 118,
+                                  "end": 121,
+                                  "name": "div"
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "expression": false,
+                      "typeParameters": null,
+                      "returnType": null,
+                      "declare": false
+                    },
+                    "kind": "method",
+                    "computed": false,
+                    "static": false,
+                    "override": false,
+                    "optional": false,
+                    "accessibility": null
+                  }
+                ]
+              },
+              "typeParameters": null,
+              "superTypeArguments": null,
+              "implements": [],
+              "abstract": false,
+              "declare": false
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 151,
+        "end": 168,
+        "decorators": [
+          {
+            "type": "Decorator",
+            "start": 151,
+            "end": 155,
+            "expression": {
+              "type": "Identifier",
+              "start": 152,
+              "end": 155,
+              "name": "dec",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            }
+          }
+        ],
+        "id": {
+          "type": "Identifier",
+          "start": 162,
+          "end": 165,
+          "name": "Top",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 166,
+          "end": 168,
+          "body": []
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found ';'",
+      "path": null,
+      "start": 38,
+      "end": 39,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found ';'",
+      "path": null,
+      "start": 149,
+      "end": 150,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

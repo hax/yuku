@@ -270,11 +270,12 @@ noinline fn parseSwitchStatement(parser: *Parser) Error!?ast.NodeIndex {
     const cases = parser.list();
     defer cases.deinit();
     while (parser.at(.case) or parser.at(.default)) {
+        const case_start = parser.current_token.span.start;
         if (try parseSwitchCase(parser)) |case| {
             try cases.append(case);
         } else {
             // a failed case parks the cursor on a lexical error, resync so the loop cannot spin
-            try parser.recover(.right_brace);
+            try parser.recover(.right_brace, parser.current_token.span.start > case_start);
         }
     }
     const case_nodes = try cases.finish();
