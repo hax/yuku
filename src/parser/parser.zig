@@ -159,10 +159,13 @@ pub const Parser = struct {
         defer body.deinit();
 
         while (!self.at(.eof) and self.current_token.tag != terminator) {
+            const statement_start = self.current_token.span.start;
             if (try statements.parseStatement(self, kind)) |statement| {
                 try body.append(statement);
             } else {
-                try self.recover(terminator);
+                try self.recover(terminator, .{
+                    .allow_current_at = self.current_token.span.start > statement_start,
+                });
             }
         }
 
@@ -664,7 +667,25 @@ pub const Parser = struct {
         return self.allocator().print(format, args);
     }
 
-    pub fn recover(self: *Parser, terminator: ?TokenTag) Error!void {
+    pub const RecoverOptions = struct {
+        /// 调用方已越过刚失败的 token；当前行首 `@` 可以原地交回。
+        allow_current_at: bool = false,
+        /// 行首 keyword 可以开始下一条语句。
+        line_keywords: bool = true,
+        /// 行首 `@` 可以开始下一条装饰声明。case-header 的恢复关闭它。
+        line_decorators: bool = true,
+    };
+
+    /// `allow_current_at` 只在调用方已越过刚失败的 token 时为真：此时当前
+    /// token 若已是行首 `@`，可以原地交回下一条装饰声明。失败没有前进时
+    /// 不能这样返回，否则坏 `@` 会反复从同一个 token 开始。
+    pub fn recover(self: *Parser, terminator: ?TokenTag, options: RecoverOptions) Error!void {
+        if (options.allow_current_at and options.line_decorators and
+            self.current_token.tag == .at and
+            self.current_token.hasLineTerminatorBefore())
+        {
+            return;
+        }
         while (!self.at(.eof)) {
             // a failed rescan leaves the lexer inside the current token, which is then stale
             if (self.current_token.span.end <= self.lexer.cursor) {
@@ -672,8 +693,10 @@ pub const Parser = struct {
             }
             self.current_token = try self.recoverNextToken();
             if (self.current_token.tag == terminator) break;
+            // 行首 `@` 开始下一条装饰声明，不是失败语句的残余 token。
             if (self.current_token.hasLineTerminatorBefore() and
-                self.current_token.tag.isKeyword()) break;
+                ((options.line_keywords and self.current_token.tag.isKeyword()) or
+                    (options.line_decorators and self.current_token.tag == .at))) break;
         }
     }
 

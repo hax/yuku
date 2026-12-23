@@ -1,0 +1,189 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 163,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "FunctionDeclaration",
+        "start": 0,
+        "end": 66,
+        "id": {
+          "type": "Identifier",
+          "start": 9,
+          "end": 10,
+          "name": "f",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 12,
+          "end": 66,
+          "body": [
+            {
+              "type": "SwitchStatement",
+              "start": 14,
+              "end": 64,
+              "discriminant": {
+                "type": "Identifier",
+                "start": 21,
+                "end": 22,
+                "name": "k",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "cases": []
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 67,
+        "end": 81,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 73,
+            "end": 80,
+            "id": {
+              "type": "Identifier",
+              "start": 73,
+              "end": 78,
+              "name": "after",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 79,
+              "end": 80,
+              "value": 1,
+              "raw": "1"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 84,
+        "end": 162,
+        "id": {
+          "type": "Identifier",
+          "start": 93,
+          "end": 94,
+          "name": "g",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 96,
+          "end": 162,
+          "body": [
+            {
+              "type": "SwitchStatement",
+              "start": 98,
+              "end": 145,
+              "discriminant": {
+                "type": "Identifier",
+                "start": 105,
+                "end": 106,
+                "name": "k",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "cases": []
+            },
+            {
+              "type": "VariableDeclaration",
+              "start": 146,
+              "end": 160,
+              "kind": "const",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 152,
+                  "end": 159,
+                  "id": {
+                    "type": "Identifier",
+                    "start": 152,
+                    "end": 157,
+                    "name": "after",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "init": {
+                    "type": "Literal",
+                    "start": 158,
+                    "end": 159,
+                    "value": 1,
+                    "raw": "1"
+                  },
+                  "definite": false
+                }
+              ],
+              "declare": false
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found ')'",
+      "path": null,
+      "start": 29,
+      "end": 30,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found '}'",
+      "path": null,
+      "start": 82,
+      "end": 83,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found ')'",
+      "path": null,
+      "start": 113,
+      "end": 114,
+      "labels": [],
+      "help": null
+    }
+  ]
+}
