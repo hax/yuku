@@ -75,17 +75,27 @@ pub fn parseClass(
     else
         .class_declaration;
 
-    const id: ast.NodeIndex = if (canStartClassName(parser))
-        try literals.parseBindingIdentifier(parser) orelse .null
+    const name_slot_empty = !canStartClassName(parser);
+    const id: ast.NodeIndex = if (name_slot_empty)
+        .null
     else
-        .null;
+        try literals.parseBindingIdentifier(parser) orelse .null;
 
     if (id == .null and !options.is_expression and !options.is_default_export) {
-        return parser.fail(
+        // 普通类声明缺名：名字位为空且后随仍是类名后合法的类头（TS 类型参数、
+        // extends、implements 子句）或类体时，报缺名错误并保住类声明、类体与
+        // 子句；id 保持已有的空值、不创建名字绑定。名字解析失败、非法名字、
+        // 括号名字与 JS 泛型头等其余形态维持原失败路径，不为单个形态造恢复树。
+        // 表达式与默认导出的合法匿名类不经此路径；`class implements {}` 的
+        // implements 后随非标识符，是类名，走名字路径
+        try parser.report(
             parser.current_token.span,
             "A class declaration without the 'default' modifier must have a name",
             .{ .help = "Add a name after 'class'" },
         );
+        const class_head_next = parser.at(.left_brace) or parser.at(.extends) or
+            (is_ts and (parser.at(.implements) or ts.isAngleOpen(parser.current_token.tag)));
+        if (!name_slot_empty or !class_head_next) return null;
     }
 
     const type_parameters: ast.NodeIndex = if (is_ts) try ts.parseTypeParameters(parser) else .null;
