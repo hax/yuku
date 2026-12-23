@@ -6,6 +6,7 @@ const ast = @import("../ast.zig");
 const Parser = @import("../parser.zig").Parser;
 const Error = @import("../parser.zig").Error;
 const Token = @import("../token.zig").Token;
+const TokenTag = @import("../token.zig").TokenTag;
 const Precedence = @import("../token.zig").Precedence;
 
 const jsx = @import("jsx/root.zig");
@@ -26,6 +27,10 @@ pub const ParseExpressionOptions = packed struct {
     allow_in: bool = true,
     allow_arrow_return_type: bool = true,
 };
+
+pub inline fn isStartOfExpression(tag: TokenTag) bool {
+    return ts.isStartOfExpression(tag);
+}
 
 /// `Expression[+In]`
 pub inline fn parseFull(parser: *Parser) Error!?ast.NodeIndex {

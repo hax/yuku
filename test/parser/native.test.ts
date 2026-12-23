@@ -161,6 +161,52 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
       for (const options of variants) expect(agrees(source, options)).toBeNull();
     }
   });
+
+  test("agrees with WebAssembly on missing default exports through reanalysis and print", () => {
+    const sources = [
+      `export default ;\nconst after = 1;`,
+      `export default\nconst after = 1;`,
+      `export default\nif (1) {}`,
+      `if (1) export default var; else {}`,
+      `if (1) export default ; else {}`,
+      `if (1) { export default } else {}`,
+      `try { export default } catch {}`,
+      `try { export default ; } finally {}`,
+      `switch (x) { case 1: export default ; case 2: break; }`,
+      `export default catch;`,
+      `namespace N { export default }`,
+      `export default\nimport("m");`,
+      `export default import.meta;`,
+      `export default type;`,
+      `export default let;`,
+      `export default let x = 1;`,
+      `export default let[x];`,
+      `export default let[x] y;`,
+      `export default let[x]; "oops`,
+      `export default let\nx = 1;`,
+      `export default using x = y;`,
+      `export default using;`,
+      `export default await using x = y;`,
+      `export default type T = number;`,
+      `export default type = x;`,
+      `export default type<T>(x);`,
+      `export default type\nT = number;`,
+      `export default <T>x;`,
+      `export default abstract class {}`,
+      `export default interface I {}`,
+      `export default /*c*/ ;`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+    for (const lang of ["jsx", "tsx"] as const) {
+      expect(agrees(`export default <X/>;`, { lang, analyze: true, semanticErrors: true })).toBeNull();
+    }
+  });
 });
 
 test("only runtimes with the node condition load an addon, each from its own package", () => {

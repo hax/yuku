@@ -155,6 +155,54 @@ describe("variable kinds", () => {
       "Expected an expression, but found ','",
     ]);
   });
+
+  test("a missing default export keeps its record without an empty reference", () => {
+    const file = parse(`export default ;\nconst after = 1;`, {
+      analyze: true,
+      path: "input.js",
+      semanticErrors: true,
+    });
+    expect(file.diagnostics.map((d) => d.message)).toEqual([
+      "Expected an expression, but found ';'",
+    ]);
+    expect(file.references).toEqual([]);
+    expect(file.exports.map((e) => [e.kind, e.name, e.local?.name ?? null])).toEqual([
+      ["named", "default", null],
+    ]);
+    expect(file.exportedNames()).toEqual(["default"]);
+    expect(file.program.body.map((node) => node.type)).toEqual([
+      "ExportDefaultDeclaration",
+      "VariableDeclaration",
+    ]);
+    const exported = file.program.body[0]!;
+    if (exported.type !== "ExportDefaultDeclaration") throw new Error("expected an export default");
+    const declaration = exported.declaration as any;
+    expect(declaration.type).toBe("Identifier");
+    expect(declaration.name).toBe("");
+    expect(declaration.start).toBe(declaration.end);
+    expect(file.sourceType).toBe("module");
+  });
+
+  test("a missing default export before a contextual declaration keeps both", () => {
+    const file = parse(`export default let x = 1;\nconst after = 2;`, {
+      analyze: true,
+      path: "input.js",
+      semanticErrors: true,
+    });
+    expect(file.diagnostics.map((d) => d.message)).toEqual([
+      "Expected an expression, but found 'let'",
+    ]);
+    expect(file.program.body.map((node) => node.type)).toEqual([
+      "ExportDefaultDeclaration",
+      "VariableDeclaration",
+      "VariableDeclaration",
+    ]);
+    expect(file.bindings.map((b) => b.name)).toEqual(["x", "after"]);
+    expect(file.references).toEqual([]);
+    expect(file.exports.map((e) => [e.kind, e.name, e.local?.name ?? null])).toEqual([
+      ["named", "default", null],
+    ]);
+  });
 });
 
 describe("TypeScript declarations", () => {

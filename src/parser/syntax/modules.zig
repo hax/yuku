@@ -329,6 +329,10 @@ fn parseExportDefaultDeclaration(parser: *Parser, start: u32) Error!?ast.NodeInd
     const tag = parser.current_token.tag;
     const declaration_start = parser.current_token.span.start;
 
+    if (missingDefaultValue(parser)) {
+        return finishMissingDefaultExport(parser, start);
+    }
+
     var is_expression = false;
     const declaration = try blk: {
         if (tag == .function) {
@@ -375,6 +379,9 @@ fn parseExportDefaultDeclaration(parser: *Parser, start: u32) Error!?ast.NodeInd
         }
 
         is_expression = true;
+        if (startsContextualDeclaration(parser)) {
+            return try parseContextualDefaultValue(parser, start);
+        }
         break :blk expressions.parseAssignment(parser);
     } orelse return null;
 
@@ -384,6 +391,78 @@ fn parseExportDefaultDeclaration(parser: *Parser, start: u32) Error!?ast.NodeInd
     else
         declaration_end;
 
+    return try parser.tree.addNode(
+        .{ .export_default_declaration = .{ .declaration = declaration } },
+        .{ .start = start, .end = end },
+    );
+}
+
+/// `default` 后没有可开始默认值的内容，或已到容器点。
+/// 非表达式的保留字不一定能起下一条语句（可能是外层等待的 clause）；这里只
+/// 留下 token，让外层按现有语法认领，不把它当成已确定的下一条语句。
+/// `import` 还要看后继 token，不能把 `import(...)`、`import.meta` 等合法表达式截断。
+fn missingDefaultValue(parser: *Parser) bool {
+    const tag = parser.current_token.tag;
+    switch (tag) {
+        .semicolon, .right_brace, .eof => return true,
+        .import => {
+            const next = parser.peekAhead().tag;
+            return switch (next) {
+                .left_paren, .dot => false,
+                .string_literal, .star, .left_brace => true,
+                else => next.isIdentifierLike() and !next.isUnconditionallyReserved(),
+            };
+        },
+        else => {},
+    }
+    if (expressions.isStartOfExpression(tag)) return false;
+    return tag.isUnconditionallyReserved();
+}
+
+/// 这些 contextual 名字在语句入口会起声明；但默认值位置先按表达式读，
+/// 只有正常表达式读取不能完成时才把它们让给下一条声明。
+fn startsContextualDeclaration(parser: *Parser) bool {
+    if (ts.isStartOfTsDeclaration(parser)) return true;
+    if (parser.at(.let)) return !variables.isLetIdentifier(parser);
+    if (parser.at(.using)) return !variables.isUsingIdentifier(parser);
+    if (parser.at(.await)) return variables.isAwaitUsingDeclarationAhead(parser);
+    return false;
+}
+
+/// 只有仅读出一个裸 contextual identifier 且没有合法终止符时，才把它让给下一
+/// 条声明；成员/await 等非裸表达式、已有 `;` 或有 ASI 的表达式都走正常路径。
+/// `;` 消费后 lexer advance 返回的 null 不是缺分隔符，不能 rewind。
+fn parseContextualDefaultValue(parser: *Parser, start: u32) Error!?ast.NodeIndex {
+    const cp = parser.checkpoint();
+    const token_start = parser.current_token.span.start;
+    const token_end = parser.current_token.span.end;
+    if (try expressions.parseAssignment(parser)) |expression| {
+        const span = parser.tree.span(expression);
+        const has_terminator = parser.at(.semicolon) or parser.canInsertSemicolon();
+        if (!has_terminator and parser.tree.data(expression) == .identifier_reference and
+            span.start == token_start and span.end == token_end)
+        {
+            parser.rewind(cp);
+            return finishMissingDefaultExport(parser, start);
+        }
+        const end = try parser.eatSemicolon(span.end) orelse return null;
+        return try parser.tree.addNode(
+            .{ .export_default_declaration = .{ .declaration = expression } },
+            .{ .start = start, .end = end },
+        );
+    }
+    // 已读出的表达式前缀失败时保留原诊断，不改写成缺值。
+    return null;
+}
+
+fn finishMissingDefaultExport(parser: *Parser, start: u32) Error!?ast.NodeIndex {
+    try parser.reportExpected("Expected an expression", .{});
+    const declaration = try expressions.addMissingExpression(parser);
+    var end = parser.tree.span(declaration).end;
+    if (parser.at(.semicolon)) {
+        end = parser.current_token.span.end;
+        try parser.advance() orelse return null;
+    }
     return try parser.tree.addNode(
         .{ .export_default_declaration = .{ .declaration = declaration } },
         .{ .start = start, .end = end },

@@ -1,8 +1,8 @@
 test/parser/misc/comments
 =========================
-Passed:       55/55 (100.00%)
+Passed:       56/56 (100.00%)
 Failed:       0
-AST mismatch: 0/55
+AST mismatch: 0/56
 
 ✓ test/parser/misc/comments/after-block-not-leaking.js
 ✓ test/parser/misc/comments/array-destructure-mid.js
@@ -27,6 +27,15 @@ error: Expected an identifier, but found '{'
    |
    = help: Identifiers start with a letter, '_', or '$'
 
+
+✓ test/parser/misc/comments/export-default-missing-value.module.ts
+error: Expected an expression, but found ';'
+   |
+ 1 | // 缺值占位在 `;` 前；注释是吞出的前导注释，print/reparse 不丢
+ 2 | export default /*c*/ ;
+   |                      ^
+ 3 | export default
+   |
 
 ✓ test/parser/misc/comments/for-loop-init-inline.js
 ✓ test/parser/misc/comments/hashbang-not-comment.js

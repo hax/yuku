@@ -1,0 +1,432 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 466,
+    "sourceType": "module",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSModuleDeclaration",
+        "start": 32,
+        "end": 66,
+        "id": {
+          "type": "Identifier",
+          "start": 42,
+          "end": 43,
+          "name": "M",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 44,
+          "end": 66,
+          "body": [
+            {
+              "type": "ExportDefaultDeclaration",
+              "start": 48,
+              "end": 64,
+              "declaration": {
+                "type": "Identifier",
+                "start": 63,
+                "end": 63,
+                "name": "",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "exportKind": "value"
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 67,
+        "end": 99,
+        "id": {
+          "type": "Identifier",
+          "start": 77,
+          "end": 78,
+          "name": "N",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 79,
+          "end": 99,
+          "body": [
+            {
+              "type": "ExportDefaultDeclaration",
+              "start": 83,
+              "end": 98,
+              "declaration": {
+                "type": "Identifier",
+                "start": 98,
+                "end": 98,
+                "name": "",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "exportKind": "value"
+            }
+          ]
+        }
+      },
+      {
+        "type": "ExportDefaultDeclaration",
+        "start": 100,
+        "end": 116,
+        "declaration": {
+          "type": "Identifier",
+          "start": 115,
+          "end": 115,
+          "name": "",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "exportKind": "value"
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 117,
+        "end": 133,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 123,
+            "end": 132,
+            "id": {
+              "type": "Identifier",
+              "start": 123,
+              "end": 128,
+              "name": "after",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 131,
+              "end": 132,
+              "value": 1,
+              "raw": "1"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 186,
+        "end": 224,
+        "id": {
+          "type": "Identifier",
+          "start": 196,
+          "end": 197,
+          "name": "T",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 198,
+          "end": 224,
+          "body": [
+            {
+              "type": "ExportDefaultDeclaration",
+              "start": 202,
+              "end": 222,
+              "declaration": {
+                "type": "Identifier",
+                "start": 217,
+                "end": 221,
+                "name": "type",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "exportKind": "value"
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 225,
+        "end": 272,
+        "id": {
+          "type": "Identifier",
+          "start": 235,
+          "end": 236,
+          "name": "I",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 237,
+          "end": 272,
+          "body": [
+            {
+              "type": "ExportDefaultDeclaration",
+              "start": 241,
+              "end": 270,
+              "declaration": {
+                "type": "TSInterfaceDeclaration",
+                "start": 256,
+                "end": 270,
+                "id": {
+                  "type": "Identifier",
+                  "start": 266,
+                  "end": 267,
+                  "name": "J",
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false
+                },
+                "typeParameters": null,
+                "extends": [],
+                "body": {
+                  "type": "TSInterfaceBody",
+                  "start": 268,
+                  "end": 270,
+                  "body": []
+                },
+                "declare": false
+              },
+              "exportKind": "value"
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 273,
+        "end": 310,
+        "id": {
+          "type": "Identifier",
+          "start": 283,
+          "end": 284,
+          "name": "L",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 285,
+          "end": 310,
+          "body": [
+            {
+              "type": "ExportDefaultDeclaration",
+              "start": 289,
+              "end": 308,
+              "declaration": {
+                "type": "Identifier",
+                "start": 304,
+                "end": 307,
+                "name": "let",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "exportKind": "value"
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 365,
+        "end": 407,
+        "id": {
+          "type": "Identifier",
+          "start": 375,
+          "end": 380,
+          "name": "Angle",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 381,
+          "end": 407,
+          "body": [
+            {
+              "type": "ExportDefaultDeclaration",
+              "start": 385,
+              "end": 405,
+              "declaration": {
+                "type": "TSTypeAssertion",
+                "start": 400,
+                "end": 404,
+                "typeAnnotation": {
+                  "type": "TSTypeReference",
+                  "start": 401,
+                  "end": 402,
+                  "typeName": {
+                    "type": "Identifier",
+                    "start": 401,
+                    "end": 402,
+                    "name": "T",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "typeArguments": null
+                },
+                "expression": {
+                  "type": "Identifier",
+                  "start": 403,
+                  "end": 404,
+                  "name": "x",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                }
+              },
+              "exportKind": "value"
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 408,
+        "end": 465,
+        "id": {
+          "type": "Identifier",
+          "start": 418,
+          "end": 426,
+          "name": "Abstract",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": false,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 427,
+          "end": 465,
+          "body": [
+            {
+              "type": "ExportDefaultDeclaration",
+              "start": 431,
+              "end": 463,
+              "declaration": {
+                "type": "ClassDeclaration",
+                "start": 446,
+                "end": 463,
+                "decorators": [],
+                "id": null,
+                "superClass": null,
+                "body": {
+                  "type": "ClassBody",
+                  "start": 461,
+                  "end": 463,
+                  "body": []
+                },
+                "typeParameters": null,
+                "superTypeArguments": null,
+                "implements": [],
+                "abstract": true,
+                "declare": false
+              },
+              "exportKind": "value"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " 命名空间里的缺默认值：保留命名空间、导出节点与零宽占位。",
+      "start": 0,
+      "end": 31
+    },
+    {
+      "type": "Line",
+      "value": " contextual 名字仍是普通表达式/原有 interface 声明，不因关键字被当缺值。",
+      "start": 135,
+      "end": 185
+    },
+    {
+      "type": "Line",
+      "value": " 泛型尖括号断言与 declaration-only abstract class 不能被误当缺值。",
+      "start": 312,
+      "end": 364
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found ';'",
+      "path": null,
+      "start": 63,
+      "end": 64,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found '}'",
+      "path": null,
+      "start": 98,
+      "end": 99,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found ';'",
+      "path": null,
+      "start": 115,
+      "end": 116,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'let' is a reserved word in strict mode and cannot be used as an identifier",
+      "path": null,
+      "start": 304,
+      "end": 307,
+      "labels": [],
+      "help": null
+    }
+  ]
+}
