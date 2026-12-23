@@ -1609,7 +1609,7 @@ pub const TSTupleType = struct {
 pub const TSNamedTupleMember = struct {
     /// `identifier_name`.
     label: NodeIndex,
-    /// Any TS type.
+    /// 任意 TS 类型或 `ts_rest_type`（错位 `...` 恢复时的元素类型）。
     element_type: NodeIndex,
     optional: bool = false,
 };

@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       119/119 (100.00%)
+Passed:       122/122 (100.00%)
 Failed:       0
-AST mismatch: 0/119
+AST mismatch: 0/122
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -556,6 +556,17 @@ error: Invalid escape sequence in an untagged template literal
 27 | type BadHex = `\x${string}`;
    |
    = help: Only tagged templates can contain invalid escapes
+
+
+✓ test/parser/misc/ts/tuple-element-markers.ts
+error: A labeled tuple element is declared as rest with a '...' before the name, rather than before the type
+   |
+ 5 | 
+ 6 | type RestAfterName = [rest: ...T[]];
+   |                             ^^^^^^
+ 7 | type OptionalAfterType = [a: string?];
+   |
+   = help: Move the '...' before the name (...rest: T[])
 
 
 ✓ test/parser/misc/ts/tuple-element-order.ts

@@ -535,3 +535,17 @@ test("a tree the parser could not build is rejected", () => {
   Object.assign(rooted.program, { type: "EmptyStatement" });
   expect(() => rooted.reanalyze()).toThrow();
 });
+
+test("misplaced tuple element markers print where the source put them", () => {
+  expect(gen(`type A = [a: string?, b: ...T[]];`)).toMatchInlineSnapshot(
+    `"type A = [a: string?, b: ...T[]];"`,
+  );
+  // 合法的 `...rest: T[]` 与错位的 `b: ...T[]` 保持可区分
+  expect(gen(`type B = [...rest: T[], bad: ...U[]];`)).toMatchInlineSnapshot(
+    `"type B = [...rest: T[], bad: ...U[]];"`,
+  );
+  expect(gen(`type C = [...rest?: T[]];`)).toMatchInlineSnapshot(`"type C = [...rest?: T[]];"`);
+
+  const once = gen(`type A = [a: string?, b: ...T[]];`);
+  expect(gen(once)).toBe(once);
+});

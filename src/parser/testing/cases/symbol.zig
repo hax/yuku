@@ -255,6 +255,35 @@ test "a diagnostic code pins only a confirmed rule" {
     defer separator.deinit();
     try testing.expect(separator.diagnostics.items.len > 0);
     try testing.expectEqual(@as(u16, 0), separator.diagnostics.items[0].code);
+
+    // 三个已确认的 tuple 标记规则：TS5087 / TS5086 / TS5085（tsc 6.0.3 实测）
+    var misplaced_rest = try parser.parse(
+        testing.allocator,
+        "type A = [x: ...T[]];",
+        .{ .lang = .ts },
+    );
+    defer misplaced_rest.deinit();
+    try testing.expectEqual(@as(usize, 1), misplaced_rest.diagnostics.items.len);
+    try testing.expectEqual(ast.Layer.syntax, misplaced_rest.diagnostics.items[0].layer);
+    try testing.expectEqual(@as(u16, 5087), misplaced_rest.diagnostics.items[0].code);
+
+    var misplaced_optional = try parser.parse(
+        testing.allocator,
+        "type A = [x: string?];",
+        .{ .lang = .ts },
+    );
+    defer misplaced_optional.deinit();
+    try testing.expectEqual(@as(usize, 1), misplaced_optional.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 5086), misplaced_optional.diagnostics.items[0].code);
+
+    var rest_and_optional = try parser.parse(
+        testing.allocator,
+        "type A = [...x?: T[]];",
+        .{ .lang = .ts },
+    );
+    defer rest_and_optional.deinit();
+    try testing.expectEqual(@as(usize, 1), rest_and_optional.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 5085), rest_and_optional.diagnostics.items[0].code);
 }
 
 test "an export of an undeclared local is semantic" {

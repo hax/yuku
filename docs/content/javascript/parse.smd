@@ -129,3 +129,10 @@ The program is plain objects: [ESTree](https://github.com/estree/estree) for Jav
 ```ts
 import type { CallExpression, Expression, Node, Program } from "yuku";
 ```
+
+A recovered error tree keeps the source's misplaced markers where the source
+put them, so a field can hold a node kind that legal code never produces. A
+labeled tuple element with the `...` after its name, as in `[rest: ...T[]]`,
+has a `TSRestType` in `TSNamedTupleMember.elementType`. Callers that treat
+`elementType` as a `TSType` narrow for that case; it appears only in recovered
+input.
