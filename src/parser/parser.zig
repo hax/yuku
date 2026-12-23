@@ -518,6 +518,12 @@ pub const Parser = struct {
     pub const ReportOptions = struct {
         help: ?[]const u8 = null,
         label: ?ast.Label = null,
+        /// The layer of the rule this reports. A report from the parser is a
+        /// grammar rule, and only the lexical error path overrides that.
+        layer: ast.Layer = .syntax,
+        /// 该规则的 TypeScript 诊断码；0 表示映射尚未确认或尚未分配，或该规则
+        /// 没有对应的 tsc 码。
+        code: u16 = 0,
     };
 
     pub fn report(
@@ -533,6 +539,8 @@ pub const Parser = struct {
             .span = span,
             .help = opts.help,
             .labels = if (opts.label) |label| try alloc.dupe(ast.Label, &.{label}) else &.{},
+            .layer = opts.layer,
+            .code = opts.code,
         });
     }
 
@@ -579,7 +587,17 @@ pub const Parser = struct {
         try self.report(
             .{ .start = cursor, .end = cursor + width },
             lexer.getLexicalErrorMessage(lex_err),
-            .{ .help = lexer.getLexicalErrorHelp(lex_err) },
+            .{
+                .help = lexer.getLexicalErrorHelp(lex_err),
+                .layer = .lexical,
+                // code 属于规则本身，各词法规则自报其码；tsc 码未确认的保持 0
+                .code = switch (lex_err) {
+                    error.UnterminatedString => 1002,
+                    error.NonTerminatedTemplateLiteral => 1160,
+                    error.UnterminatedMultiLineComment => 1010,
+                    else => 0,
+                },
+            },
         );
     }
 

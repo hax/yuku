@@ -26,6 +26,11 @@ pub const Severity = enum {
     }
 };
 
+/// The layer of the language's rules a diagnostic breaks, as a reader of the
+/// source meets them. It names the layer of the rule, not the module that
+/// reported it.
+pub const Layer = enum { lexical, syntax, semantic, emit };
+
 /// A span inside a diagnostic, with its own message.
 pub const Label = struct {
     span: Span,
@@ -39,6 +44,12 @@ pub const Diagnostic = struct {
     span: Span,
     help: ?[]const u8 = null,
     labels: []const Label = &.{},
+    /// The layer of language rules this breaks, so a reader knows which layer to
+    /// reason about rather than which module produced the diagnostic.
+    layer: Layer = .syntax,
+    /// 对应规则的 TypeScript 诊断码。0 表示映射尚未确认或尚未分配，或该规则
+    /// 没有对应的 tsc 码；仅在对应规则确定时填写，禁止根据文案或 layer 推码。
+    code: u16 = 0,
 };
 
 /// Source type of a JavaScript or TypeScript file.

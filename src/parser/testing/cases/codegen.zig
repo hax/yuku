@@ -78,6 +78,18 @@ test "an empty regular expression pattern prints as an empty group" {
         "<a b=\"&amp;\" c=\"&amp;\">&copy;&#10;<i>old</i></a>;");
 }
 
+test "a printing problem reports at the emit layer" {
+    var tree = try parser.parse(testing.allocator, "[[[[[[1]]]]]];", .{});
+    defer tree.deinit();
+    try testing.expect(!tree.hasErrors());
+
+    const printed = try parser.codegen.generate(testing.allocator, &tree, .{ .max_depth = 3 });
+    defer printed.deinit(testing.allocator);
+    try testing.expect(printed.diagnostics.len > 0);
+    try testing.expectEqual(ast.Layer.emit, printed.diagnostics[0].layer);
+    try testing.expectEqual(@as(u16, 0), printed.diagnostics[0].code);
+}
+
 test "every allocation failure while printing returns an error" {
     const repeat = helpers.repeat;
     const text = repeat("a=[1,2,3];", 64) ++ "x" ++ repeat(".y", 8192) ++ ";<a b=\"&amp;\"/>;";

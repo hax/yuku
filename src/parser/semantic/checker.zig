@@ -1186,7 +1186,8 @@ pub const Checker = struct {
             if (symbols.binding(scope.module_scope, name) != null) continue;
             if (symbols.binding(.root, name) != null) continue;
             const message = "Cannot export '{s}' because it is not declared in this module";
-            try self.report(specifier.node, try self.fmt(message, .{name}), .{});
+            // 导出本地名的有无是作用域规则，属 semantic 层
+            try self.report(specifier.node, try self.fmt(message, .{name}), .{ .layer = .semantic });
         }
         if (!self.tree.isTs()) return;
         for (self.exported_names.keys(), self.exported_names.values()) |name, *exported| {
@@ -1218,6 +1219,7 @@ pub const Checker = struct {
     ) Error!void {
         std.debug.assert(self.tree.span(first).start < self.tree.span(again).start);
         try self.report(again, try self.fmt("Duplicate export '{s}'", .{name}), .{
+            .layer = .semantic,
             .labels = try self.labels(&.{
                 self.label(first, "first exported here"),
                 self.label(again, "exported again here"),
@@ -1247,6 +1249,7 @@ pub const Checker = struct {
             .{ name, article, kind },
         );
         try self.report(node, message, .{
+            .layer = .semantic,
             .labels = try self.labels(&.{
                 self.label(ctx.symbols.firstDeclOf(existing_id), first),
                 self.label(node, "cannot be redeclared here"),
@@ -1258,6 +1261,12 @@ pub const Checker = struct {
     const Details = struct {
         help: ?[]const u8 = null,
         labels: []const ast.Label = &.{},
+        /// The layer of the rule this reports; every early error here is a syntax
+        /// rule unless its site says otherwise.
+        layer: ast.Layer = .syntax,
+        /// 该规则的 TypeScript 诊断码；0 表示映射尚未确认或尚未分配，或该规则
+        /// 没有对应的 tsc 码。
+        code: u16 = 0,
     };
 
     fn report(self: *Self, node: NodeIndex, message: []const u8, details: Details) Error!void {
@@ -1266,6 +1275,8 @@ pub const Checker = struct {
             .span = self.tree.span(node),
             .help = details.help,
             .labels = details.labels,
+            .layer = details.layer,
+            .code = details.code,
         });
     }
 

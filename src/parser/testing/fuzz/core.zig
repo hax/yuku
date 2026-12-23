@@ -208,11 +208,14 @@ fn checkSameDiagnostics(checked: []const ast.Diagnostic, analyzed: []const ast.D
     }
     for (checked, analyzed) |c, d| {
         if (!std.mem.eql(u8, c.message, d.message) or c.span.start != d.span.start or
-            c.span.end != d.span.end)
+            c.span.end != d.span.end or c.layer != d.layer or c.code != d.code)
         {
             std.debug.panic(
-                "check reported '{s}' at {d}..{d}, analyze '{s}' at {d}..{d}",
-                .{ c.message, c.span.start, c.span.end, d.message, d.span.start, d.span.end },
+                "check reported '{s}' [{s} {d}] at {d}..{d}, analyze '{s}' [{s} {d}] at {d}..{d}",
+                .{
+                    c.message, @tagName(c.layer), c.code, c.span.start, c.span.end,
+                    d.message, @tagName(d.layer), d.code, d.span.start, d.span.end,
+                },
             );
         }
     }

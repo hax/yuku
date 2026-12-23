@@ -193,6 +193,9 @@ test "analyze without check reports nothing and builds the checked model" {
         "Cannot redeclare block-scoped variable 'a'",
         tree.diagnostics.items[0].message,
     );
+    try testing.expectEqual(ast.Layer.semantic, tree.diagnostics.items[0].layer);
+    // 重声明类按 pair 跨 tsc 的 TS2300/TS2451/TS2567 等规则，逐 pair 钉码前保持 0
+    try testing.expectEqual(@as(u16, 0), tree.diagnostics.items[0].code);
 
     try testing.expectEqual(@as(usize, 1), unchecked.references.len);
     const id = unchecked.references[0].symbol;
@@ -200,6 +203,83 @@ test "analyze without check reports nothing and builds the checked model" {
     try testing.expectEqual(checked.references[0].symbol, id);
     try testing.expectEqual(@as(usize, 2), unchecked.decls(id).len);
     try testing.expectEqualSlices(ast.NodeIndex, checked.decls(id), unchecked.decls(id));
+}
+
+test "a parse problem reports at its rule's layer" {
+    var lexical = try parser.parse(testing.allocator, "'unterminated", .{});
+    defer lexical.deinit();
+    try testing.expect(lexical.diagnostics.items.len > 0);
+    try testing.expectEqual(ast.Layer.lexical, lexical.diagnostics.items[0].layer);
+
+    // #74：缺终止符是语法规则；同一输入 tsc 报 TS1434 等，不是单一规则
+    var separator = try parser.parse(testing.allocator, "x {}", .{});
+    defer separator.deinit();
+    try testing.expect(separator.diagnostics.items.len > 0);
+    try testing.expectEqual(ast.Layer.syntax, separator.diagnostics.items[0].layer);
+
+    var expected = try parser.parse(testing.allocator, "if (", .{});
+    defer expected.deinit();
+    try testing.expect(expected.diagnostics.items.len > 0);
+    try testing.expectEqual(ast.Layer.syntax, expected.diagnostics.items[0].layer);
+}
+
+test "a diagnostic code pins only a confirmed rule" {
+    // 三个已确认的词法映射：TS1002 / TS1160 / TS1010
+    var string = try parser.parse(testing.allocator, "'unterminated", .{});
+    defer string.deinit();
+    try testing.expect(string.diagnostics.items.len > 0);
+    try testing.expectEqual(@as(u16, 1002), string.diagnostics.items[0].code);
+
+    var template = try parser.parse(testing.allocator, "let t = `abc", .{});
+    defer template.deinit();
+    try testing.expect(template.diagnostics.items.len > 0);
+    try testing.expectEqual(ast.Layer.lexical, template.diagnostics.items[0].layer);
+    try testing.expectEqual(@as(u16, 1160), template.diagnostics.items[0].code);
+
+    var comment = try parser.parse(testing.allocator, "let x = 1; /* open", .{});
+    defer comment.deinit();
+    try testing.expect(comment.diagnostics.items.len > 0);
+    try testing.expectEqual(ast.Layer.lexical, comment.diagnostics.items[0].layer);
+    try testing.expectEqual(@as(u16, 1010), comment.diagnostics.items[0].code);
+
+    // 未确认映射的词法规则保持 0
+    var unconfirmed = try parser.parse(testing.allocator, "let x = 1__2;", .{});
+    defer unconfirmed.deinit();
+    try testing.expect(unconfirmed.diagnostics.items.len > 0);
+    try testing.expectEqual(ast.Layer.lexical, unconfirmed.diagnostics.items[0].layer);
+    try testing.expectEqual(@as(u16, 0), unconfirmed.diagnostics.items[0].code);
+
+    // #74：缺终止符的分隔符错误保持 0；yuku 报缺分号而 tsc 在同输入报 TS1434
+    // （`x {}` / `x y;`）或 TS2427（`interface void {}`），并非单一 tsc 规则
+    var separator = try parser.parse(testing.allocator, "x y;", .{});
+    defer separator.deinit();
+    try testing.expect(separator.diagnostics.items.len > 0);
+    try testing.expectEqual(@as(u16, 0), separator.diagnostics.items[0].code);
+}
+
+test "an export of an undeclared local is semantic" {
+    var missing = try parser.parse(testing.allocator, "export { missing };", .{
+        .source_type = .module,
+        .lang = .ts,
+    });
+    defer missing.deinit();
+    _ = try semantic.analyze(&missing, .{ .check = true });
+    try testing.expectEqual(@as(usize, 1), missing.diagnostics.items.len);
+    try testing.expectEqualStrings(
+        "Cannot export 'missing' because it is not declared in this module",
+        missing.diagnostics.items[0].message,
+    );
+    try testing.expectEqual(ast.Layer.semantic, missing.diagnostics.items[0].layer);
+    try testing.expectEqual(@as(u16, 0), missing.diagnostics.items[0].code);
+
+    // 同名已有声明是负例，不报
+    var found = try parser.parse(testing.allocator, "const found = 1;\nexport { found };", .{
+        .source_type = .module,
+        .lang = .ts,
+    });
+    defer found.deinit();
+    _ = try semantic.analyze(&found, .{ .check = true });
+    try testing.expectEqual(@as(usize, 0), found.diagnostics.items.len);
 }
 
 test "the semantic Ctx exposes type position, namespace state, and the tracker" {
