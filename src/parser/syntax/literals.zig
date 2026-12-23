@@ -236,6 +236,26 @@ pub inline fn parsePrivateIdentifier(parser: *Parser) Error!?ast.NodeIndex {
     }, token.span);
 }
 
+/// `await` 因计算名没有操作数而保留为标识符引用：tsc 也把它留在树里，
+/// 让外围对象字面量、class 成员和后续语句都能解析。位置仍需报告——
+/// 这棵树里没有别的地方会提到这个保留字——所以只要上下文保留 `await` 就报。
+pub inline fn parseAwaitAsIdentifierReference(parser: *Parser) Error!?ast.NodeIndex {
+    std.debug.assert(parser.current_token.tag == .await);
+    const token = parser.current_token;
+    try reportReservedIdentifier(
+        parser,
+        "an identifier",
+        token.tag,
+        token.span.start,
+        token.span.end,
+    );
+    try parser.advanceWithoutEscapeCheck() orelse return null;
+
+    return try parser.tree.addNode(.{
+        .identifier_reference = .{ .name = try parser.identifierName(token) },
+    }, token.span);
+}
+
 pub fn parseIdentifierName(parser: *Parser) Error!?ast.NodeIndex {
     const token = parser.current_token;
     if (!token.tag.isIdentifierLike()) return parser.failExpected("Expected an identifier", .{

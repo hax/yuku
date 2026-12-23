@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       121/121 (100.00%)
+Passed:       122/122 (100.00%)
 Failed:       0
-AST mismatch: 0/121
+AST mismatch: 0/122
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -32,6 +32,14 @@ error: The left-hand side of an assignment expression must be a variable or a pr
 
 
 ✓ test/parser/misc/ts/async-function-primary.ts
+✓ test/parser/misc/ts/await-computed-name.module.ts
+error: 'await' is a reserved word in async functions and modules and cannot be used as an identifier
+   |
+ 1 | const v = { [await]: 1 };
+   |              ^^^^^
+ 2 | class C {
+   |
+
 ✓ test/parser/misc/ts/catch-type-annotation.ts
 ✓ test/parser/misc/ts/class-abstract-implementation.ts
 error: Method 'method' cannot have an implementation because it is marked abstract

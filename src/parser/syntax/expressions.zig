@@ -157,7 +157,7 @@ inline fn parsePrefix(
     if (tag == .less_than and parser.tree.isTs()) {
         const start = parser.current_token.span.start;
         if (precedence <= Precedence.Assignment) {
-            if (try ts.tryParseGenericArrow(parser, false, start, options)) |arrow| {
+            if (try ts.tryParseGenericArrow(parser, false, start, options, null)) |arrow| {
                 return arrow;
             }
         }
@@ -308,8 +308,9 @@ fn parseParenthesizedOrArrowFunction(
                 start,
                 .{ .allow_in = options.allow_in },
                 false,
+                null,
             ),
-            .maybe => if (try ts.tryParseArrow(parser, false, start, options)) |arrow| {
+            .maybe => if (try ts.tryParseArrow(parser, false, start, options, null)) |arrow| {
                 return arrow;
             },
             .no => {},
@@ -354,26 +355,62 @@ fn parseAsyncFunctionOrArrow(
 
     if (next.tag == .left_paren) {
         // an async head can still be a call, so even a sure arrow is only tried
+        var head_await_conflict = false;
         const arrow_head = ts.classifyArrowHead(parser);
         if (precedence <= Precedence.Assignment and arrow_head != .no) {
             const arrow_options: ParseExpressionOptions = if (arrow_head == .yes)
                 .{ .allow_in = options.allow_in }
             else
                 options;
-            if (try ts.tryParseArrow(parser, true, start, arrow_options)) |arrow| {
+            if (try ts.tryParseArrow(
+                parser,
+                true,
+                start,
+                arrow_options,
+                &head_await_conflict,
+            )) |arrow| {
                 try parser.reportIfEscapedKeyword(async_token);
                 return arrow;
             }
         }
 
+        // Module code (outside async functions/static blocks/synchronous functions)
+        // is the only outer context whose computed-name recovery would otherwise
+        // turn this await-operator error into an identifier. Every other context
+        // already fails on the `]` and keeps its existing path/diagnostics.
+        const await_identifier_recovery = parser.context.await and
+            !parser.context.await_operator;
         const head = parser.checkpoint();
-        const cover = try grammar.parseBracketed(parser, .parenthesized) orelse return null;
+        const cover = try grammar.parseBracketed(parser, .parenthesized) orelse {
+            // 冷路径：只有本次试读自己报告撞上 R03 冲突，才按箭头头重读报真错；
+            // 其余读不完的头维持平常失败通路。
+            if (head_await_conflict and await_identifier_recovery) {
+                parser.rewind(head);
+                try parser.reportIfEscapedKeyword(async_token);
+                return ts.parseArrow(
+                    parser,
+                    true,
+                    start,
+                    .{ .allow_in = options.allow_in },
+                    false,
+                    null,
+                );
+            }
+            return null;
+        };
 
         // the lookahead turned it down, so it is reparsed as an arrow to report why
         if (isArrowNext(parser, precedence)) {
             parser.rewind(head);
             try parser.reportIfEscapedKeyword(async_token);
-            return ts.parseArrow(parser, true, start, .{ .allow_in = options.allow_in }, false);
+            return ts.parseArrow(
+                parser,
+                true,
+                start,
+                .{ .allow_in = options.allow_in },
+                false,
+                null,
+            );
         }
 
         return try parser.finish(start, .{ .call_expression = .{
@@ -384,9 +421,39 @@ fn parseAsyncFunctionOrArrow(
     }
 
     if (parser.tree.isTs() and next.tag == .less_than and precedence <= Precedence.Assignment) {
-        if (try ts.tryParseGenericArrow(parser, true, start, options)) |arrow| {
+        var head_await_conflict = false;
+        if (try ts.tryParseGenericArrow(parser, true, start, options, &head_await_conflict)) |arrow| {
             try parser.reportIfEscapedKeyword(async_token);
             return arrow;
+        }
+
+        const await_identifier_recovery = parser.context.await and
+            !parser.context.await_operator;
+        // 冷路径：泛型箭头头与泛型调用在键处分不开，只有本次试读自己的局部槽
+        // 报告撞上 R03 冲突（async operator 下无操作数的 `[await]` 计算键）才
+        // 分流。把头按调用读一遍（探路诊断随回卷丢弃）：`=>` 跟随或头读不完就
+        // 回卷按 async 箭头重读报真错；读完且无 `=>` 则维持平常的泛型调用通路，
+        // 键照常恢复。无关调用不进这段，不重复读头。
+        if (head_await_conflict and await_identifier_recovery) {
+            const head = parser.checkpoint();
+            var is_async_head = false;
+            const type_arguments = try ts.tryParseTypeArgumentsInExpression(parser, false);
+            if (type_arguments != .null and parser.at(.left_paren)) {
+                const cover = try grammar.parseBracketed(parser, .parenthesized);
+                is_async_head = cover == null or isArrowNext(parser, precedence);
+            }
+            parser.rewind(head);
+            if (is_async_head) {
+                try parser.reportIfEscapedKeyword(async_token);
+                return ts.parseArrow(
+                    parser,
+                    true,
+                    start,
+                    .{ .allow_in = options.allow_in },
+                    false,
+                    null,
+                );
+            }
         }
     }
 
@@ -396,9 +463,12 @@ fn parseAsyncFunctionOrArrow(
             try parser.reportIfEscapedKeyword(async_token);
             // an async arrow's parameter is read where `await` is a keyword
             const outer_await = parser.context.await;
+            const outer_await_operator = parser.context.await_operator;
             parser.context.await = true;
+            parser.context.await_operator = true;
             const id = try literals.parseIdentifier(parser) orelse return null;
             parser.context.await = outer_await;
+            parser.context.await_operator = outer_await_operator;
             return parenthesized.identifierToArrowFunction(parser, id, true, start, options);
         }
     }

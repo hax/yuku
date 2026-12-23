@@ -147,7 +147,29 @@ pub fn parsePropertyKey(
     if (try parser.eat(.left_bracket) orelse return null) {
         // a key is never a pattern, so its strips must not replace the pattern's record
         const outer_stripped_paren = parser.state.stripped_paren;
-        const key = try expressions.parseAssignment(parser) orelse return null;
+        // R03 冲突形态：async operator 下恰为无操作数的 `[await]` 计算键（上面的
+        // 恢复在这里不生效）。只报告给当前箭头参数头试读拥有的局部槽；没有槽
+        // （普通解析、函数体）或已被清空时不留下事实。
+        if (parser.await_head_conflict) |conflict| {
+            if (owner != .signature and parser.current_token.tag == .await and
+                parser.context.await_operator and parser.peekAhead().tag == .right_bracket)
+            {
+                conflict.* = true;
+            }
+        }
+        // 无操作数的 `[await]`：tsc parser 把 `await` 保成标识符，把抱怨留给 binder
+        // （模块顶层 TS1262）或名字解析（script 里 TS2304），对象字面量、键和后续
+        // 语句都留在树里。只恢复无操作数形态；`[await x]` 仍是 await 表达式，
+        // 类型成员键（owner == .signature）也没有可恢复成的表达式形态。
+        const await_identifier_key = owner != .signature and
+            parser.current_token.tag == .await and
+            parser.context.await and
+            !parser.context.await_operator and
+            parser.peekAhead().tag == .right_bracket;
+        const key = if (await_identifier_key)
+            try literals.parseAwaitAsIdentifierReference(parser) orelse return null
+        else
+            try expressions.parseAssignment(parser) orelse return null;
         if (owner == .object) parser.state.stripped_paren = outer_stripped_paren;
         if (!try parser.expect(
             .right_bracket,

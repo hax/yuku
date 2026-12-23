@@ -1,8 +1,8 @@
 test/parser/misc/js
 ===================
-Passed:       80/80 (100.00%)
+Passed:       81/81 (100.00%)
 Failed:       0
-AST mismatch: 0/80
+AST mismatch: 0/81
 
 ✓ test/parser/misc/js/accessor-line-terminator.js
 ✓ test/parser/misc/js/arrow-parameter-parenthesized-with-computed-key.js
@@ -62,6 +62,7 @@ error: 'await' is a reserved word in async functions and modules and cannot be u
    |
 
 ✓ test/parser/misc/js/async-function.js
+✓ test/parser/misc/js/await-computed-name.js
 ✓ test/parser/misc/js/await-exponentiation-left.module.js
 error: An 'await' expression is not allowed in the left-hand side of an exponentiation expression
    |

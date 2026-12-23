@@ -37,8 +37,18 @@ pub const Speculation = packed struct {
         return parser.ts_rejected_speculations.contains(self);
     }
 
-    pub fn reject(self: Speculation, parser: *Parser) Error!void {
-        try parser.ts_rejected_speculations.put(parser.allocator(), self, {});
+    /// The cached rejection also carries whether that failed attempt hit the
+    /// await-key conflict, so a rejected-speculation hit keeps the same result.
+    pub fn rejection(self: Speculation, parser: *const Parser) ?bool {
+        return parser.ts_rejected_speculations.get(self);
+    }
+
+    pub fn reject(self: Speculation, parser: *Parser, await_head_conflict: bool) Error!void {
+        try parser.ts_rejected_speculations.put(
+            parser.allocator(),
+            self,
+            await_head_conflict,
+        );
     }
 };
 
@@ -131,7 +141,7 @@ pub fn tryParseTypeArgumentsInExpression(parser: *Parser, call_only: bool) Error
     if (arguments != .null and follows) return arguments;
 
     parser.rewind(cp);
-    try speculation.reject(parser);
+    try speculation.reject(parser, false);
     return .null;
 }
 
@@ -214,11 +224,19 @@ pub fn parseArrow(
     arrow_start: u32,
     options: ParseExpressionOptions,
     speculative: bool,
+    await_head_conflict: ?*bool,
 ) Error!?ast.NodeIndex {
+    const previous_conflict_sink = parser.await_head_conflict;
+    parser.await_head_conflict = await_head_conflict;
+    defer parser.await_head_conflict = previous_conflict_sink;
+
     const diagnostics_len = parser.diagnostics.items.len;
     const saved_await = parser.context.await;
+    const saved_await_operator = parser.context.await_operator;
     if (is_async) parser.context.await = true;
+    if (is_async) parser.context.await_operator = true;
     defer parser.context.await = saved_await;
+    defer parser.context.await_operator = saved_await_operator;
 
     const has_angle = types.isAngleOpen(parser.current_token.tag);
     const type_parameters = try types.parseTypeParameters(parser);
@@ -262,12 +280,25 @@ pub fn tryParseArrow(
     is_async: bool,
     arrow_start: u32,
     options: ParseExpressionOptions,
+    await_head_conflict: ?*bool,
 ) Error!?ast.NodeIndex {
+    if (await_head_conflict) |conflict| conflict.* = false;
     const speculation: Speculation = .at(parser, .arrow, options);
-    if (speculation.isRejected(parser)) return null;
+    if (speculation.rejection(parser)) |cached_conflict| {
+        if (await_head_conflict) |conflict| conflict.* = cached_conflict;
+        return null;
+    }
 
     const cp = parser.checkpoint();
-    if (try parseArrow(parser, is_async, arrow_start, options, true)) |arrow| {
+    var failed_conflict = false;
+    if (try parseArrow(
+        parser,
+        is_async,
+        arrow_start,
+        options,
+        true,
+        &failed_conflict,
+    )) |arrow| {
         // the `:` after an annotated arrow may belong to an enclosing conditional
         const return_type = parser.tree.data(arrow).arrow_function_expression.return_type;
         if (options.allow_arrow_return_type or
@@ -279,7 +310,8 @@ pub fn tryParseArrow(
     }
 
     parser.rewind(cp);
-    try speculation.reject(parser);
+    try speculation.reject(parser, failed_conflict);
+    if (await_head_conflict) |conflict| conflict.* = failed_conflict;
     return null;
 }
 
@@ -289,8 +321,9 @@ pub fn tryParseGenericArrow(
     is_async: bool,
     arrow_start: u32,
     options: ParseExpressionOptions,
+    await_head_conflict: ?*bool,
 ) Error!?ast.NodeIndex {
     std.debug.assert(parser.at(.less_than));
     if (!parser.peekAhead().tag.isIdentifierLike()) return null;
-    return tryParseArrow(parser, is_async, arrow_start, options);
+    return tryParseArrow(parser, is_async, arrow_start, options, await_head_conflict);
 }
