@@ -218,6 +218,35 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
       expect(agrees(`export default <X/>;`, { lang, analyze: true, semanticErrors: true })).toBeNull();
     }
   });
+
+  test("agrees with WebAssembly on decorated statements after a failure through reanalysis and print", () => {
+    const sources = [
+      `function f() { throw ;\n@dec class C {} }`,
+      `function f() { throw\n@dec class D {} }`,
+      `function f() { throw ;\n@#\nlet after = 1; }`,
+      `function f() { { throw ;\n@dec class C {} } let after = 1; }`,
+      `function f() { throw ;\n/* c */\n@dec class E {} }`,
+      `function f() { throw ;\n@dec export class C {} }`,
+      `function f() { switch (k) { case 1: throw ;\n@dec class C {}\n break; } const after = 1; }`,
+      `function f() { switch (k) { case 1: throw\n@dec class D {}\n case 2: ok(); } }`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "js", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+    for (const lang of ["jsx", "tsx"] as const) {
+      expect(
+        agrees(`function f() { throw ;\n@dec class C { render() { return <div/>; } } }`, {
+          lang,
+          analyze: true,
+          semanticErrors: true,
+        }),
+      ).toBeNull();
+    }
+  });
 });
 
 test("only runtimes with the node condition load an addon, each from its own package", () => {

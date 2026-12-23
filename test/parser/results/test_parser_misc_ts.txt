@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       134/134 (100.00%)
+Passed:       141/141 (100.00%)
 Failed:       0
-AST mismatch: 0/134
+AST mismatch: 0/141
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -143,6 +143,34 @@ error: Expected 'class', but found 'abstract'
 
 ✓ test/parser/misc/ts/decorated-abstract-class-heritage.ts
 ✓ test/parser/misc/ts/decorated-abstract-class.ts
+✓ test/parser/misc/ts/decorated-after-failure-export.module.ts
+error: Expected an expression, but found ';'
+   |
+ 1 | throw ;
+   |       ^
+ 2 | @dec export class C {}
+   |
+
+✓ test/parser/misc/ts/decorated-after-failure-legal-tsx.tsx
+✓ test/parser/misc/ts/decorated-after-failure-legal.ts
+✓ test/parser/misc/ts/decorated-after-failure-tsx.tsx
+error: Expected an expression, but found ';'
+   |
+ 1 | function f(flag: boolean) {
+ 2 |     throw ;
+   |           ^
+ 3 |     @dec class C {
+   |
+
+✓ test/parser/misc/ts/decorated-after-failure.ts
+error: Expected an expression, but found ';'
+   |
+ 1 | function afterSkippedTokens() {
+ 2 |     throw ;
+   |           ^
+ 3 |     @dec class C {}
+   |
+
 ✓ test/parser/misc/ts/decorated-declare-class.ts
 ✓ test/parser/misc/ts/decorated-export-abstract-class.module.ts
 ✓ test/parser/misc/ts/decorated-export-class-type-arguments.module.ts
@@ -650,6 +678,24 @@ error: 'yield' is a reserved word in strict mode and cannot be used as an identi
  2 | function* yields(): yield {}
    |                     ^^^^^
  3 | 
+   |
+
+✓ test/parser/misc/ts/switch-decorated-after-failure.module.ts
+error: Expected an expression, but found ';'
+   |
+ 3 |         case 1:
+ 4 |             throw ;
+   |                   ^
+ 5 |             @dec class C {}
+   |
+
+✓ test/parser/misc/ts/switch-decorated-header-control.ts
+error: Expected an expression, but found ')'
+   |
+ 2 |     switch (k) {
+ 3 |         case ):
+   |              ^
+ 4 |             @dec class ShouldNotEscape {}
    |
 
 ✓ test/parser/misc/ts/template-literal-type-escapes.ts

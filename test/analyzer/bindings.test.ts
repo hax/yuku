@@ -483,3 +483,128 @@ describe("value space and type space", () => {
     expect(file.bindings[0]!.has(BindingFlags.ValueModule)).toBe(false);
   });
 });
+
+describe("statement recovery", () => {
+  test("a failed switch clause keeps its decorated class, later statements and exports in place", () => {
+    const file = parse(
+      `function first() {
+        switch (k) {
+          case 1:
+            throw ;
+            @dec class C {}
+            break;
+        }
+        const after = 1;
+      }
+      function second() {
+        switch (k) {
+          case 1:
+            throw
+            @dec class D {}
+          case 2:
+            ok();
+        }
+      }
+      function nested() {
+        switch (k) {
+          case 1:
+            switch (m) {
+              case 2:
+                throw ;
+                @dec class Inner {}
+                break;
+            }
+            let afterNested = 1;
+            break;
+        }
+        const afterOuter = 2;
+      }
+      export const top = 3;`,
+      { analyze: true, path: "input.ts", sourceType: "module", semanticErrors: true },
+    );
+    expect(file.diagnostics.map((d) => d.message)).toEqual([
+      "Expected an expression, but found ';'",
+      "Line break not permitted after 'throw'",
+      "Expected an expression, but found ';'",
+    ]);
+    expect(file.program.body.map((node) => node.type)).toEqual([
+      "FunctionDeclaration",
+      "FunctionDeclaration",
+      "FunctionDeclaration",
+      "ExportNamedDeclaration",
+    ]);
+
+    const [first, second, nested] = file.program.body as any[];
+    expect(first.body.body.map((node: any) => node.type)).toEqual([
+      "SwitchStatement",
+      "VariableDeclaration",
+    ]);
+    const firstCase = first.body.body[0].cases[0];
+    expect(firstCase.consequent.map((node: any) => node.type)).toEqual([
+      "ClassDeclaration",
+      "BreakStatement",
+    ]);
+    expect(firstCase.consequent[0].decorators.map((decorator: any) => decorator.expression.name))
+      .toEqual(["dec"]);
+
+    const secondCases = second.body.body[0].cases;
+    expect(secondCases.map((node: any) => node.consequent.map((item: any) => item.type))).toEqual([
+      ["ClassDeclaration"],
+      ["ExpressionStatement"],
+    ]);
+    expect(secondCases[0].consequent[0].decorators[0].expression.name).toBe("dec");
+
+    const nestedCases = nested.body.body[0].cases;
+    expect(nestedCases[0].consequent.map((node: any) => node.type)).toEqual([
+      "SwitchStatement",
+      "VariableDeclaration",
+      "BreakStatement",
+    ]);
+    expect(nestedCases[0].consequent[0].cases[0].consequent[0].decorators[0].expression.name)
+      .toBe("dec");
+
+    expect(file.bindings.map((binding) => [binding.name, binding.scope.kind, binding.scope.node.type]))
+      .toEqual([
+        ["first", "module", "Program"],
+        ["C", "block", "SwitchStatement"],
+        ["after", "functionBody", "BlockStatement"],
+        ["second", "module", "Program"],
+        ["D", "block", "SwitchStatement"],
+        ["nested", "module", "Program"],
+        ["Inner", "block", "SwitchStatement"],
+        ["afterNested", "block", "SwitchStatement"],
+        ["afterOuter", "functionBody", "BlockStatement"],
+        ["top", "module", "Program"],
+      ]);
+    expect(file.exports.map((entry) => [entry.kind, entry.name, entry.local?.name ?? null])).toEqual([
+      ["named", "top", "top"],
+    ]);
+    expect(file.exportedNames()).toEqual(["top"]);
+  });
+
+  test("a failed case header does not promote a following decorated class", () => {
+    const file = parse(
+      `function control() {
+        switch (k) {
+          case ):
+            @dec class ShouldNotEscape {}
+          case 2:
+            ok();
+        }
+      }
+      const after = 1;`,
+      { analyze: true, path: "input.ts", semanticErrors: true },
+    );
+    expect(file.program.body.map((node) => node.type)).toEqual([
+      "FunctionDeclaration",
+      "VariableDeclaration",
+    ]);
+    const control = file.program.body[0] as any;
+    expect(control.body.body.map((node: any) => node.type)).toEqual([
+      "SwitchStatement",
+      "ExpressionStatement",
+      "ExpressionStatement",
+    ]);
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["control", "after"]);
+  });
+});

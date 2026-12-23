@@ -274,7 +274,10 @@ noinline fn parseSwitchStatement(parser: *Parser) Error!?ast.NodeIndex {
             try cases.append(case);
         } else {
             // a failed case parks the cursor on a lexical error, resync so the loop cannot spin
-            try parser.recover(.right_brace);
+            try parser.recover(.right_brace, .{
+                .case_clauses = true,
+                .statement_starts = false,
+            });
         }
     }
     const case_nodes = try cases.finish();
@@ -308,7 +311,16 @@ fn parseSwitchCase(parser: *Parser) Error!?ast.NodeIndex {
     while (!parser.at(.case) and !parser.at(.default) and !parser.at(.right_brace) and
         !parser.at(.eof))
     {
-        const statement = try parseStatement(parser, .other) orelse break;
+        const statement_start = parser.current_token.span.start;
+        const statement = try parseStatement(parser, .other) orelse {
+            if (parser.at(.case) or parser.at(.default) or parser.at(.right_brace) or
+                parser.at(.eof)) break;
+            try parser.recover(.right_brace, .{
+                .allow_current_at = parser.current_token.span.start > statement_start,
+                .case_clauses = true,
+            });
+            continue;
+        };
         end = parser.tree.span(statement).end;
 
         const data = parser.tree.data(statement);

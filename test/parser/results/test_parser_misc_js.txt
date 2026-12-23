@@ -1,8 +1,8 @@
 test/parser/misc/js
 ===================
-Passed:       90/90 (100.00%)
+Passed:       93/93 (100.00%)
 Failed:       0
-AST mismatch: 0/90
+AST mismatch: 0/93
 
 ✓ test/parser/misc/js/accessor-line-terminator.js
 ✓ test/parser/misc/js/arrow-parameter-parenthesized-with-computed-key.js
@@ -186,6 +186,16 @@ error: 'await' is a reserved word in async functions and modules and cannot be u
 ✓ test/parser/misc/js/class-field-await.js
 ✓ test/parser/misc/js/class-field-yield.js
 ✓ test/parser/misc/js/class-static-block-await-context.js
+✓ test/parser/misc/js/decorated-after-failure-legal.js
+✓ test/parser/misc/js/decorated-after-failure.js
+error: Expected an expression, but found ';'
+   |
+ 1 | function afterSkippedTokens() {
+ 2 |     throw ;
+   |           ^
+ 3 |     @dec class C {}
+   |
+
 ✓ test/parser/misc/js/decorated-class-expression.js
 ✓ test/parser/misc/js/decorated-export-both-sides.module.js
 error: Decorators may not appear after 'export' or 'export default' if they also appear before 'export'
@@ -467,6 +477,15 @@ error: Expected ';' after the statement, but found '{'
    |
    = help: Add ';' or a line break before it
 
+
+✓ test/parser/misc/js/switch-decorated-after-failure.js
+error: Expected an expression, but found ';'
+   |
+ 3 |         case 1:
+ 4 |             throw ;
+   |                   ^
+ 5 |             @dec class C {}
+   |
 
 ✓ test/parser/misc/js/tagged-template-with-optional-chaining.js
 error: Tagged template expressions are not permitted in an optional chain

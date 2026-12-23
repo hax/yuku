@@ -1,0 +1,559 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 611,
+    "sourceType": "module",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "FunctionDeclaration",
+        "start": 0,
+        "end": 147,
+        "id": {
+          "type": "Identifier",
+          "start": 9,
+          "end": 14,
+          "name": "first",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 17,
+          "end": 147,
+          "body": [
+            {
+              "type": "SwitchStatement",
+              "start": 23,
+              "end": 124,
+              "discriminant": {
+                "type": "Identifier",
+                "start": 31,
+                "end": 32,
+                "name": "k",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "cases": [
+                {
+                  "type": "SwitchCase",
+                  "start": 44,
+                  "end": 118,
+                  "test": {
+                    "type": "Literal",
+                    "start": 49,
+                    "end": 50,
+                    "value": 1,
+                    "raw": "1"
+                  },
+                  "consequent": [
+                    {
+                      "type": "ClassDeclaration",
+                      "start": 84,
+                      "end": 99,
+                      "decorators": [
+                        {
+                          "type": "Decorator",
+                          "start": 84,
+                          "end": 88,
+                          "expression": {
+                            "type": "Identifier",
+                            "start": 85,
+                            "end": 88,
+                            "name": "dec",
+                            "decorators": [],
+                            "optional": false,
+                            "typeAnnotation": null
+                          }
+                        }
+                      ],
+                      "id": {
+                        "type": "Identifier",
+                        "start": 95,
+                        "end": 96,
+                        "name": "C",
+                        "decorators": [],
+                        "typeAnnotation": null,
+                        "optional": false
+                      },
+                      "superClass": null,
+                      "body": {
+                        "type": "ClassBody",
+                        "start": 97,
+                        "end": 99,
+                        "body": []
+                      },
+                      "typeParameters": null,
+                      "superTypeArguments": null,
+                      "implements": [],
+                      "abstract": false,
+                      "declare": false
+                    },
+                    {
+                      "type": "BreakStatement",
+                      "start": 112,
+                      "end": 118,
+                      "label": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "VariableDeclaration",
+              "start": 129,
+              "end": 145,
+              "kind": "const",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 135,
+                  "end": 144,
+                  "id": {
+                    "type": "Identifier",
+                    "start": 135,
+                    "end": 140,
+                    "name": "after",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "init": {
+                    "type": "Literal",
+                    "start": 143,
+                    "end": 144,
+                    "value": 1,
+                    "raw": "1"
+                  },
+                  "definite": false
+                }
+              ],
+              "declare": false
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 149,
+        "end": 289,
+        "id": {
+          "type": "Identifier",
+          "start": 158,
+          "end": 164,
+          "name": "second",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 167,
+          "end": 289,
+          "body": [
+            {
+              "type": "SwitchStatement",
+              "start": 173,
+              "end": 287,
+              "discriminant": {
+                "type": "Identifier",
+                "start": 181,
+                "end": 182,
+                "name": "k",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "cases": [
+                {
+                  "type": "SwitchCase",
+                  "start": 194,
+                  "end": 247,
+                  "test": {
+                    "type": "Literal",
+                    "start": 199,
+                    "end": 200,
+                    "value": 1,
+                    "raw": "1"
+                  },
+                  "consequent": [
+                    {
+                      "type": "ClassDeclaration",
+                      "start": 232,
+                      "end": 247,
+                      "decorators": [
+                        {
+                          "type": "Decorator",
+                          "start": 232,
+                          "end": 236,
+                          "expression": {
+                            "type": "Identifier",
+                            "start": 233,
+                            "end": 236,
+                            "name": "dec",
+                            "decorators": [],
+                            "optional": false,
+                            "typeAnnotation": null
+                          }
+                        }
+                      ],
+                      "id": {
+                        "type": "Identifier",
+                        "start": 243,
+                        "end": 244,
+                        "name": "D",
+                        "decorators": [],
+                        "typeAnnotation": null,
+                        "optional": false
+                      },
+                      "superClass": null,
+                      "body": {
+                        "type": "ClassBody",
+                        "start": 245,
+                        "end": 247,
+                        "body": []
+                      },
+                      "typeParameters": null,
+                      "superTypeArguments": null,
+                      "implements": [],
+                      "abstract": false,
+                      "declare": false
+                    }
+                  ]
+                },
+                {
+                  "type": "SwitchCase",
+                  "start": 256,
+                  "end": 281,
+                  "test": {
+                    "type": "Literal",
+                    "start": 261,
+                    "end": 262,
+                    "value": 2,
+                    "raw": "2"
+                  },
+                  "consequent": [
+                    {
+                      "type": "ExpressionStatement",
+                      "start": 276,
+                      "end": 281,
+                      "expression": {
+                        "type": "CallExpression",
+                        "start": 276,
+                        "end": 280,
+                        "callee": {
+                          "type": "Identifier",
+                          "start": 276,
+                          "end": 278,
+                          "name": "ok",
+                          "decorators": [],
+                          "optional": false,
+                          "typeAnnotation": null
+                        },
+                        "arguments": [],
+                        "optional": false,
+                        "typeArguments": null
+                      },
+                      "directive": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 291,
+        "end": 587,
+        "id": {
+          "type": "Identifier",
+          "start": 300,
+          "end": 306,
+          "name": "nested",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 309,
+          "end": 587,
+          "body": [
+            {
+              "type": "SwitchStatement",
+              "start": 315,
+              "end": 559,
+              "discriminant": {
+                "type": "Identifier",
+                "start": 323,
+                "end": 324,
+                "name": "k",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "cases": [
+                {
+                  "type": "SwitchCase",
+                  "start": 336,
+                  "end": 553,
+                  "test": {
+                    "type": "Literal",
+                    "start": 341,
+                    "end": 342,
+                    "value": 1,
+                    "raw": "1"
+                  },
+                  "consequent": [
+                    {
+                      "type": "SwitchStatement",
+                      "start": 356,
+                      "end": 501,
+                      "discriminant": {
+                        "type": "Identifier",
+                        "start": 364,
+                        "end": 365,
+                        "name": "m",
+                        "decorators": [],
+                        "optional": false,
+                        "typeAnnotation": null
+                      },
+                      "cases": [
+                        {
+                          "type": "SwitchCase",
+                          "start": 385,
+                          "end": 487,
+                          "test": {
+                            "type": "Literal",
+                            "start": 390,
+                            "end": 391,
+                            "value": 2,
+                            "raw": "2"
+                          },
+                          "consequent": [
+                            {
+                              "type": "ClassDeclaration",
+                              "start": 441,
+                              "end": 460,
+                              "decorators": [
+                                {
+                                  "type": "Decorator",
+                                  "start": 441,
+                                  "end": 445,
+                                  "expression": {
+                                    "type": "Identifier",
+                                    "start": 442,
+                                    "end": 445,
+                                    "name": "dec",
+                                    "decorators": [],
+                                    "optional": false,
+                                    "typeAnnotation": null
+                                  }
+                                }
+                              ],
+                              "id": {
+                                "type": "Identifier",
+                                "start": 452,
+                                "end": 457,
+                                "name": "Inner",
+                                "decorators": [],
+                                "typeAnnotation": null,
+                                "optional": false
+                              },
+                              "superClass": null,
+                              "body": {
+                                "type": "ClassBody",
+                                "start": 458,
+                                "end": 460,
+                                "body": []
+                              },
+                              "typeParameters": null,
+                              "superTypeArguments": null,
+                              "implements": [],
+                              "abstract": false,
+                              "declare": false
+                            },
+                            {
+                              "type": "BreakStatement",
+                              "start": 481,
+                              "end": 487,
+                              "label": null
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "VariableDeclaration",
+                      "start": 514,
+                      "end": 534,
+                      "kind": "let",
+                      "declarations": [
+                        {
+                          "type": "VariableDeclarator",
+                          "start": 518,
+                          "end": 533,
+                          "id": {
+                            "type": "Identifier",
+                            "start": 518,
+                            "end": 529,
+                            "name": "afterNested",
+                            "decorators": [],
+                            "typeAnnotation": null,
+                            "optional": false
+                          },
+                          "init": {
+                            "type": "Literal",
+                            "start": 532,
+                            "end": 533,
+                            "value": 1,
+                            "raw": "1"
+                          },
+                          "definite": false
+                        }
+                      ],
+                      "declare": false
+                    },
+                    {
+                      "type": "BreakStatement",
+                      "start": 547,
+                      "end": 553,
+                      "label": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "VariableDeclaration",
+              "start": 564,
+              "end": 585,
+              "kind": "const",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 570,
+                  "end": 584,
+                  "id": {
+                    "type": "Identifier",
+                    "start": 570,
+                    "end": 580,
+                    "name": "afterOuter",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "init": {
+                    "type": "Literal",
+                    "start": 583,
+                    "end": 584,
+                    "value": 2,
+                    "raw": "2"
+                  },
+                  "definite": false
+                }
+              ],
+              "declare": false
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 589,
+        "end": 610,
+        "declaration": {
+          "type": "VariableDeclaration",
+          "start": 596,
+          "end": 610,
+          "kind": "const",
+          "declarations": [
+            {
+              "type": "VariableDeclarator",
+              "start": 602,
+              "end": 609,
+              "id": {
+                "type": "Identifier",
+                "start": 602,
+                "end": 605,
+                "name": "top",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "init": {
+                "type": "Literal",
+                "start": 608,
+                "end": 609,
+                "value": 3,
+                "raw": "3"
+              },
+              "definite": false
+            }
+          ],
+          "declare": false
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found ';'",
+      "path": null,
+      "start": 70,
+      "end": 71,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Line break not permitted after 'throw'",
+      "path": null,
+      "start": 232,
+      "end": 233,
+      "labels": [],
+      "help": "Put the thrown expression on the same line as 'throw'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found ';'",
+      "path": null,
+      "start": 419,
+      "end": 420,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

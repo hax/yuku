@@ -1,0 +1,170 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 156,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "FunctionDeclaration",
+        "start": 0,
+        "end": 135,
+        "id": {
+          "type": "Identifier",
+          "start": 9,
+          "end": 16,
+          "name": "control",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 19,
+          "end": 135,
+          "body": [
+            {
+              "type": "SwitchStatement",
+              "start": 25,
+              "end": 95,
+              "discriminant": {
+                "type": "Identifier",
+                "start": 33,
+                "end": 34,
+                "name": "k",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "cases": []
+            },
+            {
+              "type": "ExpressionStatement",
+              "start": 104,
+              "end": 108,
+              "expression": {
+                "type": "Identifier",
+                "start": 104,
+                "end": 108,
+                "name": "case",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "directive": null
+            },
+            {
+              "type": "ExpressionStatement",
+              "start": 109,
+              "end": 110,
+              "expression": {
+                "type": "Literal",
+                "start": 109,
+                "end": 110,
+                "value": 2,
+                "raw": "2"
+              },
+              "directive": null
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 139,
+        "end": 155,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 145,
+            "end": 154,
+            "id": {
+              "type": "Identifier",
+              "start": 145,
+              "end": 150,
+              "name": "after",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 153,
+              "end": 154,
+              "value": 1,
+              "raw": "1"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found ')'",
+      "path": null,
+      "start": 51,
+      "end": 52,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'case' is a reserved word and cannot be used as an identifier",
+      "path": null,
+      "start": 104,
+      "end": 108,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found '2'",
+      "path": null,
+      "start": 109,
+      "end": 110,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found ':'",
+      "path": null,
+      "start": 110,
+      "end": 111,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found ':'",
+      "path": null,
+      "start": 110,
+      "end": 111,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found '}'",
+      "path": null,
+      "start": 136,
+      "end": 137,
+      "labels": [],
+      "help": null
+    }
+  ]
+}
