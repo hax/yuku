@@ -1,8 +1,8 @@
 test/parser/misc/js
 ===================
-Passed:       84/84 (100.00%)
+Passed:       86/86 (100.00%)
 Failed:       0
-AST mismatch: 0/84
+AST mismatch: 0/86
 
 ✓ test/parser/misc/js/accessor-line-terminator.js
 ✓ test/parser/misc/js/arrow-parameter-parenthesized-with-computed-key.js
@@ -421,6 +421,17 @@ error: An '=' can only follow a property name when the containing object literal
  9 | x = {a = 1, b: f({})};
    |
    = help: Use ':' to give the property a value, or destructure into the object
+
+
+✓ test/parser/misc/js/statement-before-block-legal.js
+✓ test/parser/misc/js/statement-before-block.js
+error: Expected ';' after the statement, but found '{'
+   |
+ 1 | x {}
+   |   ^
+ 2 | let a = 1;
+   |
+   = help: Add ';' or a line break before it
 
 
 ✓ test/parser/misc/js/tagged-template-with-optional-chaining.js

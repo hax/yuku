@@ -47,7 +47,30 @@
                   "type": "BlockStatement",
                   "start": 24,
                   "end": 38,
-                  "body": []
+                  "body": [
+                    {
+                      "type": "ExpressionStatement",
+                      "start": 26,
+                      "end": 31,
+                      "expression": {
+                        "type": "Identifier",
+                        "start": 26,
+                        "end": 31,
+                        "name": "yield"
+                      }
+                    },
+                    {
+                      "type": "ExpressionStatement",
+                      "start": 32,
+                      "end": 36,
+                      "expression": {
+                        "type": "Identifier",
+                        "start": 32,
+                        "end": 36,
+                        "name": "cool"
+                      }
+                    }
+                  ]
                 },
                 "expression": false
               }

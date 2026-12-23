@@ -499,7 +499,51 @@
           "type": "BlockStatement",
           "start": 567,
           "end": 622,
-          "body": []
+          "body": [
+            {
+              "type": "ExpressionStatement",
+              "start": 571,
+              "end": 576,
+              "expression": {
+                "type": "Identifier",
+                "start": 571,
+                "end": 576,
+                "name": "await"
+              }
+            },
+            {
+              "type": "VariableDeclaration",
+              "start": 577,
+              "end": 591,
+              "kind": "using",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 583,
+                  "end": 590,
+                  "id": {
+                    "type": "Identifier",
+                    "start": 583,
+                    "end": 584,
+                    "name": "x"
+                  },
+                  "init": {
+                    "type": "CallExpression",
+                    "start": 587,
+                    "end": 590,
+                    "callee": {
+                      "type": "Identifier",
+                      "start": 587,
+                      "end": 588,
+                      "name": "h"
+                    },
+                    "arguments": [],
+                    "optional": false
+                  }
+                }
+              ]
+            }
+          ]
         },
         "expression": false
       }

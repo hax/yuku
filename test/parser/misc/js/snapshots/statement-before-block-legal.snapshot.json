@@ -1,0 +1,213 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 154,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExpressionStatement",
+        "start": 0,
+        "end": 1,
+        "expression": {
+          "type": "Identifier",
+          "start": 0,
+          "end": 1,
+          "name": "x"
+        }
+      },
+      {
+        "type": "BlockStatement",
+        "start": 2,
+        "end": 4,
+        "body": []
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 5,
+        "end": 15,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 9,
+            "end": 14,
+            "id": {
+              "type": "Identifier",
+              "start": 9,
+              "end": 10,
+              "name": "a"
+            },
+            "init": {
+              "type": "Literal",
+              "start": 13,
+              "end": 14,
+              "value": 1,
+              "raw": "1"
+            }
+          }
+        ]
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 16,
+        "end": 77,
+        "id": {
+          "type": "Identifier",
+          "start": 25,
+          "end": 26,
+          "name": "f"
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 29,
+          "end": 77,
+          "body": [
+            {
+              "type": "ExpressionStatement",
+              "start": 35,
+              "end": 47,
+              "expression": {
+                "type": "Literal",
+                "start": 35,
+                "end": 47,
+                "value": "use strict",
+                "raw": "\"use strict\""
+              },
+              "directive": "use strict"
+            },
+            {
+              "type": "ExpressionStatement",
+              "start": 52,
+              "end": 53,
+              "expression": {
+                "type": "Identifier",
+                "start": 52,
+                "end": 53,
+                "name": "x"
+              }
+            },
+            {
+              "type": "BlockStatement",
+              "start": 58,
+              "end": 60,
+              "body": []
+            },
+            {
+              "type": "VariableDeclaration",
+              "start": 65,
+              "end": 75,
+              "kind": "let",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 69,
+                  "end": 74,
+                  "id": {
+                    "type": "Identifier",
+                    "start": 69,
+                    "end": 70,
+                    "name": "b"
+                  },
+                  "init": {
+                    "type": "Literal",
+                    "start": 73,
+                    "end": 74,
+                    "value": 1,
+                    "raw": "1"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "expression": false
+      },
+      {
+        "type": "IfStatement",
+        "start": 78,
+        "end": 153,
+        "test": {
+          "type": "Identifier",
+          "start": 82,
+          "end": 83,
+          "name": "a"
+        },
+        "consequent": {
+          "type": "BlockStatement",
+          "start": 85,
+          "end": 153,
+          "body": [
+            {
+              "type": "IfStatement",
+              "start": 91,
+              "end": 151,
+              "test": {
+                "type": "Identifier",
+                "start": 95,
+                "end": 96,
+                "name": "b"
+              },
+              "consequent": {
+                "type": "BlockStatement",
+                "start": 98,
+                "end": 126,
+                "body": [
+                  {
+                    "type": "ExpressionStatement",
+                    "start": 108,
+                    "end": 109,
+                    "expression": {
+                      "type": "Identifier",
+                      "start": 108,
+                      "end": 109,
+                      "name": "x"
+                    }
+                  },
+                  {
+                    "type": "BlockStatement",
+                    "start": 118,
+                    "end": 120,
+                    "body": []
+                  }
+                ]
+              },
+              "alternate": {
+                "type": "BlockStatement",
+                "start": 132,
+                "end": 151,
+                "body": [
+                  {
+                    "type": "ExpressionStatement",
+                    "start": 142,
+                    "end": 145,
+                    "expression": {
+                      "type": "CallExpression",
+                      "start": 142,
+                      "end": 145,
+                      "callee": {
+                        "type": "Identifier",
+                        "start": 142,
+                        "end": 143,
+                        "name": "y"
+                      },
+                      "arguments": [],
+                      "optional": false
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "alternate": null
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": []
+}

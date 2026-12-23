@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       129/129 (100.00%)
+Passed:       131/131 (100.00%)
 Failed:       0
-AST mismatch: 0/129
+AST mismatch: 0/131
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -592,6 +592,17 @@ error: 'readonly' modifier can only appear on a property declaration or index si
  8 |   readonly generic<T>(value: T): T;
    |
    = help: Remove 'readonly'
+
+
+✓ test/parser/misc/ts/statement-before-block-legal.ts
+✓ test/parser/misc/ts/statement-before-block.ts
+error: Expected ';' after the statement, but found '{'
+   |
+ 1 | x {}
+   |   ^
+ 2 | let a: number;
+   |
+   = help: Add ';' or a line break before it
 
 
 ✓ test/parser/misc/ts/strict-reserved-type-name-ambient.module.ts
