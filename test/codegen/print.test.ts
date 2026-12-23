@@ -549,3 +549,71 @@ test("misplaced tuple element markers print where the source put them", () => {
   const once = gen(`type A = [a: string?, b: ...T[]];`);
   expect(gen(once)).toBe(once);
 });
+
+test("a misplaced deferred clause keeps its phase and specifiers through print", () => {
+  const shape = (source: string) => {
+    const decl = parse(source, { path: "input.ts" }).program.body.filter(is.ImportDeclaration)[0]!;
+    return {
+      phase: decl.phase,
+      specifiers: decl.specifiers.map((s) => [s.type, s.local.name]),
+    };
+  };
+  for (const [source, phase] of [
+    [`import defer { foo } from "m";`, "defer"],
+    [`import defer bar from "m";`, "defer"],
+    [`import defer baz, { a } from "m";`, "defer"],
+    [`import defer from from "m";`, "defer"],
+    [`import defer from "m";`, null],
+  ] as const) {
+    const once = gen(source);
+    // print 是 reparse 的不动点，且 reparse 仍分辨 defer 相位与原有 specifier
+    expect(gen(once)).toBe(once);
+    expect(shape(once)).toEqual(shape(source));
+    expect(shape(once).phase).toBe(phase);
+  }
+});
+
+test("an empty deferred clause keeps its clause through print", () => {
+  const shape = (source: string) => {
+    const decl = parse(source, { path: "input.ts" }).program.body.filter(is.ImportDeclaration)[0]!;
+    return {
+      phase: decl.phase,
+      specifiers: decl.specifiers.map((s) => [s.type, s.local.name]),
+    };
+  };
+  // 空 named clause：print→reparse 保住相位与空 specifiers，不再塌成 side-effect
+  expect(gen(`import defer {} from "m";`)).toMatchInlineSnapshot(
+    `"import defer {} from \"m\";"`,
+  );
+  const once = gen(`import defer {} from "m";`);
+  expect(gen(once)).toBe(once);
+  expect(shape(once)).toEqual({ phase: "defer", specifiers: [] });
+
+  // detached 空 named（无 defer）：print→reparse 的 AST 不变（空 clause 不留节点）
+  expect(shape(`import {} from "m";`)).toEqual({ phase: null, specifiers: [] });
+  expect(shape(gen(`import {} from "m";`))).toEqual(shape(`import {} from "m";`));
+
+  // 真实 namespace / side-effect 对照：clause 不长出来、side-effect 不变形
+  expect(gen(`import defer * as ns from "m";`)).toMatchInlineSnapshot(
+    `"import defer * as ns from \"m\";"`,
+  );
+  expect(shape(gen(`import defer * as ns from "m";`))).toEqual({
+    phase: "defer",
+    specifiers: [["ImportNamespaceSpecifier", "ns"]],
+  });
+  expect(gen(`import "m";`)).toBe(`import "m";`);
+
+  // source 相位不收窄打印：builder 构造的 source+空表保持既有输出，不承诺 reparse
+  const source = b.Literal({ value: "m", raw: `"m"` });
+  if (!is.StringLiteral(source)) throw new Error("expected a string literal");
+  expect(
+    print(b.ImportDeclaration({ phase: "source", specifiers: [], source })).code,
+  ).toBe(`import source "m";`);
+
+  // 真实合法 source 对照：文本与往返均不变
+  expect(gen(`import source foo from "m";`)).toBe(`import source foo from "m";`);
+  expect(shape(gen(`import source foo from "m";`))).toEqual({
+    phase: "source",
+    specifiers: [["ImportDefaultSpecifier", "foo"]],
+  });
+});

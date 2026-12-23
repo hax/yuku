@@ -1695,7 +1695,9 @@ const Printer = struct {
             }
             self.closeList(depth);
             self.out.writeStr(" from ");
-        } else if (type_only) {
+        } else if (type_only or d.phase == .@"defer") {
+            // 空 clause 不塌成 side-effect import：`import defer {} from "m"` 靠它
+            // 保住相位与 clause；普通 `import "m"` 与 source 相位保持既有输出
             self.out.writeStr("{} from ");
         }
 
