@@ -254,10 +254,33 @@ fn parseHeritage(
     parser: *Parser,
     comptime tag: std.meta.Tag(ast.NodeData),
 ) Error!?ast.NodeIndex {
-    const expression = try parseHeritageExpression(parser) orelse return null;
-    const type_arguments = try types.parseTypeArguments(parser);
+    const expression_start = parser.current_token.span.start;
+    var expression = try parseHeritageExpression(parser) orelse return null;
+    var type_arguments: ast.NodeIndex = .null;
+    switch (parser.tree.data(expression)) {
+        .ts_instantiation_expression => |inst| {
+            expression = inst.expression;
+            type_arguments = inst.type_arguments;
+        },
+        else => if (types.isAngleOpen(parser.current_token.tag)) {
+            type_arguments = try types.parseTypeArguments(parser);
+        },
+    }
+    if (!isHeritageNameExpression(parser.tree, expression)) {
+        try parser.report(
+            .{ .start = expression_start, .end = parser.prev_token_end },
+            if (tag == .ts_interface_heritage)
+                "An interface can only extend an identifier/qualified-name with optional type arguments."
+            else
+                "A class can only implement an identifier/qualified-name with optional type arguments.",
+            .{
+                .code = if (tag == .ts_interface_heritage) 2499 else 2500,
+                .help = "Use a plain name, optionally qualified and with type arguments",
+            },
+        );
+    }
     return try parser.finishAt(
-        parser.tree.span(expression).start,
+        expression_start,
         if (type_arguments != .null) type_arguments else expression,
         @unionInit(ast.NodeData, @tagName(tag), .{
             .expression = expression,
@@ -267,27 +290,23 @@ fn parseHeritage(
 }
 
 fn parseHeritageExpression(parser: *Parser) Error!?ast.NodeIndex {
-    var expression = try (if (parser.at(.this))
-        parser.leaf(.{ .this_expression = .{} })
-    else
-        literals.parseIdentifier(parser)) orelse return null;
-
-    while (try parser.eat(.dot) orelse return null) {
-        if (!parser.current_token.tag.isIdentifierLike()) return parser.failExpected(
-            "Expected an identifier",
-            .{ .help = "Identifiers start with a letter, '_', or '$'" },
-        );
-        const property = try literals.parseIdentifierName(parser) orelse return null;
-        expression = try parser.finishAt(parser.tree.span(expression).start, property, .{
-            .member_expression = .{
-                .object = expression,
-                .property = property,
-                .computed = false,
-                .optional = false,
-            },
-        });
+    // 裸 super 的通用表达式恢复另立；这里先保持既有读法，避免换入口反而丢掉类/接口。
+    if (parser.at(.super)) {
+        const next = parser.peekAhead().tag;
+        if (next != .left_paren and next != .dot and next != .left_bracket) {
+            return literals.parseIdentifier(parser);
+        }
     }
-    return expression;
+    return expressions.parseLeftHandSideExpression(parser, .extends_clause);
+}
+
+fn isHeritageNameExpression(tree: *const ast.Tree, index: ast.NodeIndex) bool {
+    return switch (tree.data(index)) {
+        .identifier_reference, .this_expression => true,
+        .member_expression => |member| !member.computed and !member.optional and
+            isHeritageNameExpression(tree, member.object),
+        else => false,
+    };
 }
 
 fn parseEnumDeclaration(parser: *Parser, modifiers: Modifiers, start: u32) Error!?ast.NodeIndex {
