@@ -11,12 +11,12 @@
   "diagnostics": [
     {
       "severity": "error",
-      "message": "Expected an identifier, but found '{'",
+      "message": "Expected a property name after '.', but found '{'",
       "path": null,
       "start": 23,
       "end": 24,
       "labels": [],
-      "help": "Identifiers start with a letter, '_', or '$'"
+      "help": "Use an identifier or a private name such as '#name'"
     }
   ]
 }

@@ -75,6 +75,9 @@ pub const Parser = struct {
     scratch: std.ArrayList(ast.NodeIndex) = .empty,
     scratch_side: std.ArrayList(ast.NodeIndex) = .empty,
     scratch_string: std.ArrayList(u8) = .empty,
+    /// 恢复语法要求保留的最外层 ParenthesizedExpression。只在真实恢复项出现时
+    /// 由 parseHeritage 追加；checkpoint 保存长度，rewind 时截回，避免污染。
+    protected_parens: std.ArrayListUnmanaged(ast.NodeIndex) = .empty,
 
     context: Context = .{},
     ts_context: TsContext = .{},
@@ -130,7 +133,8 @@ pub const Parser = struct {
         } }, .{ .start = 0, .end = self.current_token.span.end });
 
         self.tree.diagnostics = self.diagnostics;
-        if (!self.options.preserve_parens) stripParenthesizedNodes(&self.tree);
+        if (!self.options.preserve_parens)
+            try stripParenthesizedNodes(&self.tree, self.protected_parens.items);
         const collected = self.lexer.comments.items;
         if (self.options.comments == .attach) try comments.attach(&self.tree, collected);
         self.tree.comments = collected;
@@ -438,6 +442,7 @@ pub const Parser = struct {
             .extras_len = self.tree.extras.items.len,
             .diagnostics_len = self.diagnostics.items.len,
             .tokens_len = self.tokens.items.len,
+            .protected_parens_len = self.protected_parens.items.len,
             .context = self.context,
             .ts_context = self.ts_context,
             .state = self.state,
@@ -455,6 +460,7 @@ pub const Parser = struct {
         self.tree.extras.shrinkRetainingCapacity(cp.extras_len);
         self.diagnostics.shrinkRetainingCapacity(cp.diagnostics_len);
         self.tokens.shrinkRetainingCapacity(cp.tokens_len);
+        self.protected_parens.shrinkRetainingCapacity(cp.protected_parens_len);
         self.context = cp.context;
         self.ts_context = cp.ts_context;
         self.state = cp.state;
@@ -691,17 +697,30 @@ pub const Parser = struct {
         }
     }
 
-    fn stripParenthesizedNodes(tree: *ast.Tree) void {
+    fn stripParenthesizedNodes(
+        tree: *ast.Tree,
+        protected_parens: []const ast.NodeIndex,
+    ) Error!void {
+        var protected: std.AutoHashMapUnmanaged(u32, void) = .empty;
+        defer protected.deinit(tree.allocator());
+        if (protected_parens.len != 0) {
+            for (protected_parens) |index| {
+                try protected.put(tree.allocator(), @backingInt(index), {});
+            }
+        }
         const datas = tree.nodes.items(.data);
         const spans = tree.nodes.items(.span);
         for (0..datas.len) |i| {
             var inner: u32 = @intCast(i);
             while (true) {
-                inner = switch (datas[inner]) {
-                    .parenthesized_expression => |p| @backingInt(p.expression),
-                    .ts_parenthesized_type => |p| @backingInt(p.type_annotation),
+                switch (datas[inner]) {
+                    .parenthesized_expression => |p| {
+                        if (protected.count() != 0 and protected.contains(inner)) break;
+                        inner = @backingInt(p.expression);
+                    },
+                    .ts_parenthesized_type => |p| inner = @backingInt(p.type_annotation),
                     else => break,
-                };
+                }
             }
             if (inner == i) continue;
             datas[i] = datas[inner];
@@ -740,6 +759,7 @@ pub const Checkpoint = struct {
     extras_len: usize,
     diagnostics_len: usize,
     tokens_len: usize,
+    protected_parens_len: usize,
 
     context: Context,
     ts_context: TsContext,

@@ -206,6 +206,17 @@ describe("nesting", () => {
   test("ordinary nesting parses", () => {
     expect(parse("(".repeat(200) + "1" + ")".repeat(200)).diagnostics).toEqual([]);
   });
+
+  test("long legal heritage name chains parse without recursion", () => {
+    const chain = "A.".repeat(4096) + "B";
+    for (const source of [`interface I extends ${chain} {}`, `class C implements ${chain} {}`]) {
+      for (const preserveParens of [true, false]) {
+        const file = parse(source, { lang: "ts", preserveParens });
+        expect(file.diagnostics).toEqual([]);
+        expect(file.program.body).toHaveLength(1);
+      }
+    }
+  });
 });
 
 describe("await operand recovery", () => {
