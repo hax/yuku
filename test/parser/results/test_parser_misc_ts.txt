@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       134/134 (100.00%)
+Passed:       138/138 (100.00%)
 Failed:       0
-AST mismatch: 0/134
+AST mismatch: 0/138
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -334,6 +334,48 @@ error: Expected ')' to close the call arguments, but found ':'
    = help: Separate the arguments with ','
 
 
+✓ test/parser/misc/ts/heritage-expression-recovery.ts
+error: An interface can only extend an identifier/qualified-name with optional type arguments.
+   |
+ 1 | // 完整但非名字链的 heritage 表达式：保接口/类/体，按继承项报告限制。
+ 2 | interface I1 extends makeBase() { x: number }
+   |                      ^^^^^^^^^^
+ 3 | class C1 implements ns?.B { m() {} }
+   |
+   = help: Use a plain name, optionally qualified and with type arguments
+
+
+✓ test/parser/misc/ts/heritage-jsx.tsx
+error: JSX expressions must be parenthesized in this position in TypeScript
+   |
+ 1 | // TSX 的 heritage 表达式经共享 LHS 读成 JSX，再按继承项限制报告。
+ 2 | interface I extends <X/> { x: number }
+   |                     ^^^^
+ 3 | class C implements <Y/> { m() {} }
+   |
+   = help: Wrap the JSX expression in parentheses
+
+
+✓ test/parser/misc/ts/heritage-super-boundary.ts
+error: 'super' is a reserved word and cannot be used as an identifier
+   |
+ 1 | // 裸 super 的通用表达式恢复另立；本组保持旧读法与声明/体都不丢的边界。
+ 2 | class C implements super { m() {} }
+   |                    ^^^^^
+ 3 | interface I extends super { x: number }
+   |
+
+✓ test/parser/misc/ts/heritage-typeargs-controls.ts
+error: An interface can only extend an identifier/qualified-name with optional type arguments.
+   |
+ 6 | interface I3 extends A<<T>(x: T) => T> {}
+ 7 | interface I4 extends A<T>(x) {}
+   |                      ^^^^^^^
+ 8 | class C3 implements A<T>(x) {}
+   |
+   = help: Use a plain name, optionally qualified and with type arguments
+
+
 ✓ test/parser/misc/ts/import-defer-misplaced-clauses.module.ts
 error: Named imports are not allowed in a deferred import
    |
@@ -400,13 +442,13 @@ error: An instantiation expression cannot be followed by a property access
 
 
 ✓ test/parser/misc/ts/interface-heritage-dangling-dot.ts
-error: Expected an identifier, but found '{'
+error: Expected a property name after '.', but found '{'
    |
  1 | interface I extends A. {}
    |                        ^
  2 | 
    |
-   = help: Identifiers start with a letter, '_', or '$'
+   = help: Use an identifier or a private name such as '#name'
 
 
 ✓ test/parser/misc/ts/jsx-fused-angle-type-args.tsx

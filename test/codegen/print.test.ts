@@ -300,6 +300,18 @@ test("an async function as a new callee or class heritage prints without parens"
   `);
 });
 
+test("a misplaced heritage expression prints and reparses", () => {
+  for (const [source, printed] of [
+    ["interface I extends makeBase() { x: number }", "interface I extends makeBase() {\n  x: number;\n}"],
+    ["class C implements ns?.B { m() {} }", "class C implements ns?.B {\n  m() {}\n}"],
+    ["interface I extends (typeof A) { x: number }", "interface I extends (typeof A) {\n  x: number;\n}"],
+    ["interface I extends /re/ {}", "interface I extends /re/ {}"],
+  ] as const) {
+    expect(gen(source)).toBe(printed);
+    expect(parse(printed, { lang: "ts" }).program.body).toHaveLength(1);
+  }
+});
+
 test("an `in` inside a for-init arrow body or yield keeps its parens", () => {
   const source = [
     "for (let f = () => (a in b); ; );",
