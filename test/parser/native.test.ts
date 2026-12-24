@@ -242,6 +242,43 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
       expect(agrees(`export default <X/>;`, { lang, analyze: true, semanticErrors: true })).toBeNull();
     }
   });
+
+  test("agrees with WebAssembly on misplaced heritage expressions", () => {
+    const sources = [
+      `interface I extends makeBase() { x: number }`,
+      `class C implements ns?.B { m() {} }`,
+      `interface I extends (typeof A) { x: number }`,
+      `interface I extends /re/ {}`,
+      `class C implements A, makeBase() { m() {} }`,
+      `interface I extends ns.A[] {}`,
+      `interface I extends A<T>, B {}`,
+      `class C implements A<T>, B {}`,
+      `interface I extends A<T>(x) {}`,
+      `class C implements super { m() {} }`,
+      `interface I extends ns.#x {}`,
+      `class C implements this.#x { m() {} }`,
+      `interface I extends (A) {}`,
+      `class C implements (ns.A) {}`,
+      `interface I extends (A<T>) {}`,
+      `interface I extends (A)<T> {}`,
+      `interface I extends (ns).A {}`,
+      `interface I extends (a,b) {}`,
+      `interface I extends (A<T>).B {}`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+    for (const source of [
+      `interface I extends <X/> { x: number }`,
+      `class C implements <Y/> { m() {} }`,
+    ]) {
+      expect(agrees(source, { lang: "tsx", analyze: true, semanticErrors: true })).toBeNull();
+    }
+  });
 });
 
 test("only runtimes with the node condition load an addon, each from its own package", () => {

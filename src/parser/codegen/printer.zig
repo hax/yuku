@@ -975,7 +975,10 @@ const Printer = struct {
             .ts_type_annotation => self.print(.{ ":", sp, n.type_annotation }),
             .ts_type_reference => self.print(.{ n.type_name, n.type_arguments }),
             .ts_interface_heritage, .ts_class_implements => {
-                self.print(.{ n.expression, n.type_arguments });
+                // 只补 heritage 槽重新解析 LHS 所需的优先级括号：unary/sequence
+                // 等会包住；call/new/member/optional-chain/regex 不额外包。
+                const heritage_item: Ctx = .{ .prec = Precedence.New };
+                self.print(.{ at(n.expression, heritage_item), n.type_arguments });
             },
             .ts_type_query => self.print(.{ "typeof ", n.expr_name, n.type_arguments }),
             .ts_import_type => {
