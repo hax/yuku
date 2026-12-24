@@ -6,6 +6,8 @@ function accessorTail() { class C { get [x: string]() { return 1; } set [x: stri
 function badLast() { class C { *[x: string]() {} } let after = 3; }
 function missingBracket() { class C { *[x: string() {} tail = 2; } let after = 3; }
 function badValueType() { class C { *[x: string]: (; tail = 2; } let after = 3; }
+function genericHead() { class C { *[x: string]<T>() {} tail = 2; } let after = 3; }
+function brokenTypeParams() { class C { *[x: string]<T() {} tail = 2; } let after = 3; }
 class IndexControl { [x: string]: any; }
 class GeneratorControl { *m() {} *[x]() {} }
 class AccessorControl { get [x]() { return 1; } set [x](v) {} }

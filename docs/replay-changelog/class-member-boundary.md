@@ -23,10 +23,13 @@
 - 字段尾 `*[x: T]: any` 仍走原 index-signature 成功路径，本项不扩大字段尾
   恢复；无函数头的形态直接按原 owner 失败。缺 `]` 的 `*[x: string() {} ...`
   以及 colon 后值注解失败（即使 cursor 在某 `(`）都不得恢复。
-- 确认后只从函数头向前解析一次：复用既有 type parameter / formal parameter /
-  return type / function body parser，无 body 时沿用 method 的 optional
-  body / semicolon。后续不完整就停在当前消费点让 owner 失败，不 checkpoint、
-  不回到 `:` 重读，也不按 token 猜下一个 `{` 或配平任意花括号。
+- 确认后只从函数头向前解析一次：若以 `<` / `<<` 开头，先调用
+  `ts.parseTypeParameters`，按其返回 `ast.NodeIndex` 是否 `.null`（不是
+  optional 语义）判断；一旦 `.null` 立即在冷分支停止，即使游标已到 `(` 也
+  不把它当新的函数头。普通 `()` 不调用 type parameter parser，直接继续。
+  随后复用 formal parameter / return type / function body parser，无 body 时
+  沿用 method 的 optional body / semicolon；不完整就停在当前消费点让 owner
+  失败，不 checkpoint、不回到 `:` 重读，也不按 token 猜下一个 `{` 或配平任意花括号。
 - 接受时按**真实成员起点**（`@` 装饰器之前）的 nodes、extras、`parser.state`
   一起收束：装饰器节点与 list 也属于这个被丢弃的成员，不能只截到 key。
   lexer 的 comments 与 token 列表是源码事实，保留；已经发出的 diagnostics

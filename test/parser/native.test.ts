@@ -311,6 +311,8 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
       `function f() { class C { *[x: string]() {} } let after = 3; }`,
       `function f() { class C { *[x: string() {} tail = 2; } let after = 3; }`,
       `function f() { class C { *[x: string]: (; tail = 2; } let after = 3; }`,
+      `function f() { class C { *[x: string]<T>() {} tail = 2; } let after = 3; }`,
+      `function f() { class C { *[x: string]<T() {} tail = 2; } let after = 3; }`,
       `class IndexControl { [x: string]: any; }\nclass GeneratorControl { *m() {} *[x]() {} }\nclass AccessorControl { get [x]() { return 1; } set [x](v) {} }`,
     ];
     const variants: ParseOptions[] = [

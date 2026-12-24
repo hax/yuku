@@ -309,7 +309,12 @@ fn recoverMalformedComputedMember(parser: *Parser, modifiers: Modifiers) Error!b
     const outer = parser.enterFunction(modifiers.async, modifiers.generator);
     defer parser.leaveFunction(outer);
 
-    _ = try ts.parseTypeParameters(parser);
+    // `<` 已经确认是 type-parameter head：parse 失败（.null）就在此冷分支停止，
+    // 即使游标已经落到 `(` 也不能把它当新的函数头继续；普通 `()` 才可继续。
+    if (ts.isAngleOpen(parser.current_token.tag)) {
+        const type_parameters = try ts.parseTypeParameters(parser);
+        if (type_parameters == .null) return false;
+    }
     _ = try functions.parseFormalParameters(
         parser,
         .unique_formal_parameters,
