@@ -97,6 +97,14 @@ pub fn parseTypeArgumentedCallOrInstantiation(
     const type_arguments = try tryParseTypeArgumentsInExpression(parser, false);
     if (type_arguments == .null) return null;
 
+    return parseTypeArgumentContinuation(parser, callee, type_arguments);
+}
+
+pub fn parseTypeArgumentContinuation(
+    parser: *Parser,
+    callee: ast.NodeIndex,
+    type_arguments: ast.NodeIndex,
+) Error!?ast.NodeIndex {
     switch (parser.current_token.tag) {
         .left_paren => {
             return expressions.parseCallExpression(parser, callee, false, type_arguments);
@@ -145,7 +153,7 @@ pub fn tryParseTypeArgumentsInExpression(parser: *Parser, call_only: bool) Error
     return .null;
 }
 
-fn canFollowTypeArgumentsInExpression(token: Token) bool {
+pub fn canFollowTypeArgumentsInExpression(token: Token) bool {
     const tag = token.tag;
     return switch (tag) {
         .left_paren, .no_substitution_template, .template_head => true,

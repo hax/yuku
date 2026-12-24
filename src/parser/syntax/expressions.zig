@@ -1224,13 +1224,25 @@ pub fn parseLeftHandSideExpression(
 ) Error!?ast.NodeIndex {
     try parser.descend();
     defer parser.ascend();
-    var expr: ast.NodeIndex = switch (parser.current_token.tag) {
+    const expr: ast.NodeIndex = switch (parser.current_token.tag) {
         .left_paren => try parseParenthesizedExpression(parser) orelse return null,
         .new => try parseNewExpression(parser) orelse return null,
         .import => try parseImportExpression(parser) orelse return null,
         else => try parsePrimaryExpression(parser, Precedence.Call) orelse return null,
     };
 
+    // 普通 LHS 入口保持父版的原地循环成本；只在此调用点强制展开，heritage
+    // 恢复仍可走同一实现的普通调用。
+    return @call(.always_inline, parseLeftHandSideContinuation, .{ parser, expr, context });
+}
+
+/// 从已读的 LHS prefix 继续读 member/call/type-argument 尾部；与普通入口共用。
+pub fn parseLeftHandSideContinuation(
+    parser: *Parser,
+    prefix: ast.NodeIndex,
+    context: LeftHandSideContext,
+) Error!?ast.NodeIndex {
+    var expr = prefix;
     const is_ts = parser.tree.isTs();
 
     while (true) {
