@@ -1,0 +1,357 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 114,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 0,
+        "end": 38,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 6,
+            "end": 37,
+            "id": {
+              "type": "Identifier",
+              "start": 6,
+              "end": 7,
+              "name": "f",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "ArrowFunctionExpression",
+              "start": 10,
+              "end": 37,
+              "id": null,
+              "generator": false,
+              "async": false,
+              "params": [
+                {
+                  "type": "Identifier",
+                  "start": 11,
+                  "end": 12,
+                  "name": "a",
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false
+                },
+                {
+                  "type": "AssignmentPattern",
+                  "start": 14,
+                  "end": 31,
+                  "left": {
+                    "type": "Identifier",
+                    "start": 14,
+                    "end": 23,
+                    "name": "x",
+                    "decorators": [],
+                    "typeAnnotation": {
+                      "type": "TSTypeAnnotation",
+                      "start": 15,
+                      "end": 23,
+                      "typeAnnotation": {
+                        "type": "TSNumberKeyword",
+                        "start": 17,
+                        "end": 23
+                      }
+                    },
+                    "optional": false
+                  },
+                  "right": {
+                    "type": "Identifier",
+                    "start": 31,
+                    "end": 31,
+                    "name": "",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null,
+                    "comments": [
+                      {
+                        "type": "Block",
+                        "value": "c",
+                        "start": 26,
+                        "end": 31,
+                        "position": "before",
+                        "sameLine": true
+                      }
+                    ]
+                  },
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false
+                }
+              ],
+              "body": {
+                "type": "Identifier",
+                "start": 36,
+                "end": 37,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "expression": true,
+              "typeParameters": null,
+              "returnType": null
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 39,
+        "end": 74,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 45,
+            "end": 73,
+            "id": {
+              "type": "Identifier",
+              "start": 45,
+              "end": 46,
+              "name": "g",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "ArrowFunctionExpression",
+              "start": 49,
+              "end": 73,
+              "id": null,
+              "generator": false,
+              "async": false,
+              "params": [
+                {
+                  "type": "AssignmentPattern",
+                  "start": 50,
+                  "end": 67,
+                  "left": {
+                    "type": "Identifier",
+                    "start": 50,
+                    "end": 59,
+                    "name": "x",
+                    "decorators": [],
+                    "typeAnnotation": {
+                      "type": "TSTypeAnnotation",
+                      "start": 51,
+                      "end": 59,
+                      "typeAnnotation": {
+                        "type": "TSNumberKeyword",
+                        "start": 53,
+                        "end": 59
+                      }
+                    },
+                    "optional": false
+                  },
+                  "right": {
+                    "type": "Identifier",
+                    "start": 67,
+                    "end": 67,
+                    "name": "",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null,
+                    "comments": [
+                      {
+                        "type": "Block",
+                        "value": "c",
+                        "start": 62,
+                        "end": 67,
+                        "position": "before",
+                        "sameLine": true
+                      }
+                    ]
+                  },
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false
+                }
+              ],
+              "body": {
+                "type": "Identifier",
+                "start": 72,
+                "end": 73,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "expression": true,
+              "typeParameters": null,
+              "returnType": null
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 75,
+        "end": 113,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 81,
+            "end": 112,
+            "id": {
+              "type": "Identifier",
+              "start": 81,
+              "end": 82,
+              "name": "h",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "ArrowFunctionExpression",
+              "start": 85,
+              "end": 112,
+              "id": null,
+              "generator": false,
+              "async": false,
+              "params": [
+                {
+                  "type": "Identifier",
+                  "start": 86,
+                  "end": 87,
+                  "name": "a",
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false
+                },
+                {
+                  "type": "AssignmentPattern",
+                  "start": 89,
+                  "end": 106,
+                  "left": {
+                    "type": "Identifier",
+                    "start": 89,
+                    "end": 98,
+                    "name": "x",
+                    "decorators": [],
+                    "typeAnnotation": {
+                      "type": "TSTypeAnnotation",
+                      "start": 90,
+                      "end": 98,
+                      "typeAnnotation": {
+                        "type": "TSNumberKeyword",
+                        "start": 92,
+                        "end": 98
+                      }
+                    },
+                    "optional": false,
+                    "comments": [
+                      {
+                        "type": "Line",
+                        "value": " c",
+                        "start": 101,
+                        "end": 105,
+                        "position": "after",
+                        "sameLine": true
+                      }
+                    ]
+                  },
+                  "right": {
+                    "type": "Identifier",
+                    "start": 106,
+                    "end": 106,
+                    "name": "",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false
+                }
+              ],
+              "body": {
+                "type": "Identifier",
+                "start": 111,
+                "end": 112,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "expression": true,
+              "typeParameters": null,
+              "returnType": null
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Block",
+      "value": "c",
+      "start": 26,
+      "end": 31,
+      "position": "before",
+      "sameLine": true
+    },
+    {
+      "type": "Block",
+      "value": "c",
+      "start": 62,
+      "end": 67,
+      "position": "before",
+      "sameLine": true
+    },
+    {
+      "type": "Line",
+      "value": " c",
+      "start": 101,
+      "end": 105,
+      "position": "after",
+      "sameLine": true
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found ')'",
+      "path": null,
+      "start": 31,
+      "end": 32,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found ')'",
+      "path": null,
+      "start": 67,
+      "end": 68,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found ')'",
+      "path": null,
+      "start": 106,
+      "end": 107,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

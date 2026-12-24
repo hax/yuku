@@ -215,6 +215,22 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
     ).toBeNull();
   });
 
+  test("agrees with WebAssembly on confirmed arrows with missing defaults", () => {
+    const sources = [
+      `const f = (a, x: number = ) => x;`,
+      `const g = (x: number = ) => x;`,
+      `const h = async (a, x: number = ) => x;`,
+      `const c = (a, x: number = /*c*/) => x;`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+  });
+
   test("agrees with WebAssembly on empty computed indexes through reanalysis and print", () => {
     const sources = [
       `obj[];\nobj[] = 1;\nobj[]++;\na?.[];\n(obj[]);\n[obj[]];`,

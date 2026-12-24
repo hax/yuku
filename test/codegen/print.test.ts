@@ -733,6 +733,30 @@ test("a long trailing-comma list keeps its missing operand", () => {
   }
 });
 
+test("a confirmed arrow keeps a typed parameter with a missing default", () => {
+  const sources = [
+    `const f = (a, x: number = ) => x;`,
+    `const g = (x: number = ) => x;`,
+    `const h = async (a, x: number = ) => x;`,
+  ];
+  for (const preserveParens of [true, false]) {
+    for (const source of sources) {
+      expect(gen(source, {}, "input.ts", { preserveParens })).toBe(source);
+    }
+  }
+});
+
+test("a missing arrow default keeps its attached comment", () => {
+  expect(gen(`const f = (a, x: number = /*c*/) => x;`)).toBe(
+    `const f = (a, x: number = /*c*/ ) => x;`,
+  );
+});
+
+test("a partial or untyped arrow default stays on the parent path", () => {
+  expect(gen(`const f = (a, x: number = a + ) => x;`)).toBe(`const f = (a) => x;`);
+  expect(gen(`const g = (a, x = ) => x;`)).toBe(`const g = (a) => x;`);
+});
+
 test("a missing comma operand survives detached print and keeps comments and maps", () => {
   const source = `let x = (a, /*c*/);\nfunction f() { return (a,); }`;
   for (const preserveParens of [true, false]) {

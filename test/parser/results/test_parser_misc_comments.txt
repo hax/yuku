@@ -1,11 +1,19 @@
 test/parser/misc/comments
 =========================
-Passed:       59/59 (100.00%)
+Passed:       60/60 (100.00%)
 Failed:       0
-AST mismatch: 0/59
+AST mismatch: 0/60
 
 ✓ test/parser/misc/comments/after-block-not-leaking.js
 ✓ test/parser/misc/comments/array-destructure-mid.js
+✓ test/parser/misc/comments/arrow-missing-default.ts
+error: Expected an expression, but found ')'
+   |
+ 1 | const f = (a, x: number = /*c*/) => x;
+   |                                ^
+ 2 | const g = (x: number = /*c*/) => x;
+   |
+
 ✓ test/parser/misc/comments/at-file-end.js
 ✓ test/parser/misc/comments/at-file-start.js
 ✓ test/parser/misc/comments/before-block-start-not-leaking.js

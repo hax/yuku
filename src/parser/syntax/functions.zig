@@ -193,6 +193,7 @@ pub fn parseFormalParameters(
                 allow_parameter_properties,
                 decorators,
                 param_start,
+                kind,
             ) orelse break;
             try items.append(param);
         }
@@ -215,6 +216,7 @@ fn parseFormalParameter(
     allow_parameter_properties: bool,
     decorators: ast.IndexRange,
     start: u32,
+    kind: ast.FormalParameterKind,
 ) Error!?ast.NodeIndex {
     const is_ts = parser.tree.isTs();
 
@@ -257,7 +259,16 @@ fn parseFormalParameter(
     }
 
     if (try parser.eat(.assign) orelse return null) {
-        const default_value = try expressions.parseAssignment(parser) orelse return null;
+        const default_start = parser.prev_token_end;
+        const diagnostics_len = parser.diagnostics.items.len;
+        // 先让父版 parseAssignment 正常完成；只有它返回 null、没有消费 `=` 后的
+        // 任何 token、留下恰好原有一条 expected 诊断时，才考虑已确认的箭头缺省。
+        const default_value = blk: {
+            if (try expressions.parseAssignment(parser)) |value| break :blk value;
+            if (!isConfirmedArrowMissingDefault(parser, kind, pattern, default_start, diagnostics_len))
+                return null;
+            break :blk try expressions.addMissingExpression(parser);
+        };
         pattern = try parser.finishAt(parser.tree.span(pattern).start, default_value, .{
             .assignment_pattern = .{ .left = pattern, .right = default_value },
         });
@@ -332,6 +343,40 @@ fn isParameterPropertyModifierStart(parser: *Parser) bool {
         .left_bracket, .left_brace, .spread => true,
         else => next.tag.isIdentifierLike(),
     };
+}
+
+fn patternHasTypeAnnotation(tree: *const ast.Tree, pattern: ast.NodeIndex) bool {
+    return switch (tree.data(pattern)) {
+        inline .binding_identifier,
+        .object_pattern,
+        .array_pattern,
+        .assignment_pattern,
+        => |value| value.type_annotation != .null,
+        else => false,
+    };
+}
+
+fn arrowFollowsRightParen(parser: *Parser) bool {
+    const next = parser.peekAhead();
+    return next.tag == .arrow and !next.hasLineTerminatorBefore();
+}
+
+fn isConfirmedArrowMissingDefault(
+    parser: *Parser,
+    kind: ast.FormalParameterKind,
+    pattern: ast.NodeIndex,
+    default_start: u32,
+    diagnostics_before: usize,
+) bool {
+    // A dialect's expression hook runs before normal parsing; do not add a new
+    // recovery under it. This keeps dialect builds at the parent's behavior.
+    if (comptime dialect.has(.expression)) return false;
+    return kind == .arrow_formal_parameters and
+        parser.prev_token_end == default_start and
+        parser.at(.right_paren) and
+        parser.diagnostics.items.len == diagnostics_before + 1 and
+        patternHasTypeAnnotation(&parser.tree, pattern) and
+        arrowFollowsRightParen(parser);
 }
 
 fn parseDialectFunctionBody(parser: *Parser) Error!??ast.NodeIndex {

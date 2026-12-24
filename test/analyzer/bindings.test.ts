@@ -224,6 +224,41 @@ describe("variable kinds", () => {
     ]);
   });
 
+  test("a confirmed arrow keeps a typed parameter with a missing default", () => {
+    const source = `const f = (a, x: number = ) => x;`;
+    const file = parse(source, {
+      analyze: true,
+      path: "input.ts",
+      semanticErrors: true,
+    });
+    expect(file.diagnostics.map((diagnostic) => [
+      diagnostic.start,
+      diagnostic.end,
+      diagnostic.message,
+    ])).toEqual([[26, 27, "Expected an expression, but found ')'"]]);
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["f", "a", "x"]);
+    expect(file.references.map((reference) => reference.name)).toEqual(["x"]);
+    const arrow = (file.program.body[0] as any).declarations[0].init;
+    expect(arrow.type).toBe("ArrowFunctionExpression");
+    expect(arrow.params.map((param: any) => param.type)).toEqual([
+      "Identifier",
+      "AssignmentPattern",
+    ]);
+    const parameter = arrow.params[1];
+    expect(parameter.left).toMatchObject({
+      type: "Identifier",
+      name: "x",
+      typeAnnotation: { type: "TSTypeAnnotation" },
+    });
+    expect(parameter.right).toMatchObject({
+      type: "Identifier",
+      name: "",
+      start: 26,
+      end: 26,
+    });
+    expect(parameter.end).toBe(26);
+  });
+
   test("a missing throw argument keeps its statement without an empty reference", () => {
     const file = parse(`throw ;\nconst after = 1;`, {
       analyze: true,
