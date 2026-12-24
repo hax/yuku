@@ -50,6 +50,22 @@ describe("reanalyze", () => {
     expect(summaryOf(file)).toBe(expected);
   });
 
+  test("recovery parameter modifiers survive reanalysis without becoming members", () => {
+    const file = parse("function f(private x: number) {}", {
+      path: "input.ts",
+      analyze: true,
+    });
+    const param = (file.program.body[0] as any).params[0];
+    expect(param.recoveryModifiers.map((modifier: any) => modifier.name)).toEqual(["private"]);
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["f", "x"]);
+    expect(file.references).toHaveLength(0);
+
+    file.reanalyze();
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["f", "x"]);
+    expect(file.references).toHaveLength(0);
+    expect(print(file).code).toBe("function f(private x: number) {}");
+  });
+
   test("renaming the model's nodes renames the printed code", () => {
     const file = parse("let a = 1; { let a = 2; a++; } a;", { analyze: true });
     const inner = file.scopes[1]!.find("a")!;

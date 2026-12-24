@@ -1,0 +1,757 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 659,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "FunctionDeclaration",
+        "start": 155,
+        "end": 189,
+        "id": {
+          "type": "Identifier",
+          "start": 164,
+          "end": 167,
+          "name": "one",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "Identifier",
+            "start": 176,
+            "end": 185,
+            "name": "x",
+            "decorators": [],
+            "typeAnnotation": {
+              "type": "TSTypeAnnotation",
+              "start": 177,
+              "end": 185,
+              "typeAnnotation": {
+                "type": "TSNumberKeyword",
+                "start": 179,
+                "end": 185
+              }
+            },
+            "optional": false,
+            "recoveryModifiers": [
+              {
+                "name": "private",
+                "start": 168,
+                "end": 175
+              }
+            ]
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 187,
+          "end": 189,
+          "body": []
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 190,
+        "end": 232,
+        "id": {
+          "type": "Identifier",
+          "start": 199,
+          "end": 202,
+          "name": "two",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "Identifier",
+            "start": 219,
+            "end": 228,
+            "name": "x",
+            "decorators": [],
+            "typeAnnotation": {
+              "type": "TSTypeAnnotation",
+              "start": 220,
+              "end": 228,
+              "typeAnnotation": {
+                "type": "TSNumberKeyword",
+                "start": 222,
+                "end": 228
+              }
+            },
+            "optional": false,
+            "recoveryModifiers": [
+              {
+                "name": "public",
+                "start": 203,
+                "end": 209
+              },
+              {
+                "name": "readonly",
+                "start": 210,
+                "end": 218
+              }
+            ]
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 230,
+          "end": 232,
+          "body": []
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 233,
+        "end": 279,
+        "id": {
+          "type": "Identifier",
+          "start": 242,
+          "end": 249,
+          "name": "ordered",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "Identifier",
+            "start": 266,
+            "end": 275,
+            "name": "x",
+            "decorators": [],
+            "typeAnnotation": {
+              "type": "TSTypeAnnotation",
+              "start": 267,
+              "end": 275,
+              "typeAnnotation": {
+                "type": "TSNumberKeyword",
+                "start": 269,
+                "end": 275
+              }
+            },
+            "optional": false,
+            "recoveryModifiers": [
+              {
+                "name": "readonly",
+                "start": 250,
+                "end": 258
+              },
+              {
+                "name": "public",
+                "start": 259,
+                "end": 265
+              }
+            ]
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 277,
+          "end": 279,
+          "body": []
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 280,
+        "end": 327,
+        "id": {
+          "type": "Identifier",
+          "start": 289,
+          "end": 297,
+          "name": "repeated",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "Identifier",
+            "start": 314,
+            "end": 323,
+            "name": "x",
+            "decorators": [],
+            "typeAnnotation": {
+              "type": "TSTypeAnnotation",
+              "start": 315,
+              "end": 323,
+              "typeAnnotation": {
+                "type": "TSNumberKeyword",
+                "start": 317,
+                "end": 323
+              }
+            },
+            "optional": false,
+            "recoveryModifiers": [
+              {
+                "name": "private",
+                "start": 298,
+                "end": 305
+              },
+              {
+                "name": "private",
+                "start": 306,
+                "end": 313
+              }
+            ]
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 325,
+          "end": 327,
+          "body": []
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 328,
+        "end": 364,
+        "id": {
+          "type": "Identifier",
+          "start": 337,
+          "end": 346,
+          "name": "defaulted",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "AssignmentPattern",
+            "start": 355,
+            "end": 360,
+            "left": {
+              "type": "Identifier",
+              "start": 355,
+              "end": 356,
+              "name": "x",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "right": {
+              "type": "Literal",
+              "start": 359,
+              "end": 360,
+              "value": 1,
+              "raw": "1"
+            },
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false,
+            "recoveryModifiers": [
+              {
+                "name": "private",
+                "start": 347,
+                "end": 354
+              }
+            ]
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 362,
+          "end": 364,
+          "body": []
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 365,
+        "end": 419,
+        "id": {
+          "type": "Identifier",
+          "start": 374,
+          "end": 386,
+          "name": "destructured",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "ObjectPattern",
+            "start": 395,
+            "end": 415,
+            "properties": [
+              {
+                "type": "Property",
+                "start": 397,
+                "end": 398,
+                "kind": "init",
+                "key": {
+                  "type": "Identifier",
+                  "start": 397,
+                  "end": 398,
+                  "name": "a",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "value": {
+                  "type": "Identifier",
+                  "start": 397,
+                  "end": 398,
+                  "name": "a",
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false
+                },
+                "method": false,
+                "shorthand": true,
+                "computed": false,
+                "optional": false
+              }
+            ],
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": {
+              "type": "TSTypeAnnotation",
+              "start": 400,
+              "end": 415,
+              "typeAnnotation": {
+                "type": "TSTypeLiteral",
+                "start": 402,
+                "end": 415,
+                "members": [
+                  {
+                    "type": "TSPropertySignature",
+                    "start": 404,
+                    "end": 413,
+                    "key": {
+                      "type": "Identifier",
+                      "start": 404,
+                      "end": 405,
+                      "name": "a",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    },
+                    "typeAnnotation": {
+                      "type": "TSTypeAnnotation",
+                      "start": 405,
+                      "end": 413,
+                      "typeAnnotation": {
+                        "type": "TSNumberKeyword",
+                        "start": 407,
+                        "end": 413
+                      }
+                    },
+                    "computed": false,
+                    "optional": false,
+                    "readonly": false,
+                    "accessibility": null,
+                    "static": false
+                  }
+                ]
+              }
+            },
+            "recoveryModifiers": [
+              {
+                "name": "private",
+                "start": 387,
+                "end": 394
+              }
+            ]
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 417,
+          "end": 419,
+          "body": []
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 420,
+        "end": 464,
+        "id": {
+          "type": "Identifier",
+          "start": 429,
+          "end": 433,
+          "name": "rest",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "RestElement",
+            "start": 443,
+            "end": 460,
+            "argument": {
+              "type": "Identifier",
+              "start": 446,
+              "end": 450,
+              "name": "args",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "decorators": [],
+            "typeAnnotation": {
+              "type": "TSTypeAnnotation",
+              "start": 450,
+              "end": 460,
+              "typeAnnotation": {
+                "type": "TSArrayType",
+                "start": 452,
+                "end": 460,
+                "elementType": {
+                  "type": "TSNumberKeyword",
+                  "start": 452,
+                  "end": 458
+                }
+              }
+            },
+            "optional": false,
+            "value": null,
+            "recoveryModifiers": [
+              {
+                "name": "readonly",
+                "start": 434,
+                "end": 442
+              }
+            ]
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 462,
+          "end": 464,
+          "body": []
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 540,
+        "end": 575,
+        "id": {
+          "type": "Identifier",
+          "start": 549,
+          "end": 554,
+          "name": "named",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "Identifier",
+            "start": 555,
+            "end": 571,
+            "name": "readonly",
+            "decorators": [],
+            "typeAnnotation": {
+              "type": "TSTypeAnnotation",
+              "start": 563,
+              "end": 571,
+              "typeAnnotation": {
+                "type": "TSNumberKeyword",
+                "start": 565,
+                "end": 571
+              }
+            },
+            "optional": false
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 573,
+          "end": 575,
+          "body": []
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 576,
+        "end": 610,
+        "id": {
+          "type": "Identifier",
+          "start": 585,
+          "end": 594,
+          "name": "alsoNamed",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "AssignmentPattern",
+            "start": 595,
+            "end": 606,
+            "left": {
+              "type": "Identifier",
+              "start": 595,
+              "end": 602,
+              "name": "private",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "right": {
+              "type": "Literal",
+              "start": 605,
+              "end": 606,
+              "value": 1,
+              "raw": "1"
+            },
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 608,
+          "end": 610,
+          "body": []
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 611,
+        "end": 658,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 617,
+          "end": 618,
+          "name": "C",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 619,
+          "end": 658,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 623,
+              "end": 656,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 623,
+                "end": 634,
+                "name": "constructor",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 634,
+                "end": 656,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [
+                  {
+                    "type": "TSParameterProperty",
+                    "start": 635,
+                    "end": 652,
+                    "decorators": [],
+                    "parameter": {
+                      "type": "Identifier",
+                      "start": 643,
+                      "end": 652,
+                      "name": "x",
+                      "decorators": [],
+                      "typeAnnotation": {
+                        "type": "TSTypeAnnotation",
+                        "start": 644,
+                        "end": 652,
+                        "typeAnnotation": {
+                          "type": "TSNumberKeyword",
+                          "start": 646,
+                          "end": 652
+                        }
+                      },
+                      "optional": false
+                    },
+                    "override": false,
+                    "readonly": false,
+                    "accessibility": "private",
+                    "static": false
+                  }
+                ],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 654,
+                  "end": 656,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "constructor",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " Illegal parameter-property modifiers are kept as ordered recovery records",
+      "start": 0,
+      "end": 76
+    },
+    {
+      "type": "Line",
+      "value": " on the parameter pattern, without giving them TSParameterProperty meaning.",
+      "start": 77,
+      "end": 154
+    },
+    {
+      "type": "Line",
+      "value": " Legal names and legal constructor parameter properties stay unchanged.",
+      "start": 466,
+      "end": 539
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "A parameter property is only allowed in a constructor implementation",
+      "path": null,
+      "start": 168,
+      "end": 185,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A parameter property is only allowed in a constructor implementation",
+      "path": null,
+      "start": 203,
+      "end": 228,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A parameter property is only allowed in a constructor implementation",
+      "path": null,
+      "start": 250,
+      "end": 275,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A parameter property is only allowed in a constructor implementation",
+      "path": null,
+      "start": 298,
+      "end": 323,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A parameter property is only allowed in a constructor implementation",
+      "path": null,
+      "start": 347,
+      "end": 360,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A parameter property is only allowed in a constructor implementation",
+      "path": null,
+      "start": 387,
+      "end": 415,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A parameter property is only allowed in a constructor implementation",
+      "path": null,
+      "start": 434,
+      "end": 460,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

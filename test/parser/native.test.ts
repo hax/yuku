@@ -209,6 +209,24 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
     ).toBeNull();
   });
 
+  test("agrees with WebAssembly on recovered parameter modifiers through reanalysis and print", () => {
+    const sources = [
+      `function f(private x: number) {}`,
+      `function f(public readonly x: number) {}`,
+      `function f(private { a }: { a: number }) {}`,
+      `function f(readonly ...rest: number[]) {}`,
+      `function f(@dec /*c*/ private x: number) {}`,
+      `function f(private /*c*/ readonly x: number) {}`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+  });
+
   test("agrees with WebAssembly on empty computed indexes through reanalysis and print", () => {
     const sources = [
       `obj[];\nobj[] = 1;\nobj[]++;\na?.[];\n(obj[]);\n[obj[]];`,

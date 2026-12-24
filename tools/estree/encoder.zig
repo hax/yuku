@@ -281,6 +281,22 @@ const runtime = decoder.js(
     \\  if (last === null || typeof last !== "object") return null;
     \\  return last.type === "RestElement" ? last : null;
     \\}
+    \\function _recoveryParameter(pattern, modifiers, node) {
+    \\  const len = modifiers.length, start = _reserve(len);
+    \\  for (let k = 0; k < len; k++) {
+    \\    const m = modifiers[k];
+    \\    if (m === null || typeof m !== "object") _wrong(m, "recoveryModifiers", m);
+    \\    _extras[start + k] = _IdentifierName(m, ANY, 0);
+    \\  }
+    \\  const i = _writeRecoveryParameter(pattern, start, len), b = i * WORDS, from = pattern * WORDS;
+    \\  let spanStart = len > 0 ? modifiers[0].start : _u32[from + #PackedNode.span_start];
+    \\  if (node.decorators !== undefined && node.decorators.length > 0) {
+    \\    spanStart = Math.min(spanStart, node.decorators[0].start);
+    \\  }
+    \\  _u32[b + #PackedNode.span_start] = spanStart;
+    \\  _u32[b + #PackedNode.span_end] = _u32[from + #PackedNode.span_end];
+    \\  return i;
+    \\}
     \\function _params(list, kind, n, d) {
     \\  const rest = _restOf(list);
     \\  const len = _items(list, rest === null ? -1 : list.length - 1, n, "params");
@@ -292,8 +308,9 @@ const runtime = decoder.js(
     \\    if (p.type === "TSParameterProperty") {
     \\      index = _TSParameterProperty(p, BINDING, d);
     \\    } else {
-    \\      const pattern = p.type === "Identifier" && p.name === "this"
+    \\      let pattern = p.type === "Identifier" && p.name === "this"
     \\        ? _TSThisParameter(p, BINDING, d) : _node(p, BINDING, d + 1);
+    \\      if (p.recoveryModifiers !== undefined) pattern = _recoveryParameter(pattern, p.recoveryModifiers, p);
     \\      index = _writeFormalParameter(pattern);
     \\      const b = index * WORDS, from = pattern * WORDS;
     \\      _u32[b + #PackedNode.span_start] = _u32[from + #PackedNode.span_start];
@@ -301,7 +318,8 @@ const runtime = decoder.js(
     \\    }
     \\    _extras[start + k] = index;
     \\  }
-    \\  const restIndex = rest === null ? -1 : _BindingRestElement(rest, BINDING, d);
+    \\  let restIndex = rest === null ? -1 : _BindingRestElement(rest, BINDING, d);
+    \\  if (rest !== null && rest.recoveryModifiers !== undefined) restIndex = _recoveryParameter(restIndex, rest.recoveryModifiers, rest);
     \\  const i = _writeFormalParameters(start, len, restIndex, kind), b = i * WORDS;
     \\  _u32[b + #PackedNode.span_start] = 0;
     \\  _u32[b + #PackedNode.span_end] = 0;

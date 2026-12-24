@@ -140,3 +140,13 @@ labeled tuple element with the `...` after its name, as in `[rest: ...T[]]`,
 has a `TSRestType` in `TSNamedTupleMember.elementType`. Callers that treat
 `elementType` as a `TSType` narrow for that case; it appears only in recovered
 input.
+
+When a non-constructor TypeScript parameter starts with an illegal parameter
+property modifier (`public`, `private`, `protected`, `readonly`, or `override`),
+the parameter pattern has a `recoveryModifiers` array. It records the written
+modifiers in source order, including duplicates, as `{ name, start, end,
+comments? }` objects with the real token positions. This is recovery-only: the
+parameter remains an ordinary binding pattern, not a `TSParameterProperty`, and
+the record gives it no parameter-property or class-member meaning. Legal
+parameters and legal constructor parameter properties never have this field.
+Words such as `readonly` used as ordinary parameter names are not modifiers.
