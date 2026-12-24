@@ -32,9 +32,24 @@ pub fn parseHex(input: []const u8, start: usize, len: usize) ?Decoded {
 /// https://tc39.es/ecma262/#prod-UnicodeEscapeSequence
 pub fn parseUnicodeEscape(input: []const u8, start: usize) ?Decoded {
     if (start >= input.len or input[start] != '{') return parseHex(input, start, 4);
-    const close = std.mem.findScalarPos(u8, input, start + 1, '}') orelse return null;
-    const code_point = parseHex(input, start + 1, close - start - 1) orelse return null;
-    return .{ .value = code_point.value, .end = close + 1 };
+    // `\u{...}` 单遍解码：先跳过前导零，避免对每个 `0` 做无意义的移位/范围
+    // 检查；其余部分逐位解析，遇到首个非 hex、溢出或缺失 `}` 立即失败。
+    var i = start + 1;
+    while (i < input.len and input[i] == '0') : (i += 1) {}
+    if (i >= input.len) return null;
+    if (input[i] == '}') {
+        if (i == start + 1) return null;
+        return .{ .value = 0, .end = i + 1 };
+    }
+    var value: u32 = 0;
+    while (i < input.len) : (i += 1) {
+        const c = input[i];
+        if (c == '}') return .{ .value = @intCast(value), .end = i + 1 };
+        const digit = std.fmt.charToDigit(c, 16) catch return null;
+        value = (value << 4) | digit;
+        if (value > 0x10FFFF) return null;
+    }
+    return null;
 }
 
 /// https://tc39.es/ecma262/#sec-identifier-names-static-semantics-stringvalue
@@ -158,6 +173,27 @@ test "parseUnicodeEscape reads the braced and four digit forms" {
     try testing.expect(parseUnicodeEscape("{}", 0) == null);
     try testing.expect(parseUnicodeEscape("{110000}", 0) == null);
     try testing.expect(parseUnicodeEscape("GHIJ", 0) == null);
+}
+
+test "parseUnicodeEscape accepts leading zeros, surrogates, and the maximum code point" {
+    try expectDecoded(0, 3, parseUnicodeEscape("{0}", 0));
+    try expectDecoded(0, 5, parseUnicodeEscape("{000}", 0));
+    try expectDecoded(0x41, 14, parseUnicodeEscape("{000000000041}", 0));
+    const padded = "{00000000000000000000010FFFF}";
+    try expectDecoded(0x10FFFF, padded.len, parseUnicodeEscape(padded, 0));
+    try expectDecoded(0xD800, 6, parseUnicodeEscape("{D800}", 0));
+    try expectDecoded(0x1F600, 7, parseUnicodeEscape("{1f600}", 0));
+    try expectDecoded(0x41, 4, parseUnicodeEscape("{41}rest", 0));
+    try expectDecoded(0x41, 5, parseUnicodeEscape("x{41}", 1));
+}
+
+test "parseUnicodeEscape rejects at the first invalid digit or overflow" {
+    const invalid = [_][]const u8{
+        "{",        "{0",      "{12",                           "{12x}",
+        "{}",       "{ }",     "{110000}",                      "{10FFFFF}",
+        "{11000G}", "{D800x}", "{000000000000000000000110000}",
+    };
+    for (invalid) |input| try testing.expect(parseUnicodeEscape(input, 0) == null);
 }
 
 test "decodeIdentifierEscapes decodes into the buffer, or returns the name as written" {
