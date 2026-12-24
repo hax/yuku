@@ -1,0 +1,200 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 57,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 0,
+        "end": 26,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 6,
+            "end": 25,
+            "id": {
+              "type": "Identifier",
+              "start": 6,
+              "end": 7,
+              "name": "x",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "JSXElement",
+              "start": 10,
+              "end": 25,
+              "openingElement": {
+                "type": "JSXOpeningElement",
+                "start": 10,
+                "end": 15,
+                "name": {
+                  "type": "JSXIdentifier",
+                  "start": 11,
+                  "end": 14,
+                  "name": "div"
+                },
+                "attributes": [],
+                "selfClosing": false,
+                "typeArguments": null
+              },
+              "children": [
+                {
+                  "type": "JSXExpressionContainer",
+                  "start": 15,
+                  "end": 19,
+                  "expression": {
+                    "type": "ParenthesizedExpression",
+                    "start": 16,
+                    "end": 18,
+                    "expression": {
+                      "type": "Identifier",
+                      "start": 17,
+                      "end": 17,
+                      "name": "",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    }
+                  }
+                }
+              ],
+              "closingElement": {
+                "type": "JSXClosingElement",
+                "start": 19,
+                "end": 25,
+                "name": {
+                  "type": "JSXIdentifier",
+                  "start": 21,
+                  "end": 24,
+                  "name": "div"
+                }
+              }
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 27,
+        "end": 56,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 33,
+            "end": 55,
+            "id": {
+              "type": "Identifier",
+              "start": 33,
+              "end": 34,
+              "name": "y",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "JSXElement",
+              "start": 37,
+              "end": 55,
+              "openingElement": {
+                "type": "JSXOpeningElement",
+                "start": 37,
+                "end": 42,
+                "name": {
+                  "type": "JSXIdentifier",
+                  "start": 38,
+                  "end": 41,
+                  "name": "div"
+                },
+                "attributes": [],
+                "selfClosing": false,
+                "typeArguments": null
+              },
+              "children": [
+                {
+                  "type": "JSXExpressionContainer",
+                  "start": 42,
+                  "end": 49,
+                  "expression": {
+                    "type": "CallExpression",
+                    "start": 43,
+                    "end": 48,
+                    "callee": {
+                      "type": "Identifier",
+                      "start": 43,
+                      "end": 44,
+                      "name": "f",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    },
+                    "arguments": [
+                      {
+                        "type": "ParenthesizedExpression",
+                        "start": 45,
+                        "end": 47,
+                        "expression": {
+                          "type": "Identifier",
+                          "start": 46,
+                          "end": 46,
+                          "name": "",
+                          "decorators": [],
+                          "optional": false,
+                          "typeAnnotation": null
+                        }
+                      }
+                    ],
+                    "optional": false,
+                    "typeArguments": null
+                  }
+                }
+              ],
+              "closingElement": {
+                "type": "JSXClosingElement",
+                "start": 49,
+                "end": 55,
+                "name": {
+                  "type": "JSXIdentifier",
+                  "start": 51,
+                  "end": 54,
+                  "name": "div"
+                }
+              }
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Empty parentheses are only allowed as arrow function parameters",
+      "path": null,
+      "start": 16,
+      "end": 18,
+      "labels": [],
+      "help": "Add '=>' after ')' to make this an arrow function"
+    },
+    {
+      "severity": "error",
+      "message": "Empty parentheses are only allowed as arrow function parameters",
+      "path": null,
+      "start": 45,
+      "end": 47,
+      "labels": [],
+      "help": "Add '=>' after ')' to make this an arrow function"
+    }
+  ]
+}

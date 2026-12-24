@@ -35,7 +35,11 @@ export interface FileOptions {
    * @default "commonjs" for `.cjs` and `.cts` paths, else "module"
    */
   sourceType?: SourceType;
-  /** Keep `ParenthesizedExpression` nodes. @default true */
+  /**
+   * Keep `ParenthesizedExpression` nodes. When false, redundant parentheses are
+   * removed, but parentheses needed to represent recovered syntax remain.
+   * @default true
+   */
   preserveParens?: boolean;
   /** Also report the early errors that need scopes, such as redeclarations. @default false */
   semanticErrors?: boolean;

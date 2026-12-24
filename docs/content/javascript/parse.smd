@@ -30,11 +30,15 @@ The parser recovers from errors, so a file with diagnostics still has a program.
 | `path`           | none                                                | Names the file, and sets `lang` and `sourceType`                      |
 | `lang`           | from `path`, else `"js"`                            | `"js"`, `"jsx"`, `"ts"`, `"tsx"`, or `"dts"`                          |
 | `sourceType`     | `"commonjs"` for `.cjs` and `.cts`, else `"module"` | `"module"`, `"script"`, or `"commonjs"`                               |
-| `preserveParens` | `true`                                              | Keep `ParenthesizedExpression` nodes                                  |
+| `preserveParens` | `true`                                              | Keep `ParenthesizedExpression` nodes; `false` keeps only recovery-required ones |
 | `attachComments` | `false`                                             | Attach each comment to its node, see [Comments](#comments)            |
 | `tokens`         | `false`                                             | Collect `file.tokens`                                                 |
 | `analyze`        | `false`                                             | Build the [semantic model](/javascript/semantic/)                     |
 | `semanticErrors` | `false`                                             | Also report the early errors that need scopes, such as redeclarations |
+
+With `preserveParens: false`, redundant parentheses are omitted, but parentheses that a
+recovery needs to keep the program representable are retained as
+`ParenthesizedExpression` nodes (for example, `()` in `let x = ();`).
 
 A file holds what it was parsed with, so reading `file.tokens` or the model of a file parsed without them throws, until [`reanalyze()`](/javascript/semantic/#after-edits) builds the model.
 

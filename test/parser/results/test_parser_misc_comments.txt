@@ -1,8 +1,8 @@
 test/parser/misc/comments
 =========================
-Passed:       57/57 (100.00%)
+Passed:       58/58 (100.00%)
 Failed:       0
-AST mismatch: 0/57
+AST mismatch: 0/58
 
 ✓ test/parser/misc/comments/after-block-not-leaking.js
 ✓ test/parser/misc/comments/array-destructure-mid.js
@@ -17,6 +17,16 @@ AST mismatch: 0/57
 ✓ test/parser/misc/comments/class-property-leading.js
 ✓ test/parser/misc/comments/decorator-class-between.js
 ✓ test/parser/misc/comments/dense-mixed.module.js
+✓ test/parser/misc/comments/empty-parentheses.ts
+error: Empty parentheses are only allowed as arrow function parameters
+   |
+ 1 | let x = (/*c*/);
+   |         ^^^^^^^
+ 2 | let y = ( /*c*/ );
+   |
+   = help: Add '=>' after ')' to make this an arrow function
+
+
 ✓ test/parser/misc/comments/empty-subscript.ts
 error: Expected an expression, but found ']'
    |

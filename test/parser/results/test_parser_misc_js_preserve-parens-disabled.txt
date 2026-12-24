@@ -1,12 +1,23 @@
 test/parser/misc/js/preserve-parens-disabled
 ============================================
-Passed:       11/11 (100.00%)
+Passed:       12/12 (100.00%)
 Failed:       0
-AST mismatch: 0/11
+AST mismatch: 0/12
 
 ✓ test/parser/misc/js/preserve-parens-disabled/assignment-callee.js
 ✓ test/parser/misc/js/preserve-parens-disabled/binary-member-access.js
 ✓ test/parser/misc/js/preserve-parens-disabled/conditional-callee.js
+✓ test/parser/misc/js/preserve-parens-disabled/empty-parentheses.js
+error: Empty parentheses are only allowed as arrow function parameters
+   |
+ 1 | // only redundant parentheses are stripped; recovery-required parentheses stay
+ 2 | let x = ();
+   |         ^^
+ 3 | let nested = (());
+   |
+   = help: Add '=>' after ')' to make this an arrow function
+
+
 ✓ test/parser/misc/js/preserve-parens-disabled/logical-callee.js
 ✓ test/parser/misc/js/preserve-parens-disabled/no-parens-in-ast.js
 ✓ test/parser/misc/js/preserve-parens-disabled/sequence-callee-nested.js

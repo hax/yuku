@@ -21,6 +21,8 @@ pub const Options = struct {
     /// Language variant that decides which syntax features are enabled.
     lang: ast.Lang = .js,
     /// Whether parenthesized expressions are kept as `ParenthesizedExpression` nodes.
+    /// When false, only redundant parentheses are removed; recovery-required
+    /// parentheses remain.
     preserve_parens: bool = true,
     /// Whether comments are collected, and attached to their nodes.
     comments: CommentMode = .collect,
@@ -55,6 +57,8 @@ const ParserState = struct {
     cover_init_names: u32 = 0,
     // `(a) = b` is legal, but the same node is a syntax error in binding position
     stripped_paren: ?ast.NodeIndex = null,
+    // 只有确实恢复了 `()` 才需要在 pp:false 的 strip 里检查并保留其 Paren。
+    empty_paren_recovered: bool = false,
 };
 
 pub const Error = std.mem.Allocator.Error || error{NestedTooDeeply};
@@ -130,7 +134,12 @@ pub const Parser = struct {
         } }, .{ .start = 0, .end = self.current_token.span.end });
 
         self.tree.diagnostics = self.diagnostics;
-        if (!self.options.preserve_parens) stripParenthesizedNodes(&self.tree);
+        if (!self.options.preserve_parens) {
+            if (self.state.empty_paren_recovered)
+                stripParenthesizedNodes(&self.tree, true)
+            else
+                stripParenthesizedNodes(&self.tree, false);
+        }
         const collected = self.lexer.comments.items;
         if (self.options.comments == .attach) try comments.attach(&self.tree, collected);
         self.tree.comments = collected;
@@ -691,17 +700,24 @@ pub const Parser = struct {
         }
     }
 
-    fn stripParenthesizedNodes(tree: *ast.Tree) void {
+    fn stripParenthesizedNodes(tree: *ast.Tree, comptime keep_empty_paren: bool) void {
         const datas = tree.nodes.items(.data);
         const spans = tree.nodes.items(.span);
         for (0..datas.len) |i| {
             var inner: u32 = @intCast(i);
             while (true) {
-                inner = switch (datas[inner]) {
-                    .parenthesized_expression => |p| @backingInt(p.expression),
-                    .ts_parenthesized_type => |p| @backingInt(p.type_annotation),
+                switch (datas[inner]) {
+                    .parenthesized_expression => |p| {
+                        if (comptime keep_empty_paren) {
+                            // `()` 恢复用了真实 ParenthesizedExpression；框住空名占位
+                            // 的这对括号不是冗余括号，preserve_parens=false 也必须留下它。
+                            if (tree.isEmptyExpressionPlaceholder(p.expression)) break;
+                        }
+                        inner = @backingInt(p.expression);
+                    },
+                    .ts_parenthesized_type => |p| inner = @backingInt(p.type_annotation),
                     else => break,
-                };
+                }
             }
             if (inner == i) continue;
             datas[i] = datas[inner];
