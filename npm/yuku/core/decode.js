@@ -488,6 +488,7 @@ const CHILD_SLOTS = [
   [],
   [0, 1],
   [1, 1],
+  [0, 1, 1, 2],
 ];
 const IS_NODE = [
   true,
@@ -662,6 +663,7 @@ const IS_NODE = [
   true,
   true,
   true,
+  false,
 ];
 function _decodeSequenceExpression(decoder, i, b, flags, start, end) { const { _u32, nodeArr } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2]; return { type: "SequenceExpression", start, end, expressions: nodeArr(f1, f2) }; }
 function _decodeParenthesizedExpression(decoder, i, b, flags, start, end) { const { _u32, node } = decoder; const f1 = _u32[b + 1]; return { type: "ParenthesizedExpression", start, end, expression: f1 !== NULL ? node(f1) : null }; }
@@ -890,6 +892,34 @@ markBindings(f1, children);
 const r = _shaped(shape, start, end, children);
 if (shape.keyed) dialect.nodes.set(r, flags);
 return r; }
+function _decodeRecoveryParameter(decoder, i, b, flags, start, end) { const { _u32, node, nodeArr, commentsOf } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2], f3 = _u32[b + 3]; const pattern = node(f1);
+const modifiers = nodeArr(f2, f3);
+const records = modifiers.map((m) => {
+  const record = { name: m.name, start: m.start, end: m.end };
+  if (m.comments !== undefined) record.comments = m.comments;
+  return record;
+});
+const own = commentsOf(i);
+if (own !== undefined) {
+  const leading = own.filter((c) => c.position === "before");
+  const trailing = own.filter((c) => c.position !== "before");
+  if (leading.length > 0) {
+    if (pattern.decorators !== undefined && pattern.decorators.length > 0) {
+      const first = pattern.decorators[0];
+      first.comments = first.comments === undefined ? leading : leading.concat(first.comments);
+    } else if (records.length > 0) {
+      const first = records[0];
+      first.comments = first.comments === undefined ? leading : leading.concat(first.comments);
+    }
+  }
+  const comments = trailing.length === 0
+    ? pattern.comments
+    : pattern.comments === undefined ? trailing : pattern.comments.concat(trailing);
+  if (leading.length > 0 || trailing.length > 0) {
+    return { ...pattern, comments: comments === undefined ? [] : comments, recoveryModifiers: records };
+  }
+}
+return { ...pattern, recoveryModifiers: records }; }
 const KIND_DECODERS = [
   _decodeSequenceExpression,
   _decodeParenthesizedExpression,
@@ -1063,6 +1093,7 @@ const KIND_DECODERS = [
   null,
   _decodeJSXSpreadChild,
   _decodeDialect,
+  _decodeRecoveryParameter,
 ];
 function decode(buffer, source, path, encoded, dialect) {
   const _u8 = new Uint8Array(buffer);
@@ -1168,6 +1199,9 @@ function decode(buffer, source, path, encoded, dialect) {
       }
     }
   }
+  function commentsOf(k) {
+    return _owned === undefined ? undefined : _owned.get(k);
+  }
   function _decode(i) {
     const b = i * 12 + 9;
     const h0 = _u32[b];
@@ -1261,7 +1295,7 @@ return { type: "JSXText", start, end, value: f1 === f3 ? raw : str(f1, f2), raw 
     _count = _n.length;
   }
   const nodeOf = encoded === undefined ? nodeAt : (i) => _n[i] ?? null;
-  const _decoder = { _isTs, _src, _u32, dialect, fnParams, markBindings, node, nodeArr, nodeArrHoles, str };
+  const _decoder = { _isTs, _src, _u32, dialect, fnParams, markBindings, node, nodeArr, nodeArrHoles, str, commentsOf };
   const _nw = encoded === undefined ? _u32 : encoded.nodes;
   const _nb = encoded === undefined ? _nodesOff >> 2 : 0;
   const _ew = encoded === undefined ? _u32 : encoded.extras;

@@ -1,6 +1,7 @@
 const std = @import("std");
 const ast = @import("../ast.zig");
 const Parser = @import("../parser.zig").Parser;
+const Checkpoint = @import("../parser.zig").Checkpoint;
 const Error = @import("../parser.zig").Error;
 
 const literals = @import("literals.zig");
@@ -164,9 +165,53 @@ pub fn parseFormalParameters(
         else
             .empty;
 
+        var recovery_checkpoint: ?Checkpoint = null;
+        var recovery_modifiers: ?ast.IndexRange = null;
+        if (is_ts and !allow_parameter_properties and isParameterPropertyModifierStart(parser)) {
+            recovery_checkpoint = parser.checkpoint();
+            recovery_modifiers = try consumeRecoveryModifierRun(parser);
+            if (recovery_modifiers == null or parser.at(.this)) {
+                parser.rewind(recovery_checkpoint.?);
+                recovery_checkpoint = null;
+                recovery_modifiers = null;
+            }
+        }
+
         if (parser.at(.spread)) {
             rest = try patterns.parseBindingRestElement(parser) orelse .null;
+            if (rest == .null) {
+                if (recovery_checkpoint) |checkpoint| {
+                    parser.rewind(checkpoint);
+                    recovery_checkpoint = null;
+                    recovery_modifiers = null;
+                    const param = try parseFormalParameter(
+                        parser,
+                        allow_parameter_properties,
+                        decorators,
+                        param_start,
+                        null,
+                    ) orelse break;
+                    try items.append(param);
+                    if (!(try parser.eat(.comma) orelse return null)) break;
+                    continue;
+                }
+            }
             if (rest != .null) ts.applyDecoratorsToPattern(parser, rest, decorators);
+            if (rest != .null) {
+                if (recovery_modifiers) |modifiers| {
+                    rest = try parser.finishAt(param_start, rest, .{
+                        .recovery_parameter = .{
+                            .pattern = rest,
+                            .modifiers = modifiers,
+                        },
+                    });
+                    try parser.report(
+                        parser.tree.span(rest),
+                        "A parameter property is only allowed in a constructor implementation",
+                        .{ .code = 0 },
+                    );
+                }
+            }
 
             if (parser.at(.comma) and rest != .null) {
                 const is_trailing = parser.peekAhead().tag == .right_paren;
@@ -188,12 +233,29 @@ pub fn parseFormalParameters(
                 );
             }
         } else {
-            const param = try parseFormalParameter(
-                parser,
-                allow_parameter_properties,
-                decorators,
-                param_start,
-            ) orelse break;
+            const param = blk: {
+                const parsed = try parseFormalParameter(
+                    parser,
+                    allow_parameter_properties,
+                    decorators,
+                    param_start,
+                    recovery_modifiers,
+                );
+                if (parsed != null) break :blk parsed;
+                if (recovery_checkpoint) |checkpoint| {
+                    parser.rewind(checkpoint);
+                    recovery_checkpoint = null;
+                    recovery_modifiers = null;
+                    break :blk try parseFormalParameter(
+                        parser,
+                        allow_parameter_properties,
+                        decorators,
+                        param_start,
+                        null,
+                    );
+                }
+                break :blk parsed;
+            } orelse break;
             try items.append(param);
         }
 
@@ -215,6 +277,7 @@ fn parseFormalParameter(
     allow_parameter_properties: bool,
     decorators: ast.IndexRange,
     start: u32,
+    recovery_modifiers: ?ast.IndexRange,
 ) Error!?ast.NodeIndex {
     const is_ts = parser.tree.isTs();
 
@@ -272,6 +335,30 @@ fn parseFormalParameter(
     } });
 
     ts.applyDecoratorsToPattern(parser, pattern, decorators);
+
+    if (recovery_modifiers) |modifiers| {
+        const wrapped = try parser.finishAt(start, pattern, .{
+            .recovery_parameter = .{
+                .pattern = pattern,
+                .modifiers = modifiers,
+            },
+        });
+        const simple_binding = switch (parser.tree.data(pattern)) {
+            .binding_identifier => true,
+            .assignment_pattern => |a| parser.tree.data(a.left) == .binding_identifier,
+            else => false,
+        };
+        const code: u16 = if (decorators.len == 0 and simple_binding) 2369 else 0;
+        try parser.report(
+            parser.tree.span(wrapped),
+            "A parameter property is only allowed in a constructor implementation",
+            .{ .code = code },
+        );
+        return try parser.tree.addNode(
+            .{ .formal_parameter = .{ .pattern = wrapped } },
+            parser.tree.span(wrapped),
+        );
+    }
 
     return try parser.tree.addNode(
         .{ .formal_parameter = .{ .pattern = pattern } },
@@ -332,6 +419,30 @@ fn isParameterPropertyModifierStart(parser: *Parser) bool {
         .left_bracket, .left_brace, .spread => true,
         else => next.tag.isIdentifierLike(),
     };
+}
+
+fn consumeRecoveryModifier(parser: *Parser, modifiers: Parser.List) Error!bool {
+    const token = parser.current_token;
+    try parser.advanceWithoutEscapeCheck() orelse return false;
+    try parser.reportIfEscapedKeyword(token);
+    const node = try parser.tree.addNode(
+        .{ .identifier_name = .{ .name = try parser.identifierName(token) } },
+        token.span,
+    );
+    try modifiers.append(node);
+    return true;
+}
+
+fn consumeRecoveryModifierRun(parser: *Parser) Error!?ast.IndexRange {
+    const modifiers = parser.list();
+    defer modifiers.deinit();
+    var any = false;
+    while (isParameterPropertyModifierStart(parser)) {
+        if (!try consumeRecoveryModifier(parser, modifiers)) return null;
+        any = true;
+    }
+    if (!any) return null;
+    return try modifiers.finish();
 }
 
 fn parseDialectFunctionBody(parser: *Parser) Error!??ast.NodeIndex {

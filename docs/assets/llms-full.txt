@@ -230,6 +230,19 @@ has a `TSRestType` in `TSNamedTupleMember.elementType`. Callers that treat
 `elementType` as a `TSType` narrow for that case; it appears only in recovered
 input.
 
+When a non-constructor TypeScript parameter starts with an illegal parameter
+property modifier (`public`, `private`, `protected`, `readonly`, or `override`),
+the parameter pattern has a `recoveryModifiers` array. It records the written
+modifiers in source order, including duplicates, as `{ name, start, end,
+comments? }` objects with the real token positions. This is recovery-only: the
+parameter remains an ordinary binding pattern, not a `TSParameterProperty`, and
+the record gives it no parameter-property or class-member meaning. Legal
+parameters and legal constructor parameter properties never have this field.
+Words such as `readonly` used as ordinary parameter names are not modifiers.
+Modifiers followed by the special TypeScript `this` parameter are not recovered:
+the parser keeps its parent diagnostics and does not attach `recoveryModifiers`
+to `this`.
+
 # Walk and build
 
 Source: https://yuku.fyi/javascript/walk/
@@ -681,6 +694,15 @@ switch (tree.data(index)) {
 ```
 
 `NodeData` has a tag per node kind, each the snake_case name of its payload, as in `ts_as_expression: TSAsExpression`. [ast.zig](https://github.com/yuku-toolchain/yuku/blob/main/src/parser/ast.zig) defines every one with its fields. To walk the whole tree, use the [traverser](https://yuku.fyi/parser/traverse/).
+
+A recovery-only `recovery_parameter` node wraps a parameter pattern and its
+`identifier_name` modifier tokens (`pattern` and `modifiers`). It appears only
+for illegal non-constructor TypeScript parameter-property modifiers; legal
+parameters never contain it. The JavaScript decoder unwraps it into the
+parameter pattern and attaches the ordered `recoveryModifiers` records, so it
+does not add a node kind to the public ESTree tree.
+The special TypeScript `this` parameter is not wrapped: an illegal modifier
+run before `this` falls back to the parent parser's diagnostics.
 
 ```zig
 data.isExpression()             // also isStatement, isDeclaration, isLiteral, isPattern,

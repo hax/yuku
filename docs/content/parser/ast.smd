@@ -41,6 +41,15 @@ switch (tree.data(index)) {
 
 `NodeData` has a tag per node kind, each the snake_case name of its payload, as in `ts_as_expression: TSAsExpression`. [ast.zig](https://github.com/yuku-toolchain/yuku/blob/main/src/parser/ast.zig) defines every one with its fields. To walk the whole tree, use the [traverser](/parser/traverse/).
 
+A recovery-only `recovery_parameter` node wraps a parameter pattern and its
+`identifier_name` modifier tokens (`pattern` and `modifiers`). It appears only
+for illegal non-constructor TypeScript parameter-property modifiers; legal
+parameters never contain it. The JavaScript decoder unwraps it into the
+parameter pattern and attaches the ordered `recoveryModifiers` records, so it
+does not add a node kind to the public ESTree tree.
+The special TypeScript `this` parameter is not wrapped: an illegal modifier
+run before `this` falls back to the parent parser's diagnostics.
+
 ```zig
 data.isExpression()             // also isStatement, isDeclaration, isLiteral, isPattern,
                                 // isCallable, isIteration, and isTypeContext

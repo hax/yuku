@@ -452,3 +452,24 @@ test("a comment in any gap survives every plan", () => {
   }
   expect(failures.slice(0, 8)).toEqual([]);
 });
+
+test("comments around recovered parameter modifiers keep their order", () => {
+  expect(gen(`function f(private /*c*/ readonly x: number) {}`, ALL)).toMatchInlineSnapshot(
+    '"function f(private /*c*/ readonly x: number) {}"',
+  );
+  expect(gen(`function f(@dec /*c*/ private x: number) {}`, ALL)).toMatchInlineSnapshot(
+    '"function f(@dec /*c*/ private x: number) {}"',
+  );
+  expect(gen(`function f(private x: number /*c*/) {}`, ALL)).toMatchInlineSnapshot(
+    '"function f(private x: number /*c*/) {}"',
+  );
+});
+
+test("a line comment before a recovered modifier does not swallow the parameter", () => {
+  expect(gen(`function f(//c
+private x: number) {}`, ALL)).toMatchInlineSnapshot(`
+    "function f(
+    //c
+    private x: number) {}"
+  `);
+});
