@@ -9,6 +9,7 @@ const TokenTag = @import("../../token.zig").TokenTag;
 const literals = @import("../literals.zig");
 const functions = @import("../functions.zig");
 const expressions = @import("../expressions.zig");
+const ts_expressions = @import("expressions.zig");
 const variables = @import("../variables.zig");
 const class = @import("../class.zig");
 const modules = @import("../modules.zig");
@@ -246,7 +247,12 @@ pub fn parseHeritageClause(
 
     const list = parser.list();
     defer list.deinit();
-    try list.parseSeparated(null, parseHeritage, .{tag}) orelse return null;
+    while (true) {
+        try list.parseSeparated(null, parseHeritage, .{tag}) orelse return null;
+        if (!hasHeritageContinuation(parser)) break;
+        if (!(try recoverHeritageTail(parser, list, tag))) break;
+        if (!(try parser.eat(.comma) orelse return null)) break;
+    }
     return try list.finish();
 }
 
@@ -288,6 +294,123 @@ fn parseHeritageExpression(parser: *Parser) Error!?ast.NodeIndex {
         });
     }
     return expression;
+}
+
+fn hasHeritageContinuation(parser: *const Parser) bool {
+    return switch (parser.current_token.tag) {
+        .dot,
+        .left_bracket,
+        .left_paren,
+        .template_head,
+        .no_substitution_template,
+        .optional_chaining,
+        .less_than,
+        .left_shift,
+        => true,
+        .logical_not => parser.tree.isTs() and !parser.current_token.hasLineTerminatorBefore(),
+        else => false,
+    };
+}
+
+fn recoverHeritageTail(
+    parser: *Parser,
+    list: Parser.List,
+    comptime tag: std.meta.Tag(ast.NodeData),
+) Error!bool {
+    const items = list.items();
+    if (items.len == 0) return false;
+    const last = items[items.len - 1];
+    if (@backingInt(last) + 1 != parser.tree.nodes.len) return false;
+    const old_data = parser.tree.data(last);
+    const old_span = parser.tree.span(last);
+
+    var expression: ast.NodeIndex = .null;
+    var type_arguments: ast.NodeIndex = .null;
+    switch (old_data) {
+        .ts_interface_heritage => |item| {
+            expression = item.expression;
+            type_arguments = item.type_arguments;
+        },
+        .ts_class_implements => |item| {
+            expression = item.expression;
+            type_arguments = item.type_arguments;
+        },
+        else => return false,
+    }
+    if (type_arguments != .null and
+        !ts_expressions.canFollowTypeArgumentsInExpression(parser.current_token))
+    {
+        return false;
+    }
+
+    const start = old_span.start;
+    const item_slot = list.buffer.items.len - 1;
+    const checkpoint = parser.checkpoint();
+    parser.tree.nodes.shrinkRetainingCapacity(@as(usize, @backingInt(last)));
+    const maybe_extended = continueHeritageExpression(parser, expression, type_arguments) catch |err| {
+        parser.rewind(checkpoint);
+        parser.tree.setData(last, old_data);
+        parser.tree.setSpan(last, old_span);
+        return err;
+    };
+    const extended = maybe_extended orelse {
+        parser.rewind(checkpoint);
+        parser.tree.setData(last, old_data);
+        parser.tree.setSpan(last, old_span);
+        return false;
+    };
+    if (extended == expression) {
+        parser.rewind(checkpoint);
+        parser.tree.setData(last, old_data);
+        parser.tree.setSpan(last, old_span);
+        return false;
+    }
+    const replacement = parser.finishAt(start, extended, @unionInit(
+        ast.NodeData,
+        @tagName(tag),
+        .{
+            .expression = extended,
+            .type_arguments = .null,
+        },
+    )) catch |err| {
+        parser.rewind(checkpoint);
+        parser.tree.setData(last, old_data);
+        parser.tree.setSpan(last, old_span);
+        return err;
+    };
+    try parser.report(
+        .{ .start = start, .end = parser.prev_token_end },
+        if (tag == .ts_interface_heritage)
+            "An interface can only extend an identifier/qualified-name with optional type arguments."
+        else
+            "A class can only implement an identifier/qualified-name with optional type arguments.",
+        .{
+            .code = if (tag == .ts_interface_heritage) 2499 else 2500,
+            .help = "Use a plain name, optionally qualified and with type arguments",
+        },
+    );
+    list.buffer.items[item_slot] = replacement;
+    return true;
+}
+
+fn continueHeritageExpression(
+    parser: *Parser,
+    expression: ast.NodeIndex,
+    type_arguments: ast.NodeIndex,
+) Error!?ast.NodeIndex {
+    var extended = expression;
+    if (type_arguments != .null) {
+        extended = try ts_expressions.parseTypeArgumentContinuation(
+            parser,
+            extended,
+            type_arguments,
+        ) orelse return null;
+    }
+    return try expressions.parseLeftHandSideContinuation(
+        parser,
+        extended,
+        .extends_clause,
+    );
 }
 
 fn parseEnumDeclaration(parser: *Parser, modifiers: Modifiers, start: u32) Error!?ast.NodeIndex {
