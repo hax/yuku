@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       134/134 (100.00%)
+Passed:       135/135 (100.00%)
 Failed:       0
-AST mismatch: 0/134
+AST mismatch: 0/135
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -662,6 +662,15 @@ error: Invalid escape sequence in an untagged template literal
    |
    = help: Only tagged templates can contain invalid escapes
 
+
+✓ test/parser/misc/ts/throw-missing-argument.ts
+error: Expected an expression, but found ';'
+   |
+ 2 | // argument; the normal statement list continues with the following token.
+ 3 | throw ;
+   |       ^
+ 4 | const afterMissing = 1;
+   |
 
 ✓ test/parser/misc/ts/tuple-element-markers.ts
 error: A labeled tuple element is declared as rest with a '...' before the name, rather than before the type

@@ -156,6 +156,144 @@ describe("variable kinds", () => {
     ]);
   });
 
+  test("a missing throw argument keeps its statement without an empty reference", () => {
+    const file = parse(`throw ;\nconst after = 1;`, {
+      analyze: true,
+      path: "input.ts",
+      semanticErrors: true,
+    });
+    expect(file.diagnostics.map((d) => d.message)).toEqual([
+      "Expected an expression, but found ';'",
+    ]);
+    expect(file.program.body.map((node) => node.type)).toEqual([
+      "ThrowStatement",
+      "VariableDeclaration",
+    ]);
+    const thrown = file.program.body[0] as any;
+    expect(thrown.argument.type).toBe("Identifier");
+    expect(thrown.argument.name).toBe("");
+    expect(thrown.argument.start).toBe(thrown.argument.end);
+    expect(file.references).toEqual([]);
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["after"]);
+  });
+
+  test("a line break after throw leaves the next token for its own statement", () => {
+    const source = `function f(){ throw\n@dec class C {}\n after(); }`;
+    const file = parse(source, {
+      analyze: true,
+      path: "input.ts",
+      semanticErrors: true,
+    });
+    expect(file.diagnostics.map((d) => d.message)).toEqual([
+      "Line break not permitted after 'throw'",
+    ]);
+    const fn = file.program.body[0] as any;
+    expect(fn.body.body.map((node: any) => node.type)).toEqual([
+      "ThrowStatement",
+      "ClassDeclaration",
+      "ExpressionStatement",
+    ]);
+    const thrown = fn.body.body[0];
+    const throwStart = source.indexOf("throw");
+    expect(thrown.start).toBe(throwStart);
+    expect(thrown.end).toBe(throwStart + "throw".length);
+    expect(thrown.argument.type).toBe("Identifier");
+    expect(thrown.argument.name).toBe("");
+    expect(thrown.argument.start).toBe(thrown.end);
+    expect(fn.body.body[1].start).toBe(source.indexOf("@dec"));
+    expect(file.references.map((reference) => reference.name)).toEqual(["dec", "after"]);
+  });
+
+  test("missing throw arguments remain in their switch case scopes", () => {
+    const file = parse(
+      `function f(){ switch(k){case 1: throw ;\n after(); break; case 2: throw\n @dec class C {}\n break;} }`,
+      { analyze: true, path: "input.ts", semanticErrors: true },
+    );
+    expect(file.diagnostics.map((d) => d.message)).toEqual([
+      "Expected an expression, but found ';'",
+      "Line break not permitted after 'throw'",
+    ]);
+    const fn = file.program.body[0] as any;
+    expect(fn.body.body.map((node: any) => node.type)).toEqual(["SwitchStatement"]);
+    const switchStatement = fn.body.body[0];
+    expect(switchStatement.cases.map((c: any) => c.consequent.map((node: any) => node.type))).toEqual([
+      ["ThrowStatement", "ExpressionStatement", "BreakStatement"],
+      ["ThrowStatement", "ClassDeclaration", "BreakStatement"],
+    ]);
+    const classBinding = file.bindings.find((binding) => binding.name === "C")!;
+    expect(classBinding.scope.kind).toBe("block");
+    expect(classBinding.scope.node.type).toBe("SwitchStatement");
+    expect(file.references.map((reference) => reference.name)).toEqual(["k", "after", "dec"]);
+  });
+
+  test("a real semicolon after a line break closes the throw statement", () => {
+    const source = `function f(){ throw\n;\n after(); }`;
+    const file = parse(source, {
+      analyze: true,
+      path: "input.ts",
+      semanticErrors: true,
+    });
+    expect(file.diagnostics.map((d) => d.message)).toEqual([
+      "Line break not permitted after 'throw'",
+    ]);
+    const fn = file.program.body[0] as any;
+    expect(fn.body.body.map((node: any) => node.type)).toEqual([
+      "ThrowStatement",
+      "ExpressionStatement",
+    ]);
+    const thrown = fn.body.body[0];
+    expect(thrown.start).toBe(source.indexOf("throw"));
+    expect(thrown.end).toBe(source.indexOf(";") + 1);
+    expect(thrown.argument.start).toBe(thrown.start + "throw".length);
+    expect(thrown.argument.end).toBe(thrown.argument.start);
+    expect(file.references.map((reference) => reference.name)).toEqual(["after"]);
+  });
+
+  test("legal throw expressions and empty returns keep their forms", () => {
+    const file = parse(`function f(){ throw value; return; }`, {
+      analyze: true,
+      path: "input.ts",
+      semanticErrors: true,
+    });
+    expect(file.diagnostics).toEqual([]);
+    const fn = file.program.body[0] as any;
+    expect(fn.body.body.map((node: any) => node.type)).toEqual([
+      "ThrowStatement",
+      "ReturnStatement",
+    ]);
+    expect(fn.body.body[0].argument).toMatchObject({ type: "Identifier", name: "value" });
+    expect(fn.body.body[1].argument).toBeNull();
+  });
+
+  test("a partially parsed throw expression is not a missing argument", () => {
+    const file = parse(`function f(){ throw 1 + ;\n after(); }`, {
+      analyze: true,
+      path: "input.ts",
+      semanticErrors: true,
+    });
+    expect(file.diagnostics.map((d) => d.message)).toEqual([
+      "Expected an expression, but found ';'",
+    ]);
+    const fn = file.program.body[0] as any;
+    expect(fn.body.body).toEqual([]);
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["f"]);
+    expect(file.references).toEqual([]);
+  });
+
+  test("a recovered missing throw still reports a lex error after the semicolon", () => {
+    const file = parse(`throw; 'unterminated`, {
+      analyze: true,
+      path: "input.ts",
+      semanticErrors: true,
+    });
+    expect(file.diagnostics.map((d) => [d.start, d.end, d.message])).toEqual([
+      [5, 6, "Expected an expression, but found ';'"],
+      [20, 20, "Unterminated string literal"],
+    ]);
+    expect(file.program.body).toEqual([]);
+    expect(file.references).toEqual([]);
+  });
+
   test("a missing default export keeps its record without an empty reference", () => {
     const file = parse(`export default ;\nconst after = 1;`, {
       analyze: true,
