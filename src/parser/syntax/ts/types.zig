@@ -1271,14 +1271,31 @@ fn unparenthesized(parser: *Parser, node: ast.NodeIndex) ast.NodeIndex {
     };
 }
 
+pub const PatternTypeAnnotationResult = struct {
+    pattern: ast.NodeIndex,
+    failed: bool = false,
+};
+
 pub fn parsePatternTypeAnnotation(parser: *Parser, pattern: ast.NodeIndex) Error!?ast.NodeIndex {
+    const result = try parsePatternTypeAnnotationMaybe(parser, pattern, false) orelse return null;
+    return result.pattern;
+}
+
+pub fn parsePatternTypeAnnotationMaybe(
+    parser: *Parser,
+    pattern: ast.NodeIndex,
+    keep_on_failure: bool,
+) Error!?PatternTypeAnnotationResult {
     std.debug.assert(@backingInt(pattern) + 1 == parser.tree.nodes.len);
 
     var data = parser.tree.data(pattern);
     var span = parser.tree.span(pattern);
     parser.tree.nodes.shrinkRetainingCapacity(@backingInt(pattern));
 
-    const annotation = try parseTypeAnnotation(parser) orelse return null;
+    const annotation = try parseTypeAnnotation(parser) orelse {
+        if (!keep_on_failure) return null;
+        return .{ .pattern = try parser.tree.addNode(data, span), .failed = true };
+    };
     switch (data) {
         inline .binding_identifier,
         .object_pattern,
@@ -1290,7 +1307,7 @@ pub fn parsePatternTypeAnnotation(parser: *Parser, pattern: ast.NodeIndex) Error
         },
         else => {},
     }
-    return try parser.tree.addNode(data, span);
+    return .{ .pattern = try parser.tree.addNode(data, span) };
 }
 
 // only a rest element grows to cover its decorators, matching TS-ESTree ranges

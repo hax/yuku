@@ -1,0 +1,107 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 590,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": []
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " Arrow parameter heads are outside G1 recovery. Generic and async generic",
+      "start": 0,
+      "end": 75
+    },
+    {
+      "type": "Line",
+      "value": " arrows share the formal parameter list parser but must stay at the parent",
+      "start": 76,
+      "end": 152
+    },
+    {
+      "type": "Line",
+      "value": " behavior, just like ordinary parenthesized arrows.",
+      "start": 153,
+      "end": 206
+    },
+    {
+      "type": "Line",
+      "value": " Failed/ambiguous generic-arrow attempts keep the parent fallback.",
+      "start": 446,
+      "end": 514
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Expected ',' or ')' in the parenthesized expression, but found 'x'",
+      "path": null,
+      "start": 233,
+      "end": 234,
+      "labels": [],
+      "help": "Separate the expressions with ','"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ',' or ')' in the parenthesized expression, but found 'x'",
+      "path": null,
+      "start": 282,
+      "end": 283,
+      "labels": [],
+      "help": "Separate the expressions with ','"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ',' or ')' in the parenthesized expression, but found 'x'",
+      "path": null,
+      "start": 322,
+      "end": 323,
+      "labels": [],
+      "help": "Separate the expressions with ','"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ')' to close the call arguments, but found 'x'",
+      "path": null,
+      "start": 373,
+      "end": 374,
+      "labels": [
+        {
+          "start": 364,
+          "end": 365,
+          "message": "opened here"
+        }
+      ],
+      "help": "Separate the arguments with ','"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ',' or ')' in the parenthesized expression, but found 'x'",
+      "path": null,
+      "start": 412,
+      "end": 413,
+      "labels": [],
+      "help": "Separate the expressions with ','"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ',' or ')' in the parenthesized expression, but found 'x'",
+      "path": null,
+      "start": 545,
+      "end": 546,
+      "labels": [],
+      "help": "Separate the expressions with ','"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ',' or ')' in the parenthesized expression, but found 'x'",
+      "path": null,
+      "start": 583,
+      "end": 584,
+      "labels": [],
+      "help": "Separate the expressions with ','"
+    }
+  ]
+}

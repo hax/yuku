@@ -140,3 +140,18 @@ test("template text keeps a space before an interpolation and the closing backti
 test("a regex pattern ending in a space keeps it before the closing slash", () => {
   expect(gen("const r = /a /g;", MINIFY)).toMatchInlineSnapshot('"const r=/a /g"');
 });
+
+test("recovered parameter modifiers keep required token separation in minified output", () => {
+  expect(gen(`function f(private x: number) {}`, MINIFY)).toMatchInlineSnapshot(
+    '"function f(private x:number){}"',
+  );
+  expect(gen(`function f(public readonly x: number) {}`, MINIFY)).toMatchInlineSnapshot(
+    '"function f(public readonly x:number){}"',
+  );
+  expect(gen(`function f(@dec private x: number) {}`, MINIFY)).toMatchInlineSnapshot(
+    '"function f(@dec private x:number){}"',
+  );
+  expect(gen(`function f(readonly ...rest: number[]) {}`, MINIFY)).toMatchInlineSnapshot(
+    '"function f(readonly...rest:number[]){}"',
+  );
+});

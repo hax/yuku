@@ -1,8 +1,8 @@
 test/parser/misc/comments
 =========================
-Passed:       59/59 (100.00%)
+Passed:       60/60 (100.00%)
 Failed:       0
-AST mismatch: 0/59
+AST mismatch: 0/60
 
 ✓ test/parser/misc/comments/after-block-not-leaking.js
 ✓ test/parser/misc/comments/array-destructure-mid.js
@@ -99,6 +99,14 @@ error: Expected an expression, but found ';'
 ✓ test/parser/misc/comments/params-leading-line.js
 ✓ test/parser/misc/comments/params-trailing-block.js
 ✓ test/parser/misc/comments/pure-annotation-before-call.js
+✓ test/parser/misc/comments/recovery-parameter-modifiers.ts
+error: A parameter property is only allowed in a constructor implementation
+   |
+ 1 | function between(private /*c*/ readonly x: number) {}
+   |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ 2 | function leading(/*c*/ private x: number) {}
+   |
+
 ✓ test/parser/misc/comments/return-inline-block.js
 ✓ test/parser/misc/comments/return-with-leading-and-trailing.js
 ✓ test/parser/misc/comments/siblings-inline-block-sameline.js
