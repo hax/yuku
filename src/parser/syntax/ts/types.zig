@@ -1012,7 +1012,7 @@ fn parseTypeMember(parser: *Parser) Error!?ast.NodeIndex {
         }
     }
     if (parser.at(.left_bracket) and isIndexSignatureStart(parser)) {
-        return parseIndexSignature(parser, start, .{ .readonly = is_readonly });
+        return parseIndexSignature(parser, start, .{ .readonly = is_readonly }, null);
     }
     return parsePropertyOrMethodSignature(parser, start, is_readonly);
 }
@@ -1077,11 +1077,16 @@ pub const IndexSignatureModifiers = struct {
     static: bool = false,
 };
 
+/// Optional signal: true only on the return path after a real `]` was consumed
+/// and the value-type colon was missing. Every other null path resets/leaves
+/// it false, so callers never infer this from the cursor or a diagnostic.
 pub fn parseIndexSignature(
     parser: *Parser,
     start: u32,
     modifiers: IndexSignatureModifiers,
+    closed_bracket_missing_value_colon: ?*bool,
 ) Error!?ast.NodeIndex {
+    if (closed_bracket_missing_value_colon) |signal| signal.* = false;
     _ = try parser.take(.left_bracket) orelse return null;
 
     const name = try literals.parseBindingIdentifier(parser) orelse return null;
@@ -1103,11 +1108,14 @@ pub fn parseIndexSignature(
         "Expected ']' to close the index signature parameter",
         "Write an index signature as '[key: KeyType]: ValueType'",
     )) return null;
-    if (!parser.at(.colon)) return parser.fail(
-        parser.current_token.span,
-        "An index signature must have a type annotation",
-        .{ .help = "Add a value type, such as '[key: string]: number'" },
-    );
+    if (!parser.at(.colon)) {
+        if (closed_bracket_missing_value_colon) |signal| signal.* = true;
+        return parser.fail(
+            parser.current_token.span,
+            "An index signature must have a type annotation",
+            .{ .help = "Add a value type, such as '[key: string]: number'" },
+        );
+    }
 
     const type_annotation = try parseTypeAnnotation(parser) orelse return null;
     return try parser.finishAt(start, type_annotation, .{ .ts_index_signature = .{

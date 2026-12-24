@@ -316,6 +316,30 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
       expect(agrees(`export default <X/>;`, { lang, analyze: true, semanticErrors: true })).toBeNull();
     }
   });
+
+  test("agrees with WebAssembly on class members after a broken computed name", () => {
+    const sources = [
+      `function f() { class C { *[x: string]() {} tail = 2; } let after = 3; }`,
+      `function f() { class C { *[x: string]() { if (x) { y(); } } tail = { a: 1 }; m() {} } let after = 3; }`,
+      `function f() { class C { *[x: string](): any; tail = 2; } let after = 3; }`,
+      `function f() { class C { @dec(1) @other *[x: string]() {} tail = 2; } let after = 3; }`,
+      `function f() { class C { get [x: string]() { return 1; } set [x: string](v) {} tail = 2; } let after = 3; }`,
+      `function f() { class C { *[x: string]() {} } let after = 3; }`,
+      `function f() { class C { *[x: string() {} tail = 2; } let after = 3; }`,
+      `function f() { class C { *[x: string]: (; tail = 2; } let after = 3; }`,
+      `function f() { class C { *[x: string]<T>() {} tail = 2; } let after = 3; }`,
+      `function f() { class C { *[x: string]<T() {} tail = 2; } let after = 3; }`,
+      `function f() { class C { @dec(import("m")) @other(require("n")) *[x: string]() {} tail = 2; } let after = 3; }`,
+      `class IndexControl { [x: string]: any; }\nclass GeneratorControl { *m() {} *[x]() {} }\nclass AccessorControl { get [x]() { return 1; } set [x](v) {} }`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+  });
 });
 
 test("only runtimes with the node condition load an addon, each from its own package", () => {

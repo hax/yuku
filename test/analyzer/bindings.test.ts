@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { BindingFlags, parse, type SourceFile } from "yuku";
+import { BindingFlags, parse, type SourceFile, walk } from "yuku";
 import { summary } from "./utils/summarize";
 
 function spaces(file: SourceFile, name: string): [value: boolean, type: boolean] {
@@ -723,4 +723,39 @@ describe("value space and type space", () => {
     });
     expect(file.bindings[0]!.has(BindingFlags.ValueModule)).toBe(false);
   });
+});
+
+test("a recovered broken class member keeps the next bindings in their real scopes", () => {
+  const file = parse(
+    `function f() { class C { *[x: string]() {} tail = 2; } let after = 3; }`,
+    { analyze: true, lang: "ts" },
+  );
+  const after = file.bindings.find((binding) => binding.name === "after")!;
+  expect(after.scope.kind).toBe("functionBody");
+  expect(after.scope.parent?.node.type).toBe("FunctionDeclaration");
+  expect((after.scope.parent?.node as { id?: { name?: string } }).id?.name).toBe("f");
+  expect(file.scopes.some((scope) => scope.kind === "class" && scope.node.type === "ClassDeclaration"))
+    .toBe(true);
+});
+
+test("a recovered broken decorated member leaves no ghost decorator records", () => {
+  const file = parse(
+    `function f() { class C { @dec(import("m")) @other(require("n")) *[x: string]() {} tail = 2; } let after = 3; }`,
+    { analyze: true, lang: "ts" },
+  );
+  expect(file.imports).toEqual([]);
+  expect(file.moduleFlags).toEqual({
+    usesRequire: false,
+    usesModule: false,
+    usesExports: false,
+    usesImportMeta: false,
+  });
+  expect(file.references.some((reference) => ["dec", "other", "require"].includes(reference.name))).toBe(false);
+  let decorators = 0;
+  walk(file.program, {
+    enter(node) {
+      if ((node as { type: string }).type === "Decorator") decorators++;
+    },
+  });
+  expect(decorators).toBe(0);
 });
