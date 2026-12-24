@@ -178,11 +178,119 @@
         "implements": [],
         "abstract": false,
         "declare": false
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 105,
+        "end": 112,
+        "expression": {
+          "type": "Identifier",
+          "start": 105,
+          "end": 112,
+          "name": "declare",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 113,
+        "end": 114,
+        "expression": {
+          "type": "Literal",
+          "start": 113,
+          "end": 114,
+          "value": 1,
+          "raw": "1"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 114,
+        "end": 115,
+        "expression": {
+          "type": "Identifier",
+          "start": 114,
+          "end": 115,
+          "name": "x",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 133,
+        "end": 137,
+        "expression": {
+          "type": "Identifier",
+          "start": 133,
+          "end": 137,
+          "name": "type",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 138,
+        "end": 139,
+        "expression": {
+          "type": "Literal",
+          "start": 138,
+          "end": 139,
+          "value": 1,
+          "raw": "1"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 139,
+        "end": 144,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 139,
+          "end": 144,
+          "left": {
+            "type": "Identifier",
+            "start": 139,
+            "end": 140,
+            "name": "x",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "right": {
+            "type": "Literal",
+            "start": 143,
+            "end": 144,
+            "value": 2,
+            "raw": "2"
+          },
+          "operator": "="
+        },
+        "directive": null
       }
     ]
   },
   "comments": [],
   "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found '1'",
+      "path": null,
+      "start": 113,
+      "end": 114,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
     {
       "severity": "error",
       "message": "An identifier or keyword cannot immediately follow a numeric literal",
@@ -191,6 +299,24 @@
       "end": 115,
       "labels": [],
       "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'x'",
+      "path": null,
+      "start": 114,
+      "end": 115,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Expected an identifier, but found '1'",
+      "path": null,
+      "start": 127,
+      "end": 128,
+      "labels": [],
+      "help": "Identifiers start with a letter, '_', or '$'"
     },
     {
       "severity": "error",
@@ -203,12 +329,48 @@
     },
     {
       "severity": "error",
+      "message": "Expected '{' to start the enum body, but found 'x'",
+      "path": null,
+      "start": 128,
+      "end": 129,
+      "labels": [],
+      "help": "Write an enum body as '{ A, B = 1 }'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found '1'",
+      "path": null,
+      "start": 138,
+      "end": 139,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
       "message": "An identifier or keyword cannot immediately follow a numeric literal",
       "path": null,
       "start": 139,
       "end": 140,
       "labels": [],
       "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'x'",
+      "path": null,
+      "start": 139,
+      "end": 140,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "A class declaration without the 'default' modifier must have a name",
+      "path": null,
+      "start": 160,
+      "end": 161,
+      "labels": [],
+      "help": "Add a name after 'class'"
     },
     {
       "severity": "error",
