@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       140/140 (100.00%)
+Passed:       141/141 (100.00%)
 Failed:       0
-AST mismatch: 0/140
+AST mismatch: 0/141
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -82,6 +82,14 @@ error: 'declare' modifier can only appear on a property declaration
    |
    = help: Remove 'declare'
 
+
+✓ test/parser/misc/ts/class-member-boundary.ts
+error: Expected ']' to close the computed property name, but found ':'
+   |
+ 1 | function primary() { class C { *[x: string]() {} tail = 2; } let after = 3; }
+   |                                   ^
+ 2 | function nextMember() { class C { *[x: string]() { if (x) { y(); } } tail = { a: 1 }; m() {} } let after = 3; }
+   |
 
 ✓ test/parser/misc/ts/class-readonly-modifier.ts
 error: 'readonly' modifier can only appear on a property declaration or index signature

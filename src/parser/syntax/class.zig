@@ -186,7 +186,13 @@ fn parseClassBody(parser: *Parser) Error!?ast.NodeIndex {
     defer elements.deinit();
     while (!parser.at(.right_brace) and !parser.at(.eof)) {
         if (try parser.eat(.semicolon) orelse return null) continue;
-        try elements.append(try parseClassElement(parser) orelse return null);
+        var skipped = false;
+        const element = try parseClassElement(parser, &skipped);
+        if (element) |node| {
+            try elements.append(node);
+        } else if (!skipped) {
+            return null;
+        }
     }
 
     if (!try parser.expect(
@@ -197,7 +203,8 @@ fn parseClassBody(parser: *Parser) Error!?ast.NodeIndex {
     return try parser.finish(start, .{ .class_body = .{ .body = try elements.finish() } });
 }
 
-fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
+fn parseClassElement(parser: *Parser, skipped: *bool) Error!?ast.NodeIndex {
+    skipped.* = false;
     const is_ts = parser.tree.isTs();
     const start = parser.current_token.span.start;
     const decorators: ast.IndexRange = if (parser.at(.at))
@@ -212,13 +219,33 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
 
     if (key == .null) modifiers.generator = try parser.eat(.star) orelse return null;
 
-    if (key == .null and is_ts and parser.at(.left_bracket) and ts.isIndexSignatureStart(parser)) {
+    const index_signature_candidate = key == .null and is_ts and parser.at(.left_bracket) and
+        ts.isIndexSignatureStart(parser);
+    if (index_signature_candidate and modifiers.kind == .method and !modifiers.generator) {
         return parseIndexSignatureElement(parser, start, decorators, modifiers);
     }
 
     var computed = false;
     if (key == .null) {
-        key, computed = try object.parsePropertyKey(parser, .class) orelse return null;
+        const nodes_before = parser.tree.nodes.len;
+        const extras_before = parser.tree.extras.items.len;
+        const state_before = parser.state;
+        const parsed_key = try object.parsePropertyKey(parser, .class);
+        if (parsed_key) |result| {
+            key, computed = result;
+        } else {
+            if (index_signature_candidate and
+                (modifiers.generator or modifiers.kind != .method) and
+                try recoverMalformedComputedMember(parser, modifiers))
+            {
+                parser.tree.nodes.shrinkRetainingCapacity(nodes_before);
+                parser.tree.extras.shrinkRetainingCapacity(extras_before);
+                parser.state = state_before;
+                skipped.* = true;
+                return null;
+            }
+            return null;
+        }
     }
 
     if (is_ts) switch (parser.current_token.tag) {
@@ -261,6 +288,62 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
         return parser.failExpected("Expected '(' to start the accessor parameters", .{});
     }
     return parsePropertyDefinition(parser, start, decorators, key, computed, modifiers);
+}
+
+fn recoverMalformedComputedMember(parser: *Parser, modifiers: Modifiers) Error!bool {
+    if (!parser.at(.colon)) return false;
+    const checkpoint = parser.checkpoint();
+    const recovered = recoverMalformedComputedMemberTail(parser, modifiers) catch |err| {
+        parser.rewind(checkpoint);
+        return err;
+    };
+    if (!recovered) {
+        parser.rewind(checkpoint);
+        return false;
+    }
+    return true;
+}
+
+/// `*[x: T]() {}` / `get [x: T]()`（以及无方法体的字段尾）：computed key 的
+/// `]` 缺失在 `:` 处报告后，用既有 type / 参数 / 方法体 / initializer parser
+/// 从已读 `:` 走到该成员自身结尾。只有整套尾部能完整解析才接受；不造 `]`、
+/// 不造 Method，也不替任意类成员猜边界。
+fn recoverMalformedComputedMemberTail(parser: *Parser, modifiers: Modifiers) Error!bool {
+    try parser.advance() orelse return false;
+    _ = try ts.parseType(parser) orelse return false;
+    if (!parser.at(.right_bracket)) return false;
+    try parser.advance() orelse return false;
+
+    if (parser.at(.left_paren) or ts.isAngleOpen(parser.current_token.tag)) {
+        const outer = parser.enterFunction(modifiers.async, modifiers.generator);
+        defer parser.leaveFunction(outer);
+
+        _ = try ts.parseTypeParameters(parser);
+        _ = try functions.parseFormalParameters(
+            parser,
+            .unique_formal_parameters,
+            modifiers.kind == .constructor,
+        ) orelse return false;
+        if (parser.at(.colon)) {
+            _ = try ts.parseReturnTypeAnnotation(parser) orelse return false;
+        }
+        const body = try functions.parseFunctionBody(parser, .optional) orelse return false;
+        if (body == .null) {
+            _ = try parser.eatSemicolon(parser.prev_token_end) orelse return false;
+        }
+        return true;
+    }
+
+    if (parser.at(.colon)) {
+        _ = try ts.parseTypeAnnotation(parser) orelse return false;
+    }
+    if (try parser.eat(.assign) orelse return false) {
+        const outer = parser.enterFunction(false, false);
+        defer parser.leaveFunction(outer);
+        _ = try expressions.parseAssignment(parser) orelse return false;
+    }
+    _ = try parser.eatSemicolon(parser.prev_token_end) orelse return false;
+    return true;
 }
 
 fn parseIndexSignatureElement(

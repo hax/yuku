@@ -1,0 +1,9 @@
+function primary() { class C { *[x: string]() {} tail = 2; } let after = 3; }
+function nextMember() { class C { *[x: string]() { if (x) { y(); } } tail = { a: 1 }; m() {} } let after = 3; }
+function noBody() { class C { *[x: string](): any; tail = 2; } let after = 3; }
+function fieldTail() { class C { *[x: string]: any; tail = 2; } let after = 3; }
+function accessorTail() { class C { get [x: string]() { return 1; } set [x: string](v) {} tail = 2; } let after = 3; }
+function badLast() { class C { *[x: string]() {} } let after = 3; }
+class IndexControl { [x: string]: any; }
+class GeneratorControl { *m() {} *[x]() {} }
+class AccessorControl { get [x]() { return 1; } set [x](v) {} }

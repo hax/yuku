@@ -689,3 +689,16 @@ describe("value space and type space", () => {
     expect(file.bindings[0]!.has(BindingFlags.ValueModule)).toBe(false);
   });
 });
+
+test("a recovered broken class member keeps the next bindings in their real scopes", () => {
+  const file = parse(
+    `function f() { class C { *[x: string]() {} tail = 2; } let after = 3; }`,
+    { analyze: true, lang: "ts" },
+  );
+  const after = file.bindings.find((binding) => binding.name === "after")!;
+  expect(after.scope.kind).toBe("functionBody");
+  expect(after.scope.parent?.node.type).toBe("FunctionDeclaration");
+  expect((after.scope.parent?.node as { id?: { name?: string } }).id?.name).toBe("f");
+  expect(file.scopes.some((scope) => scope.kind === "class" && scope.node.type === "ClassDeclaration"))
+    .toBe(true);
+});
