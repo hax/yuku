@@ -1,0 +1,56 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 89,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": []
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " TSX 表达式容器用同一条数字后缀规则",
+      "start": 0,
+      "end": 22
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 32,
+      "end": 35,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Expected '}' to close the JSX expression, but found 'abc'",
+      "path": null,
+      "start": 32,
+      "end": 35,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 56,
+      "end": 59,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 74,
+      "end": 75,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    }
+  ]
+}

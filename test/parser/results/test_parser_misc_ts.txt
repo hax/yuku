@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       134/134 (100.00%)
+Passed:       139/139 (100.00%)
 Failed:       0
-AST mismatch: 0/134
+AST mismatch: 0/139
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -432,14 +432,14 @@ error: Octal literals are not allowed in strict mode
 
 
 ✓ test/parser/misc/ts/lookahead-keyword-lexical-error.ts
-error: An identifier or keyword cannot immediately follow a numeric literal
+error: Expected ';' after the statement, but found '1'
    |
  6 | 
  7 | declare 1x
-   |          ^
+   |         ^
  8 | const enum 1x {}
    |
-   = help: Add a space between the number and the identifier
+   = help: Add ';' or a line break before it
 
 
 ✓ test/parser/misc/ts/missing-variable-initializer.ts
@@ -472,6 +472,61 @@ error: A namespace declaration requires a body
 
 
 ✓ test/parser/misc/ts/new-expression-non-null-callee.ts
+✓ test/parser/misc/ts/numeric-suffix-ambient.module.d.ts
+error: An identifier or keyword cannot immediately follow a numeric literal
+   |
+ 1 | // .d.ts 文件用同一条数字后缀规则
+ 2 | export type T = 123abc;
+   |                    ^^^
+ 3 | export declare const n: 123nfoo;
+   |
+   = help: Add a space between the number and the identifier
+
+
+✓ test/parser/misc/ts/numeric-suffix-malformed.ts
+error: An identifier or keyword cannot immediately follow a numeric literal
+   |
+ 1 | // 坏转义后缀：局部诊断/恢复允许与父不同，后续声明必须保住
+ 2 | 123a\u00Q1; const after=2;
+   |    ^
+ 3 | 0x1aZ\u00Q1; const after=2;
+   |
+   = help: Add a space between the number and the identifier
+
+
+✓ test/parser/misc/ts/numeric-suffix-trivia.ts
+error: An identifier or keyword cannot immediately follow a numeric literal
+   |
+ 1 | // U+2028 / U+2029 / NBSP 是数字间的合法 trivia，后面的数字后缀仍独立恢复
+ 2 | 1 123abc;
+   |      ^^^
+ 3 | 1 123abc;
+   |
+   = help: Add a space between the number and the identifier
+
+
+✓ test/parser/misc/ts/numeric-suffix-tsx.tsx
+error: An identifier or keyword cannot immediately follow a numeric literal
+   |
+ 1 | // TSX 表达式容器用同一条数字后缀规则
+ 2 | <div>{123abc}</div>;
+   |          ^^^
+ 3 | <div a={123nfoo} />;
+   |
+   = help: Add a space between the number and the identifier
+
+
+✓ test/parser/misc/ts/numeric-suffix.ts
+error: An identifier or keyword cannot immediately follow a numeric literal
+   |
+ 2 | // 十进制后缀在整段标识符上报 TS1351；语句/列表仍走各自的通用边界。
+ 3 | 123abc;
+   |    ^^^
+ 4 | const x = 123abc;
+   |
+   = help: Add a space between the number and the identifier
+
+
 ✓ test/parser/misc/ts/optional-chain-call-fused-angle.ts
 ✓ test/parser/misc/ts/optional-chain-instantiation-fused-angle.ts
 ✓ test/parser/misc/ts/parameter-pattern-decorators.ts

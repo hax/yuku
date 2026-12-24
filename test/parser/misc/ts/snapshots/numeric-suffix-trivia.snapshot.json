@@ -1,0 +1,251 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 103,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExpressionStatement",
+        "start": 54,
+        "end": 55,
+        "expression": {
+          "type": "Literal",
+          "start": 54,
+          "end": 55,
+          "value": 1,
+          "raw": "1"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 56,
+        "end": 59,
+        "expression": {
+          "type": "Literal",
+          "start": 56,
+          "end": 59,
+          "value": 123,
+          "raw": "123"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 59,
+        "end": 63,
+        "expression": {
+          "type": "Identifier",
+          "start": 59,
+          "end": 62,
+          "name": "abc",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 64,
+        "end": 65,
+        "expression": {
+          "type": "Literal",
+          "start": 64,
+          "end": 65,
+          "value": 1,
+          "raw": "1"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 66,
+        "end": 69,
+        "expression": {
+          "type": "Literal",
+          "start": 66,
+          "end": 69,
+          "value": 123,
+          "raw": "123"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 69,
+        "end": 73,
+        "expression": {
+          "type": "Identifier",
+          "start": 69,
+          "end": 72,
+          "name": "abc",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 74,
+        "end": 77,
+        "expression": {
+          "type": "Literal",
+          "start": 74,
+          "end": 77,
+          "value": 123,
+          "raw": "123"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 78,
+        "end": 81,
+        "expression": {
+          "type": "Literal",
+          "start": 78,
+          "end": 81,
+          "value": 456,
+          "raw": "456"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 81,
+        "end": 85,
+        "expression": {
+          "type": "Identifier",
+          "start": 81,
+          "end": 84,
+          "name": "abc",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 86,
+        "end": 87,
+        "expression": {
+          "type": "Literal",
+          "start": 86,
+          "end": 87,
+          "value": 1,
+          "raw": "1"
+        },
+        "directive": null
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 88,
+        "end": 102,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 94,
+            "end": 101,
+            "id": {
+              "type": "Identifier",
+              "start": 94,
+              "end": 99,
+              "name": "after",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 100,
+              "end": 101,
+              "value": 2,
+              "raw": "2"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " U+2028 / U+2029 / NBSP 是数字间的合法 trivia，后面的数字后缀仍独立恢复",
+      "start": 0,
+      "end": 53
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 59,
+      "end": 62,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'abc'",
+      "path": null,
+      "start": 59,
+      "end": 62,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 69,
+      "end": 72,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'abc'",
+      "path": null,
+      "start": 69,
+      "end": 72,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found '456'",
+      "path": null,
+      "start": 78,
+      "end": 81,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 81,
+      "end": 84,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'abc'",
+      "path": null,
+      "start": 81,
+      "end": 84,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    }
+  ]
+}
