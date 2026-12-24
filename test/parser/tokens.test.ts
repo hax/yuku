@@ -175,4 +175,63 @@ describe("tokens", () => {
     expect(parse(bytes).program).toEqual(parse(source).program);
     expect(values(list(bytes))).toEqual(values(list(source)));
   });
+
+  test("a TypeScript numeric suffix is read as its own token", () => {
+    const cases: [string, string[], string[]][] = [
+      ["123abc;", ["123", "abc", ";"], ["NumericLiteral", "Identifier", "Semicolon"]],
+      ["123nfoo;", ["123n", "foo", ";"], ["BigintLiteral", "Identifier", "Semicolon"]],
+      ["0x10k;", ["0x10", "k", ";"], ["HexLiteral", "Identifier", "Semicolon"]],
+      ["01z;", ["01", "z", ";"], ["OctalLiteral", "Identifier", "Semicolon"]],
+      ["123π;", ["123", "π", ";"], ["NumericLiteral", "Identifier", "Semicolon"]],
+      ["123in x;", ["123", "in", "x", ";"], ["NumericLiteral", "In", "Identifier", "Semicolon"]],
+      ["0x1in obj;", ["0x1", "in", "obj", ";"], ["HexLiteral", "In", "Identifier", "Semicolon"]],
+    ];
+    for (const [source, texts, kinds] of cases) {
+      const tokens = list(source, { lang: "ts" });
+      expect(values(tokens), source).toEqual(texts);
+      expect(tags(tokens), source).toEqual(kinds);
+    }
+    expect(spans(list("123abc;", { lang: "ts" }))).toEqual([
+      [0, 3],
+      [3, 6],
+      [6, 7],
+    ]);
+  });
+
+  test("tokens on and off keep the same numeric suffix diagnostics", () => {
+    for (const source of [
+      "123abc;",
+      "const x = 123abc;",
+      "f(123abc);",
+      "123nfoo;",
+      "0x10k;",
+      "01z;",
+      "123in x;",
+      "0x1in obj;",
+      "0b1as number;",
+      "0o7instanceof C;",
+      "0x10nin obj;",
+      "123\\u0061bc;",
+    ]) {
+      const withTokens = parse(source, { lang: "ts", tokens: true });
+      const withoutTokens = parse(source, { lang: "ts" });
+      expect(withoutTokens.diagnostics, source).toEqual(withTokens.diagnostics);
+    }
+  });
+
+  test("JavaScript keeps the numeric suffix lexical error and drops the number", () => {
+    for (const [source, texts] of [
+      ["123abc;", ["abc", ";"]],
+      ["0x10k;", ["k", ";"]],
+      ["01z;", ["z", ";"]],
+      ["123nfoo;", ["foo", ";"]],
+    ] as const) {
+      const file = parse(source, { tokens: true });
+      expect(file.diagnostics, source).toHaveLength(1);
+      expect(file.diagnostics[0]!.message, source).toBe(
+        "An identifier or keyword cannot immediately follow a numeric literal",
+      );
+      expect(values(file.tokens), source).toEqual([...texts]);
+    }
+  });
 });

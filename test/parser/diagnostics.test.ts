@@ -225,3 +225,208 @@ describe("await operand recovery", () => {
     }
   });
 });
+
+describe("numeric suffix recovery", () => {
+  const numeric =
+    "An identifier or keyword cannot immediately follow a numeric literal";
+  const ts: ParseOptions = { lang: "ts", sourceType: "script" };
+
+  test("a TypeScript suffix reports TS1351 over the whole identifier", () => {
+    for (const [source, start, end] of [
+      ["123abc;", 3, 6],
+      ["123nfoo;", 4, 7],
+      ["1e3foo;", 3, 6],
+      ["1.2foo;", 3, 6],
+      [".5foo;", 2, 5],
+      ["123.abc;", 4, 7],
+      ["123π;", 3, 4],
+      ["123in x;", 3, 5],
+    ] as const) {
+      const file = parse(source, ts);
+      const suffix = file.diagnostics.find((diagnostic) => diagnostic.message === numeric);
+      expect(suffix, source).toBeDefined();
+      expect([suffix!.start, suffix!.end], source).toEqual([start, end]);
+    }
+  });
+
+  test("the parser's own separator diagnostic stays beside TS1351", () => {
+    const file = parse("123abc;", ts);
+    expect(file.diagnostics.map((d) => [d.message, d.start, d.end])).toEqual([
+      [numeric, 3, 6],
+      ["Expected ';' after the statement, but found 'abc'", 3, 6],
+    ]);
+  });
+
+  test("a radix or legacy suffix keeps the number without TS1351", () => {
+    for (const [source, start, end, found] of [
+      ["0x10k;", 4, 5, "k"],
+      ["01z;", 2, 3, "z"],
+      ["01n;", 2, 3, "n"],
+      ["08n;", 2, 3, "n"],
+      ["0x10nfoo;", 5, 8, "foo"],
+      ["0x10π;", 4, 5, "π"],
+    ] as const) {
+      const file = parse(source, ts);
+      expect(file.diagnostics.map((d) => [d.message, d.start, d.end]), source).toEqual([
+        [numeric, start, start + 1],
+        [`Expected ';' after the statement, but found '${found}'`, start, end],
+      ]);
+    }
+  });
+
+  test("an escaped suffix is a token boundary without TS1351", () => {
+    const source = "123\\u0061bc;";
+    const file = parse(source, ts);
+    expect(file.diagnostics.map((d) => [d.message, d.start, d.end])).toEqual([
+      [numeric, 3, 4],
+      ["Expected ';' after the statement, but found '\\u0061bc'", 3, 11],
+    ]);
+  });
+
+  test("a radix or legacy operator suffix is not silently accepted", () => {
+    for (const [source, at] of [
+      ["0x1in obj;", 3],
+      ["0b1as number;", 3],
+      ["0o7instanceof C;", 3],
+      ["0x10nin obj;", 5],
+      ["01in obj;", 2],
+      ["08instanceof C;", 2],
+    ] as const) {
+      const file = parse(source, ts);
+      expect(file.diagnostics.map((d) => [d.message, d.start, d.end]), source).toEqual([
+        [numeric, at, at + 1],
+      ]);
+      // 数字和后缀都保住，后缀按正常 keyword 参与二元表达式
+      expect(file.program.body, source).toHaveLength(1);
+      expect(file.program.body[0]!.type, source).toBe("ExpressionStatement");
+    }
+    const escaped = parse("0x1\\u0069n obj;", ts);
+    expect(escaped.diagnostics.map((d) => [d.message, d.start, d.end])).toEqual([
+      [numeric, 3, 4],
+      ["Keywords cannot contain escape characters", 3, 10],
+    ]);
+  });
+
+  test("a separated operator is still a legal expression", () => {
+    for (const source of [
+      "0x10 in obj;",
+      "0b11 as number;",
+      "0o7 instanceof C;",
+      "0x10n in obj;",
+      "123 in obj;",
+      "123 as number;",
+      "123 instanceof C;",
+    ]) {
+      expect(parse(source, ts).diagnostics, source).toEqual([]);
+    }
+  });
+
+  test("strict and module keep the number's own diagnostics", () => {
+    const module = (source: string) =>
+      parse(source, { path: "input.module.ts", sourceType: "module", semanticErrors: true });
+    const octal = module("01in obj;");
+    expect(octal.diagnostics.map((d) => [d.message, d.start, d.end])).toEqual([
+      [numeric, 2, 3],
+      ["Octal literals are not allowed in strict mode", 0, 2],
+    ]);
+    const leading = module("08instanceof C;");
+    expect(leading.diagnostics.map((d) => [d.message, d.start, d.end])).toEqual([
+      [numeric, 2, 3],
+      ["Decimals with leading zeros are not allowed in strict mode", 0, 2],
+    ]);
+    // TS script 里 01in 不是合法表达式，原词法错误保留；非 strict 没有 octal
+    const script = parse("01in obj;", ts);
+    expect(script.diagnostics.map((d) => [d.message, d.start, d.end])).toEqual([
+      [numeric, 2, 3],
+    ]);
+  });
+
+  test("Unicode suffixes classify by the number, escape suffixes keep the lexical error", () => {
+    for (const [source, start, end] of [
+      ["123πx;", 3, 5],
+      ["123nπx;", 4, 6],
+    ] as const) {
+      const file = parse(source, ts);
+      expect(file.diagnostics.map((d) => [d.message, d.start, d.end]), source).toEqual([
+        [numeric, start, end],
+        ["Expected ';' after the statement, but found 'πx'", start, end],
+      ]);
+    }
+    for (const [source, start, end, found] of [
+      ["0x1πx;", 3, 5, "πx"],
+      ["01πx;", 2, 4, "πx"],
+      ["123n\\u0061x;", 4, 11, "\\u0061x"],
+    ] as const) {
+      const file = parse(source, ts);
+      expect(file.diagnostics.map((d) => [d.message, d.start, d.end]), source).toEqual([
+        [numeric, start, start + 1],
+        [`Expected ';' after the statement, but found '${found}'`, start, end],
+      ]);
+    }
+  });
+
+  test("speculation and type arguments report TS1351 once", () => {
+    for (const [source, start, end] of [
+      ["(a = 123abc) => a;", 8, 11],
+      ["(a = 123abc) + 1;", 8, 11],
+      ["f<123abc>(x);", 5, 8],
+      ["type T = 123abc;", 12, 15],
+    ] as const) {
+      const file = parse(source, ts);
+      const suffix = file.diagnostics.filter((diagnostic) => diagnostic.message === numeric);
+      expect(suffix.map((diagnostic) => [diagnostic.start, diagnostic.end]), source).toEqual([
+        [start, end],
+      ]);
+    }
+  });
+
+  test("JavaScript and JSX keep the lexical error and the dropped number", () => {
+    for (const path of ["input.js", "input.jsx"]) {
+      const file = parse("const x = 123abc;", { path, sourceType: "script" });
+      expect(file.diagnostics.map((d) => [d.message, d.start, d.end]), path).toEqual([
+        [numeric, 13, 14],
+      ]);
+    }
+    // JavaScript 目前本来就把非 ASCII 后缀拆成两个 token，只是不报 TS1351
+    const unicode = parse("123π;", { path: "input.js", sourceType: "script" });
+    expect(unicode.diagnostics.map((d) => [d.message, d.start, d.end])).toEqual([
+      ["Expected ';' after the statement, but found 'π'", 3, 4],
+    ]);
+  });
+
+  test("legal numbers and malformed numbers keep their existing behavior", () => {
+    for (const source of [
+      "1; 0x10; 0o17; 0b11n; 1_000; 1n;",
+      "1_0e1_0; 1e+10; 1e-10; 123.5;",
+      "0x10n; 0b11n; 0o17n; 1_000n;",
+      "123..toString(); 123 .toString(); 0x10.toString(); 0b10.toString(); 01.toString();",
+      "123n.toString(); 123?.toString(); 0x10?.toString(); 123n?.toString(); 123??x;",
+    ]) {
+      expect(parse(source, ts).diagnostics, source).toEqual([]);
+    }
+    for (const source of [
+      "1__0;",
+      "1_;",
+      "1_.0;",
+      "1._0;",
+      "1e_2;",
+      "1e+_2;",
+      "0x_10;",
+      "1e3n;",
+      "1.2n;",
+    ]) {
+      const file = parse(source, ts);
+      expect(file.diagnostics.length, source).toBeGreaterThan(0);
+      expect(
+        file.diagnostics.some((diagnostic) => diagnostic.message === numeric),
+        source,
+      ).toBe(false);
+    }
+    // 无效转义没有形成标识符后缀，仍报原来的词法错误
+    for (const source of ["123\\x61;", "123\\a;"]) {
+      const file = parse(source, ts);
+      expect(file.diagnostics[0]!.message, source).toBe(numeric);
+      expect([file.diagnostics[0]!.start, file.diagnostics[0]!.end], source).toEqual([3, 4]);
+    }
+  });
+});

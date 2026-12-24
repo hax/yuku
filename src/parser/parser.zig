@@ -101,6 +101,7 @@ pub const Parser = struct {
             self.tree.source_type,
             self.options.comments != .none,
         );
+        self.lexer.recover_numeric_suffix = self.tree.isTs();
         self.lexer.setFastOpen(!collect_tokens);
 
         // ScriptBody is [~Yield, ~Await, ~Return], ModuleItemList is [+Await], and a
@@ -294,7 +295,35 @@ pub const Parser = struct {
             try self.reportLexicalError(@errorCast(e));
             return false;
         };
+        if (self.lexer.state.numeric_suffix == .report_decimal or
+            self.lexer.state.numeric_suffix == .report_other)
+        {
+            try self.reportNumericSuffix(out.span);
+        }
         return true;
+    }
+
+    noinline fn reportNumericSuffix(self: *Parser, suffix: ast.Span) Error!void {
+        @branchHint(.cold);
+        const decimal = self.lexer.state.numeric_suffix == .report_decimal;
+        self.lexer.state.numeric_suffix = .none;
+        const kind = error.IdentifierAfterNumericLiteral;
+        // 十进制后缀整段报 TS1351；其他后缀沿用原来词法错误的位置（后缀首字符）
+        // 和 code 0。parser 之后是否还会报缺分隔符由它自己的通用边界决定。
+        const span: ast.Span = if (decimal) suffix else .{
+            .start = suffix.start,
+            .end = if (suffix.start == self.source.len)
+                suffix.start
+            else if (util.Utf.codePointAt(self.source, suffix.start)) |code_point|
+                suffix.start + code_point.len
+            else |_|
+                suffix.start + 1,
+        };
+        try self.report(span, lexer.getLexicalErrorMessage(kind), .{
+            .help = lexer.getLexicalErrorHelp(kind),
+            .layer = .lexical,
+            .code = if (decimal) 1351 else 0,
+        });
     }
 
     pub inline fn take(self: *Parser, comptime tag: TokenTag) Error!?u32 {
@@ -414,6 +443,7 @@ pub const Parser = struct {
             self.parser.lexer.state = self.state;
             self.parser.lexer.cursor = self.cursor;
             self.parser.lexer.comments.shrinkRetainingCapacity(self.comments_len);
+            self.parser.lexer.updateFast();
         }
     };
 
@@ -679,7 +709,7 @@ pub const Parser = struct {
 
     fn recoverNextToken(self: *Parser) Error!Token {
         while (true) {
-            return self.lexer.nextToken() catch |e| {
+            const token = self.lexer.nextToken() catch |e| {
                 if (e == error.OutOfMemory) return error.OutOfMemory;
                 if (self.lexer.cursor < self.source.len) {
                     self.lexer.cursor += 1;
@@ -688,6 +718,12 @@ pub const Parser = struct {
                 }
                 continue;
             };
+            if (self.lexer.state.numeric_suffix == .report_decimal or
+                self.lexer.state.numeric_suffix == .report_other)
+            {
+                try self.reportNumericSuffix(token.span);
+            }
+            return token;
         }
     }
 
