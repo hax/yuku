@@ -1,0 +1,855 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 389,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 0,
+        "end": 27,
+        "id": {
+          "type": "Identifier",
+          "start": 10,
+          "end": 12,
+          "name": "I1",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 21,
+            "end": 24,
+            "expression": {
+              "type": "ParenthesizedExpression",
+              "start": 21,
+              "end": 24,
+              "expression": {
+                "type": "Identifier",
+                "start": 22,
+                "end": 23,
+                "name": "A",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              }
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 25,
+          "end": 27,
+          "body": []
+        },
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 28,
+        "end": 57,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 34,
+          "end": 36,
+          "name": "C1",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 55,
+          "end": 57,
+          "body": []
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [
+          {
+            "type": "TSClassImplements",
+            "start": 48,
+            "end": 54,
+            "expression": {
+              "type": "ParenthesizedExpression",
+              "start": 48,
+              "end": 54,
+              "expression": {
+                "type": "MemberExpression",
+                "start": 49,
+                "end": 53,
+                "object": {
+                  "type": "Identifier",
+                  "start": 49,
+                  "end": 51,
+                  "name": "ns",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "property": {
+                  "type": "Identifier",
+                  "start": 52,
+                  "end": 53,
+                  "name": "A",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "computed": false,
+                "optional": false
+              }
+            },
+            "typeArguments": null
+          }
+        ],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 58,
+        "end": 88,
+        "id": {
+          "type": "Identifier",
+          "start": 68,
+          "end": 70,
+          "name": "I2",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 79,
+            "end": 85,
+            "expression": {
+              "type": "ParenthesizedExpression",
+              "start": 79,
+              "end": 85,
+              "expression": {
+                "type": "TSInstantiationExpression",
+                "start": 80,
+                "end": 84,
+                "expression": {
+                  "type": "Identifier",
+                  "start": 80,
+                  "end": 81,
+                  "name": "A",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "typeArguments": {
+                  "type": "TSTypeParameterInstantiation",
+                  "start": 81,
+                  "end": 84,
+                  "params": [
+                    {
+                      "type": "TSTypeReference",
+                      "start": 82,
+                      "end": 83,
+                      "typeName": {
+                        "type": "Identifier",
+                        "start": 82,
+                        "end": 83,
+                        "name": "T",
+                        "decorators": [],
+                        "optional": false,
+                        "typeAnnotation": null
+                      },
+                      "typeArguments": null
+                    }
+                  ]
+                }
+              }
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 86,
+          "end": 88,
+          "body": []
+        },
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 89,
+        "end": 119,
+        "id": {
+          "type": "Identifier",
+          "start": 99,
+          "end": 101,
+          "name": "I3",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 110,
+            "end": 116,
+            "expression": {
+              "type": "ParenthesizedExpression",
+              "start": 110,
+              "end": 113,
+              "expression": {
+                "type": "Identifier",
+                "start": 111,
+                "end": 112,
+                "name": "A",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              }
+            },
+            "typeArguments": {
+              "type": "TSTypeParameterInstantiation",
+              "start": 113,
+              "end": 116,
+              "params": [
+                {
+                  "type": "TSTypeReference",
+                  "start": 114,
+                  "end": 115,
+                  "typeName": {
+                    "type": "Identifier",
+                    "start": 114,
+                    "end": 115,
+                    "name": "T",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "typeArguments": null
+                }
+              ]
+            }
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 117,
+          "end": 119,
+          "body": []
+        },
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 120,
+        "end": 150,
+        "id": {
+          "type": "Identifier",
+          "start": 130,
+          "end": 132,
+          "name": "I4",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 141,
+            "end": 147,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 141,
+              "end": 147,
+              "object": {
+                "type": "ParenthesizedExpression",
+                "start": 141,
+                "end": 145,
+                "expression": {
+                  "type": "Identifier",
+                  "start": 142,
+                  "end": 144,
+                  "name": "ns",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                }
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 146,
+                "end": 147,
+                "name": "A",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "computed": false,
+              "optional": false
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 148,
+          "end": 150,
+          "body": []
+        },
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 151,
+        "end": 183,
+        "id": {
+          "type": "Identifier",
+          "start": 161,
+          "end": 163,
+          "name": "I5",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 172,
+            "end": 180,
+            "expression": {
+              "type": "ParenthesizedExpression",
+              "start": 172,
+              "end": 180,
+              "expression": {
+                "type": "MemberExpression",
+                "start": 173,
+                "end": 179,
+                "object": {
+                  "type": "Identifier",
+                  "start": 174,
+                  "end": 176,
+                  "name": "ns",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "property": {
+                  "type": "Identifier",
+                  "start": 178,
+                  "end": 179,
+                  "name": "A",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "computed": false,
+                "optional": false
+              }
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 181,
+          "end": 183,
+          "body": []
+        },
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 184,
+        "end": 229,
+        "id": {
+          "type": "Identifier",
+          "start": 194,
+          "end": 196,
+          "name": "I6",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 205,
+            "end": 215,
+            "expression": {
+              "type": "UnaryExpression",
+              "start": 206,
+              "end": 214,
+              "operator": "typeof",
+              "prefix": true,
+              "argument": {
+                "type": "Identifier",
+                "start": 213,
+                "end": 214,
+                "name": "A",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              }
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 216,
+          "end": 229,
+          "body": [
+            {
+              "type": "TSPropertySignature",
+              "start": 218,
+              "end": 227,
+              "key": {
+                "type": "Identifier",
+                "start": 218,
+                "end": 219,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 219,
+                "end": 227,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 221,
+                  "end": 227
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 230,
+        "end": 259,
+        "id": {
+          "type": "Identifier",
+          "start": 240,
+          "end": 242,
+          "name": "I7",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 251,
+            "end": 256,
+            "expression": {
+              "type": "SequenceExpression",
+              "start": 252,
+              "end": 255,
+              "expressions": [
+                {
+                  "type": "Identifier",
+                  "start": 252,
+                  "end": 253,
+                  "name": "a",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                {
+                  "type": "Identifier",
+                  "start": 254,
+                  "end": 255,
+                  "name": "b",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                }
+              ]
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 257,
+          "end": 259,
+          "body": []
+        },
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 260,
+        "end": 295,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 266,
+          "end": 268,
+          "name": "C2",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 293,
+          "end": 295,
+          "body": []
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [
+          {
+            "type": "TSClassImplements",
+            "start": 280,
+            "end": 292,
+            "expression": {
+              "type": "CallExpression",
+              "start": 281,
+              "end": 291,
+              "callee": {
+                "type": "Identifier",
+                "start": 281,
+                "end": 289,
+                "name": "makeBase",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "arguments": [],
+              "optional": false,
+              "typeArguments": null
+            },
+            "typeArguments": null
+          }
+        ],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 296,
+        "end": 326,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 302,
+          "end": 304,
+          "name": "C3",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 324,
+          "end": 326,
+          "body": []
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [
+          {
+            "type": "TSClassImplements",
+            "start": 316,
+            "end": 323,
+            "expression": {
+              "type": "ChainExpression",
+              "start": 317,
+              "end": 322,
+              "expression": {
+                "type": "MemberExpression",
+                "start": 317,
+                "end": 322,
+                "object": {
+                  "type": "Identifier",
+                  "start": 317,
+                  "end": 319,
+                  "name": "ns",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "property": {
+                  "type": "Identifier",
+                  "start": 321,
+                  "end": 322,
+                  "name": "B",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "computed": false,
+                "optional": true
+              }
+            },
+            "typeArguments": null
+          }
+        ],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 327,
+        "end": 355,
+        "id": {
+          "type": "Identifier",
+          "start": 337,
+          "end": 339,
+          "name": "I8",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 348,
+            "end": 352,
+            "expression": {
+              "type": "Literal",
+              "start": 348,
+              "end": 352,
+              "value": "(RegExp) /re/",
+              "raw": "/re/",
+              "regex": {
+                "pattern": "re",
+                "flags": ""
+              }
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 353,
+          "end": 355,
+          "body": []
+        },
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 356,
+        "end": 388,
+        "id": {
+          "type": "Identifier",
+          "start": 366,
+          "end": 368,
+          "name": "I9",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 377,
+            "end": 385,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 377,
+              "end": 385,
+              "object": {
+                "type": "TSInstantiationExpression",
+                "start": 378,
+                "end": 382,
+                "expression": {
+                  "type": "Identifier",
+                  "start": 378,
+                  "end": 379,
+                  "name": "A",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "typeArguments": {
+                  "type": "TSTypeParameterInstantiation",
+                  "start": 379,
+                  "end": 382,
+                  "params": [
+                    {
+                      "type": "TSTypeReference",
+                      "start": 380,
+                      "end": 381,
+                      "typeName": {
+                        "type": "Identifier",
+                        "start": 380,
+                        "end": 381,
+                        "name": "T",
+                        "decorators": [],
+                        "optional": false,
+                        "typeAnnotation": null
+                      },
+                      "typeArguments": null
+                    }
+                  ]
+                }
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 384,
+                "end": 385,
+                "name": "B",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "computed": false,
+              "optional": false
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 386,
+          "end": 388,
+          "body": []
+        },
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 21,
+      "end": 24,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "A class can only implement an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 48,
+      "end": 54,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 79,
+      "end": 85,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 110,
+      "end": 116,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 141,
+      "end": 147,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 172,
+      "end": 180,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 205,
+      "end": 215,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 251,
+      "end": 256,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "A class can only implement an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 280,
+      "end": 292,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "A class can only implement an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 316,
+      "end": 323,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 348,
+      "end": 352,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 377,
+      "end": 385,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    }
+  ]
+}

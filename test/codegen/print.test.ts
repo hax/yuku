@@ -300,6 +300,45 @@ test("an async function as a new callee or class heritage prints without parens"
   `);
 });
 
+test("a misplaced heritage expression prints and reparses", () => {
+  for (const [source, printed] of [
+    ["interface I extends makeBase() { x: number }", "interface I extends makeBase() {\n  x: number;\n}"],
+    ["class C implements ns?.B { m() {} }", "class C implements ns?.B {\n  m() {}\n}"],
+    ["interface I extends (typeof A) { x: number }", "interface I extends (typeof A) {\n  x: number;\n}"],
+    ["interface I extends /re/ {}", "interface I extends /re/ {}"],
+  ] as const) {
+    expect(gen(source)).toBe(printed);
+    expect(parse(printed, { lang: "ts" }).program.body).toHaveLength(1);
+  }
+});
+
+test("a recovered heritage expression keeps only required parentheses when printing without parens", () => {
+  const parseOptions: ParseOptions = { lang: "ts", preserveParens: false };
+  for (const [source, printed] of [
+    ["interface I extends (A) {}", "interface I extends (A) {}"],
+    ["class C implements (ns.A) {}", "class C implements (ns.A) {}"],
+    ["interface I extends (A<T>) {}", "interface I extends (A<T>) {}"],
+    ["interface I extends (A)<T> {}", "interface I extends (A)<T> {}"],
+    ["interface I extends (ns).A {}", "interface I extends (ns).A {}"],
+    ["interface I extends ((ns).A) {}", "interface I extends (ns.A) {}"],
+    ["interface I extends ((A)) {}", "interface I extends (A) {}"],
+    ["interface I extends (A<T>).B {}", "interface I extends (A<T>).B {}"],
+    ["interface I extends (typeof A) { x: number }", "interface I extends (typeof A) {\n  x: number;\n}"],
+    ["interface I extends (a,b) {}", "interface I extends (a, b) {}"],
+    ["class C implements (makeBase()) {}", "class C implements makeBase() {}"],
+    ["class C implements (ns?.B) {}", "class C implements ns?.B {}"],
+    ["interface I extends (/re/) {}", "interface I extends /re/ {}"],
+  ] as const) {
+    const parsed = parse(source, parseOptions);
+    expect(print(parsed.program).code).toBe(printed);
+    const reparsed = parse(printed, parseOptions);
+    expect(reparsed.program.body).toHaveLength(1);
+    expect(reparsed.diagnostics.map((d) => d.message)).toEqual(
+      parsed.diagnostics.map((d) => d.message),
+    );
+  }
+});
+
 test("an `in` inside a for-init arrow body or yield keeps its parens", () => {
   const source = [
     "for (let f = () => (a in b); ; );",
