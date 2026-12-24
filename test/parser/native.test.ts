@@ -306,7 +306,7 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
       `function f() { class C { *[x: string]() {} tail = 2; } let after = 3; }`,
       `function f() { class C { *[x: string]() { if (x) { y(); } } tail = { a: 1 }; m() {} } let after = 3; }`,
       `function f() { class C { *[x: string](): any; tail = 2; } let after = 3; }`,
-      `function f() { class C { *[x: string]: any; tail = 2; } let after = 3; }`,
+      `function f() { class C { @dec(1) @other *[x: string]() {} tail = 2; } let after = 3; }`,
       `function f() { class C { get [x: string]() { return 1; } set [x: string](v) {} tail = 2; } let after = 3; }`,
       `function f() { class C { *[x: string]() {} } let after = 3; }`,
       `class IndexControl { [x: string]: any; }\nclass GeneratorControl { *m() {} *[x]() {} }\nclass AccessorControl { get [x]() { return 1; } set [x](v) {} }`,

@@ -207,6 +207,9 @@ fn parseClassElement(parser: *Parser, skipped: *bool) Error!?ast.NodeIndex {
     skipped.* = false;
     const is_ts = parser.tree.isTs();
     const start = parser.current_token.span.start;
+    const member_nodes_before = parser.tree.nodes.len;
+    const member_extras_before = parser.tree.extras.items.len;
+    const member_state_before = parser.state;
     const decorators: ast.IndexRange = if (parser.at(.at))
         try parseDecorators(parser, .empty) orelse return null
     else
@@ -221,31 +224,25 @@ fn parseClassElement(parser: *Parser, skipped: *bool) Error!?ast.NodeIndex {
 
     const index_signature_candidate = key == .null and is_ts and parser.at(.left_bracket) and
         ts.isIndexSignatureStart(parser);
-    if (index_signature_candidate and modifiers.kind == .method and !modifiers.generator) {
-        return parseIndexSignatureElement(parser, start, decorators, modifiers);
+    if (index_signature_candidate) {
+        if (try parseIndexSignatureElement(parser, start, decorators, modifiers)) |node| {
+            return node;
+        }
+        if (modifiers.generator or modifiers.kind != .method) {
+            if (try recoverMalformedComputedMember(parser, modifiers)) {
+                parser.tree.nodes.shrinkRetainingCapacity(member_nodes_before);
+                parser.tree.extras.shrinkRetainingCapacity(member_extras_before);
+                parser.state = member_state_before;
+                skipped.* = true;
+                return null;
+            }
+        }
+        return null;
     }
 
     var computed = false;
     if (key == .null) {
-        const nodes_before = parser.tree.nodes.len;
-        const extras_before = parser.tree.extras.items.len;
-        const state_before = parser.state;
-        const parsed_key = try object.parsePropertyKey(parser, .class);
-        if (parsed_key) |result| {
-            key, computed = result;
-        } else {
-            if (index_signature_candidate and
-                (modifiers.generator or modifiers.kind != .method) and
-                try recoverMalformedComputedMember(parser, modifiers))
-            {
-                parser.tree.nodes.shrinkRetainingCapacity(nodes_before);
-                parser.tree.extras.shrinkRetainingCapacity(extras_before);
-                parser.state = state_before;
-                skipped.* = true;
-                return null;
-            }
-            return null;
-        }
+        key, computed = try object.parsePropertyKey(parser, .class) orelse return null;
     }
 
     if (is_ts) switch (parser.current_token.tag) {
@@ -290,59 +287,32 @@ fn parseClassElement(parser: *Parser, skipped: *bool) Error!?ast.NodeIndex {
     return parsePropertyDefinition(parser, start, decorators, key, computed, modifiers);
 }
 
+/// 既有 index-signature parser 已为 generator/accessor 成员消费真实 `[name: T]`
+/// 并停在真实函数头。确认后只从这里向前解析一次：再失败就停在当前消费点，
+/// 由 owner 正常失败（不 checkpoint、不回卷到 `:`）；成功时调用方从真实成员
+/// 起点（含装饰器）收束 nodes/extras/state。lexer comments、token 列表和
+/// diagnostics 是源码事实，保留不回卷。
 fn recoverMalformedComputedMember(parser: *Parser, modifiers: Modifiers) Error!bool {
-    if (!parser.at(.colon)) return false;
-    const checkpoint = parser.checkpoint();
-    const recovered = recoverMalformedComputedMemberTail(parser, modifiers) catch |err| {
-        parser.rewind(checkpoint);
-        return err;
-    };
-    if (!recovered) {
-        parser.rewind(checkpoint);
-        return false;
-    }
-    return true;
-}
+    // 只有真实函数头才能确认这是坏 computed-name 方法；字段尾和其他形态不猜边界。
+    if (!parser.at(.left_paren) and !ts.isAngleOpen(parser.current_token.tag)) return false;
 
-/// `*[x: T]() {}` / `get [x: T]()`（以及无方法体的字段尾）：computed key 的
-/// `]` 缺失在 `:` 处报告后，用既有 type / 参数 / 方法体 / initializer parser
-/// 从已读 `:` 走到该成员自身结尾。只有整套尾部能完整解析才接受；不造 `]`、
-/// 不造 Method，也不替任意类成员猜边界。
-fn recoverMalformedComputedMemberTail(parser: *Parser, modifiers: Modifiers) Error!bool {
-    try parser.advance() orelse return false;
-    _ = try ts.parseType(parser) orelse return false;
-    if (!parser.at(.right_bracket)) return false;
-    try parser.advance() orelse return false;
+    // 已确认，从当前点向前解析一次；之后的失败停在它消费的位置，不回到 `:`。
+    const outer = parser.enterFunction(modifiers.async, modifiers.generator);
+    defer parser.leaveFunction(outer);
 
-    if (parser.at(.left_paren) or ts.isAngleOpen(parser.current_token.tag)) {
-        const outer = parser.enterFunction(modifiers.async, modifiers.generator);
-        defer parser.leaveFunction(outer);
-
-        _ = try ts.parseTypeParameters(parser);
-        _ = try functions.parseFormalParameters(
-            parser,
-            .unique_formal_parameters,
-            modifiers.kind == .constructor,
-        ) orelse return false;
-        if (parser.at(.colon)) {
-            _ = try ts.parseReturnTypeAnnotation(parser) orelse return false;
-        }
-        const body = try functions.parseFunctionBody(parser, .optional) orelse return false;
-        if (body == .null) {
-            _ = try parser.eatSemicolon(parser.prev_token_end) orelse return false;
-        }
-        return true;
-    }
-
+    _ = try ts.parseTypeParameters(parser);
+    _ = try functions.parseFormalParameters(
+        parser,
+        .unique_formal_parameters,
+        modifiers.kind == .constructor,
+    ) orelse return false;
     if (parser.at(.colon)) {
-        _ = try ts.parseTypeAnnotation(parser) orelse return false;
+        _ = try ts.parseReturnTypeAnnotation(parser) orelse return false;
     }
-    if (try parser.eat(.assign) orelse return false) {
-        const outer = parser.enterFunction(false, false);
-        defer parser.leaveFunction(outer);
-        _ = try expressions.parseAssignment(parser) orelse return false;
+    const body = try functions.parseFunctionBody(parser, .optional) orelse return false;
+    if (body == .null) {
+        _ = try parser.eatSemicolon(parser.prev_token_end) orelse return false;
     }
-    _ = try parser.eatSemicolon(parser.prev_token_end) orelse return false;
     return true;
 }
 
