@@ -9,6 +9,7 @@ const TokenTag = @import("../../token.zig").TokenTag;
 const literals = @import("../literals.zig");
 const functions = @import("../functions.zig");
 const expressions = @import("../expressions.zig");
+const ts_expressions = @import("expressions.zig");
 const variables = @import("../variables.zig");
 const class = @import("../class.zig");
 const modules = @import("../modules.zig");
@@ -256,12 +257,57 @@ fn parseHeritage(
 ) Error!?ast.NodeIndex {
     const expression = try parseHeritageExpression(parser) orelse return null;
     const type_arguments = try types.parseTypeArguments(parser);
+    const start = parser.tree.span(expression).start;
+    var final_expression = expression;
+    var final_type_arguments = type_arguments;
+    // A<T>.B / A<T>?.B 打印时要把实例化表达式包成 (A<T>).B；本拆分不含
+    // invalid-start 恢复，重解析会在 '(' 失败。typeargs 只在 call/template
+    // 后继续，覆盖打印后仍以原名字开头的 A<T>(x) / A<T>`x`。
+    if (hasHeritageContinuation(parser) and
+        (type_arguments == .null or
+            (ts_expressions.canFollowTypeArgumentsInExpression(parser.current_token) and
+                switch (parser.current_token.tag) {
+                    .left_paren, .template_head, .no_substitution_template => true,
+                    else => false,
+                })))
+    {
+        const checkpoint = parser.checkpoint();
+        const maybe_extended = continueHeritageExpression(
+            parser,
+            expression,
+            type_arguments,
+        ) catch |err| {
+            parser.rewind(checkpoint);
+            return err;
+        };
+        if (maybe_extended) |extended| {
+            if (extended == expression) {
+                parser.rewind(checkpoint);
+            } else {
+                final_expression = extended;
+                final_type_arguments = .null;
+                try parser.report(
+                    .{ .start = start, .end = parser.prev_token_end },
+                    if (tag == .ts_interface_heritage)
+                        "An interface can only extend an identifier/qualified-name with optional type arguments."
+                    else
+                        "A class can only implement an identifier/qualified-name with optional type arguments.",
+                    .{
+                        .code = if (tag == .ts_interface_heritage) 2499 else 2500,
+                        .help = "Use a plain name, optionally qualified and with type arguments",
+                    },
+                );
+            }
+        } else {
+            parser.rewind(checkpoint);
+        }
+    }
     return try parser.finishAt(
-        parser.tree.span(expression).start,
-        if (type_arguments != .null) type_arguments else expression,
+        start,
+        if (final_type_arguments != .null) final_type_arguments else final_expression,
         @unionInit(ast.NodeData, @tagName(tag), .{
-            .expression = expression,
-            .type_arguments = type_arguments,
+            .expression = final_expression,
+            .type_arguments = final_type_arguments,
         }),
     );
 }
@@ -288,6 +334,42 @@ fn parseHeritageExpression(parser: *Parser) Error!?ast.NodeIndex {
         });
     }
     return expression;
+}
+
+fn hasHeritageContinuation(parser: *const Parser) bool {
+    return switch (parser.current_token.tag) {
+        .dot,
+        .left_bracket,
+        .left_paren,
+        .template_head,
+        .no_substitution_template,
+        .optional_chaining,
+        .less_than,
+        .left_shift,
+        => true,
+        .logical_not => parser.tree.isTs() and !parser.current_token.hasLineTerminatorBefore(),
+        else => false,
+    };
+}
+
+fn continueHeritageExpression(
+    parser: *Parser,
+    expression: ast.NodeIndex,
+    type_arguments: ast.NodeIndex,
+) Error!?ast.NodeIndex {
+    var extended = expression;
+    if (type_arguments != .null) {
+        extended = try ts_expressions.parseTypeArgumentContinuation(
+            parser,
+            extended,
+            type_arguments,
+        ) orelse return null;
+    }
+    return try expressions.parseLeftHandSideContinuation(
+        parser,
+        extended,
+        .extends_clause,
+    );
 }
 
 fn parseEnumDeclaration(parser: *Parser, modifiers: Modifiers, start: u32) Error!?ast.NodeIndex {
