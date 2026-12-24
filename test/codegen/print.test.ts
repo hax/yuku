@@ -626,6 +626,19 @@ test("a missing initializer keeps its equals and commas through print", () => {
   expect(gen(once)).toBe(once);
 });
 
+test("recovered parameters keep a missing default and typed annotation through print", () => {
+  const source = `function f(private x = ) {}
+function g(private y: number = ) {}
+function h(private z: number = , q: string) {}`;
+  expect(gen(source)).toMatchInlineSnapshot(`
+    "function f(private x = ) {}
+    function g(private y: number = ) {}
+    function h(private z: number = , q: string) {}"
+  `);
+  const once = gen(source);
+  expect(gen(once)).toBe(once);
+});
+
 test("a missing initializer keeps a leading comment through print", () => {
   const source = `let x = /*c*/ ;`;
   expect(gen(source)).toMatchInlineSnapshot(`"let x = /*c*/ ;"`);

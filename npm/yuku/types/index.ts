@@ -296,7 +296,23 @@ export interface RestElement extends PatternBase {
 
 export type BindingPattern = BindingIdentifier | ArrayPattern | ObjectPattern | AssignmentPattern;
 
-export type FunctionParameter = BindingPattern | RestElement | TSParameterProperty;
+export type RecoveryModifierName =
+  | "public" | "private" | "protected" | "readonly" | "override";
+
+export interface RecoveryModifier {
+  name: RecoveryModifierName;
+  start: number;
+  end: number;
+  comments?: Comment[];
+}
+
+interface RecoveryModifiers {
+  recoveryModifiers?: RecoveryModifier[];
+}
+
+export type ParameterPattern = (BindingPattern | RestElement) & RecoveryModifiers;
+
+export type FunctionParameter = ParameterPattern | TSParameterProperty;
 
 interface PropertyBase extends BaseNode {
   type: "Property";

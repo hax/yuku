@@ -402,6 +402,7 @@ pub const inline_kinds = [_][]const u8{
 const decoder_fields = [_][]const u8{
     "_isTs",        "_src", "_u32",    "dialect",      "fnParams",
     "markBindings", "node", "nodeArr", "nodeArrHoles", "str",
+    "commentsOf",
 };
 
 comptime {
@@ -582,6 +583,9 @@ fn writeDecode(w: *Writer) !void {
         \\        _ownedBits[n >>> 5] |= 1 << (n & 31);
         \\      }
         \\    }
+        \\  }
+        \\  function commentsOf(k) {
+        \\    return _owned === undefined ? undefined : _owned.get(k);
         \\  }
         \\  function _decode(i) {
         \\    const b = i * #PackedNode + #Header;
@@ -937,6 +941,36 @@ pub const Override = struct { field: []const u8, value: []const u8, count: ?[]co
 const specials = [_]Special{
     .{ .tag = "formal_parameter", .types = &.{}, .body = "return node($pattern);" },
     .{ .tag = "formal_parameters", .types = &.{}, .body = "return { params: fnParams(i) };" },
+    .{ .tag = "recovery_parameter", .types = &.{}, .body =
+    \\const pattern = node($pattern);
+    \\const modifiers = @modifiers;
+    \\const records = modifiers.map((m) => {
+    \\  const record = { name: m.name, start: m.start, end: m.end };
+    \\  if (m.comments !== undefined) record.comments = m.comments;
+    \\  return record;
+    \\});
+    \\const own = commentsOf(i);
+    \\if (own !== undefined) {
+    \\  const leading = own.filter((c) => c.position === "before");
+    \\  const trailing = own.filter((c) => c.position !== "before");
+    \\  if (leading.length > 0) {
+    \\    if (pattern.decorators !== undefined && pattern.decorators.length > 0) {
+    \\      const first = pattern.decorators[0];
+    \\      first.comments = first.comments === undefined ? leading : leading.concat(first.comments);
+    \\    } else if (records.length > 0) {
+    \\      const first = records[0];
+    \\      first.comments = first.comments === undefined ? leading : leading.concat(first.comments);
+    \\    }
+    \\  }
+    \\  const comments = trailing.length === 0
+    \\    ? pattern.comments
+    \\    : pattern.comments === undefined ? trailing : pattern.comments.concat(trailing);
+    \\  if (leading.length > 0 || trailing.length > 0) {
+    \\    return { ...pattern, comments: comments === undefined ? [] : comments, recoveryModifiers: records };
+    \\  }
+    \\}
+    \\return { ...pattern, recoveryModifiers: records };
+    },
     .{ .tag = "function", .types = typeNames(ast.FunctionType), .body =
     \\return _isTs
     \\  ? { type: @type, start, end, id: @id, generator: @generator, async: @async,
