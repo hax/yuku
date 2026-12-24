@@ -207,6 +207,15 @@ pub const Tree = struct {
         return self.nodes.items(.span)[@backingInt(index)];
     }
 
+    /// Whether this is the zero-width empty `identifier_reference` that stands in
+    /// for a missing expression in a recovered syntax hole.
+    pub inline fn isEmptyExpressionPlaceholder(self: *const Tree, index: NodeIndex) bool {
+        if (self.data(index) != .identifier_reference) return false;
+        const s = self.span(index);
+        return s.start == s.end and
+            self.string(self.data(index).identifier_reference.name).len == 0;
+    }
+
     /// The nodes of a child list.
     pub inline fn extra(self: *const Tree, range: IndexRange) []const NodeIndex {
         return self.extras.items[range.start..][0..range.len];

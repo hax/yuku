@@ -645,6 +645,33 @@ test("a missing initializer at a block end keeps the block through print", () =>
   expect(gen(once)).toBe(once);
 });
 
+test("empty parentheses keep their ParenthesizedExpression in both paren modes", () => {
+  const sources = [
+    `let x = ();`,
+    `f(());`,
+    `[()];`,
+    `const f = () => 1;`,
+    `const x = (a, b);`,
+  ];
+  for (const preserveParens of [true, false]) {
+    for (const source of sources) {
+      expect(gen(source, {}, "input.js", { preserveParens })).toBe(source);
+    }
+  }
+  const source = `let x = ();\nf(());\n[()];\nconst f = () => 1;\nconst sequence = (a, b);`;
+  for (const preserveParens of [true, false]) {
+    const file = parse(source, { path: "input.js", preserveParens });
+    expect(print(structuredClone(file.program)).code).toBe(source);
+  }
+});
+
+test("empty parentheses in TSX keep their expression container in both paren modes", () => {
+  const source = `const x = <div>{()}</div>;`;
+  for (const preserveParens of [true, false]) {
+    expect(gen(source, {}, "input.tsx", { preserveParens })).toBe(source);
+  }
+});
+
 test("a missing throw argument prints its placeholder and reparses", () => {
   const source = `throw ;\nconst after = 1;`;
   const file = parse(source, { path: "input.ts", semanticErrors: true });

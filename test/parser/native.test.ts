@@ -203,6 +203,29 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
     expect(agrees(`<div>{obj[]}</div>;`, { lang: "tsx", analyze: true, semanticErrors: true })).toBeNull();
   });
 
+  test("agrees with WebAssembly on recovered empty parentheses through reanalysis and print", () => {
+    const sources = [
+      `let x = ();\nconst after = 1;`,
+      `f(());\n[()];\n({ value: () });\nlet nested = (());`,
+      `() = x;\n()++;\n++();`,
+      `let x = (/*c*/);`,
+      `const f = () => 1;\nconst x = f(a,);\nconst y = (a, b);`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+    for (const options of [
+      { lang: "tsx", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "tsx", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ] as ParseOptions[]) {
+      expect(agrees(`const x = <div>{()}</div>;`, options)).toBeNull();
+    }
+  });
+
   test("agrees with WebAssembly on missing default exports through reanalysis and print", () => {
     const sources = [
       `export default ;\nconst after = 1;`,

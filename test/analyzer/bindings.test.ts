@@ -156,6 +156,47 @@ describe("variable kinds", () => {
     ]);
   });
 
+  test("empty parentheses keep a reference-free placeholder and are not writable targets", () => {
+    const file = parse(`let x = ();\n() = x;\n()++;\n++();\nconst after = 1;`, {
+      analyze: true,
+      path: "input.js",
+      sourceType: "script",
+      semanticErrors: true,
+    });
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["x", "after"]);
+    expect(file.references.map((reference) => reference.name)).toEqual(["x"]);
+    expect(file.references.some((reference) => reference.name === "")).toBe(false);
+    expect(
+      file.diagnostics.filter(
+        (diagnostic) =>
+          diagnostic.message ===
+          "Empty parentheses are only allowed as arrow function parameters",
+      ),
+    ).toHaveLength(4);
+    expect(
+      file.diagnostics.some(
+        (diagnostic) =>
+          diagnostic.message ===
+          "A parenthesized assignment target must be a variable or a property access",
+      ),
+    ).toBe(true);
+    expect(
+      file.diagnostics.filter(
+        (diagnostic) =>
+          diagnostic.message ===
+          "The operand of an increment or decrement operator must be a variable or a property access",
+      ),
+    ).toHaveLength(2);
+
+    const detached = structuredClone(file.program);
+    for (let index = 0; index < detached.body.length; index++) {
+      file.program.body[index] = detached.body[index]!;
+    }
+    file.reanalyze();
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["x", "after"]);
+    expect(file.references.map((reference) => reference.name)).toEqual(["x"]);
+  });
+
   test("a missing throw argument keeps its statement without an empty reference", () => {
     const file = parse(`throw ;\nconst after = 1;`, {
       analyze: true,

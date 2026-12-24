@@ -119,11 +119,15 @@ The parser recovers from errors, so a file with diagnostics still has a program.
 | `path`           | none                                                | Names the file, and sets `lang` and `sourceType`                      |
 | `lang`           | from `path`, else `"js"`                            | `"js"`, `"jsx"`, `"ts"`, `"tsx"`, or `"dts"`                          |
 | `sourceType`     | `"commonjs"` for `.cjs` and `.cts`, else `"module"` | `"module"`, `"script"`, or `"commonjs"`                               |
-| `preserveParens` | `true`                                              | Keep `ParenthesizedExpression` nodes                                  |
+| `preserveParens` | `true`                                              | Keep `ParenthesizedExpression` nodes; `false` keeps only recovery-required ones |
 | `attachComments` | `false`                                             | Attach each comment to its node, see [Comments](#comments)            |
 | `tokens`         | `false`                                             | Collect `file.tokens`                                                 |
 | `analyze`        | `false`                                             | Build the [semantic model](https://yuku.fyi/javascript/semantic/)                     |
 | `semanticErrors` | `false`                                             | Also report the early errors that need scopes, such as redeclarations |
+
+With `preserveParens: false`, redundant parentheses are omitted, but parentheses that a
+recovery needs to keep the program representable are retained as
+`ParenthesizedExpression` nodes (for example, `()` in `let x = ();`).
 
 A file holds what it was parsed with, so reading `file.tokens` or the model of a file parsed without them throws, until [`reanalyze()`](https://yuku.fyi/javascript/semantic/#after-edits) builds the model.
 
@@ -595,9 +599,13 @@ The tree lives in one arena, which `tree.deinit()` frees, and borrows `source`, 
 | ----------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `source_type`     | `.module`  | `.script`, `.module`, or `.commonjs`, whose top level is a function body                                                                 |
 | `lang`            | `.js`      | `.js`, `.ts`, `.jsx`, `.tsx`, or `.dts`                                                                                                  |
-| `preserve_parens` | `true`     | Keep `parenthesized_expression` nodes                                                                                                    |
+| `preserve_parens` | `true`     | Keep `parenthesized_expression` nodes; `false` keeps only recovery-required ones                                                          |
 | `comments`        | `.collect` | `.none`, `.collect`, or `.attach`, see [Comments](https://yuku.fyi/parser/ast/#comments)                                                                 |
 | `tokens`          | `false`    | Keep every token, see [Tokens](https://yuku.fyi/parser/ast/#tokens)                                                                                      |
+
+With `preserve_parens` false, redundant parentheses are omitted, but parentheses that a
+recovery needs to keep the tree representable are retained as
+`parenthesized_expression` nodes (for example, `()` in `let x = ();`).
 
 `ast.Lang.fromPath` and `ast.SourceType.fromPath` read them from a file name.
 

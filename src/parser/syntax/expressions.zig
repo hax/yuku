@@ -981,7 +981,11 @@ fn parseConditionalExpression(
 
 pub fn isSimpleAssignmentTarget(parser: *Parser, index: ast.NodeIndex) bool {
     return switch (parser.tree.data(index)) {
-        .identifier_reference, .binding_identifier => true,
+        // 普通 identifier 的 name 必非空，直接用 switch 已载入的 String 快速通过；
+        // 只有空名候选才读 span，确认是不是恢复用的零宽占位。
+        .identifier_reference => |id| id.name.start != id.name.end or
+            !parser.tree.isEmptyExpressionPlaceholder(index),
+        .binding_identifier => true,
         .member_expression => |member| !member.optional,
         inline .parenthesized_expression,
         .ts_non_null_expression,

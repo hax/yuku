@@ -16,11 +16,22 @@ pub fn coverToParenthesizedExpression(
     const span = cover.span();
     const elements = parser.tree.extra(cover.elements);
 
-    if (elements.len == 0) return parser.fail(
-        span,
-        "Empty parentheses are only allowed as arrow function parameters",
-        .{ .help = "Add '=>' after ')' to make this an arrow function" },
-    );
+    if (elements.len == 0) {
+        try parser.report(
+            span,
+            "Empty parentheses are only allowed as arrow function parameters",
+            .{ .help = "Add '=>' after ')' to make this an arrow function" },
+        );
+        parser.state.empty_paren_recovered = true;
+        // `()`：括号已写出且不是箭头头。用真实 ParenthesizedExpression 保留
+        // 括号，expression 槽放 a1cd 同形的零宽空名占位；该占位不建引用。
+        return try parser.tree.addNode(
+            .{ .parenthesized_expression = .{
+                .expression = try expressions.addMissingExpressionAt(parser, cover.end - 1),
+            } },
+            span,
+        );
+    }
     if (cover.has_trailing_comma) return parser.fail(
         span,
         "A parenthesized expression cannot have a trailing comma",

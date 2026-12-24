@@ -1,0 +1,568 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 267,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 79,
+        "end": 90,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 83,
+            "end": 89,
+            "id": {
+              "type": "Identifier",
+              "start": 83,
+              "end": 84,
+              "name": "x"
+            },
+            "init": {
+              "type": "ParenthesizedExpression",
+              "start": 87,
+              "end": 89,
+              "expression": {
+                "type": "Identifier",
+                "start": 88,
+                "end": 88,
+                "name": ""
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 91,
+        "end": 109,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 95,
+            "end": 108,
+            "id": {
+              "type": "Identifier",
+              "start": 95,
+              "end": 101,
+              "name": "nested"
+            },
+            "init": {
+              "type": "ParenthesizedExpression",
+              "start": 104,
+              "end": 108,
+              "expression": {
+                "type": "ParenthesizedExpression",
+                "start": 105,
+                "end": 107,
+                "expression": {
+                  "type": "Identifier",
+                  "start": 106,
+                  "end": 106,
+                  "name": ""
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 110,
+        "end": 116,
+        "expression": {
+          "type": "CallExpression",
+          "start": 110,
+          "end": 115,
+          "callee": {
+            "type": "Identifier",
+            "start": 110,
+            "end": 111,
+            "name": "f"
+          },
+          "arguments": [
+            {
+              "type": "ParenthesizedExpression",
+              "start": 112,
+              "end": 114,
+              "expression": {
+                "type": "Identifier",
+                "start": 113,
+                "end": 113,
+                "name": ""
+              }
+            }
+          ],
+          "optional": false
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 117,
+        "end": 122,
+        "expression": {
+          "type": "ArrayExpression",
+          "start": 117,
+          "end": 121,
+          "elements": [
+            {
+              "type": "ParenthesizedExpression",
+              "start": 118,
+              "end": 120,
+              "expression": {
+                "type": "Identifier",
+                "start": 119,
+                "end": 119,
+                "name": ""
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 123,
+        "end": 139,
+        "expression": {
+          "type": "ParenthesizedExpression",
+          "start": 123,
+          "end": 138,
+          "expression": {
+            "type": "ObjectExpression",
+            "start": 124,
+            "end": 137,
+            "properties": [
+              {
+                "type": "Property",
+                "start": 126,
+                "end": 135,
+                "key": {
+                  "type": "Identifier",
+                  "start": 126,
+                  "end": 131,
+                  "name": "value"
+                },
+                "value": {
+                  "type": "ParenthesizedExpression",
+                  "start": 133,
+                  "end": 135,
+                  "expression": {
+                    "type": "Identifier",
+                    "start": 134,
+                    "end": 134,
+                    "name": ""
+                  }
+                },
+                "kind": "init",
+                "method": false,
+                "shorthand": false,
+                "computed": false
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 140,
+        "end": 169,
+        "id": {
+          "type": "Identifier",
+          "start": 149,
+          "end": 150,
+          "name": "r"
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 153,
+          "end": 169,
+          "body": [
+            {
+              "type": "ReturnStatement",
+              "start": 157,
+              "end": 167,
+              "argument": {
+                "type": "ParenthesizedExpression",
+                "start": 164,
+                "end": 166,
+                "expression": {
+                  "type": "Identifier",
+                  "start": 165,
+                  "end": 165,
+                  "name": ""
+                }
+              }
+            }
+          ]
+        },
+        "expression": false
+      },
+      {
+        "type": "IfStatement",
+        "start": 170,
+        "end": 180,
+        "test": {
+          "type": "ParenthesizedExpression",
+          "start": 174,
+          "end": 176,
+          "expression": {
+            "type": "Identifier",
+            "start": 175,
+            "end": 175,
+            "name": ""
+          }
+        },
+        "consequent": {
+          "type": "BlockStatement",
+          "start": 178,
+          "end": 180,
+          "body": []
+        },
+        "alternate": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 181,
+        "end": 184,
+        "expression": {
+          "type": "ParenthesizedExpression",
+          "start": 181,
+          "end": 183,
+          "expression": {
+            "type": "Identifier",
+            "start": 182,
+            "end": 182,
+            "name": ""
+          }
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 185,
+        "end": 192,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 185,
+          "end": 191,
+          "left": {
+            "type": "ParenthesizedExpression",
+            "start": 185,
+            "end": 187,
+            "expression": {
+              "type": "Identifier",
+              "start": 186,
+              "end": 186,
+              "name": ""
+            }
+          },
+          "right": {
+            "type": "Identifier",
+            "start": 190,
+            "end": 191,
+            "name": "x"
+          },
+          "operator": "="
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 193,
+        "end": 198,
+        "expression": {
+          "type": "UpdateExpression",
+          "start": 193,
+          "end": 197,
+          "argument": {
+            "type": "ParenthesizedExpression",
+            "start": 193,
+            "end": 195,
+            "expression": {
+              "type": "Identifier",
+              "start": 194,
+              "end": 194,
+              "name": ""
+            }
+          },
+          "operator": "++",
+          "prefix": false
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 199,
+        "end": 203,
+        "expression": {
+          "type": "UnaryExpression",
+          "start": 199,
+          "end": 202,
+          "operator": "+",
+          "prefix": true,
+          "argument": {
+            "type": "ParenthesizedExpression",
+            "start": 200,
+            "end": 202,
+            "expression": {
+              "type": "Identifier",
+              "start": 201,
+              "end": 201,
+              "name": ""
+            }
+          }
+        }
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 204,
+        "end": 226,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 210,
+            "end": 225,
+            "id": {
+              "type": "Identifier",
+              "start": 210,
+              "end": 215,
+              "name": "arrow"
+            },
+            "init": {
+              "type": "ArrowFunctionExpression",
+              "start": 218,
+              "end": 225,
+              "id": null,
+              "generator": false,
+              "async": false,
+              "params": [],
+              "body": {
+                "type": "Literal",
+                "start": 224,
+                "end": 225,
+                "value": 1,
+                "raw": "1"
+              },
+              "expression": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 227,
+        "end": 246,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 233,
+            "end": 245,
+            "id": {
+              "type": "Identifier",
+              "start": 233,
+              "end": 237,
+              "name": "call"
+            },
+            "init": {
+              "type": "CallExpression",
+              "start": 240,
+              "end": 245,
+              "callee": {
+                "type": "Identifier",
+                "start": 240,
+                "end": 241,
+                "name": "f"
+              },
+              "arguments": [
+                {
+                  "type": "Identifier",
+                  "start": 242,
+                  "end": 243,
+                  "name": "a"
+                }
+              ],
+              "optional": false
+            }
+          }
+        ]
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 247,
+        "end": 266,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 253,
+            "end": 265,
+            "id": {
+              "type": "Identifier",
+              "start": 253,
+              "end": 256,
+              "name": "seq"
+            },
+            "init": {
+              "type": "ParenthesizedExpression",
+              "start": 259,
+              "end": 265,
+              "expression": {
+                "type": "SequenceExpression",
+                "start": 260,
+                "end": 264,
+                "expressions": [
+                  {
+                    "type": "Identifier",
+                    "start": 260,
+                    "end": 261,
+                    "name": "a"
+                  },
+                  {
+                    "type": "Identifier",
+                    "start": 263,
+                    "end": 264,
+                    "name": "b"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " `()` keeps its real ParenthesizedExpression around a zero-width placeholder",
+      "start": 0,
+      "end": 78
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Empty parentheses are only allowed as arrow function parameters",
+      "path": null,
+      "start": 87,
+      "end": 89,
+      "labels": [],
+      "help": "Add '=>' after ')' to make this an arrow function"
+    },
+    {
+      "severity": "error",
+      "message": "Empty parentheses are only allowed as arrow function parameters",
+      "path": null,
+      "start": 105,
+      "end": 107,
+      "labels": [],
+      "help": "Add '=>' after ')' to make this an arrow function"
+    },
+    {
+      "severity": "error",
+      "message": "Empty parentheses are only allowed as arrow function parameters",
+      "path": null,
+      "start": 112,
+      "end": 114,
+      "labels": [],
+      "help": "Add '=>' after ')' to make this an arrow function"
+    },
+    {
+      "severity": "error",
+      "message": "Empty parentheses are only allowed as arrow function parameters",
+      "path": null,
+      "start": 118,
+      "end": 120,
+      "labels": [],
+      "help": "Add '=>' after ')' to make this an arrow function"
+    },
+    {
+      "severity": "error",
+      "message": "Empty parentheses are only allowed as arrow function parameters",
+      "path": null,
+      "start": 133,
+      "end": 135,
+      "labels": [],
+      "help": "Add '=>' after ')' to make this an arrow function"
+    },
+    {
+      "severity": "error",
+      "message": "Empty parentheses are only allowed as arrow function parameters",
+      "path": null,
+      "start": 164,
+      "end": 166,
+      "labels": [],
+      "help": "Add '=>' after ')' to make this an arrow function"
+    },
+    {
+      "severity": "error",
+      "message": "Empty parentheses are only allowed as arrow function parameters",
+      "path": null,
+      "start": 174,
+      "end": 176,
+      "labels": [],
+      "help": "Add '=>' after ')' to make this an arrow function"
+    },
+    {
+      "severity": "error",
+      "message": "Empty parentheses are only allowed as arrow function parameters",
+      "path": null,
+      "start": 181,
+      "end": 183,
+      "labels": [],
+      "help": "Add '=>' after ')' to make this an arrow function"
+    },
+    {
+      "severity": "error",
+      "message": "Empty parentheses are only allowed as arrow function parameters",
+      "path": null,
+      "start": 185,
+      "end": 187,
+      "labels": [],
+      "help": "Add '=>' after ')' to make this an arrow function"
+    },
+    {
+      "severity": "error",
+      "message": "A parenthesized assignment target must be a variable or a property access",
+      "path": null,
+      "start": 186,
+      "end": 186,
+      "labels": [],
+      "help": "Optional chains cannot be assigned to, even in parentheses"
+    },
+    {
+      "severity": "error",
+      "message": "Empty parentheses are only allowed as arrow function parameters",
+      "path": null,
+      "start": 193,
+      "end": 195,
+      "labels": [],
+      "help": "Add '=>' after ')' to make this an arrow function"
+    },
+    {
+      "severity": "error",
+      "message": "The operand of an increment or decrement operator must be a variable or a property access",
+      "path": null,
+      "start": 193,
+      "end": 195,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Empty parentheses are only allowed as arrow function parameters",
+      "path": null,
+      "start": 200,
+      "end": 202,
+      "labels": [],
+      "help": "Add '=>' after ')' to make this an arrow function"
+    }
+  ]
+}

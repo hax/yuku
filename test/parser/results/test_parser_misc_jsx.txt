@@ -1,8 +1,8 @@
 test/parser/misc/jsx
 ====================
-Passed:       9/9 (100.00%)
+Passed:       10/10 (100.00%)
 Failed:       0
-AST mismatch: 0/9
+AST mismatch: 0/10
 
 ✓ test/parser/misc/jsx/closing-tag-name-spacing.jsx
 error: Expected corresponding JSX closing tag for '<a.b>', but found '</a.c>'
@@ -24,6 +24,16 @@ error: A JSX attribute value cannot be an empty expression
  2 | <Y c={/* c */} />;
    |
    = help: Add an expression inside the braces, or use a string
+
+
+✓ test/parser/misc/jsx/empty-parentheses.jsx
+error: Empty parentheses are only allowed as arrow function parameters
+   |
+ 1 | const x = <div>{()}</div>;
+   |                 ^^
+ 2 | 
+   |
+   = help: Add '=>' after ')' to make this an arrow function
 
 
 ✓ test/parser/misc/jsx/empty-subscript.jsx

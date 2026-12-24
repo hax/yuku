@@ -1,0 +1,264 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 61,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 0,
+        "end": 16,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 4,
+            "end": 15,
+            "id": {
+              "type": "Identifier",
+              "start": 4,
+              "end": 5,
+              "name": "x",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "ParenthesizedExpression",
+              "start": 8,
+              "end": 15,
+              "expression": {
+                "type": "Identifier",
+                "start": 14,
+                "end": 14,
+                "name": "",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null,
+                "comments": [
+                  {
+                    "type": "Block",
+                    "value": "c",
+                    "start": 9,
+                    "end": 14,
+                    "position": "before",
+                    "sameLine": true
+                  }
+                ]
+              }
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 17,
+        "end": 35,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 21,
+            "end": 34,
+            "id": {
+              "type": "Identifier",
+              "start": 21,
+              "end": 22,
+              "name": "y",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "ParenthesizedExpression",
+              "start": 25,
+              "end": 34,
+              "expression": {
+                "type": "Identifier",
+                "start": 33,
+                "end": 33,
+                "name": "",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null,
+                "comments": [
+                  {
+                    "type": "Block",
+                    "value": "c",
+                    "start": 27,
+                    "end": 32,
+                    "position": "before",
+                    "sameLine": true
+                  }
+                ]
+              }
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 36,
+        "end": 47,
+        "expression": {
+          "type": "CallExpression",
+          "start": 36,
+          "end": 46,
+          "callee": {
+            "type": "Identifier",
+            "start": 36,
+            "end": 37,
+            "name": "f",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "arguments": [
+            {
+              "type": "ParenthesizedExpression",
+              "start": 38,
+              "end": 45,
+              "expression": {
+                "type": "Identifier",
+                "start": 44,
+                "end": 44,
+                "name": "",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null,
+                "comments": [
+                  {
+                    "type": "Block",
+                    "value": "c",
+                    "start": 39,
+                    "end": 44,
+                    "position": "before",
+                    "sameLine": true
+                  }
+                ]
+              }
+            }
+          ],
+          "optional": false,
+          "typeArguments": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 48,
+        "end": 60,
+        "expression": {
+          "type": "ArrayExpression",
+          "start": 48,
+          "end": 59,
+          "elements": [
+            {
+              "type": "ParenthesizedExpression",
+              "start": 50,
+              "end": 57,
+              "expression": {
+                "type": "Identifier",
+                "start": 56,
+                "end": 56,
+                "name": "",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null,
+                "comments": [
+                  {
+                    "type": "Block",
+                    "value": "c",
+                    "start": 51,
+                    "end": 56,
+                    "position": "before",
+                    "sameLine": true
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "directive": null
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Block",
+      "value": "c",
+      "start": 9,
+      "end": 14,
+      "position": "before",
+      "sameLine": true
+    },
+    {
+      "type": "Block",
+      "value": "c",
+      "start": 27,
+      "end": 32,
+      "position": "before",
+      "sameLine": true
+    },
+    {
+      "type": "Block",
+      "value": "c",
+      "start": 39,
+      "end": 44,
+      "position": "before",
+      "sameLine": true
+    },
+    {
+      "type": "Block",
+      "value": "c",
+      "start": 51,
+      "end": 56,
+      "position": "before",
+      "sameLine": true
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Empty parentheses are only allowed as arrow function parameters",
+      "path": null,
+      "start": 8,
+      "end": 15,
+      "labels": [],
+      "help": "Add '=>' after ')' to make this an arrow function"
+    },
+    {
+      "severity": "error",
+      "message": "Empty parentheses are only allowed as arrow function parameters",
+      "path": null,
+      "start": 25,
+      "end": 34,
+      "labels": [],
+      "help": "Add '=>' after ')' to make this an arrow function"
+    },
+    {
+      "severity": "error",
+      "message": "Empty parentheses are only allowed as arrow function parameters",
+      "path": null,
+      "start": 38,
+      "end": 45,
+      "labels": [],
+      "help": "Add '=>' after ')' to make this an arrow function"
+    },
+    {
+      "severity": "error",
+      "message": "Empty parentheses are only allowed as arrow function parameters",
+      "path": null,
+      "start": 50,
+      "end": 57,
+      "labels": [],
+      "help": "Add '=>' after ')' to make this an arrow function"
+    }
+  ]
+}

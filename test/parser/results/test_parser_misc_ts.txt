@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       136/136 (100.00%)
+Passed:       138/138 (100.00%)
 Failed:       0
-AST mismatch: 0/136
+AST mismatch: 0/138
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -183,6 +183,26 @@ error: Duplicate identifier 'a'
  2 | function* generatorDeclaration(a, a) {}
    |
    = help: Rename or remove this declaration of 'a'
+
+
+✓ test/parser/misc/ts/empty-parentheses-tsx.tsx
+error: Empty parentheses are only allowed as arrow function parameters
+   |
+ 1 | const x = <div>{()}</div>;
+   |                 ^^
+ 2 | const y = <div>{f(())}</div>;
+   |
+   = help: Add '=>' after ')' to make this an arrow function
+
+
+✓ test/parser/misc/ts/empty-parentheses.ts
+error: Empty parentheses are only allowed as arrow function parameters
+   |
+ 1 | let x = ();
+   |         ^^
+ 2 | f(());
+   |
+   = help: Add '=>' after ')' to make this an arrow function
 
 
 ✓ test/parser/misc/ts/empty-subscript-tsx.tsx

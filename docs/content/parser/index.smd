@@ -41,9 +41,13 @@ The tree lives in one arena, which `tree.deinit()` frees, and borrows `source`, 
 | ----------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `source_type`     | `.module`  | `.script`, `.module`, or `.commonjs`, whose top level is a function body                                                                 |
 | `lang`            | `.js`      | `.js`, `.ts`, `.jsx`, `.tsx`, or `.dts`                                                                                                  |
-| `preserve_parens` | `true`     | Keep `parenthesized_expression` nodes                                                                                                    |
+| `preserve_parens` | `true`     | Keep `parenthesized_expression` nodes; `false` keeps only recovery-required ones                                                          |
 | `comments`        | `.collect` | `.none`, `.collect`, or `.attach`, see [Comments](/parser/ast/#comments)                                                                 |
 | `tokens`          | `false`    | Keep every token, see [Tokens](/parser/ast/#tokens)                                                                                      |
+
+With `preserve_parens` false, redundant parentheses are omitted, but parentheses that a
+recovery needs to keep the tree representable are retained as
+`parenthesized_expression` nodes (for example, `()` in `let x = ();`).
 
 `ast.Lang.fromPath` and `ast.SourceType.fromPath` read them from a file name.
 

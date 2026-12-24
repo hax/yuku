@@ -1,8 +1,8 @@
 test/parser/misc/js
 ===================
-Passed:       90/90 (100.00%)
+Passed:       91/91 (100.00%)
 Failed:       0
-AST mismatch: 0/90
+AST mismatch: 0/91
 
 ✓ test/parser/misc/js/accessor-line-terminator.js
 ✓ test/parser/misc/js/arrow-parameter-parenthesized-with-computed-key.js
@@ -207,6 +207,17 @@ error: Expected 'class' after the decorators, but found 'const'
 
 ✓ test/parser/misc/js/dynamic-import-in-script.js
 ✓ test/parser/misc/js/dynamic-import.module.js
+✓ test/parser/misc/js/empty-parentheses.js
+error: Empty parentheses are only allowed as arrow function parameters
+   |
+ 1 | // `()` keeps its real ParenthesizedExpression around a zero-width placeholder
+ 2 | let x = ();
+   |         ^^
+ 3 | let nested = (());
+   |
+   = help: Add '=>' after ')' to make this an arrow function
+
+
 ✓ test/parser/misc/js/empty-subscript.js
 error: Expected an expression, but found ']'
    |
