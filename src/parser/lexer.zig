@@ -211,25 +211,7 @@ pub const Lexer = struct {
     }
 
     pub fn nextToken(self: *Lexer) LexicalError!Token {
-        if (self.state.numeric_suffix == .none) return self.scanNextToken();
-        return self.nextTokenAfterSuffix();
-    }
-
-    noinline fn nextTokenAfterSuffix(self: *Lexer) LexicalError!Token {
-        @branchHint(.cold);
-        const suffix = self.state.numeric_suffix;
-        self.state.numeric_suffix = .none;
-        self.updateFast();
-        const token = try self.scanNextToken();
-        switch (suffix) {
-            .decimal => self.state.numeric_suffix = .report_decimal,
-            .other => self.state.numeric_suffix = .report_other,
-            else => {},
-        }
-        return token;
-    }
-
-    fn scanNextToken(self: *Lexer) LexicalError!Token {
+        if (self.state.numeric_suffix != .none) return self.nextTokenAfterSuffix();
         self.state.token_flags = 0;
         try self.skipTrivia();
         const start = self.cursor;
@@ -253,6 +235,20 @@ pub const Lexer = struct {
             '`' => self.scanTemplateLiteral(),
             else => self.scanIdentifierOrKeyword(),
         };
+    }
+
+    noinline fn nextTokenAfterSuffix(self: *Lexer) LexicalError!Token {
+        @branchHint(.cold);
+        const suffix = self.state.numeric_suffix;
+        self.state.numeric_suffix = .none;
+        self.updateFast();
+        const token = try self.nextToken();
+        switch (suffix) {
+            .decimal => self.state.numeric_suffix = .report_decimal,
+            .other => self.state.numeric_suffix = .report_other,
+            else => {},
+        }
+        return token;
     }
 
     pub inline fn tryNextToken(self: *Lexer, out: *Token) bool {
@@ -967,7 +963,7 @@ pub const Lexer = struct {
             }
         }
 
-        const is_decimal = !is_legacy and tag == .numeric_literal;
+        const before_n = tag;
         if (!is_legacy and self.peek(0) == 'n') {
             if (has_exponent) return error.ExponentialBigInt;
             if (has_fraction) return error.NonIntegerBigInt;
@@ -976,12 +972,30 @@ pub const Lexer = struct {
         }
 
         const after = self.peek(0);
+        if (identifier_start_ascii[after] or after == '\\' or after >= 0x80) {
+            return self.scanNumberSuffix(tag, before_n, is_legacy, start, after);
+        }
+        return self.createToken(tag, start, self.cursor);
+    }
+
+    /// 正常 ASCII 结束（如 `;`、空白、运算符）直接在 scanNumber 尾部返回；
+    /// 可能开始标识符的后缀才进这个冷路径，判断 TS identity 并预扫完整后缀。
+    noinline fn scanNumberSuffix(
+        self: *Lexer,
+        tag: TokenTag,
+        before_n: TokenTag,
+        is_legacy: bool,
+        start: u32,
+        after: u8,
+    ) LexicalError!Token {
+        @branchHint(.cold);
         if (self.recover_numeric_suffix and self.nextStartsIdentifier() and
             self.suffixScansCompletely())
         {
             // 先交出完整数字，后缀由下一次正常扫描读成自己的 token；十进制
             // 后缀（含小数、指数、bigint）在整段标识符上报 TS1351，进制、
             // 遗留八进制和转义起始后缀报原来的词法错误。
+            const is_decimal = !is_legacy and before_n == .numeric_literal;
             self.state.numeric_suffix = if (is_decimal and after != '\\') .decimal else .other;
             self.updateFast();
             return self.createToken(tag, start, self.cursor);
