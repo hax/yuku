@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       139/139 (100.00%)
+Passed:       142/142 (100.00%)
 Failed:       0
-AST mismatch: 0/139
+AST mismatch: 0/142
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -535,6 +535,36 @@ error: Duplicate private name '#f'
 16 |   static #f() {}
    |   ^^^^^^^^^^^^^^
 17 |   #g(): void;
+   |
+
+✓ test/parser/misc/ts/recovery-parameter-modifiers-arrows-tsx.tsx
+error: Expected ',' or ')' in the parenthesized expression, but found 'x'
+   |
+ 1 | const ordinary = (private x: T) => x;
+   |                           ^
+ 2 | const asyncOrdinary = async (private x: T) => x;
+   |
+   = help: Separate the expressions with ','
+
+
+✓ test/parser/misc/ts/recovery-parameter-modifiers-arrows.ts
+error: Expected ',' or ')' in the parenthesized expression, but found 'x'
+   |
+ 3 | // behavior, just like ordinary parenthesized arrows.
+ 4 | const ordinary = (private x: T) => x;
+   |                           ^
+ 5 | const asyncOrdinary = async (private x: T) => x;
+   |
+   = help: Separate the expressions with ','
+
+
+✓ test/parser/misc/ts/recovery-parameter-modifiers.ts
+error: A parameter property is only allowed in a constructor implementation
+   |
+ 2 | // on the parameter pattern, without giving them TSParameterProperty meaning.
+ 3 | function one(private x: number) {}
+   |              ^^^^^^^^^^^^^^^^^
+ 4 | function two(public readonly x: number) {}
    |
 
 ✓ test/parser/misc/ts/redeclare-error-ambient.ts
