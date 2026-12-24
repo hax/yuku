@@ -720,6 +720,75 @@ test("a missing throw argument prints its placeholder and reparses", () => {
   ]);
 });
 
+test("a missing comma operand keeps its sequence in both paren modes", () => {
+  const sources: [string, string][] = [
+    [`let x = (a,);`, `let x = (a, );`],
+    [`let x = (a, b,);`, `let x = (a, b, );`],
+    [`(a,);`, `(a, );`],
+    [`function f() { return (a,); }`, `function f() {\n  return (a, );\n}`],
+    [`if ((a,)) {}`, `if ((a, )) {}`],
+    [`function f([(a,)]) {}`, `function f([(a, )]) {}`],
+    [`function f(x = (a,)) {}`, `function f(x = (a, )) {}`],
+    [`f((a,));`, `f((a, ));`],
+    [`[(a,)];`, `[(a, )];`],
+  ];
+  for (const preserveParens of [true, false]) {
+    for (const [source, expected] of sources) {
+      expect(gen(source, {}, "input.js", { preserveParens })).toBe(expected);
+    }
+  }
+});
+
+test("legal trailing comma lists do not become missing comma operands", () => {
+  const source = `f(a,);\nconst arrow = (a,) => a;\nconst array = [a,];\nconst real = (a, b);`;
+  for (const preserveParens of [true, false]) {
+    expect(gen(source, {}, "input.js", { preserveParens })).toBe(
+      `f(a);\nconst arrow = (a) => a;\nconst array = [a];\nconst real = (a, b);`,
+    );
+  }
+});
+
+test("a long trailing-comma list keeps its missing operand", () => {
+  const names = Array.from({ length: 64 }, (_, index) => `value${index}`);
+  const source = `let x = (${names.join(", ")},);`;
+  const expected = `let x = (${names.join(", ")}, );`;
+  for (const preserveParens of [true, false]) {
+    expect(gen(source, {}, "input.js", { preserveParens })).toBe(expected);
+    const file = parse(source, { path: "input.js", preserveParens, semanticErrors: true });
+    const declaration = file.program.body[0] as any;
+    const sequence = declaration.declarations[0].init.expression;
+    expect(sequence.type).toBe("SequenceExpression");
+    expect(sequence.expressions).toHaveLength(65);
+    expect(sequence.expressions[64]).toMatchObject({ type: "Identifier", name: "" });
+  }
+});
+
+test("a missing comma operand survives detached print and keeps comments and maps", () => {
+  const source = `let x = (a, /*c*/);\nfunction f() { return (a,); }`;
+  for (const preserveParens of [true, false]) {
+    const file = parse(source, {
+      path: "input.ts",
+      attachComments: true,
+      preserveParens,
+      semanticErrors: true,
+    });
+    const printed = print(structuredClone(file.program)).code;
+    expect(printed).toContain("/*c*/");
+    expect(printed).toContain("a,");
+    const reparsed = parse(printed, {
+      path: "input.ts",
+      attachComments: true,
+      preserveParens,
+      semanticErrors: true,
+    });
+    expect(reparsed.diagnostics.map((diagnostic) => diagnostic.message)).toEqual(
+      file.diagnostics.map((diagnostic) => diagnostic.message),
+    );
+    expect(print(reparsed).code).toBe(printed);
+    expect(print(file, { sourceMap: true }).map).not.toBeNull();
+  }
+});
+
 test("a missing throw argument keeps its attached comments through print", () => {
   expect(gen(`throw /*c*/ ;\nconst after = 1;`)).toMatchInlineSnapshot(`
     "throw /*c*/ ;

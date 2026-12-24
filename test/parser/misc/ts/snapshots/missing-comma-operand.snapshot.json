@@ -1,0 +1,573 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 183,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 0,
+        "end": 15,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 4,
+            "end": 14,
+            "id": {
+              "type": "Identifier",
+              "start": 4,
+              "end": 7,
+              "name": "one",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "ParenthesizedExpression",
+              "start": 10,
+              "end": 14,
+              "expression": {
+                "type": "SequenceExpression",
+                "start": 11,
+                "end": 13,
+                "expressions": [
+                  {
+                    "type": "Identifier",
+                    "start": 11,
+                    "end": 12,
+                    "name": "a",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  {
+                    "type": "Identifier",
+                    "start": 13,
+                    "end": 13,
+                    "name": "",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  }
+                ]
+              }
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 16,
+        "end": 35,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 20,
+            "end": 34,
+            "id": {
+              "type": "Identifier",
+              "start": 20,
+              "end": 24,
+              "name": "many",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "ParenthesizedExpression",
+              "start": 27,
+              "end": 34,
+              "expression": {
+                "type": "SequenceExpression",
+                "start": 28,
+                "end": 33,
+                "expressions": [
+                  {
+                    "type": "Identifier",
+                    "start": 28,
+                    "end": 29,
+                    "name": "a",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  {
+                    "type": "Identifier",
+                    "start": 31,
+                    "end": 32,
+                    "name": "b",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  {
+                    "type": "Identifier",
+                    "start": 33,
+                    "end": 33,
+                    "name": "",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  }
+                ]
+              }
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 36,
+        "end": 61,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 42,
+            "end": 60,
+            "id": {
+              "type": "Identifier",
+              "start": 42,
+              "end": 49,
+              "name": "generic",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "CallExpression",
+              "start": 52,
+              "end": 60,
+              "callee": {
+                "type": "Identifier",
+                "start": 52,
+                "end": 53,
+                "name": "f",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "arguments": [
+                {
+                  "type": "Identifier",
+                  "start": 57,
+                  "end": 58,
+                  "name": "a",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                }
+              ],
+              "optional": false,
+              "typeArguments": {
+                "type": "TSTypeParameterInstantiation",
+                "start": 53,
+                "end": 56,
+                "params": [
+                  {
+                    "type": "TSTypeReference",
+                    "start": 54,
+                    "end": 55,
+                    "typeName": {
+                      "type": "Identifier",
+                      "start": 54,
+                      "end": 55,
+                      "name": "T",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    },
+                    "typeArguments": null
+                  }
+                ]
+              }
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 62,
+        "end": 87,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 68,
+            "end": 86,
+            "id": {
+              "type": "Identifier",
+              "start": 68,
+              "end": 73,
+              "name": "arrow",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "ArrowFunctionExpression",
+              "start": 76,
+              "end": 86,
+              "id": null,
+              "generator": false,
+              "async": false,
+              "params": [],
+              "body": {
+                "type": "Literal",
+                "start": 85,
+                "end": 86,
+                "value": 1,
+                "raw": "1"
+              },
+              "expression": true,
+              "typeParameters": {
+                "type": "TSTypeParameterDeclaration",
+                "start": 76,
+                "end": 79,
+                "params": [
+                  {
+                    "type": "TSTypeParameter",
+                    "start": 77,
+                    "end": 78,
+                    "name": {
+                      "type": "Identifier",
+                      "start": 77,
+                      "end": 78,
+                      "name": "T",
+                      "decorators": [],
+                      "typeAnnotation": null,
+                      "optional": false
+                    },
+                    "constraint": null,
+                    "default": null,
+                    "in": false,
+                    "out": false,
+                    "const": false
+                  }
+                ]
+              },
+              "returnType": null
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 88,
+        "end": 117,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 94,
+            "end": 116,
+            "id": {
+              "type": "Identifier",
+              "start": 94,
+              "end": 99,
+              "name": "typed",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "ArrowFunctionExpression",
+              "start": 102,
+              "end": 116,
+              "id": null,
+              "generator": false,
+              "async": false,
+              "params": [
+                {
+                  "type": "Identifier",
+                  "start": 103,
+                  "end": 107,
+                  "name": "x",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 104,
+                    "end": 107,
+                    "typeAnnotation": {
+                      "type": "TSTypeReference",
+                      "start": 106,
+                      "end": 107,
+                      "typeName": {
+                        "type": "Identifier",
+                        "start": 106,
+                        "end": 107,
+                        "name": "T",
+                        "decorators": [],
+                        "optional": false,
+                        "typeAnnotation": null
+                      },
+                      "typeArguments": null
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "body": {
+                "type": "Identifier",
+                "start": 115,
+                "end": 116,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "expression": true,
+              "typeParameters": null,
+              "returnType": {
+                "type": "TSTypeAnnotation",
+                "start": 108,
+                "end": 111,
+                "typeAnnotation": {
+                  "type": "TSTypeReference",
+                  "start": 110,
+                  "end": 111,
+                  "typeName": {
+                    "type": "Identifier",
+                    "start": 110,
+                    "end": 111,
+                    "name": "T",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "typeArguments": null
+                }
+              }
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 118,
+        "end": 137,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 124,
+            "end": 136,
+            "id": {
+              "type": "Identifier",
+              "start": 124,
+              "end": 127,
+              "name": "seq",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "ParenthesizedExpression",
+              "start": 130,
+              "end": 136,
+              "expression": {
+                "type": "SequenceExpression",
+                "start": 131,
+                "end": 135,
+                "expressions": [
+                  {
+                    "type": "Identifier",
+                    "start": 131,
+                    "end": 132,
+                    "name": "a",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  {
+                    "type": "Identifier",
+                    "start": 134,
+                    "end": 135,
+                    "name": "b",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  }
+                ]
+              }
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 138,
+        "end": 167,
+        "id": {
+          "type": "Identifier",
+          "start": 147,
+          "end": 154,
+          "name": "pattern",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "ArrayPattern",
+            "start": 155,
+            "end": 163,
+            "elements": [
+              {
+                "type": "ParenthesizedExpression",
+                "start": 156,
+                "end": 162,
+                "expression": {
+                  "type": "SequenceExpression",
+                  "start": 157,
+                  "end": 161,
+                  "expressions": [
+                    {
+                      "type": "Identifier",
+                      "start": 157,
+                      "end": 160,
+                      "name": "one",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    },
+                    {
+                      "type": "Identifier",
+                      "start": 161,
+                      "end": 161,
+                      "name": "",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    }
+                  ]
+                }
+              }
+            ],
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 165,
+          "end": 167,
+          "body": []
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "IfStatement",
+        "start": 168,
+        "end": 182,
+        "test": {
+          "type": "ParenthesizedExpression",
+          "start": 172,
+          "end": 178,
+          "expression": {
+            "type": "SequenceExpression",
+            "start": 173,
+            "end": 177,
+            "expressions": [
+              {
+                "type": "Identifier",
+                "start": 173,
+                "end": 176,
+                "name": "one",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              {
+                "type": "Identifier",
+                "start": 177,
+                "end": 177,
+                "name": "",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              }
+            ]
+          }
+        },
+        "consequent": {
+          "type": "BlockStatement",
+          "start": 180,
+          "end": 182,
+          "body": []
+        },
+        "alternate": null
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "A parenthesized expression cannot have a trailing comma",
+      "path": null,
+      "start": 10,
+      "end": 14,
+      "labels": [],
+      "help": "Remove the trailing comma, or add '=>' after ')' to make this an arrow function"
+    },
+    {
+      "severity": "error",
+      "message": "A parenthesized expression cannot have a trailing comma",
+      "path": null,
+      "start": 27,
+      "end": 34,
+      "labels": [],
+      "help": "Remove the trailing comma, or add '=>' after ')' to make this an arrow function"
+    },
+    {
+      "severity": "error",
+      "message": "A parenthesized expression cannot have a trailing comma",
+      "path": null,
+      "start": 156,
+      "end": 162,
+      "labels": [],
+      "help": "Remove the trailing comma, or add '=>' after ')' to make this an arrow function"
+    },
+    {
+      "severity": "error",
+      "message": "Parentheses are not allowed in binding patterns",
+      "path": null,
+      "start": 156,
+      "end": 162,
+      "labels": [],
+      "help": "Remove the parentheses"
+    },
+    {
+      "severity": "error",
+      "message": "A parenthesized expression cannot have a trailing comma",
+      "path": null,
+      "start": 172,
+      "end": 178,
+      "labels": [],
+      "help": "Remove the trailing comma, or add '=>' after ')' to make this an arrow function"
+    }
+  ]
+}

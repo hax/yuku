@@ -22,7 +22,7 @@ pub fn coverToParenthesizedExpression(
             "Empty parentheses are only allowed as arrow function parameters",
             .{ .help = "Add '=>' after ')' to make this an arrow function" },
         );
-        parser.state.empty_paren_recovered = true;
+        parser.state.has_recovery_parens = true;
         // `()`：括号已写出且不是箭头头。用真实 ParenthesizedExpression 保留
         // 括号，expression 槽放 a1cd 同形的零宽空名占位；该占位不建引用。
         return try parser.tree.addNode(
@@ -32,12 +32,45 @@ pub fn coverToParenthesizedExpression(
             span,
         );
     }
-    if (cover.has_trailing_comma) return parser.fail(
-        span,
-        "A parenthesized expression cannot have a trailing comma",
-        .{ .help = "Remove the trailing comma, or add '=>' after ')' to make this an arrow" ++
-            " function" },
-    );
+    if (cover.has_trailing_comma) {
+        // `(...a,)` 的 spread 不是“缺逗号右侧”；与旧版一致，仍报这里的
+        // trailing-comma 诊断（无尾逗号的 spread 才走下面原有的 rest 诊断）。
+        for (elements) |element| {
+            if (parser.tree.data(element) == .spread_element) return parser.fail(
+                span,
+                "A parenthesized expression cannot have a trailing comma",
+                .{ .help = "Remove the trailing comma, or add '=>' after ')' to make this an arrow" ++
+                    " function" },
+            );
+        }
+        try parser.report(
+            span,
+            "A parenthesized expression cannot have a trailing comma",
+            .{ .help = "Remove the trailing comma, or add '=>' after ')' to make this an arrow" ++
+                " function" },
+        );
+        parser.state.has_recovery_parens = true;
+        // `(a,)`：逗号是真实的序列分隔符；补 `[a, 空占位]` 而不是丢掉逗号或
+        // 退化成单元素序列。占位在 `)` 起点，binder 的既有 guard 不让它成为引用。
+        // `elements` 借自 `tree.extra`；先取标量，之后 finish/addExtra 可重分配
+        // backing array，不再读取该借用 slice。
+        const sequence_start = parser.tree.span(elements[0]).start;
+        const expressions_list = parser.list();
+        defer expressions_list.deinit();
+        for (elements) |element| try expressions_list.append(element);
+        const missing = try expressions.addMissingExpressionAt(parser, cover.end - 1);
+        try expressions_list.append(missing);
+        const sequence_end = parser.tree.span(missing).end;
+        const sequence_expressions = try expressions_list.finish();
+        const sequence = try parser.tree.addNode(
+            .{ .sequence_expression = .{ .expressions = sequence_expressions } },
+            .{ .start = sequence_start, .end = sequence_end },
+        );
+        return try parser.tree.addNode(
+            .{ .parenthesized_expression = .{ .expression = sequence } },
+            span,
+        );
+    }
     for (elements) |element| {
         if (parser.tree.data(element) == .spread_element) return parser.fail(
             parser.tree.span(element),

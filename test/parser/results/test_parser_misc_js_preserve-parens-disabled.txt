@@ -1,8 +1,8 @@
 test/parser/misc/js/preserve-parens-disabled
 ============================================
-Passed:       12/12 (100.00%)
+Passed:       13/13 (100.00%)
 Failed:       0
-AST mismatch: 0/12
+AST mismatch: 0/13
 
 ✓ test/parser/misc/js/preserve-parens-disabled/assignment-callee.js
 ✓ test/parser/misc/js/preserve-parens-disabled/binary-member-access.js
@@ -19,6 +19,16 @@ error: Empty parentheses are only allowed as arrow function parameters
 
 
 ✓ test/parser/misc/js/preserve-parens-disabled/logical-callee.js
+✓ test/parser/misc/js/preserve-parens-disabled/missing-comma-operand.js
+error: A parenthesized expression cannot have a trailing comma
+   |
+ 1 | let one = (a,);
+   |           ^^^^
+ 2 | (one,);
+   |
+   = help: Remove the trailing comma, or add '=>' after ')' to make this an arrow function
+
+
 ✓ test/parser/misc/js/preserve-parens-disabled/no-parens-in-ast.js
 ✓ test/parser/misc/js/preserve-parens-disabled/sequence-callee-nested.js
 ✓ test/parser/misc/js/preserve-parens-disabled/sequence-callee.js

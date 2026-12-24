@@ -180,6 +180,35 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
     }
   });
 
+  test("agrees with WebAssembly on missing comma operands through reanalysis and print", () => {
+    const sources = [
+      `let x = (a,);\nconst after = 1;`,
+      `let x = (a, b,);\nconst real = (a, b);`,
+      `(a,);\nfunction f() { return (a,); }\nif ((a,)) {}`,
+      `function f([(a,)] ) {}`,
+      `function f(x = (a,)) {}\nconst o = { value: (a,) };`,
+      `obj[(a,)];\nswitch (x) { case (a,): break; }`,
+      `for ((a,) of xs) {}`,
+      `let x = (a, /*c*/);`,
+      `f(a,);\nconst arrow = (a,) => a;\nconst array = [a,];`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+    expect(
+      agrees(`const x = <div>{(a,)}</div>;`, {
+        lang: "tsx",
+        analyze: true,
+        semanticErrors: true,
+        preserveParens: false,
+      }),
+    ).toBeNull();
+  });
+
   test("agrees with WebAssembly on empty computed indexes through reanalysis and print", () => {
     const sources = [
       `obj[];\nobj[] = 1;\nobj[]++;\na?.[];\n(obj[]);\n[obj[]];`,

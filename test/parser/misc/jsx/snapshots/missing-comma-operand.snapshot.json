@@ -1,0 +1,102 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 29,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 0,
+        "end": 28,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 6,
+            "end": 27,
+            "id": {
+              "type": "Identifier",
+              "start": 6,
+              "end": 7,
+              "name": "x"
+            },
+            "init": {
+              "type": "JSXElement",
+              "start": 10,
+              "end": 27,
+              "openingElement": {
+                "type": "JSXOpeningElement",
+                "start": 10,
+                "end": 15,
+                "name": {
+                  "type": "JSXIdentifier",
+                  "start": 11,
+                  "end": 14,
+                  "name": "div"
+                },
+                "attributes": [],
+                "selfClosing": false
+              },
+              "children": [
+                {
+                  "type": "JSXExpressionContainer",
+                  "start": 15,
+                  "end": 21,
+                  "expression": {
+                    "type": "ParenthesizedExpression",
+                    "start": 16,
+                    "end": 20,
+                    "expression": {
+                      "type": "SequenceExpression",
+                      "start": 17,
+                      "end": 19,
+                      "expressions": [
+                        {
+                          "type": "Identifier",
+                          "start": 17,
+                          "end": 18,
+                          "name": "a"
+                        },
+                        {
+                          "type": "Identifier",
+                          "start": 19,
+                          "end": 19,
+                          "name": ""
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "closingElement": {
+                "type": "JSXClosingElement",
+                "start": 21,
+                "end": 27,
+                "name": {
+                  "type": "JSXIdentifier",
+                  "start": 23,
+                  "end": 26,
+                  "name": "div"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "A parenthesized expression cannot have a trailing comma",
+      "path": null,
+      "start": 16,
+      "end": 20,
+      "labels": [],
+      "help": "Remove the trailing comma, or add '=>' after ')' to make this an arrow function"
+    }
+  ]
+}

@@ -197,6 +197,33 @@ describe("variable kinds", () => {
     expect(file.references.map((reference) => reference.name)).toEqual(["x"]);
   });
 
+  test("a missing comma operand keeps its sequence without an empty-name reference", () => {
+    const file = parse(`let x = (a,);\nconst after = 1;`, {
+      analyze: true,
+      path: "input.ts",
+      semanticErrors: true,
+    });
+    expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      "A parenthesized expression cannot have a trailing comma",
+    ]);
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["x", "after"]);
+    expect(file.references.map((reference) => reference.name)).toEqual(["a"]);
+    const declaration = file.program.body[0] as any;
+    expect(declaration.type).toBe("VariableDeclaration");
+    expect(declaration.declarations[0].init.type).toBe("ParenthesizedExpression");
+    const sequence = declaration.declarations[0].init.expression;
+    expect(sequence.type).toBe("SequenceExpression");
+    expect(sequence.expressions.map((expression: any) => [
+      expression.type,
+      expression.name,
+      expression.start,
+      expression.end,
+    ])).toEqual([
+      ["Identifier", "a", 9, 10],
+      ["Identifier", "", 11, 11],
+    ]);
+  });
+
   test("a missing throw argument keeps its statement without an empty reference", () => {
     const file = parse(`throw ;\nconst after = 1;`, {
       analyze: true,

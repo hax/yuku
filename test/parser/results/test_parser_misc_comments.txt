@@ -1,8 +1,8 @@
 test/parser/misc/comments
 =========================
-Passed:       58/58 (100.00%)
+Passed:       59/59 (100.00%)
 Failed:       0
-AST mismatch: 0/58
+AST mismatch: 0/59
 
 ✓ test/parser/misc/comments/after-block-not-leaking.js
 ✓ test/parser/misc/comments/array-destructure-mid.js
@@ -72,6 +72,16 @@ error: Expected an expression, but found ';'
 ✓ test/parser/misc/comments/leading-block-inline.js
 ✓ test/parser/misc/comments/leading-block-ownline.js
 ✓ test/parser/misc/comments/leading-line-ownline.js
+✓ test/parser/misc/comments/missing-comma-operand.ts
+error: A parenthesized expression cannot have a trailing comma
+   |
+ 1 | let x = (a, /*c*/);
+   |         ^^^^^^^^^^
+ 2 | let y = (/*c*/ a,);
+   |
+   = help: Remove the trailing comma, or add '=>' after ')' to make this an arrow function
+
+
 ✓ test/parser/misc/comments/missing-variable-initializer.ts
 error: Expected an expression, but found ';'
    |
