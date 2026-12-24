@@ -1060,3 +1060,17 @@ test("an await operand outside async prints at unary precedence", () => {
   expect(gen(fallback, {}, "input.js", { sourceType: "script" })).toMatchInlineSnapshot(`"const g = (x = await work()) => x;"`);
   expect(gen(fallback, { minify: true }, "input.js", { sourceType: "script" })).toMatchInlineSnapshot(`"const g=(x=await work())=>x"`);
 });
+
+test("a malformed computed class method drops the member but keeps its class and enclosing scope", () => {
+  const source =
+    "function f() { class C { *[x: string]() {} tail = 2; } let after = 3; }";
+  const printed =
+    "function f() {\n  class C {\n    tail = 2;\n  }\n  let after = 3;\n}";
+  for (const preserveParens of [true, false]) {
+    const file = parse(source, { lang: "ts", preserveParens });
+    expect(print(file.program).code).toBe(printed);
+    const detached = structuredClone(file.program);
+    expect(print(detached).code).toBe(printed);
+    expect(parse(printed, { lang: "ts", preserveParens }).diagnostics).toEqual([]);
+  }
+});

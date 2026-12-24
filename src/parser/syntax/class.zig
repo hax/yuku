@@ -186,7 +186,13 @@ fn parseClassBody(parser: *Parser) Error!?ast.NodeIndex {
     defer elements.deinit();
     while (!parser.at(.right_brace) and !parser.at(.eof)) {
         if (try parser.eat(.semicolon) orelse return null) continue;
-        try elements.append(try parseClassElement(parser) orelse return null);
+        var skipped = false;
+        const element = try parseClassElement(parser, &skipped);
+        if (element) |node| {
+            try elements.append(node);
+        } else if (!skipped) {
+            return null;
+        }
     }
 
     if (!try parser.expect(
@@ -197,23 +203,80 @@ fn parseClassBody(parser: *Parser) Error!?ast.NodeIndex {
     return try parser.finish(start, .{ .class_body = .{ .body = try elements.finish() } });
 }
 
-fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
+fn parseClassElement(parser: *Parser, skipped: *bool) Error!?ast.NodeIndex {
     const is_ts = parser.tree.isTs();
     const start = parser.current_token.span.start;
-    const decorators: ast.IndexRange = if (parser.at(.at))
+    const MemberStart = struct {
+        nodes: usize,
+        extras: usize,
+        state: @TypeOf(parser.state),
+    };
+    var member_start: ?MemberStart = null;
+    const has_decorators = parser.at(.at);
+    if (has_decorators) {
+        member_start = .{
+            .nodes = parser.tree.nodes.len,
+            .extras = parser.tree.extras.items.len,
+            .state = parser.state,
+        };
+    }
+    const decorators: ast.IndexRange = if (has_decorators)
         try parseDecorators(parser, .empty) orelse return null
     else
         .empty;
 
-    if (try tryStaticBlock(parser, decorators)) |block| return block;
+    // `tryStaticBlock` 原先自己做的 guard 移到 caller，只做一次 peek；顺便在
+    // 确认 static block 后、消费前取必要快照（装饰器边界已有时不覆盖它）。
+    const is_static_block = parser.at(.static) and parser.peekAhead().tag == .left_brace;
+    if (is_static_block and member_start == null) {
+        member_start = .{
+            .nodes = parser.tree.nodes.len,
+            .extras = parser.tree.extras.items.len,
+            .state = parser.state,
+        };
+    }
+    if (try tryStaticBlock(parser, decorators, is_static_block)) |block| return block;
 
     var modifiers: Modifiers = .{};
     var key = try parseModifiers(parser, &modifiers);
 
     if (key == .null) modifiers.generator = try parser.eat(.star) orelse return null;
 
-    if (key == .null and is_ts and parser.at(.left_bracket) and ts.isIndexSignatureStart(parser)) {
-        return parseIndexSignatureElement(parser, start, decorators, modifiers);
+    const index_signature_candidate = key == .null and is_ts and parser.at(.left_bracket) and
+        ts.isIndexSignatureStart(parser);
+    if (index_signature_candidate) {
+        // 普通 index signature 不取；只有 generator/accessor 的坏 index 候选
+        // 会在后面可能成功恢复，此时边界仍未取才补取（含装饰器/静态块时不覆盖）。
+        if (member_start == null and (modifiers.generator or modifiers.kind != .method)) {
+            member_start = .{
+                .nodes = parser.tree.nodes.len,
+                .extras = parser.tree.extras.items.len,
+                .state = parser.state,
+            };
+        }
+        var closed_bracket_missing_value_colon = false;
+        if (try parseIndexSignatureElement(
+            parser,
+            start,
+            decorators,
+            modifiers,
+            &closed_bracket_missing_value_colon,
+        )) |node| {
+            return node;
+        }
+        if (closed_bracket_missing_value_colon and
+            (modifiers.generator or modifiers.kind != .method))
+        {
+            if (try recoverMalformedComputedMember(parser, modifiers)) {
+                const snapshot = member_start orelse unreachable;
+                parser.tree.nodes.shrinkRetainingCapacity(snapshot.nodes);
+                parser.tree.extras.shrinkRetainingCapacity(snapshot.extras);
+                parser.state = snapshot.state;
+                skipped.* = true;
+                return null;
+            }
+        }
+        return null;
     }
 
     var computed = false;
@@ -263,11 +326,46 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
     return parsePropertyDefinition(parser, start, decorators, key, computed, modifiers);
 }
 
+/// 既有 index-signature parser 已为 generator/accessor 成员消费真实 `[name: T]`
+/// 并停在真实函数头。确认后只从这里向前解析一次：再失败就停在当前消费点，
+/// 由 owner 正常失败（不 checkpoint、不回卷到 `:`）；成功时调用方从真实成员
+/// 起点（含装饰器）收束 nodes/extras/state。lexer comments、token 列表和
+/// diagnostics 是源码事实，保留不回卷。
+fn recoverMalformedComputedMember(parser: *Parser, modifiers: Modifiers) Error!bool {
+    // 只有真实函数头才能确认这是坏 computed-name 方法；字段尾和其他形态不猜边界。
+    if (!parser.at(.left_paren) and !ts.isAngleOpen(parser.current_token.tag)) return false;
+
+    // 已确认，从当前点向前解析一次；之后的失败停在它消费的位置，不回到 `:`。
+    const outer = parser.enterFunction(modifiers.async, modifiers.generator);
+    defer parser.leaveFunction(outer);
+
+    // `<` 已经确认是 type-parameter head：parse 失败（.null）就在此冷分支停止，
+    // 即使游标已经落到 `(` 也不能把它当新的函数头继续；普通 `()` 才可继续。
+    if (ts.isAngleOpen(parser.current_token.tag)) {
+        const type_parameters = try ts.parseTypeParameters(parser);
+        if (type_parameters == .null) return false;
+    }
+    _ = try functions.parseFormalParameters(
+        parser,
+        .unique_formal_parameters,
+        modifiers.kind == .constructor,
+    ) orelse return false;
+    if (parser.at(.colon)) {
+        _ = try ts.parseReturnTypeAnnotation(parser) orelse return false;
+    }
+    const body = try functions.parseFunctionBody(parser, .optional) orelse return false;
+    if (body == .null) {
+        _ = try parser.eatSemicolon(parser.prev_token_end) orelse return false;
+    }
+    return true;
+}
+
 fn parseIndexSignatureElement(
     parser: *Parser,
     start: u32,
     decorators: ast.IndexRange,
     modifiers: Modifiers,
+    closed_bracket_missing_value_colon: ?*bool,
 ) Error!?ast.NodeIndex {
     if (decorators.len != 0) try parser.report(
         parser.tree.span(parser.tree.extra(decorators)[0]),
@@ -288,7 +386,7 @@ fn parseIndexSignatureElement(
     const node = try ts.parseIndexSignature(parser, start, .{
         .readonly = modifiers.readonly,
         .static = modifiers.static,
-    }) orelse return null;
+    }, closed_bracket_missing_value_colon) orelse return null;
 
     if (parser.at(.semicolon)) {
         const span = parser.tree.span(node);
@@ -365,8 +463,12 @@ fn parseModifiers(parser: *Parser, modifiers: *Modifiers) Error!ast.NodeIndex {
 }
 
 // runs before modifiers so a decorated static block still parses
-fn tryStaticBlock(parser: *Parser, decorators: ast.IndexRange) Error!?ast.NodeIndex {
-    if (!parser.at(.static) or parser.peekAhead().tag != .left_brace) return null;
+fn tryStaticBlock(
+    parser: *Parser,
+    decorators: ast.IndexRange,
+    is_static_block: bool,
+) Error!?ast.NodeIndex {
+    if (!is_static_block) return null;
 
     if (decorators.len != 0) try parser.report(
         parser.tree.span(parser.tree.extra(decorators)[0]),
