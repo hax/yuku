@@ -43,6 +43,9 @@ pub fn parseFunction(
 
     const id = if (parser.current_token.tag.isIdentifierLike())
         try literals.parseBindingIdentifier(parser) orelse .null
+    else if (!is_function_expression and parser.current_token.tag == .private_identifier and
+        !parser.current_token.isEscaped())
+        try literals.parseBindingIdentifierPrivate(parser, .outside_class) orelse .null
     else
         .null;
 
@@ -155,6 +158,10 @@ pub fn parseFormalParameters(
     const items = parser.list();
     defer items.deinit();
     var rest: ast.NodeIndex = .null;
+    const private_binding: ?literals.PrivateBindingKind = switch (kind) {
+        .formal_parameters, .unique_formal_parameters => .parameter,
+        .arrow_formal_parameters, .signature => null,
+    };
 
     while (!parser.at(.right_paren) and !parser.at(.eof)) {
         const param_start = parser.current_token.span.start;
@@ -165,7 +172,7 @@ pub fn parseFormalParameters(
             .empty;
 
         if (parser.at(.spread)) {
-            rest = try patterns.parseBindingRestElement(parser) orelse .null;
+            rest = try patterns.parseBindingRestElement(parser, private_binding) orelse .null;
             if (rest != .null) ts.applyDecoratorsToPattern(parser, rest, decorators);
 
             if (parser.at(.comma) and rest != .null) {
@@ -193,6 +200,7 @@ pub fn parseFormalParameters(
                 allow_parameter_properties,
                 decorators,
                 param_start,
+                private_binding,
             ) orelse break;
             try items.append(param);
         }
@@ -215,6 +223,7 @@ fn parseFormalParameter(
     allow_parameter_properties: bool,
     decorators: ast.IndexRange,
     start: u32,
+    private_binding: ?literals.PrivateBindingKind,
 ) Error!?ast.NodeIndex {
     const is_ts = parser.tree.isTs();
 
@@ -239,7 +248,7 @@ fn parseFormalParameter(
         is_property = true;
     };
 
-    var pattern = try patterns.parseBindingPattern(parser) orelse return null;
+    var pattern = try patterns.parseBindingPattern(parser, private_binding) orelse return null;
 
     if (is_property and patterns.isDestructuringPattern(parser, pattern)) try parser.report(
         parser.tree.span(pattern),

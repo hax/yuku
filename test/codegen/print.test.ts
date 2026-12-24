@@ -1036,3 +1036,20 @@ test("an await operand outside async prints at unary precedence", () => {
   expect(gen(fallback, {}, "input.js", { sourceType: "script" })).toMatchInlineSnapshot(`"const g = (x = await work()) => x;"`);
   expect(gen(fallback, { minify: true }, "input.js", { sourceType: "script" })).toMatchInlineSnapshot(`"const g=(x=await work())=>x"`);
 });
+
+test("private binding names keep # through print and detached round trips", () => {
+  const source = `const #x = 1;
+const x = 2;
+function f(#p: number, p: number) {
+  return p;
+}
+function #f() {}
+const { key: #a } = obj;
+const [#b] = arr;
+import { imported as #i } from "m";
+import * as #ns from "m";`;
+  const file = parse(source, { path: "input.ts", semanticErrors: true });
+  expect(print(file).code).toBe(source);
+  expect(print(structuredClone(file.program)).code).toBe(source);
+  expect(print(parse(source, { path: "input.ts", semanticErrors: true })).code).toBe(source);
+});

@@ -417,7 +417,7 @@ fn isFunctionTypeAfterPattern(parser: *Parser) Error!bool {
     defer parser.rewind(cp);
 
     try parser.advance() orelse return false;
-    _ = try patterns.parseBindingPattern(parser) orelse return false;
+    _ = try patterns.parseBindingPattern(parser, null) orelse return false;
 
     switch (parser.current_token.tag) {
         .colon, .comma, .question, .assign => return true,

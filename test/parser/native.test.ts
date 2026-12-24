@@ -232,6 +232,33 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
     expect(agrees(`<div>{obj[]}</div>;`, { lang: "tsx", analyze: true, semanticErrors: true })).toBeNull();
   });
 
+  test("agrees with WebAssembly on recovered private binding names through reanalysis and print", () => {
+    const sources = [
+      `const #x = 1; const x = 2;`,
+      `function f(#p: number, p: number) { return p; }`,
+      `function #f() {}`,
+      `const {p: #a} = obj; const [#b] = arr;`,
+      `const [#c = 1] = arr;`,
+      `import {p as #i} from "m"; import * as #ns from "m";`,
+      `function f({p: #x}) {}`,
+      `const f = (#x) => x;`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) {
+        expect(agrees(source, options)).toBeNull();
+        const native = parse(source, options);
+        const fallback = parse(source, { ...options, core });
+        expect(print(structuredClone(native.program)).code).toBe(
+          print(structuredClone(fallback.program)).code,
+        );
+      }
+    }
+  });
+
   test("agrees with WebAssembly on recovered empty parentheses through reanalysis and print", () => {
     const sources = [
       `let x = ();\nconst after = 1;`,

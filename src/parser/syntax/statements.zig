@@ -502,7 +502,7 @@ fn parseCatchClause(parser: *Parser) Error!?ast.NodeIndex {
 
     var param: ast.NodeIndex = .null;
     if (try parser.eat(.left_paren) orelse return null) {
-        param = try patterns.parseBindingPattern(parser) orelse return null;
+        param = try patterns.parseBindingPattern(parser, null) orelse return null;
         if (parser.tree.isTs() and parser.at(.colon)) {
             param = try ts_types.parsePatternTypeAnnotation(parser, param) orelse return null;
         }

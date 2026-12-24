@@ -6,11 +6,22 @@ const grammar = @import("../grammar.zig");
 const literals = @import("literals.zig");
 const ts = @import("ts/types.zig");
 
-pub inline fn parseBindingPattern(parser: *Parser) Error!?ast.NodeIndex {
+pub inline fn parseBindingPattern(
+    parser: *Parser,
+    private_binding: ?literals.PrivateBindingKind,
+) Error!?ast.NodeIndex {
     try parser.descend();
     defer parser.ascend();
-    if (parser.current_token.tag.isIdentifierLike()) {
+    const token = parser.current_token;
+    const saved = parser.state.allow_private_binding;
+    parser.state.allow_private_binding = private_binding != null;
+    defer parser.state.allow_private_binding = saved;
+
+    if (token.tag.isIdentifierLike()) {
         return literals.parseBindingIdentifier(parser);
+    }
+    if (private_binding != null and token.tag == .private_identifier and !token.isEscaped()) {
+        return literals.parseBindingIdentifierPrivate(parser, private_binding.?);
     }
     return parseDestructuringPattern(parser);
 }
@@ -35,9 +46,12 @@ fn parseDestructuringPattern(parser: *Parser) Error!?ast.NodeIndex {
     }
 }
 
-pub fn parseBindingRestElement(parser: *Parser) Error!?ast.NodeIndex {
+pub fn parseBindingRestElement(
+    parser: *Parser,
+    private_binding: ?literals.PrivateBindingKind,
+) Error!?ast.NodeIndex {
     const start = try parser.take(.spread) orelse return null;
-    const argument = try parseBindingPattern(parser) orelse return null;
+    const argument = try parseBindingPattern(parser, private_binding) orelse return null;
     const type_annotation: ast.NodeIndex = if (parser.tree.isTs() and parser.at(.colon))
         try ts.parseTypeAnnotation(parser) orelse return null
     else

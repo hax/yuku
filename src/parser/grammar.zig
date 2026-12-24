@@ -147,6 +147,28 @@ pub const PatternContext = enum {
     assignable,
 };
 
+fn removePrivateBindingDiagnostics(parser: *Parser, span: ast.Span) void {
+    var i = parser.diagnostics.items.len;
+    while (i > 0) {
+        i -= 1;
+        const diagnostic = parser.diagnostics.items[i];
+        if (diagnostic.span.start == span.start and
+            diagnostic.span.end == span.end and
+            (std.mem.startsWith(
+                u8,
+                diagnostic.message,
+                "Private identifiers are only allowed in class bodies",
+            ) or std.mem.startsWith(
+                u8,
+                diagnostic.message,
+                "The left-hand side of an assignment expression must be a variable or a",
+            )))
+        {
+            _ = parser.diagnostics.orderedRemove(i);
+        }
+    }
+}
+
 pub fn expressionToPattern(
     parser: *Parser,
     expr: ast.NodeIndex,
@@ -168,6 +190,34 @@ pub fn expressionToPattern(
     switch (data) {
         .identifier_reference => |id| if (context == .binding) {
             parser.tree.setData(expr, .{ .binding_identifier = .{ .name = id.name } });
+        },
+        .private_identifier => {
+            const span = parser.tree.span(expr);
+            if (context == .binding and
+                parser.state.allow_private_binding and
+                span.start + 1 < span.end and
+                parser.source[span.start + 1] != '\\')
+            {
+                removePrivateBindingDiagnostics(parser, span);
+                try parser.report(
+                    span,
+                    "Private identifiers are not allowed outside class bodies.",
+                    .{ .code = 18016 },
+                );
+                parser.tree.setData(expr, .{ .binding_identifier = .{
+                    .name = parser.tree.sourceSlice(span.start, span.end),
+                } });
+            } else {
+                try parser.report(
+                    span,
+                    if (context == .binding)
+                        "Binding patterns can only contain identifiers and nested patterns"
+                    else
+                        "The left-hand side of an assignment expression must be a variable or a" ++
+                            " property access",
+                    .{},
+                );
+            }
         },
 
         .assignment_expression => |assign| {

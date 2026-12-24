@@ -59,6 +59,8 @@ const ParserState = struct {
     stripped_paren: ?ast.NodeIndex = null,
     // 只有确实恢复了 `()` 或 `(a,)` 才需要在 pp:false 的 strip 里保护其 Paren。
     has_recovery_parens: bool = false,
+    // 只在已裁的绑定位置解析 pattern 时允许私有名恢复；试读/箭头/其他调用保持父行为。
+    allow_private_binding: bool = false,
 };
 
 pub const Error = std.mem.Allocator.Error || error{NestedTooDeeply};
