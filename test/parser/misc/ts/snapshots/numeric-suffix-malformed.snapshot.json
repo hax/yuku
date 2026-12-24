@@ -1,0 +1,121 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 142,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExpressionStatement",
+        "start": 38,
+        "end": 40,
+        "expression": {
+          "type": "Literal",
+          "start": 38,
+          "end": 40,
+          "value": 0,
+          "raw": "00"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 40,
+        "end": 43,
+        "expression": {
+          "type": "Identifier",
+          "start": 40,
+          "end": 42,
+          "name": "Q1",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " 坏转义后缀：局部诊断/恢复允许与父不同，后续声明必须保住",
+      "start": 0,
+      "end": 31
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 35,
+      "end": 36,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 40,
+      "end": 41,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'Q1'",
+      "path": null,
+      "start": 40,
+      "end": 42,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 63,
+      "end": 64,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 68,
+      "end": 69,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 95,
+      "end": 96,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 117,
+      "end": 118,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 122,
+      "end": 123,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    }
+  ]
+}
