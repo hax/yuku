@@ -13,13 +13,16 @@
 
 ## 契约与边界
 
-- `*`、`get`、`set` 已经确定成员种类后，`[x: T]` 是 computed key；只有
-  普通方法（`kind == .method` 且不是 generator）才走 index signature。
-  合法索引签名、generator/accessor 自己的 computed key 沿用原路径。
-- 恢复只在既有 index-signature parser 已经消费真实 `[x: T]`、光标准确停在
-  函数头（`(` 或泛型 `<`）且成员是 generator/accessor 时尝试。字段尾
-  `*[x: T]: any` 仍走原 index-signature 成功路径，本项不扩大字段尾恢复；
-  无函数头的形态直接按原 owner 失败。
+- 本项不改 `[x: T]` 走 index-signature 的既有分类。恢复只接住一个明确的
+  本地结果：`ts.parseIndexSignature` 在 `expect(right_bracket)` 真实消费 `]`
+  之后，发现缺失 value-type colon 的 `!parser.at(.colon)` 分支。该分支把
+  调用方拥有的可选 signal 置 true；开头复位，缺 `]`、参数解析失败、colon
+  后 `parseTypeAnnotation` 失败等其他 null 都保持 false。class owner 只凭
+  signal + generator/accessor + cursor 确实在函数头（`(` 或泛型 `<`）才行动，
+  不从诊断文案、上一字节或位置反推。type-member caller 传 null，行为不变。
+- 字段尾 `*[x: T]: any` 仍走原 index-signature 成功路径，本项不扩大字段尾
+  恢复；无函数头的形态直接按原 owner 失败。缺 `]` 的 `*[x: string() {} ...`
+  以及 colon 后值注解失败（即使 cursor 在某 `(`）都不得恢复。
 - 确认后只从函数头向前解析一次：复用既有 type parameter / formal parameter /
   return type / function body parser，无 body 时沿用 method 的 optional
   body / semicolon。后续不完整就停在当前消费点让 owner 失败，不 checkpoint、

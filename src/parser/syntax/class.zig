@@ -225,10 +225,19 @@ fn parseClassElement(parser: *Parser, skipped: *bool) Error!?ast.NodeIndex {
     const index_signature_candidate = key == .null and is_ts and parser.at(.left_bracket) and
         ts.isIndexSignatureStart(parser);
     if (index_signature_candidate) {
-        if (try parseIndexSignatureElement(parser, start, decorators, modifiers)) |node| {
+        var closed_bracket_missing_value_colon = false;
+        if (try parseIndexSignatureElement(
+            parser,
+            start,
+            decorators,
+            modifiers,
+            &closed_bracket_missing_value_colon,
+        )) |node| {
             return node;
         }
-        if (modifiers.generator or modifiers.kind != .method) {
+        if (closed_bracket_missing_value_colon and
+            (modifiers.generator or modifiers.kind != .method))
+        {
             if (try recoverMalformedComputedMember(parser, modifiers)) {
                 parser.tree.nodes.shrinkRetainingCapacity(member_nodes_before);
                 parser.tree.extras.shrinkRetainingCapacity(member_extras_before);
@@ -321,6 +330,7 @@ fn parseIndexSignatureElement(
     start: u32,
     decorators: ast.IndexRange,
     modifiers: Modifiers,
+    closed_bracket_missing_value_colon: ?*bool,
 ) Error!?ast.NodeIndex {
     if (decorators.len != 0) try parser.report(
         parser.tree.span(parser.tree.extra(decorators)[0]),
@@ -341,7 +351,7 @@ fn parseIndexSignatureElement(
     const node = try ts.parseIndexSignature(parser, start, .{
         .readonly = modifiers.readonly,
         .static = modifiers.static,
-    }) orelse return null;
+    }, closed_bracket_missing_value_colon) orelse return null;
 
     if (parser.at(.semicolon)) {
         const span = parser.tree.span(node);
