@@ -147,6 +147,8 @@ pub fn parseFormalParameters(
     allow_parameter_properties: bool,
 ) Error!?ast.NodeIndex {
     const is_ts = parser.tree.isTs();
+    const allow_recovery = is_ts and !allow_parameter_properties and
+        kind != .arrow_formal_parameters;
     const start = parser.current_token.span.start;
     if (!try parser.expect(.left_paren, "Expected '(' to start the parameter list", null)) {
         return null;
@@ -164,9 +166,43 @@ pub fn parseFormalParameters(
         else
             .empty;
 
+        var recovery_modifiers: ?ast.IndexRange = null;
+        if (allow_recovery and isParameterPropertyModifierStart(parser)) {
+            const checkpoint = parser.checkpoint();
+            recovery_modifiers = try consumeRecoveryModifierRun(parser);
+            const starts_parameter = if (parser.at(.spread)) blk: {
+                const next = parser.peekAhead();
+                break :blk next.tag != .this and
+                    (next.tag == .left_bracket or next.tag == .left_brace or
+                        next.tag.isIdentifierLike());
+            } else blk: {
+                const tag = parser.current_token.tag;
+                break :blk tag == .left_bracket or tag == .left_brace or tag.isIdentifierLike();
+            };
+            if (recovery_modifiers == null or parser.at(.this) or !starts_parameter) {
+                parser.rewind(checkpoint);
+                recovery_modifiers = null;
+            }
+        }
+
         if (parser.at(.spread)) {
-            rest = try patterns.parseBindingRestElement(parser) orelse .null;
+            rest = try patterns.parseBindingRestElement(parser, recovery_modifiers != null) orelse .null;
             if (rest != .null) ts.applyDecoratorsToPattern(parser, rest, decorators);
+            if (rest != .null) {
+                if (recovery_modifiers) |modifiers| {
+                    rest = try parser.finishAt(param_start, rest, .{
+                        .recovery_parameter = .{
+                            .pattern = rest,
+                            .modifiers = modifiers,
+                        },
+                    });
+                    try parser.report(
+                        parser.tree.span(rest),
+                        "A parameter property is only allowed in a constructor implementation",
+                        .{ .code = 0 },
+                    );
+                }
+            }
 
             if (parser.at(.comma) and rest != .null) {
                 const is_trailing = parser.peekAhead().tag == .right_paren;
@@ -193,6 +229,7 @@ pub fn parseFormalParameters(
                 allow_parameter_properties,
                 decorators,
                 param_start,
+                recovery_modifiers,
             ) orelse break;
             try items.append(param);
         }
@@ -215,6 +252,7 @@ fn parseFormalParameter(
     allow_parameter_properties: bool,
     decorators: ast.IndexRange,
     start: u32,
+    recovery_modifiers: ?ast.IndexRange,
 ) Error!?ast.NodeIndex {
     const is_ts = parser.tree.isTs();
 
@@ -247,20 +285,39 @@ fn parseFormalParameter(
         .{ .help = "Use an identifier, then destructure it in the constructor body" },
     );
 
+    var type_annotation_failed = false;
     if (is_ts) {
         if (try parser.eat(.question) orelse return null) {
             ts.markPatternOptional(parser, pattern, parser.prev_token_end);
         }
         if (parser.at(.colon)) {
-            pattern = try ts.parsePatternTypeAnnotation(parser, pattern) orelse return null;
+            if (recovery_modifiers != null) {
+                const annotated = try ts.parsePatternTypeAnnotationMaybe(parser, pattern, true) orelse
+                    return null;
+                pattern = annotated.pattern;
+                type_annotation_failed = annotated.failed;
+            } else {
+                pattern = try ts.parsePatternTypeAnnotation(parser, pattern) orelse return null;
+            }
         }
     }
 
-    if (try parser.eat(.assign) orelse return null) {
-        const default_value = try expressions.parseAssignment(parser) orelse return null;
-        pattern = try parser.finishAt(parser.tree.span(pattern).start, default_value, .{
-            .assignment_pattern = .{ .left = pattern, .right = default_value },
-        });
+    if (!type_annotation_failed) {
+        if (try parser.eat(.assign) orelse return null) {
+            if (recovery_modifiers != null and isMissingExpressionTerminator(parser)) {
+                try parser.reportExpected("Expected an expression", .{});
+                const missing = try expressions.addMissingExpression(parser);
+                pattern = try parser.finishAt(parser.tree.span(pattern).start, missing, .{
+                    .assignment_pattern = .{ .left = pattern, .right = missing },
+                });
+            } else if (try expressions.parseAssignment(parser)) |value| {
+                pattern = try parser.finishAt(parser.tree.span(pattern).start, value, .{
+                    .assignment_pattern = .{ .left = pattern, .right = value },
+                });
+            } else if (recovery_modifiers == null) {
+                return null;
+            }
+        }
     }
 
     if (is_property) return try parser.finishAt(start, pattern, .{ .ts_parameter_property = .{
@@ -273,10 +330,39 @@ fn parseFormalParameter(
 
     ts.applyDecoratorsToPattern(parser, pattern, decorators);
 
+    if (recovery_modifiers) |modifiers| {
+        const wrapped = try parser.finishAt(start, pattern, .{
+            .recovery_parameter = .{
+                .pattern = pattern,
+                .modifiers = modifiers,
+            },
+        });
+        const simple_binding = switch (parser.tree.data(pattern)) {
+            .binding_identifier => true,
+            .assignment_pattern => |a| parser.tree.data(a.left) == .binding_identifier,
+            else => false,
+        };
+        const code: u16 = if (decorators.len == 0 and simple_binding) 2369 else 0;
+        try parser.report(
+            parser.tree.span(wrapped),
+            "A parameter property is only allowed in a constructor implementation",
+            .{ .code = code },
+        );
+        return try parser.tree.addNode(
+            .{ .formal_parameter = .{ .pattern = wrapped } },
+            parser.tree.span(wrapped),
+        );
+    }
+
     return try parser.tree.addNode(
         .{ .formal_parameter = .{ .pattern = pattern } },
         parser.tree.span(pattern),
     );
+}
+
+fn isMissingExpressionTerminator(parser: *Parser) bool {
+    return parser.at(.right_paren) or parser.at(.comma) or parser.at(.semicolon) or
+        parser.at(.right_brace) or parser.at(.eof);
 }
 
 pub fn checkAccessorArity(parser: *Parser, kind: anytype, params: ast.NodeIndex) Error!bool {
@@ -332,6 +418,30 @@ fn isParameterPropertyModifierStart(parser: *Parser) bool {
         .left_bracket, .left_brace, .spread => true,
         else => next.tag.isIdentifierLike(),
     };
+}
+
+fn consumeRecoveryModifier(parser: *Parser, modifiers: Parser.List) Error!bool {
+    const token = parser.current_token;
+    try parser.advanceWithoutEscapeCheck() orelse return false;
+    try parser.reportIfEscapedKeyword(token);
+    const node = try parser.tree.addNode(
+        .{ .identifier_name = .{ .name = try parser.identifierName(token) } },
+        token.span,
+    );
+    try modifiers.append(node);
+    return true;
+}
+
+fn consumeRecoveryModifierRun(parser: *Parser) Error!?ast.IndexRange {
+    const modifiers = parser.list();
+    defer modifiers.deinit();
+    var any = false;
+    while (isParameterPropertyModifierStart(parser)) {
+        if (!try consumeRecoveryModifier(parser, modifiers)) return null;
+        any = true;
+    }
+    if (!any) return null;
+    return try modifiers.finish();
 }
 
 fn parseDialectFunctionBody(parser: *Parser) Error!??ast.NodeIndex {
