@@ -162,6 +162,30 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
     }
   });
 
+  test("agrees with WebAssembly on missing throw arguments through reanalysis and print", () => {
+    const sources = [
+      `throw ;\nconst after = 1;`,
+      `function f() { throw ;\n  after(); }`,
+      `throw\nnext();`,
+      `throw\n@dec class C {}`,
+      `function f() { switch (k) { case 1: throw ;\n  after(); break; case 2: throw\n  @dec class C {}\n  break; } }`,
+      `throw\n;\nafter();`,
+      `function f() { throw }`,
+      `function f() { throw value; return; }`,
+      `throw /*c*/ ;\nconst after = 1;`,
+      `throw // c\nnext();`,
+      `throw 1 + ;`,
+      `throw; 'unterminated`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+  });
+
   test("agrees with WebAssembly on empty computed indexes through reanalysis and print", () => {
     const sources = [
       `obj[];\nobj[] = 1;\nobj[]++;\na?.[];\n(obj[]);\n[obj[]];`,

@@ -42,15 +42,19 @@ pub inline fn parseAssignment(parser: *Parser) Error!?ast.NodeIndex {
     return parseExpression(parser, Precedence.Assignment, .{});
 }
 
-/// 缺表达式恢复：在当前 token 处放一个零宽空名 `IdentifierReference` 占住值位。
-/// 调用方须先确认这个位置是表达式明确的结束符（如声明列表的 `;` / `,`、块或
-/// 文件结束），且尚未消费它；不建名字引用由 binder 的占位 guard 负责。
-pub fn addMissingExpression(parser: *Parser) Error!ast.NodeIndex {
-    const at = parser.current_token.span.start;
+/// 缺表达式恢复：在给定位置放一个零宽空名 `IdentifierReference` 占住值位。
+pub fn addMissingExpressionAt(parser: *Parser, at: u32) Error!ast.NodeIndex {
     return try parser.tree.addNode(
         .{ .identifier_reference = .{} },
         .{ .start = at, .end = at },
     );
+}
+
+/// 缺表达式恢复：在当前 token 处放一个零宽空名 `IdentifierReference` 占住值位。
+/// 调用方须先确认这个位置是表达式明确的结束符（如声明列表的 `;` / `,`、块或
+/// 文件结束），且尚未消费它；不建名字引用由 binder 的占位 guard 负责。
+pub fn addMissingExpression(parser: *Parser) Error!ast.NodeIndex {
+    return addMissingExpressionAt(parser, parser.current_token.span.start);
 }
 
 pub inline fn parseSpreadOrAssignment(parser: *Parser) Error!?ast.NodeIndex {

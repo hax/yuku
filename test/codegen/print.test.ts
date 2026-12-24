@@ -645,6 +645,90 @@ test("a missing initializer at a block end keeps the block through print", () =>
   expect(gen(once)).toBe(once);
 });
 
+test("a missing throw argument prints its placeholder and reparses", () => {
+  const source = `throw ;\nconst after = 1;`;
+  const file = parse(source, { path: "input.ts", semanticErrors: true });
+  expect(print(file).code).toBe(source);
+  const thrown = file.program.body[0] as any;
+  expect(thrown.type).toBe("ThrowStatement");
+  expect(thrown.argument).toMatchObject({ type: "Identifier", name: "", start: 6, end: 6 });
+
+  const reparsed = parse(print(file).code, { path: "input.ts", semanticErrors: true });
+  expect(reparsed.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+    "Expected an expression, but found ';'",
+  ]);
+  expect(reparsed.program.body.map((node) => node.type)).toEqual([
+    "ThrowStatement",
+    "VariableDeclaration",
+  ]);
+});
+
+test("a missing throw argument keeps its attached comments through print", () => {
+  expect(gen(`throw /*c*/ ;\nconst after = 1;`)).toMatchInlineSnapshot(`
+    "throw /*c*/ ;
+    const after = 1;"
+  `);
+  expect(gen(`throw // c\nnext();`)).toMatchInlineSnapshot(`
+    "throw ; // c
+    next();"
+  `);
+});
+
+test("a line-break throw keeps the next statement and prints one normalized throw", () => {
+  const source = `function f() {\n  throw\n  @dec class C {}\n  after();\n}`;
+  const file = parse(source, { path: "input.ts", semanticErrors: true });
+  expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+    "Line break not permitted after 'throw'",
+  ]);
+  expect(print(file).code).toMatchInlineSnapshot(`
+    "function f() {
+      throw ;
+      @dec
+      class C {}
+      after();
+    }"
+  `);
+  const reparsed = parse(print(file).code, { path: "input.ts", semanticErrors: true });
+  expect(reparsed.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+    "Expected an expression, but found ';'",
+  ]);
+  const fn = reparsed.program.body[0] as any;
+  expect(fn.body.body.map((node: any) => node.type)).toEqual([
+    "ThrowStatement",
+    "ClassDeclaration",
+    "ExpressionStatement",
+  ]);
+});
+
+test("a real semicolon after a line-break throw normalizes into the statement", () => {
+  const source = `function f(){ throw\n;\n after(); }`;
+  const file = parse(source, { path: "input.ts", semanticErrors: true });
+  expect(print(file).code).toMatchInlineSnapshot(`
+    "function f() {
+      throw ;
+      after();
+    }"
+  `);
+  const fn = file.program.body[0] as any;
+  const thrown = fn.body.body[0];
+  expect(thrown.type).toBe("ThrowStatement");
+  expect(thrown.end).toBe(source.indexOf(";") + 1);
+  const reparsed = parse(print(file).code, { path: "input.ts", semanticErrors: true });
+  expect(reparsed.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+    "Expected an expression, but found ';'",
+  ]);
+});
+
+test("a legal throw and an empty return keep their existing print shape", () => {
+  const source = `function f(){ throw value; return; }`;
+  expect(gen(source)).toMatchInlineSnapshot(`
+    "function f() {
+      throw value;
+      return;
+    }"
+  `);
+});
+
 test("a missing computed index keeps its brackets through print", () => {
   const source = `obj[];\nobj[] = 1;\nobj[]++;\na?.[];\n(obj[]);\n[obj[]];\ntype T = A[];`;
   expect(gen(source)).toMatchInlineSnapshot(`

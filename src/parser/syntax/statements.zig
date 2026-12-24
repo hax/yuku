@@ -446,14 +446,28 @@ fn parseReturnStatement(parser: *Parser) Error!?ast.NodeIndex {
 // https://tc39.es/ecma262/#sec-throw-statement
 fn parseThrowStatement(parser: *Parser) Error!?ast.NodeIndex {
     const start = try parser.take(.throw) orelse return null;
+    const throw_end = parser.prev_token_end;
     // throw [no LineTerminator here] Expression
-    if (parser.current_token.hasLineTerminatorBefore()) return parser.fail(
-        parser.current_token.span,
-        "Line break not permitted after 'throw'",
-        .{ .help = "Put the thrown expression on the same line as 'throw'" },
-    );
+    const argument: ast.NodeIndex = blk: {
+        if (parser.current_token.hasLineTerminatorBefore()) {
+            try parser.report(
+                parser.current_token.span,
+                "Line break not permitted after 'throw'",
+                .{ .help = "Put the thrown expression on the same line as 'throw'" },
+            );
+            break :blk try expressions.addMissingExpressionAt(parser, throw_end);
+        }
 
-    const argument = try expressions.parseFull(parser) orelse return null;
+        if (try expressions.parseFull(parser)) |argument| break :blk argument;
+
+        // parseFull 已经报过缺表达式。只有未消费 token、仍停在原边界 token 的
+        // 失败才是完全缺参；`throw 1 + ;` 已推进，仍按原失败返回 null。
+        if (parser.prev_token_end != throw_end) return null;
+        if (!parser.at(.semicolon) and !parser.at(.right_brace) and !parser.at(.eof)) {
+            return null;
+        }
+        break :blk try expressions.addMissingExpression(parser);
+    };
     const end = try parser.eatSemicolon(parser.tree.span(argument).end) orelse return null;
     return try parser.tree.addNode(
         .{ .throw_statement = .{ .argument = argument } },
