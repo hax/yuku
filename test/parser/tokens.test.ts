@@ -235,19 +235,38 @@ describe("tokens", () => {
     }
   });
 
-  test("a malformed suffix keeps the parent's recovery tokens", () => {
-    for (const [source, texts] of [
-      ["123a\\u00Q1; const after=2;", ["1", ";", "const", "after", "=", "2", ";"]],
-      ["123a\\u00Q1;\nconst after=2;", ["1", ";", "const", "after", "=", "2", ";"]],
-      ["0x1aZ\\u00Q1; const after=2;", ["1", ";", "const", "after", "=", "2", ";"]],
-      ["123nfoo\\u00Q1; const after=2;", ["1", ";", "const", "after", "=", "2", ";"]],
-    ] as const) {
+  test("a malformed suffix keeps the following declaration tokens", () => {
+    for (const source of [
+      "123a\\u00Q1; const after=2;",
+      "123a\\u00Q1;\nconst after=2;",
+      "0x1aZ\\u00Q1; const after=2;",
+      "123nfoo\\u00Q1; const after=2;",
+    ]) {
       const file = parse(source, { lang: "ts", tokens: true });
-      expect(values(file.tokens), source).toEqual([...texts]);
+      expect(values(file.tokens), source).toContain("after");
       expect(
         file.program.body.some((node) => node.type === "VariableDeclaration"),
         source,
       ).toBe(true);
+    }
+  });
+
+  test("a line separator or no-break space keeps the next numeric suffix", () => {
+    for (const [source, texts, suffixStart, suffixEnd] of [
+      ["1\u2028123abc;", ["1", "123", "abc", ";"], 5, 8],
+      ["1\u2029123abc;", ["1", "123", "abc", ";"], 5, 8],
+      ["123\u00A0456abc;", ["123", "456", "abc", ";"], 7, 10],
+    ] as const) {
+      const file = parse(source, { lang: "ts", tokens: true });
+      expect(values(file.tokens), JSON.stringify(source)).toEqual([...texts]);
+      const suffix = file.diagnostics.find(
+        (diagnostic) =>
+          diagnostic.message ===
+            "An identifier or keyword cannot immediately follow a numeric literal" &&
+          diagnostic.start === suffixStart,
+      );
+      expect(suffix, JSON.stringify(source)).toBeDefined();
+      expect([suffix!.start, suffix!.end]).toEqual([suffixStart, suffixEnd]);
     }
   });
 });

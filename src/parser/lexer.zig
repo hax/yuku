@@ -112,9 +112,6 @@ pub const NumericSuffix = enum(u8) {
 pub const LexerState = struct {
     token_flags: u8 = 0,
     numeric_suffix: NumericSuffix = .none,
-    /// 坏后缀（转义/内部扫描失败）所在区域的末尾；parser 恢复扫描到它之前
-    /// 不再新开数字+后缀恢复，让父提交的失败恢复保持原样。
-    numeric_suffix_suppressed_until: u32 = 0,
 };
 
 const IdentifierBlocks = struct {
@@ -979,24 +976,15 @@ pub const Lexer = struct {
         }
 
         const after = self.peek(0);
-        const suffix_suppressed = self.cursor < self.state.numeric_suffix_suppressed_until;
-        if (self.recover_numeric_suffix and !suffix_suppressed) {
-            if (self.nextStartsIdentifier()) {
-                if (self.suffixScansCompletely()) {
-                    // 先交出完整数字，后缀由下一次正常扫描读成自己的 token；十进制
-                    // 后缀（含小数、指数、bigint）在整段标识符上报 TS1351，进制、
-                    // 遗留八进制和转义起始后缀报原来的词法错误。
-                    self.state.numeric_suffix = if (is_decimal and after != '\\') .decimal else .other;
-                    self.updateFast();
-                    return self.createToken(tag, start, self.cursor);
-                }
-                self.state.numeric_suffix_suppressed_until = self.malformedSuffixEnd(self.cursor);
-            } else if (after == '\\' or after >= 0x80) {
-                // 转义在起始就无效（例如 \x 或 \u{...} 解不开），或非 ASCII 字节
-                // 根本不是 identifier start：仍是父的词法/标识符错误，并在坏
-                // 后缀区域内暂停新的数字+后缀恢复。
-                self.state.numeric_suffix_suppressed_until = self.malformedSuffixEnd(self.cursor);
-            }
+        if (self.recover_numeric_suffix and self.nextStartsIdentifier() and
+            self.suffixScansCompletely())
+        {
+            // 先交出完整数字，后缀由下一次正常扫描读成自己的 token；十进制
+            // 后缀（含小数、指数、bigint）在整段标识符上报 TS1351，进制、
+            // 遗留八进制和转义起始后缀报原来的词法错误。
+            self.state.numeric_suffix = if (is_decimal and after != '\\') .decimal else .other;
+            self.updateFast();
+            return self.createToken(tag, start, self.cursor);
         }
         if (identifier_start_ascii[after] or after == '\\') {
             return error.IdentifierAfterNumericLiteral;
@@ -1019,42 +1007,13 @@ pub const Lexer = struct {
         return lexical.isIdentifierStart(cp.value);
     }
 
-    /// 坏后缀所在的一段标识符/转义样字符的末尾。只用于失败恢复，不参与
-    /// 合法后缀的判定；在它之前暂停新的数字+后缀恢复，避免从坏转义的中间
-    /// 又切出数字+后缀，改变父提交的恢复结果。
-    fn malformedSuffixEnd(self: *const Lexer, start: u32) u32 {
-        const src = self.source;
-        var i: u32 = start;
-        while (i < src.len) {
-            const c = src[i];
-            if (identifier_char_ascii[c] or c >= 0x80) {
-                i += 1;
-                continue;
-            }
-            if (c == '\\') {
-                i += 1;
-                if (i < src.len and src[i] == 'u') {
-                    i += 1;
-                    if (i < src.len and src[i] == '{') {
-                        i += 1;
-                        while (i < src.len and src[i] != '}') : (i += 1) {}
-                        if (i < src.len) i += 1;
-                    } else {
-                        i = @min(@as(u32, @intCast(src.len)), i +| 4);
-                    }
-                }
-                continue;
-            }
-            break;
-        }
-        return i;
-    }
-
     /// 只有完整后缀能按正常扫描读成标识符/keyword token 时才做数字+后缀恢复。
     /// 中途失败（如坏转义）走父提交的失败路径：ASCII/转义起始仍由 scanNumber
     /// 报 IdentifierAfterNumericLiteral，非 ASCII 起始仍先交数字让下一次扫描报错。
     /// 只对紧邻数字的非法后缀预看，成功数字不会进入；复用实际扫描标识符的同一个
     /// scanner，并恢复 cursor 与 token flags，不留下位移或状态。
+    /// 不设跨 token 的抑制区域：parser 后续错误恢复里可能重新切出数字+后缀，
+    /// 坏后缀内侧的诊断/恢复允许与父不同，但不得跨 trivia 或后续独立 token。
     fn suffixScansCompletely(self: *Lexer) bool {
         const cursor = self.cursor;
         const flags = self.state.token_flags;

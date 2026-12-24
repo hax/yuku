@@ -178,6 +178,7 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
       "123abc;\n0x1in obj;\n0b1as number;\n0o7instanceof C;\n0x10k;\n01z;\n01n;\n123nfoo;\n123\\u0061bc;\n123πx;\n0x1πx;",
       "type T = 123abc;\nconst x = 123nfoo;",
       "123a\\u00Q1; const after=2;\n0x1aZ\\u00Q1; const after=2;\n123\\u{00Q1}; const after=2;\n123π\\u00Q1; const after=2;",
+      "1\u2028123abc;\n1\u2029123abc;\n123\u00A0456abc;\n1\u2028const after=2;",
     ];
     const variants: ParseOptions[] = [
       { lang: "ts", analyze: true, semanticErrors: true, tokens: true },

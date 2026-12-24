@@ -25,15 +25,11 @@
   （复用同一套转义解码，只在数字后紧接标识符的非法路径，不在成功数字/普通
   token 热路径重扫，线性于后缀长度）。如果后缀不能完整扫描（坏转义、内部
   扫描失败），`scanNumber` 仍按父提交返回原错误（ASCII/转义起始
-  `IdentifierAfterNumericLiteral`，非 ASCII 起始先交数字让下一次扫描报错），
-  并在 `numeric_suffix_suppressed_until`（坏后缀区域末尾）之前暂停新的数字+
-  后缀恢复，使 parser 的失败恢复与父一致；不按关键字/换行特判，不改
-  `Parser.recover`。`123a\u00Q1; const after=2;`、`0x1aZ\u00Q1; const after=2;`
-  同行的 `after` 声明与父一样保住（`123\u{00Q1}` 等 braced 坏转义同样走父
-  恢复）；`123\u0061\u00Q1`、`123nfoo\u00Q1` 等中间/尾部坏转义同理。
-  后缀起始是 Unicode（`123π\u00Q1`）时仍走父的 `Invalid Unicode escape`
-  失败路径。`numeric_suffix_suppressed_until` 是 `LexerState` 的一个 u32，
-  随 `Peek`/`Checkpoint` 保存恢复。
+  `IdentifierAfterNumericLiteral`，非 ASCII 起始先交数字让下一次扫描报错）。
+  不设跨 token 的抑制区域：parser 后续错误恢复里可能重新切出数字+后缀，
+  坏后缀内侧的局部诊断/恢复允许与父不同；但无关声明、后续独立 numeric
+  suffix 和合法 trivia（含 U+2028/U+2029/NBSP/空白）必须保持。不按关键字/
+  换行特判，不改 `Parser.recover`；`LexerState` 不再新增 u32。
 - **十进制后缀**报 TS1351（`.code = 1351`、`.layer = .lexical`，文案/help 沿用
   当前 `IdentifierAfterNumericLiteral` 词法规则），span 是整个后缀 token：
   `123abc`、`1e3foo`、`1.2foo`、`.5foo`、`123.abc`、`123nfoo`、`123πx`、
@@ -112,6 +108,9 @@
 
 ## 验证
 
+> 本草稿（A 版）尚未在重型窗口重跑；下列数字与日志是 7ff（区域抑制版）的
+> 历史证据，A 版复验后需更新，不要据此放行。
+
 - 固定父 `9df9d8b9` 的 baseline 与候选探针见
   `<local-review-artifact>{baseline-probe,rev2-candidate-probe,rev2-probe-diff}.log`：
   45 个用例中 27 个 TS 预期变化、18 个合法/JS/JSX 用例逐字节相同。
@@ -139,6 +138,10 @@
 - 实现侧小范围热路径微基准（合法 2.1MB TS 输入、tokens on/off、与 A/A 噪声
   同量级）见 `<local-review-artifact>`；标准
   B0 48/96 轮性能门禁留给 reviewer 独立执行。
+- **A 版待窗口重跑**：新增 `test/parser/misc/ts/numeric-suffix-trivia.ts`
+  （U+2028/U+2029/NBSP 后的独立后缀与声明）、`numeric-suffix-malformed.ts`
+  （坏后缀后的声明），以及 diagnostics/tokens/native 测试中的对应断言；
+  快照、runner、JS/Zig/typecheck、外部语料均待复验。
 
 ## 父提交
 

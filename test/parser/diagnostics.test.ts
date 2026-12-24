@@ -380,35 +380,62 @@ describe("numeric suffix recovery", () => {
     }
   });
 
-  test("a malformed suffix falls back to the parent recovery", () => {
-    for (const [source, start, end] of [
-      ["123a\\u00Q1; const after=2;", 3, 4],
-      ["123a\\u00Q1;\nconst after=2;", 3, 4],
-      ["123\\u00Q1; const after=2;", 3, 4],
-      ["123\\u0061\\u00Q1; const after=2;", 3, 4],
-      ["0x1aZ\\u00Q1; const after=2;", 4, 5],
-      ["123nfoo\\u00Q1; const after=2;", 4, 5],
-    ] as const) {
+  test("a malformed suffix keeps unrelated following declarations", () => {
+    for (const source of [
+      "123a\\u00Q1; const after=2;",
+      "123a\\u00Q1;\nconst after=2;",
+      "123\\u00Q1; const after=2;",
+      "123\\u0061\\u00Q1; const after=2;",
+      "0x1aZ\\u00Q1; const after=2;",
+      "123nfoo\\u00Q1; const after=2;",
+    ]) {
       const file = parse(source, ts);
-      expect(file.diagnostics.map((d) => [d.message, d.start, d.end]), source).toEqual([
-        [numeric, start, end],
-      ]);
-      // 父提交的失败恢复保住后面的声明
-      expect(file.program.body.some((node) => node.type === "VariableDeclaration"), source).toBe(
-        true,
-      );
+      expect(file.diagnostics.length, source).toBeGreaterThan(0);
+      // 坏后缀内侧的局部诊断/恢复允许与父不同，但无关的 after 声明必须保留
+      expect(
+        file.program.body.some(
+          (node) =>
+            node.type === "VariableDeclaration" &&
+            node.declarations.some(
+              (declarator) =>
+                declarator.id.type === "Identifier" && declarator.id.name === "after",
+            ),
+        ),
+        source,
+      ).toBe(true);
     }
-    // Unicode 起始的坏转义走父的 Invalid Unicode escape 路径
-    const unicode = parse("123π\\u00Q1; const after=2;", ts);
-    expect(unicode.diagnostics.map((d) => [d.message, d.start, d.end])).toEqual([
-      ["Invalid Unicode escape sequence", 5, 6],
-    ]);
-    // 坏 braced escape 也按父恢复（不改变父的失败结果）
-    const braced = parse("123\\u{00Q1}; const after=2;", ts);
-    expect(braced.diagnostics.map((d) => [d.message, d.start, d.end])).toEqual([
-      [numeric, 3, 4],
-      [numeric, 8, 9],
-    ]);
+    // Unicode 起始和 braced 坏转义在父提交里就丢掉同一行声明；这里只要求有诊断
+    for (const source of ["123\u{00Q1}; const after=2;", "123π\u00Q1; const after=2;"]) {
+      const file = parse(source, ts);
+      expect(file.diagnostics.length, source).toBeGreaterThan(0);
+    }
+  });
+
+  test("a line separator or no-break space between numbers is trivia", () => {
+    for (const [source, numberText, suffixStart, suffixEnd] of [
+      ["1\u2028123abc;", "123", 5, 8],
+      ["1\u2029123abc;", "123", 5, 8],
+      ["123\u00A0456abc;", "456", 7, 10],
+    ] as const) {
+      const file = parse(source, { lang: "ts", sourceType: "script", tokens: true });
+      const texts = Array.from({ length: file.tokens.length }, (_, i) => file.tokens.text(i));
+      expect(texts, JSON.stringify(source)).toContain(numberText);
+      expect(texts, JSON.stringify(source)).toContain("abc");
+      const suffix = file.diagnostics.find(
+        (diagnostic) =>
+          diagnostic.message === numeric && diagnostic.start === suffixStart,
+      );
+      expect(suffix, JSON.stringify(source)).toBeDefined();
+      expect([suffix!.start, suffix!.end]).toEqual([suffixStart, suffixEnd]);
+    }
+    for (const source of ["1\u2028const after=2;", "1\u2029const after=2;"]) {
+      const file = parse(source, ts);
+      expect(file.diagnostics, JSON.stringify(source)).toEqual([]);
+      expect(
+        file.program.body.some((node) => node.type === "VariableDeclaration"),
+        JSON.stringify(source),
+      ).toBe(true);
+    }
   });
 
   test("JavaScript and JSX keep the lexical error and the dropped number", () => {
