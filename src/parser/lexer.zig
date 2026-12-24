@@ -93,8 +93,22 @@ fn findAnyPos(comptime chars: []const u8, src: []const u8, from: u32) u32 {
     return @intCast(src.len);
 }
 
+/// 刚读出的数字紧邻标识符时的词法事件。数字本身先作为普通 token 交出，
+/// 下一次扫描读到的标识符（可以是关键字）才是后缀；parser 只在消费到后缀
+/// token 时把十进制后缀报成 TS1351。
+pub const NumericSuffix = enum(u8) {
+    none,
+    /// 下一个 token 是十进制数字的后缀：读完它后要报 TS1351。
+    decimal,
+    /// 下一个 token 是进制、遗留八进制或转义标识符的后缀：只保留边界。
+    other,
+    /// 刚读出的 token 是十进制后缀；parser 在这里报一次 TS1351。
+    report,
+};
+
 pub const LexerState = struct {
     token_flags: u8 = 0,
+    numeric_suffix: NumericSuffix = .none,
 };
 
 const IdentifierBlocks = struct {
@@ -108,6 +122,8 @@ const IdentifierBlocks = struct {
 pub const Lexer = struct {
     comments: std.ArrayList(ast.Comment) = .empty,
     collect_comments: bool,
+    /// TypeScript 文件在数字后紧接标识符时只结束数字 token，把后缀留给下一次扫描。
+    recover_numeric_suffix: bool = false,
     allocator: std.mem.Allocator,
     state: LexerState = .{},
     mode: LexerMode = .normal,
@@ -150,13 +166,24 @@ pub const Lexer = struct {
 
     pub inline fn setMode(self: *Lexer, mode: LexerMode) void {
         self.mode = mode;
-        self.fast_limit = if (mode == .normal) @intCast(self.source.len -| fast_margin) else 0;
-        self.fast_end = if (self.fast_open) self.fast_limit else 0;
+        self.updateFast();
     }
 
     pub fn setFastOpen(self: *Lexer, open: bool) void {
         self.fast_open = open;
-        self.fast_end = if (open) self.fast_limit else 0;
+        self.updateFast();
+    }
+
+    /// 数字后还有待读的标识符后缀时暂停 fast path，让后缀一定经过 nextToken；
+    /// 其余时候 fast_limit/fast_end 与改动前相同，热路径不多一次判断。
+    pub inline fn updateFast(self: *Lexer) void {
+        const paused = self.state.numeric_suffix == .decimal or
+            self.state.numeric_suffix == .other;
+        self.fast_limit = if (self.mode == .normal and !paused)
+            @intCast(self.source.len -| fast_margin)
+        else
+            0;
+        self.fast_end = if (self.fast_open) self.fast_limit else 0;
     }
 
     pub inline fn peekByte(self: *const Lexer) u8 {
@@ -181,6 +208,21 @@ pub const Lexer = struct {
     }
 
     pub fn nextToken(self: *Lexer) LexicalError!Token {
+        if (self.state.numeric_suffix == .none) return self.scanNextToken();
+        return self.nextTokenAfterSuffix();
+    }
+
+    noinline fn nextTokenAfterSuffix(self: *Lexer) LexicalError!Token {
+        @branchHint(.cold);
+        const suffix = self.state.numeric_suffix;
+        self.state.numeric_suffix = .none;
+        self.updateFast();
+        const token = try self.scanNextToken();
+        if (suffix == .decimal) self.state.numeric_suffix = .report;
+        return token;
+    }
+
+    fn scanNextToken(self: *Lexer) LexicalError!Token {
         self.state.token_flags = 0;
         try self.skipTrivia();
         const start = self.cursor;
@@ -605,6 +647,8 @@ pub const Lexer = struct {
         std.debug.assert(position <= self.source.len);
         self.cursor = position;
         self.state.token_flags = 0;
+        self.state.numeric_suffix = .none;
+        self.updateFast();
     }
 
     inline fn atLineBreak(self: *const Lexer) bool {
@@ -631,7 +675,7 @@ pub const Lexer = struct {
     }
 
     pub fn reScanJsxText(self: *Lexer, start: u32) Token {
-        self.state.token_flags = 0;
+        self.rewindTo(start);
         self.cursor = findAnyPos("<{>}", self.source, start);
         return self.createToken(.jsx_text, start, self.cursor);
     }
@@ -916,6 +960,7 @@ pub const Lexer = struct {
             }
         }
 
+        const is_decimal = !is_legacy and tag == .numeric_literal;
         if (!is_legacy and self.peek(0) == 'n') {
             if (has_exponent) return error.ExponentialBigInt;
             if (has_fraction) return error.NonIntegerBigInt;
@@ -924,10 +969,33 @@ pub const Lexer = struct {
         }
 
         const after = self.peek(0);
+        if (self.recover_numeric_suffix and self.nextStartsIdentifier()) {
+            // 先交出完整数字，后缀由下一次正常扫描读成自己的 token；十进制
+            // 后缀（含小数、指数、bigint）在整段标识符上报 TS1351，进制、
+            // 遗留八进制和转义标识符只保留边界，不另造分隔符。
+            self.state.numeric_suffix = if (is_decimal and after != '\\') .decimal else .other;
+            self.updateFast();
+            return self.createToken(tag, start, self.cursor);
+        }
         if (identifier_start_ascii[after] or after == '\\') {
             return error.IdentifierAfterNumericLiteral;
         }
         return self.createToken(tag, start, self.cursor);
+    }
+
+    fn nextStartsIdentifier(self: *const Lexer) bool {
+        const after = self.peek(0);
+        if (identifier_start_ascii[after]) return true;
+        if (after == '\\') {
+            // 只把真正能开始标识符的转义当后缀；无效转义仍走原来的词法错误。
+            if (self.peek(1) != 'u') return false;
+            const parsed = spec.escapes.parseUnicodeEscape(self.source, self.cursor + 2) orelse
+                return false;
+            return lexical.isIdentifierStart(parsed.value);
+        }
+        if (after < 0x80) return false;
+        const cp = util.Utf.codePointAt(self.source, self.cursor) catch return false;
+        return lexical.isIdentifierStart(cp.value);
     }
 
     fn scanRadixDigits(self: *Lexer, comptime radix: u8) LexicalError!TokenTag {

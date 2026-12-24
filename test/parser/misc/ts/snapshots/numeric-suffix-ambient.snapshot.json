@@ -1,0 +1,56 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 79,
+    "sourceType": "module",
+    "hashbang": null,
+    "body": []
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " .d.ts 文件用同一条数字后缀规则",
+      "start": 0,
+      "end": 21
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 41,
+      "end": 44,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'abc'",
+      "path": null,
+      "start": 41,
+      "end": 44,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 74,
+      "end": 77,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'foo'",
+      "path": null,
+      "start": 74,
+      "end": 77,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    }
+  ]
+}

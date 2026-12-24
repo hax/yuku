@@ -101,6 +101,7 @@ pub const Parser = struct {
             self.tree.source_type,
             self.options.comments != .none,
         );
+        self.lexer.recover_numeric_suffix = self.tree.isTs();
         self.lexer.setFastOpen(!collect_tokens);
 
         // ScriptBody is [~Yield, ~Await, ~Return], ModuleItemList is [+Await], and a
@@ -294,7 +295,19 @@ pub const Parser = struct {
             try self.reportLexicalError(@errorCast(e));
             return false;
         };
+        if (self.lexer.state.numeric_suffix == .report) try self.reportNumericSuffix(out.span);
         return true;
+    }
+
+    noinline fn reportNumericSuffix(self: *Parser, span: ast.Span) Error!void {
+        @branchHint(.cold);
+        self.lexer.state.numeric_suffix = .none;
+        const kind = error.IdentifierAfterNumericLiteral;
+        try self.report(span, lexer.getLexicalErrorMessage(kind), .{
+            .help = lexer.getLexicalErrorHelp(kind),
+            .layer = .lexical,
+            .code = 1351,
+        });
     }
 
     pub inline fn take(self: *Parser, comptime tag: TokenTag) Error!?u32 {
@@ -414,6 +427,7 @@ pub const Parser = struct {
             self.parser.lexer.state = self.state;
             self.parser.lexer.cursor = self.cursor;
             self.parser.lexer.comments.shrinkRetainingCapacity(self.comments_len);
+            self.parser.lexer.updateFast();
         }
     };
 
@@ -679,7 +693,7 @@ pub const Parser = struct {
 
     fn recoverNextToken(self: *Parser) Error!Token {
         while (true) {
-            return self.lexer.nextToken() catch |e| {
+            const token = self.lexer.nextToken() catch |e| {
                 if (e == error.OutOfMemory) return error.OutOfMemory;
                 if (self.lexer.cursor < self.source.len) {
                     self.lexer.cursor += 1;
@@ -688,6 +702,10 @@ pub const Parser = struct {
                 }
                 continue;
             };
+            if (self.lexer.state.numeric_suffix == .report) {
+                try self.reportNumericSuffix(token.span);
+            }
+            return token;
         }
     }
 

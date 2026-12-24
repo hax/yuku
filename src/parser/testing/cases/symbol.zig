@@ -299,6 +299,55 @@ test "a diagnostic code pins only a confirmed rule" {
     try testing.expectEqual(@as(u16, 5085), rest_and_optional.diagnostics.items[0].code);
 }
 
+test "a TypeScript numeric suffix reports TS1351 at the suffix and keeps the number" {
+    var tree = try parser.parse(testing.allocator, "123abc;", .{
+        .lang = .ts,
+        .source_type = .script,
+        .tokens = true,
+    });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+    const suffix = tree.diagnostics.items[0];
+    try testing.expectEqualStrings(
+        "An identifier or keyword cannot immediately follow a numeric literal",
+        suffix.message,
+    );
+    try testing.expectEqual(ast.Layer.lexical, suffix.layer);
+    try testing.expectEqual(@as(u16, 1351), suffix.code);
+    try testing.expectEqual(ast.Span{ .start = 3, .end = 6 }, suffix.span);
+
+    // 数字先作为完整 token 交出，后缀是正常扫描出的下一个 token
+    const tokens = tree.tokensIn(.{ .start = 0, .end = 7 });
+    try testing.expectEqual(@as(usize, 4), tokens.len);
+    try testing.expectEqualStrings("123", tokens[0].text(tree.source));
+    try testing.expectEqual(.numeric_literal, tokens[0].tag);
+    try testing.expectEqualStrings("abc", tokens[1].text(tree.source));
+    try testing.expectEqual(.identifier, tokens[1].tag);
+    try testing.expectEqual(ast.Span{ .start = 3, .end = 6 }, tokens[1].span);
+    try testing.expectEqual(.eof, tokens[3].tag);
+
+    // 进制/遗留八进制只保留 token 边界，不报 TS1351
+    var hex = try parser.parse(testing.allocator, "0x10k;", .{
+        .lang = .ts,
+        .source_type = .script,
+    });
+    defer hex.deinit();
+    try testing.expectEqual(@as(usize, 1), hex.diagnostics.items.len);
+    try testing.expectEqual(@as(u16, 0), hex.diagnostics.items[0].code);
+    try testing.expectEqualStrings(
+        "Expected ';' after the statement, but found 'k'",
+        hex.diagnostics.items[0].message,
+    );
+
+    // JS 对照仍是原来的词法错误，码不升级
+    var js = try parser.parse(testing.allocator, "123abc;", .{ .source_type = .script });
+    defer js.deinit();
+    try testing.expectEqual(@as(usize, 1), js.diagnostics.items.len);
+    try testing.expectEqual(ast.Layer.lexical, js.diagnostics.items[0].layer);
+    try testing.expectEqual(@as(u16, 0), js.diagnostics.items[0].code);
+    try testing.expectEqual(ast.Span{ .start = 3, .end = 4 }, js.diagnostics.items[0].span);
+}
+
 test "an export of an undeclared local is semantic" {
     var missing = try parser.parse(testing.allocator, "export { missing };", .{
         .source_type = .module,

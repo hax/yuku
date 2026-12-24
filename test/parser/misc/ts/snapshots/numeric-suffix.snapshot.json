@@ -1,0 +1,1038 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 533,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExpressionStatement",
+        "start": 83,
+        "end": 86,
+        "expression": {
+          "type": "Literal",
+          "start": 83,
+          "end": 86,
+          "value": 123,
+          "raw": "123"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 86,
+        "end": 90,
+        "expression": {
+          "type": "Identifier",
+          "start": 86,
+          "end": 89,
+          "name": "abc",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 147,
+        "end": 150,
+        "expression": {
+          "type": "Identifier",
+          "start": 147,
+          "end": 150,
+          "name": "let",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 151,
+        "end": 154,
+        "expression": {
+          "type": "Literal",
+          "start": 151,
+          "end": 154,
+          "value": 123,
+          "raw": "123"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 154,
+        "end": 158,
+        "expression": {
+          "type": "Identifier",
+          "start": 154,
+          "end": 157,
+          "name": "abc",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 183,
+        "end": 186,
+        "expression": {
+          "type": "Literal",
+          "start": 183,
+          "end": 186,
+          "value": 1000,
+          "raw": "1e3"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 186,
+        "end": 190,
+        "expression": {
+          "type": "Identifier",
+          "start": 186,
+          "end": 189,
+          "name": "foo",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 191,
+        "end": 194,
+        "expression": {
+          "type": "Literal",
+          "start": 191,
+          "end": 194,
+          "value": 1.2,
+          "raw": "1.2"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 194,
+        "end": 198,
+        "expression": {
+          "type": "Identifier",
+          "start": 194,
+          "end": 197,
+          "name": "foo",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 199,
+        "end": 201,
+        "expression": {
+          "type": "Literal",
+          "start": 199,
+          "end": 201,
+          "value": 0.5,
+          "raw": ".5"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 201,
+        "end": 205,
+        "expression": {
+          "type": "Identifier",
+          "start": 201,
+          "end": 204,
+          "name": "foo",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 206,
+        "end": 210,
+        "expression": {
+          "type": "Literal",
+          "start": 206,
+          "end": 210,
+          "value": 123,
+          "raw": "123."
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 210,
+        "end": 214,
+        "expression": {
+          "type": "Identifier",
+          "start": 210,
+          "end": 213,
+          "name": "abc",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 215,
+        "end": 219,
+        "expression": {
+          "type": "Literal",
+          "start": 215,
+          "end": 219,
+          "value": "(BigInt) 123n",
+          "raw": "123n",
+          "bigint": "123"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 219,
+        "end": 223,
+        "expression": {
+          "type": "Identifier",
+          "start": 219,
+          "end": 222,
+          "name": "foo",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 250,
+        "end": 258,
+        "expression": {
+          "type": "BinaryExpression",
+          "start": 250,
+          "end": 257,
+          "left": {
+            "type": "Literal",
+            "start": 250,
+            "end": 253,
+            "value": 123,
+            "raw": "123"
+          },
+          "right": {
+            "type": "Identifier",
+            "start": 256,
+            "end": 257,
+            "name": "x",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "operator": "in"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 259,
+        "end": 275,
+        "expression": {
+          "type": "BinaryExpression",
+          "start": 259,
+          "end": 274,
+          "left": {
+            "type": "Literal",
+            "start": 259,
+            "end": 262,
+            "value": 123,
+            "raw": "123"
+          },
+          "right": {
+            "type": "Identifier",
+            "start": 273,
+            "end": 274,
+            "name": "x",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "operator": "instanceof"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 276,
+        "end": 286,
+        "expression": {
+          "type": "TSAsExpression",
+          "start": 276,
+          "end": 285,
+          "expression": {
+            "type": "Literal",
+            "start": 276,
+            "end": 279,
+            "value": 123,
+            "raw": "123"
+          },
+          "typeAnnotation": {
+            "type": "TSAnyKeyword",
+            "start": 282,
+            "end": 285
+          }
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 324,
+        "end": 327,
+        "expression": {
+          "type": "Literal",
+          "start": 324,
+          "end": 327,
+          "value": 123,
+          "raw": "123"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 327,
+        "end": 329,
+        "expression": {
+          "type": "Identifier",
+          "start": 327,
+          "end": 328,
+          "name": "π",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 330,
+        "end": 333,
+        "expression": {
+          "type": "Literal",
+          "start": 330,
+          "end": 333,
+          "value": 123,
+          "raw": "123"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 333,
+        "end": 342,
+        "expression": {
+          "type": "Identifier",
+          "start": 333,
+          "end": 341,
+          "name": "abc",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 378,
+        "end": 382,
+        "expression": {
+          "type": "Literal",
+          "start": 378,
+          "end": 382,
+          "value": 16,
+          "raw": "0x10"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 382,
+        "end": 384,
+        "expression": {
+          "type": "Identifier",
+          "start": 382,
+          "end": 383,
+          "name": "k",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 385,
+        "end": 387,
+        "expression": {
+          "type": "Literal",
+          "start": 385,
+          "end": 387,
+          "value": 1,
+          "raw": "01"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 387,
+        "end": 389,
+        "expression": {
+          "type": "Identifier",
+          "start": 387,
+          "end": 388,
+          "name": "z",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 390,
+        "end": 392,
+        "expression": {
+          "type": "Literal",
+          "start": 390,
+          "end": 392,
+          "value": 1,
+          "raw": "01"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 392,
+        "end": 394,
+        "expression": {
+          "type": "Identifier",
+          "start": 392,
+          "end": 393,
+          "name": "n",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 395,
+        "end": 400,
+        "expression": {
+          "type": "Literal",
+          "start": 395,
+          "end": 400,
+          "value": "(BigInt) 16n",
+          "raw": "0x10n",
+          "bigint": "16"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 400,
+        "end": 404,
+        "expression": {
+          "type": "Identifier",
+          "start": 400,
+          "end": 403,
+          "name": "foo",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 414,
+        "end": 430,
+        "expression": {
+          "type": "CallExpression",
+          "start": 414,
+          "end": 429,
+          "callee": {
+            "type": "MemberExpression",
+            "start": 414,
+            "end": 427,
+            "object": {
+              "type": "Literal",
+              "start": 414,
+              "end": 418,
+              "value": 123,
+              "raw": "123."
+            },
+            "property": {
+              "type": "Identifier",
+              "start": 419,
+              "end": 427,
+              "name": "toString",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "computed": false,
+            "optional": false
+          },
+          "arguments": [],
+          "optional": false,
+          "typeArguments": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 431,
+        "end": 447,
+        "expression": {
+          "type": "CallExpression",
+          "start": 431,
+          "end": 446,
+          "callee": {
+            "type": "MemberExpression",
+            "start": 431,
+            "end": 444,
+            "object": {
+              "type": "Literal",
+              "start": 431,
+              "end": 434,
+              "value": 123,
+              "raw": "123"
+            },
+            "property": {
+              "type": "Identifier",
+              "start": 436,
+              "end": 444,
+              "name": "toString",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "computed": false,
+            "optional": false
+          },
+          "arguments": [],
+          "optional": false,
+          "typeArguments": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 448,
+        "end": 464,
+        "expression": {
+          "type": "CallExpression",
+          "start": 448,
+          "end": 463,
+          "callee": {
+            "type": "MemberExpression",
+            "start": 448,
+            "end": 461,
+            "object": {
+              "type": "Literal",
+              "start": 448,
+              "end": 452,
+              "value": "(BigInt) 123n",
+              "raw": "123n",
+              "bigint": "123"
+            },
+            "property": {
+              "type": "Identifier",
+              "start": 453,
+              "end": 461,
+              "name": "toString",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "computed": false,
+            "optional": false
+          },
+          "arguments": [],
+          "optional": false,
+          "typeArguments": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 465,
+        "end": 471,
+        "expression": {
+          "type": "Literal",
+          "start": 465,
+          "end": 470,
+          "value": 1000,
+          "raw": "1_000"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 472,
+        "end": 478,
+        "expression": {
+          "type": "Literal",
+          "start": 472,
+          "end": 477,
+          "value": 10000000000,
+          "raw": "1e+10"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 479,
+        "end": 485,
+        "expression": {
+          "type": "Literal",
+          "start": 479,
+          "end": 484,
+          "value": 123.5,
+          "raw": "123.5"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 486,
+        "end": 492,
+        "expression": {
+          "type": "Literal",
+          "start": 486,
+          "end": 491,
+          "value": "(BigInt) 3n",
+          "raw": "0b11n",
+          "bigint": "3"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 511,
+        "end": 514,
+        "expression": {
+          "type": "Literal",
+          "start": 511,
+          "end": 514,
+          "value": 123,
+          "raw": "123"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 515,
+        "end": 519,
+        "expression": {
+          "type": "Identifier",
+          "start": 515,
+          "end": 518,
+          "name": "abc",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 520,
+        "end": 523,
+        "expression": {
+          "type": "Literal",
+          "start": 520,
+          "end": 523,
+          "value": 123,
+          "raw": "123"
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 528,
+        "end": 532,
+        "expression": {
+          "type": "Identifier",
+          "start": 528,
+          "end": 531,
+          "name": "abc",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " 数字后紧接标识符：数字先交出，后缀用正常 lexer 读成自己的 token。",
+      "start": 0,
+      "end": 42
+    },
+    {
+      "type": "Line",
+      "value": " 十进制后缀在整段标识符上报 TS1351；语句/列表仍走各自的通用边界。",
+      "start": 43,
+      "end": 82
+    },
+    {
+      "type": "Line",
+      "value": " 小数、指数和 bigint 是同一规则",
+      "start": 160,
+      "end": 182
+    },
+    {
+      "type": "Line",
+      "value": " 关键字后缀交给外层按普通 token 读取",
+      "start": 225,
+      "end": 249
+    },
+    {
+      "type": "Line",
+      "value": " 非 ASCII 和转义标识符也是后缀；转义后缀不报 TS1351",
+      "start": 288,
+      "end": 323
+    },
+    {
+      "type": "Line",
+      "value": " 进制与遗留八进制只保留 token 边界，不报 TS1351",
+      "start": 344,
+      "end": 377
+    },
+    {
+      "type": "Line",
+      "value": " 合法对照",
+      "start": 406,
+      "end": 413
+    },
+    {
+      "type": "Line",
+      "value": " 中间有空白或注释就不是后缀",
+      "start": 494,
+      "end": 510
+    },
+    {
+      "type": "Block",
+      "value": "c",
+      "start": 523,
+      "end": 528
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 86,
+      "end": 89,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'abc'",
+      "path": null,
+      "start": 86,
+      "end": 89,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 104,
+      "end": 107,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'abc'",
+      "path": null,
+      "start": 104,
+      "end": 107,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 114,
+      "end": 117,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 124,
+      "end": 127,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 139,
+      "end": 142,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found '123'",
+      "path": null,
+      "start": 151,
+      "end": 154,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 154,
+      "end": 157,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'abc'",
+      "path": null,
+      "start": 154,
+      "end": 157,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 186,
+      "end": 189,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'foo'",
+      "path": null,
+      "start": 186,
+      "end": 189,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 194,
+      "end": 197,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'foo'",
+      "path": null,
+      "start": 194,
+      "end": 197,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 201,
+      "end": 204,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'foo'",
+      "path": null,
+      "start": 201,
+      "end": 204,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 210,
+      "end": 213,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'abc'",
+      "path": null,
+      "start": 210,
+      "end": 213,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 219,
+      "end": 222,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'foo'",
+      "path": null,
+      "start": 219,
+      "end": 222,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 253,
+      "end": 255,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 262,
+      "end": 272,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 279,
+      "end": 281,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 327,
+      "end": 328,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'π'",
+      "path": null,
+      "start": 327,
+      "end": 328,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found '\\u0061bc'",
+      "path": null,
+      "start": 333,
+      "end": 341,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'k'",
+      "path": null,
+      "start": 382,
+      "end": 383,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'z'",
+      "path": null,
+      "start": 387,
+      "end": 388,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'n'",
+      "path": null,
+      "start": 392,
+      "end": 393,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'foo'",
+      "path": null,
+      "start": 400,
+      "end": 403,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'abc'",
+      "path": null,
+      "start": 515,
+      "end": 518,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'abc'",
+      "path": null,
+      "start": 528,
+      "end": 531,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    }
+  ]
+}
