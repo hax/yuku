@@ -494,4 +494,19 @@ describe("missing computed index", () => {
       "Expected an expression, but found ']'",
     ]);
   });
+
+  test("a partial computed expression keeps the following declaration", () => {
+    const file = parse("let x = a[b + ];\nlet y = 1;", {
+      analyze: true,
+      path: "input.js",
+      sourceType: "script",
+      semanticErrors: true,
+    });
+    expect(file.diagnostics.map((d) => d.message)).toEqual([
+      "Expected an expression, but found ']'",
+    ]);
+    expect(file.program.body.map((node) => node.type)).toEqual(["VariableDeclaration"]);
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["y"]);
+    expect(file.references.map((reference) => reference.name)).toEqual([]);
+  });
 });

@@ -1048,12 +1048,36 @@ fn parseComputedMemberExpression(
     const open_bracket = parser.current_token.span;
     _ = try parser.take(.left_bracket) orelse return null;
 
-    const property = if (parser.at(.right_bracket)) blk: {
-        // `obj[]`：仅配对的 `]` 明确缺索引，用零宽空名占位。缺失 `]` 的
-        // `A[` + 外层 `}`/EOF 不在这里造闭合符，保持原失败路径。
-        try parser.reportExpected("Expected an expression", .{});
-        break :blk try addMissingExpression(parser);
-    } else try parseFull(parser) orelse return null;
+    const property: ast.NodeIndex = blk: {
+        // 方言可能抢占首个操作数 token。旧预检在询问方言之前就会恢复 `[]`，
+        // 因此只在编译进 dialect 的 expression hook 时保留这个次序。
+        if (comptime dialect.has(.expression)) {
+            if (parser.at(.right_bracket)) {
+                try parser.reportExpected("Expected an expression", .{});
+                break :blk try addMissingExpression(parser);
+            }
+        }
+
+        const parsed = parseFull(parser) catch |err| {
+            // 空下标在 max_depth 上仍须走旧预检路径；只有未消费任何操作数 token
+            // 时才恢复，不能吞掉非空或已消费输入的 NestedTooDeeply；其余错误
+            // （含 OOM）原样传播。
+            if (err == error.NestedTooDeeply and
+                parser.prev_token_end == open_bracket.end and
+                parser.at(.right_bracket))
+            {
+                try parser.reportExpected("Expected an expression", .{});
+                break :blk try addMissingExpression(parser);
+            }
+            return err;
+        };
+        if (parsed) |property_node| break :blk property_node;
+        // parseFull 已报告缺表达式；只有它没有消费操作数 token 时才恢复空下标。
+        if (parser.prev_token_end == open_bracket.end and parser.at(.right_bracket)) {
+            break :blk try addMissingExpression(parser);
+        }
+        return null;
+    };
 
     if (!parser.at(.right_bracket)) {
         return parser.failExpected("Expected ']' to close the element access", .{

@@ -1490,3 +1490,38 @@ test "an await context keeps the existing operator path" {
         try testing.expectEqual(@as(usize, 0), tree.diagnostics.items.len);
     }
 }
+
+test "a computed member keeps max_depth boundaries for empty and partial indexes" {
+    const Case = struct { source: []const u8, depth: u32, nested: bool };
+    const cases = [_]Case{
+        .{ .source = "a[]", .depth = 2, .nested = false },
+        .{ .source = "a[ /* c */ ]", .depth = 2, .nested = false },
+        .{ .source = "a[b + ]", .depth = 2, .nested = true },
+        .{ .source = "a[;]", .depth = 2, .nested = true },
+        .{ .source = "a[b]", .depth = 2, .nested = true },
+        .{ .source = "a[b]", .depth = 3, .nested = false },
+    };
+    for (cases) |case| {
+        var tree = try parser.parse(testing.allocator, case.source, .{
+            .lang = .js,
+            .max_depth = case.depth,
+        });
+        defer tree.deinit();
+        if (case.nested) {
+            try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+            try testing.expectEqualStrings(
+                "Code is nested too deeply to parse",
+                tree.diagnostics.items[0].message,
+            );
+        } else if (std.mem.eql(u8, case.source, "a[b]")) {
+            try testing.expect(!tree.hasErrors());
+        } else {
+            try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+            try testing.expect(std.mem.startsWith(
+                u8,
+                tree.diagnostics.items[0].message,
+                "Expected an expression",
+            ));
+        }
+    }
+}
