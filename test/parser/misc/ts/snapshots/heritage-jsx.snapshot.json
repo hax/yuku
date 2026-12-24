@@ -1,0 +1,234 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 121,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 47,
+        "end": 85,
+        "id": {
+          "type": "Identifier",
+          "start": 57,
+          "end": 58,
+          "name": "I",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 67,
+            "end": 71,
+            "expression": {
+              "type": "JSXElement",
+              "start": 67,
+              "end": 71,
+              "openingElement": {
+                "type": "JSXOpeningElement",
+                "start": 67,
+                "end": 71,
+                "name": {
+                  "type": "JSXIdentifier",
+                  "start": 68,
+                  "end": 69,
+                  "name": "X"
+                },
+                "attributes": [],
+                "selfClosing": true,
+                "typeArguments": null
+              },
+              "children": [],
+              "closingElement": null
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 72,
+          "end": 85,
+          "body": [
+            {
+              "type": "TSPropertySignature",
+              "start": 74,
+              "end": 83,
+              "key": {
+                "type": "Identifier",
+                "start": 74,
+                "end": 75,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 75,
+                "end": 83,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 77,
+                  "end": 83
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 86,
+        "end": 120,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 92,
+          "end": 93,
+          "name": "C",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 110,
+          "end": 120,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 112,
+              "end": 118,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 112,
+                "end": 113,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 113,
+                "end": 118,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 116,
+                  "end": 118,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [
+          {
+            "type": "TSClassImplements",
+            "start": 105,
+            "end": 109,
+            "expression": {
+              "type": "JSXElement",
+              "start": 105,
+              "end": 109,
+              "openingElement": {
+                "type": "JSXOpeningElement",
+                "start": 105,
+                "end": 109,
+                "name": {
+                  "type": "JSXIdentifier",
+                  "start": 106,
+                  "end": 107,
+                  "name": "Y"
+                },
+                "attributes": [],
+                "selfClosing": true,
+                "typeArguments": null
+              },
+              "children": [],
+              "closingElement": null
+            },
+            "typeArguments": null
+          }
+        ],
+        "abstract": false,
+        "declare": false
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " TSX 的 heritage 表达式经共享 LHS 读成 JSX，再按继承项限制报告。",
+      "start": 0,
+      "end": 46
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "JSX expressions must be parenthesized in this position in TypeScript",
+      "path": null,
+      "start": 67,
+      "end": 71,
+      "labels": [],
+      "help": "Wrap the JSX expression in parentheses"
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 67,
+      "end": 71,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "JSX expressions must be parenthesized in this position in TypeScript",
+      "path": null,
+      "start": 105,
+      "end": 109,
+      "labels": [],
+      "help": "Wrap the JSX expression in parentheses"
+    },
+    {
+      "severity": "error",
+      "message": "A class can only implement an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 105,
+      "end": 109,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    }
+  ]
+}

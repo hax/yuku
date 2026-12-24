@@ -254,10 +254,36 @@ fn parseHeritage(
     parser: *Parser,
     comptime tag: std.meta.Tag(ast.NodeData),
 ) Error!?ast.NodeIndex {
-    const expression = try parseHeritageExpression(parser) orelse return null;
-    const type_arguments = try types.parseTypeArguments(parser);
+    const expression_start = parser.current_token.span.start;
+    var expression = try parseHeritageExpression(parser) orelse return null;
+    var type_arguments: ast.NodeIndex = .null;
+    switch (parser.tree.data(expression)) {
+        .ts_instantiation_expression => |inst| {
+            expression = inst.expression;
+            type_arguments = inst.type_arguments;
+        },
+        else => if (types.isAngleOpen(parser.current_token.tag)) {
+            type_arguments = try types.parseTypeArguments(parser);
+        },
+    }
+    if (!isHeritageNameExpression(&parser.tree, expression)) {
+        if (heritageParenthesisToKeep(&parser.tree, expression)) |paren| {
+            try parser.protected_parens.append(parser.allocator(), paren);
+        }
+        try parser.report(
+            .{ .start = expression_start, .end = parser.prev_token_end },
+            if (tag == .ts_interface_heritage)
+                "An interface can only extend an identifier/qualified-name with optional type arguments."
+            else
+                "A class can only implement an identifier/qualified-name with optional type arguments.",
+            .{
+                .code = if (tag == .ts_interface_heritage) 2499 else 2500,
+                .help = "Use a plain name, optionally qualified and with type arguments",
+            },
+        );
+    }
     return try parser.finishAt(
-        parser.tree.span(expression).start,
+        expression_start,
         if (type_arguments != .null) type_arguments else expression,
         @unionInit(ast.NodeData, @tagName(tag), .{
             .expression = expression,
@@ -267,27 +293,89 @@ fn parseHeritage(
 }
 
 fn parseHeritageExpression(parser: *Parser) Error!?ast.NodeIndex {
-    var expression = try (if (parser.at(.this))
-        parser.leaf(.{ .this_expression = .{} })
-    else
-        literals.parseIdentifier(parser)) orelse return null;
-
-    while (try parser.eat(.dot) orelse return null) {
-        if (!parser.current_token.tag.isIdentifierLike()) return parser.failExpected(
-            "Expected an identifier",
-            .{ .help = "Identifiers start with a letter, '_', or '$'" },
-        );
-        const property = try literals.parseIdentifierName(parser) orelse return null;
-        expression = try parser.finishAt(parser.tree.span(expression).start, property, .{
-            .member_expression = .{
-                .object = expression,
-                .property = property,
-                .computed = false,
-                .optional = false,
-            },
-        });
+    // 裸 super 的通用表达式恢复另立；这里先保持既有读法，避免换入口反而丢掉类/接口。
+    if (parser.at(.super)) {
+        const next = parser.peekAhead().tag;
+        if (next != .left_paren and next != .dot and next != .left_bracket) {
+            return literals.parseIdentifier(parser);
+        }
     }
-    return expression;
+    return expressions.parseLeftHandSideExpression(parser, .extends_clause);
+}
+
+fn isHeritageNameExpression(tree: *const ast.Tree, index: ast.NodeIndex) bool {
+    var current = index;
+    while (true) {
+        switch (tree.data(current)) {
+            .identifier_reference, .this_expression => return true,
+            .member_expression => |member| {
+                if (member.computed or member.optional or
+                    tree.data(member.property) != .identifier_name)
+                {
+                    return false;
+                }
+                current = member.object;
+            },
+            else => return false,
+        }
+    }
+}
+
+fn unwrapParenthesizedIndex(tree: *const ast.Tree, index: ast.NodeIndex) ast.NodeIndex {
+    var current = index;
+    while (true) {
+        current = switch (tree.data(current)) {
+            .parenthesized_expression => |paren| paren.expression,
+            .ts_parenthesized_type => |paren| paren.type_annotation,
+            else => return current,
+        };
+    }
+}
+
+fn isHeritageNameExpressionAfterStrip(tree: *const ast.Tree, index: ast.NodeIndex) bool {
+    var current = index;
+    while (true) {
+        current = unwrapParenthesizedIndex(tree, current);
+        switch (tree.data(current)) {
+            .identifier_reference, .this_expression => return true,
+            .member_expression => |member| {
+                if (member.computed or member.optional or
+                    tree.data(member.property) != .identifier_name)
+                {
+                    return false;
+                }
+                current = member.object;
+            },
+            else => return false,
+        }
+    }
+}
+
+fn wouldBecomeLegalHeritageAfterStrip(tree: *const ast.Tree, index: ast.NodeIndex) bool {
+    const stripped = unwrapParenthesizedIndex(tree, index);
+    if (tree.data(stripped) == .ts_instantiation_expression) return true;
+    return isHeritageNameExpressionAfterStrip(tree, index);
+}
+
+/// `stripParenthesizedNodes` 的保护点：只保留最外层让本条不被洗成合法名字或
+/// 顶层实例化的一层括号，内部冗余括号仍由 stripper 去掉。返回 null 或非必要则
+/// 按普通规则 strip。
+pub fn heritageParenthesisToKeep(
+    tree: *const ast.Tree,
+    expression: ast.NodeIndex,
+) ?ast.NodeIndex {
+    if (isHeritageNameExpression(tree, expression)) return null;
+    if (!wouldBecomeLegalHeritageAfterStrip(tree, expression)) return null;
+    var current = expression;
+    while (true) switch (tree.data(current)) {
+        .parenthesized_expression => return current,
+        .member_expression => |member| {
+            if (member.computed or member.optional) return null;
+            current = member.object;
+        },
+        .ts_instantiation_expression => |inst| current = inst.expression,
+        else => return null,
+    };
 }
 
 fn parseEnumDeclaration(parser: *Parser, modifiers: Modifiers, start: u32) Error!?ast.NodeIndex {
