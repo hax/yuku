@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       138/138 (100.00%)
+Passed:       140/140 (100.00%)
 Failed:       0
-AST mismatch: 0/138
+AST mismatch: 0/140
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -460,6 +460,26 @@ error: An identifier or keyword cannot immediately follow a numeric literal
  8 | const enum 1x {}
    |
    = help: Add a space between the number and the identifier
+
+
+✓ test/parser/misc/ts/missing-comma-operand-tsx.tsx
+error: A parenthesized expression cannot have a trailing comma
+   |
+ 1 | const x = <div>{(a,)}</div>;
+   |                 ^^^^
+ 2 | const y = <div>{f((a,))}</div>;
+   |
+   = help: Remove the trailing comma, or add '=>' after ')' to make this an arrow function
+
+
+✓ test/parser/misc/ts/missing-comma-operand.ts
+error: A parenthesized expression cannot have a trailing comma
+   |
+ 1 | let one = (a,);
+   |           ^^^^
+ 2 | let many = (a, b,);
+   |
+   = help: Remove the trailing comma, or add '=>' after ')' to make this an arrow function
 
 
 ✓ test/parser/misc/ts/missing-variable-initializer.ts

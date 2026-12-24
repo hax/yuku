@@ -1,0 +1,232 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 61,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 0,
+        "end": 28,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 6,
+            "end": 27,
+            "id": {
+              "type": "Identifier",
+              "start": 6,
+              "end": 7,
+              "name": "x",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "JSXElement",
+              "start": 10,
+              "end": 27,
+              "openingElement": {
+                "type": "JSXOpeningElement",
+                "start": 10,
+                "end": 15,
+                "name": {
+                  "type": "JSXIdentifier",
+                  "start": 11,
+                  "end": 14,
+                  "name": "div"
+                },
+                "attributes": [],
+                "selfClosing": false,
+                "typeArguments": null
+              },
+              "children": [
+                {
+                  "type": "JSXExpressionContainer",
+                  "start": 15,
+                  "end": 21,
+                  "expression": {
+                    "type": "ParenthesizedExpression",
+                    "start": 16,
+                    "end": 20,
+                    "expression": {
+                      "type": "SequenceExpression",
+                      "start": 17,
+                      "end": 19,
+                      "expressions": [
+                        {
+                          "type": "Identifier",
+                          "start": 17,
+                          "end": 18,
+                          "name": "a",
+                          "decorators": [],
+                          "optional": false,
+                          "typeAnnotation": null
+                        },
+                        {
+                          "type": "Identifier",
+                          "start": 19,
+                          "end": 19,
+                          "name": "",
+                          "decorators": [],
+                          "optional": false,
+                          "typeAnnotation": null
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "closingElement": {
+                "type": "JSXClosingElement",
+                "start": 21,
+                "end": 27,
+                "name": {
+                  "type": "JSXIdentifier",
+                  "start": 23,
+                  "end": 26,
+                  "name": "div"
+                }
+              }
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 29,
+        "end": 60,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 35,
+            "end": 59,
+            "id": {
+              "type": "Identifier",
+              "start": 35,
+              "end": 36,
+              "name": "y",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "JSXElement",
+              "start": 39,
+              "end": 59,
+              "openingElement": {
+                "type": "JSXOpeningElement",
+                "start": 39,
+                "end": 44,
+                "name": {
+                  "type": "JSXIdentifier",
+                  "start": 40,
+                  "end": 43,
+                  "name": "div"
+                },
+                "attributes": [],
+                "selfClosing": false,
+                "typeArguments": null
+              },
+              "children": [
+                {
+                  "type": "JSXExpressionContainer",
+                  "start": 44,
+                  "end": 53,
+                  "expression": {
+                    "type": "CallExpression",
+                    "start": 45,
+                    "end": 52,
+                    "callee": {
+                      "type": "Identifier",
+                      "start": 45,
+                      "end": 46,
+                      "name": "f",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    },
+                    "arguments": [
+                      {
+                        "type": "ParenthesizedExpression",
+                        "start": 47,
+                        "end": 51,
+                        "expression": {
+                          "type": "SequenceExpression",
+                          "start": 48,
+                          "end": 50,
+                          "expressions": [
+                            {
+                              "type": "Identifier",
+                              "start": 48,
+                              "end": 49,
+                              "name": "a",
+                              "decorators": [],
+                              "optional": false,
+                              "typeAnnotation": null
+                            },
+                            {
+                              "type": "Identifier",
+                              "start": 50,
+                              "end": 50,
+                              "name": "",
+                              "decorators": [],
+                              "optional": false,
+                              "typeAnnotation": null
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "optional": false,
+                    "typeArguments": null
+                  }
+                }
+              ],
+              "closingElement": {
+                "type": "JSXClosingElement",
+                "start": 53,
+                "end": 59,
+                "name": {
+                  "type": "JSXIdentifier",
+                  "start": 55,
+                  "end": 58,
+                  "name": "div"
+                }
+              }
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "A parenthesized expression cannot have a trailing comma",
+      "path": null,
+      "start": 16,
+      "end": 20,
+      "labels": [],
+      "help": "Remove the trailing comma, or add '=>' after ')' to make this an arrow function"
+    },
+    {
+      "severity": "error",
+      "message": "A parenthesized expression cannot have a trailing comma",
+      "path": null,
+      "start": 47,
+      "end": 51,
+      "labels": [],
+      "help": "Remove the trailing comma, or add '=>' after ')' to make this an arrow function"
+    }
+  ]
+}

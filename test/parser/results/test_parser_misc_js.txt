@@ -1,8 +1,8 @@
 test/parser/misc/js
 ===================
-Passed:       91/91 (100.00%)
+Passed:       92/92 (100.00%)
 Failed:       0
-AST mismatch: 0/91
+AST mismatch: 0/92
 
 ✓ test/parser/misc/js/accessor-line-terminator.js
 ✓ test/parser/misc/js/arrow-parameter-parenthesized-with-computed-key.js
@@ -381,6 +381,17 @@ error: An identifier or keyword cannot immediately follow a numeric literal
 10 | let 1x;
    |
    = help: Add a space between the number and the identifier
+
+
+✓ test/parser/misc/js/missing-comma-operand.js
+error: A parenthesized expression cannot have a trailing comma
+   |
+ 1 | // `(a,)` keeps a real SequenceExpression with a zero-width missing right operand.
+ 2 | let one = (a,);
+   |           ^^^^
+ 3 | let many = (a, b,);
+   |
+   = help: Remove the trailing comma, or add '=>' after ')' to make this an arrow function
 
 
 ✓ test/parser/misc/js/missing-variable-initializer.js

@@ -57,8 +57,8 @@ const ParserState = struct {
     cover_init_names: u32 = 0,
     // `(a) = b` is legal, but the same node is a syntax error in binding position
     stripped_paren: ?ast.NodeIndex = null,
-    // 只有确实恢复了 `()` 才需要在 pp:false 的 strip 里检查并保留其 Paren。
-    empty_paren_recovered: bool = false,
+    // 只有确实恢复了 `()` 或 `(a,)` 才需要在 pp:false 的 strip 里保护其 Paren。
+    has_recovery_parens: bool = false,
 };
 
 pub const Error = std.mem.Allocator.Error || error{NestedTooDeeply};
@@ -135,7 +135,7 @@ pub const Parser = struct {
 
         self.tree.diagnostics = self.diagnostics;
         if (!self.options.preserve_parens) {
-            if (self.state.empty_paren_recovered)
+            if (self.state.has_recovery_parens)
                 stripParenthesizedNodes(&self.tree, true)
             else
                 stripParenthesizedNodes(&self.tree, false);
@@ -700,7 +700,15 @@ pub const Parser = struct {
         }
     }
 
-    fn stripParenthesizedNodes(tree: *ast.Tree, comptime keep_empty_paren: bool) void {
+    fn sequenceEndsWithMissingExpression(tree: *const ast.Tree, index: ast.NodeIndex) bool {
+        const data = tree.data(index);
+        if (data != .sequence_expression) return false;
+        const expressions = tree.extra(data.sequence_expression.expressions);
+        if (expressions.len == 0) return false;
+        return tree.isEmptyExpressionPlaceholder(expressions[expressions.len - 1]);
+    }
+
+    fn stripParenthesizedNodes(tree: *ast.Tree, comptime keep_recovery_parens: bool) void {
         const datas = tree.nodes.items(.data);
         const spans = tree.nodes.items(.span);
         for (0..datas.len) |i| {
@@ -708,10 +716,12 @@ pub const Parser = struct {
             while (true) {
                 switch (datas[inner]) {
                     .parenthesized_expression => |p| {
-                        if (comptime keep_empty_paren) {
-                            // `()` 恢复用了真实 ParenthesizedExpression；框住空名占位
-                            // 的这对括号不是冗余括号，preserve_parens=false 也必须留下它。
-                            if (tree.isEmptyExpressionPlaceholder(p.expression)) break;
+                        if (comptime keep_recovery_parens) {
+                            // `()` / `(a,)` 恢复的括号是恢复必需的：去掉 Seq 的括号会
+                            // 把 `[a, ]` / `[a, ] = x` 洗成另一个合法树。其余 Paren 链
+                            // 照旧 unwrap；检查只在确实有过这类恢复后才编译进来。
+                            if (tree.isEmptyExpressionPlaceholder(p.expression) or
+                                sequenceEndsWithMissingExpression(tree, p.expression)) break;
                         }
                         inner = @backingInt(p.expression);
                     },

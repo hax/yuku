@@ -1,8 +1,8 @@
 test/parser/misc/jsx
 ====================
-Passed:       10/10 (100.00%)
+Passed:       11/11 (100.00%)
 Failed:       0
-AST mismatch: 0/10
+AST mismatch: 0/11
 
 ✓ test/parser/misc/jsx/closing-tag-name-spacing.jsx
 error: Expected corresponding JSX closing tag for '<a.b>', but found '</a.c>'
@@ -48,6 +48,16 @@ error: Expected an expression, but found ']'
 ✓ test/parser/misc/jsx/entities.jsx
 ✓ test/parser/misc/jsx/export-default-missing-controls.module.jsx
 ✓ test/parser/misc/jsx/fragment-child-text.jsx
+✓ test/parser/misc/jsx/missing-comma-operand.jsx
+error: A parenthesized expression cannot have a trailing comma
+   |
+ 1 | const x = <div>{(a,)}</div>;
+   |                 ^^^^
+ 2 | 
+   |
+   = help: Remove the trailing comma, or add '=>' after ')' to make this an arrow function
+
+
 ✓ test/parser/misc/jsx/primary-expression.jsx
 error: Expected corresponding JSX closing tag for '<a>', but found '</b>'
    |
