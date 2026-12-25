@@ -609,6 +609,11 @@ fn parseYieldExpression(parser: *Parser, options: ParseExpressionOptions) Error!
     );
 }
 
+pub const super_must_follow_message =
+    "'super' must be followed by an argument list or member access";
+pub const super_must_follow_help =
+    "Call it as 'super()', or access a member as 'super.name' or 'super[name]'";
+
 fn parseSuperExpression(parser: *Parser) Error!?ast.NodeIndex {
     const span = parser.current_token.span;
     _ = try parser.take(.super) orelse return null;
@@ -616,9 +621,8 @@ fn parseSuperExpression(parser: *Parser) Error!?ast.NodeIndex {
         .left_paren, .dot, .left_bracket => {},
         else => return parser.fail(
             parser.current_token.span,
-            "'super' must be followed by an argument list or member access",
-            .{ .help = "Call it as 'super()', or access a member as 'super.name' or" ++
-                " 'super[name]'" },
+            super_must_follow_message,
+            .{ .help = super_must_follow_help },
         ),
     }
     return try parser.tree.addNode(.{ .super = .{} }, span);

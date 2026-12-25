@@ -281,6 +281,12 @@ fn parseHeritage(
     );
 }
 
+fn isHeritageSuperRootStart(parser: *Parser) bool {
+    if (!parser.at(.super) or parser.current_token.isEscaped()) return false;
+    const next = parser.peekAhead().tag;
+    return next == .dot or next == .comma or next == .left_brace or types.isAngleOpen(next);
+}
+
 fn parseHeritageExpression(parser: *Parser, misplaced: *bool) Error!?ast.NodeIndex {
     const tag = parser.current_token.tag;
     if (tag == .slash or tag == .slash_assign) {
@@ -289,10 +295,13 @@ fn parseHeritageExpression(parser: *Parser, misplaced: *bool) Error!?ast.NodeInd
         // 重扫 regex lexer mode，并读完整合法后缀；失败就停在当前消费点。
         return try expressions.parseLeftHandSideExpression(parser, .extends_clause);
     }
+    const super_root = isHeritageSuperRootStart(parser);
+    const diagnostics_before = parser.diagnostics.items.len;
     var expression = try (if (parser.at(.this))
         parser.leaf(.{ .this_expression = .{} })
     else
         literals.parseIdentifier(parser)) orelse return null;
+    const root_expression = expression;
 
     while (try parser.eat(.dot) orelse return null) {
         if (!parser.current_token.tag.isIdentifierLike()) return parser.failExpected(
@@ -308,6 +317,22 @@ fn parseHeritageExpression(parser: *Parser, misplaced: *bool) Error!?ast.NodeInd
                 .optional = false,
             },
         });
+    }
+    if (super_root) {
+        // The dotted-name chain succeeded. Turn only its already-built root
+        // into Super; the node index and child order stay unchanged. On any
+        // failed chain above, the parent identifier's diagnostics remain.
+        parser.tree.nodes.items(.data)[@backingInt(root_expression)] = .{ .super = .{} };
+        parser.diagnostics.shrinkRetainingCapacity(diagnostics_before);
+        if (expression != root_expression) {
+            misplaced.* = true;
+        } else {
+            try parser.report(
+                parser.current_token.span,
+                expressions.super_must_follow_message,
+                .{ .help = expressions.super_must_follow_help },
+            );
+        }
     }
     return expression;
 }

@@ -390,6 +390,32 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
     }
   });
 
+  test("agrees with WebAssembly on super heritage and bare-super recovery", () => {
+    const sources = [
+      `class C implements super { m() {} }`,
+      `interface I extends super { x: number }`,
+      `class C implements super<T> { m() {} }`,
+      `class C implements super.X { m() {} }`,
+      `class C extends super { m() {} }`,
+      `class C extends super.X { m() {} }`,
+      `super; next();`,
+      `class C { m() { super; next(); } }`,
+      `super + 1; next();`,
+      `super?.x; next();`,
+      `class C implements super() { m() {} }`,
+      `class C implements sup\\u0065r {}`,
+      `class C implements super. {}\nconst after = 1;`,
+      `class C implements super.X.Y. {}\nconst after = 1;`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+  });
+
   test("agrees with WebAssembly on missing default exports through reanalysis and print", () => {
     const sources = [
       `export default ;\nconst after = 1;`,

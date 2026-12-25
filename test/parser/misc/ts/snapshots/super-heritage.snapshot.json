@@ -1,0 +1,1803 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 1584,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ClassDeclaration",
+        "start": 0,
+        "end": 53,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 6,
+          "end": 25,
+          "name": "ImplementsBareSuper",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 43,
+          "end": 53,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 45,
+              "end": 51,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 45,
+                "end": 46,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 46,
+                "end": 51,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 49,
+                  "end": 51,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [
+          {
+            "type": "TSClassImplements",
+            "start": 37,
+            "end": 42,
+            "expression": {
+              "type": "Super",
+              "start": 37,
+              "end": 42
+            },
+            "typeArguments": null
+          }
+        ],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 54,
+        "end": 117,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 60,
+          "end": 83,
+          "name": "ImplementsSuperThenName",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 107,
+          "end": 117,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 109,
+              "end": 115,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 109,
+                "end": 110,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 110,
+                "end": 115,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 113,
+                  "end": 115,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [
+          {
+            "type": "TSClassImplements",
+            "start": 95,
+            "end": 100,
+            "expression": {
+              "type": "Super",
+              "start": 95,
+              "end": 100
+            },
+            "typeArguments": null
+          },
+          {
+            "type": "TSClassImplements",
+            "start": 102,
+            "end": 106,
+            "expression": {
+              "type": "Identifier",
+              "start": 102,
+              "end": 106,
+              "name": "Name",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "typeArguments": null
+          }
+        ],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 118,
+        "end": 178,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 124,
+          "end": 147,
+          "name": "ImplementsSuperTypeArgs",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 168,
+          "end": 178,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 170,
+              "end": 176,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 170,
+                "end": 171,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 171,
+                "end": 176,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 174,
+                  "end": 176,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [
+          {
+            "type": "TSClassImplements",
+            "start": 159,
+            "end": 167,
+            "expression": {
+              "type": "Super",
+              "start": 159,
+              "end": 164
+            },
+            "typeArguments": {
+              "type": "TSTypeParameterInstantiation",
+              "start": 164,
+              "end": 167,
+              "params": [
+                {
+                  "type": "TSTypeReference",
+                  "start": 165,
+                  "end": 166,
+                  "typeName": {
+                    "type": "Identifier",
+                    "start": 165,
+                    "end": 166,
+                    "name": "T",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "typeArguments": null
+                }
+              ]
+            }
+          }
+        ],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 179,
+        "end": 236,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 185,
+          "end": 206,
+          "name": "ImplementsSuperMember",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 226,
+          "end": 236,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 228,
+              "end": 234,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 228,
+                "end": 229,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 229,
+                "end": 234,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 232,
+                  "end": 234,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [
+          {
+            "type": "TSClassImplements",
+            "start": 218,
+            "end": 225,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 218,
+              "end": 225,
+              "object": {
+                "type": "Super",
+                "start": 218,
+                "end": 223
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 224,
+                "end": 225,
+                "name": "X",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "computed": false,
+              "optional": false
+            },
+            "typeArguments": null
+          }
+        ],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 237,
+        "end": 305,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 243,
+          "end": 272,
+          "name": "ImplementsSuperMemberTypeArgs",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 295,
+          "end": 305,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 297,
+              "end": 303,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 297,
+                "end": 298,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 298,
+                "end": 303,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 301,
+                  "end": 303,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [
+          {
+            "type": "TSClassImplements",
+            "start": 284,
+            "end": 294,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 284,
+              "end": 291,
+              "object": {
+                "type": "Super",
+                "start": 284,
+                "end": 289
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 290,
+                "end": 291,
+                "name": "X",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "computed": false,
+              "optional": false
+            },
+            "typeArguments": {
+              "type": "TSTypeParameterInstantiation",
+              "start": 291,
+              "end": 294,
+              "params": [
+                {
+                  "type": "TSTypeReference",
+                  "start": 292,
+                  "end": 293,
+                  "typeName": {
+                    "type": "Identifier",
+                    "start": 292,
+                    "end": 293,
+                    "name": "T",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "typeArguments": null
+                }
+              ]
+            }
+          }
+        ],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 306,
+        "end": 362,
+        "id": {
+          "type": "Identifier",
+          "start": 316,
+          "end": 334,
+          "name": "InterfaceBareSuper",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 343,
+            "end": 348,
+            "expression": {
+              "type": "Super",
+              "start": 343,
+              "end": 348
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 349,
+          "end": 362,
+          "body": [
+            {
+              "type": "TSPropertySignature",
+              "start": 351,
+              "end": 360,
+              "key": {
+                "type": "Identifier",
+                "start": 351,
+                "end": 352,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 352,
+                "end": 360,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 354,
+                  "end": 360
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 363,
+        "end": 426,
+        "id": {
+          "type": "Identifier",
+          "start": 373,
+          "end": 395,
+          "name": "InterfaceSuperTypeArgs",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 404,
+            "end": 412,
+            "expression": {
+              "type": "Super",
+              "start": 404,
+              "end": 409
+            },
+            "typeArguments": {
+              "type": "TSTypeParameterInstantiation",
+              "start": 409,
+              "end": 412,
+              "params": [
+                {
+                  "type": "TSTypeReference",
+                  "start": 410,
+                  "end": 411,
+                  "typeName": {
+                    "type": "Identifier",
+                    "start": 410,
+                    "end": 411,
+                    "name": "T",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "typeArguments": null
+                }
+              ]
+            }
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 413,
+          "end": 426,
+          "body": [
+            {
+              "type": "TSPropertySignature",
+              "start": 415,
+              "end": 424,
+              "key": {
+                "type": "Identifier",
+                "start": 415,
+                "end": 416,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 416,
+                "end": 424,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 418,
+                  "end": 424
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 427,
+        "end": 487,
+        "id": {
+          "type": "Identifier",
+          "start": 437,
+          "end": 457,
+          "name": "InterfaceSuperMember",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 466,
+            "end": 473,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 466,
+              "end": 473,
+              "object": {
+                "type": "Super",
+                "start": 466,
+                "end": 471
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 472,
+                "end": 473,
+                "name": "X",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "computed": false,
+              "optional": false
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 474,
+          "end": 487,
+          "body": [
+            {
+              "type": "TSPropertySignature",
+              "start": 476,
+              "end": 485,
+              "key": {
+                "type": "Identifier",
+                "start": 476,
+                "end": 477,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 477,
+                "end": 485,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 479,
+                  "end": 485
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 591,
+        "end": 642,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 597,
+          "end": 615,
+          "name": "ExtendsSuperMember",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": {
+          "type": "MemberExpression",
+          "start": 624,
+          "end": 631,
+          "object": {
+            "type": "Super",
+            "start": 624,
+            "end": 629
+          },
+          "property": {
+            "type": "Identifier",
+            "start": 630,
+            "end": 631,
+            "name": "X",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "computed": false,
+          "optional": false
+        },
+        "body": {
+          "type": "ClassBody",
+          "start": 632,
+          "end": 642,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 634,
+              "end": 640,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 634,
+                "end": 635,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 635,
+                "end": 640,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 638,
+                  "end": 640,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 881,
+        "end": 963,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 887,
+          "end": 902,
+          "name": "ValidSuperClass",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": {
+          "type": "Identifier",
+          "start": 911,
+          "end": 915,
+          "name": "Base",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "ClassBody",
+          "start": 916,
+          "end": 963,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 918,
+              "end": 934,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 918,
+                "end": 919,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 919,
+                "end": 934,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 922,
+                  "end": 934,
+                  "body": [
+                    {
+                      "type": "ExpressionStatement",
+                      "start": 924,
+                      "end": 932,
+                      "expression": {
+                        "type": "MemberExpression",
+                        "start": 924,
+                        "end": 931,
+                        "object": {
+                          "type": "Super",
+                          "start": 924,
+                          "end": 929
+                        },
+                        "property": {
+                          "type": "Identifier",
+                          "start": 930,
+                          "end": 931,
+                          "name": "x",
+                          "decorators": [],
+                          "optional": false,
+                          "typeAnnotation": null
+                        },
+                        "computed": false,
+                        "optional": false
+                      },
+                      "directive": null
+                    }
+                  ]
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            },
+            {
+              "type": "MethodDefinition",
+              "start": 935,
+              "end": 961,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 935,
+                "end": 946,
+                "name": "constructor",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 946,
+                "end": 961,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 949,
+                  "end": 961,
+                  "body": [
+                    {
+                      "type": "ExpressionStatement",
+                      "start": 951,
+                      "end": 959,
+                      "expression": {
+                        "type": "CallExpression",
+                        "start": 951,
+                        "end": 958,
+                        "callee": {
+                          "type": "Super",
+                          "start": 951,
+                          "end": 956
+                        },
+                        "arguments": [],
+                        "optional": false,
+                        "typeArguments": null
+                      },
+                      "directive": null
+                    }
+                  ]
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "constructor",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 964,
+        "end": 1010,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 970,
+            "end": 1009,
+            "id": {
+              "type": "Identifier",
+              "start": 970,
+              "end": 986,
+              "name": "validSuperObject",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "ObjectExpression",
+              "start": 989,
+              "end": 1009,
+              "properties": [
+                {
+                  "type": "Property",
+                  "start": 991,
+                  "end": 1007,
+                  "key": {
+                    "type": "Identifier",
+                    "start": 991,
+                    "end": 992,
+                    "name": "m",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "value": {
+                    "type": "FunctionExpression",
+                    "start": 992,
+                    "end": 1007,
+                    "id": null,
+                    "generator": false,
+                    "async": false,
+                    "params": [],
+                    "body": {
+                      "type": "BlockStatement",
+                      "start": 995,
+                      "end": 1007,
+                      "body": [
+                        {
+                          "type": "ExpressionStatement",
+                          "start": 997,
+                          "end": 1005,
+                          "expression": {
+                            "type": "MemberExpression",
+                            "start": 997,
+                            "end": 1004,
+                            "object": {
+                              "type": "Super",
+                              "start": 997,
+                              "end": 1002
+                            },
+                            "property": {
+                              "type": "Identifier",
+                              "start": 1003,
+                              "end": 1004,
+                              "name": "x",
+                              "decorators": [],
+                              "optional": false,
+                              "typeAnnotation": null
+                            },
+                            "computed": false,
+                            "optional": false
+                          },
+                          "directive": null
+                        }
+                      ]
+                    },
+                    "expression": false,
+                    "typeParameters": null,
+                    "returnType": null,
+                    "declare": false
+                  },
+                  "kind": "init",
+                  "method": true,
+                  "shorthand": false,
+                  "computed": false,
+                  "optional": false
+                }
+              ]
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 1031,
+        "end": 1082,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 1037,
+          "end": 1049,
+          "name": "EscapedSuper",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 1072,
+          "end": 1082,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 1074,
+              "end": 1080,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 1074,
+                "end": 1075,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 1075,
+                "end": 1080,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 1078,
+                  "end": 1080,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [
+          {
+            "type": "TSClassImplements",
+            "start": 1061,
+            "end": 1071,
+            "expression": {
+              "type": "Identifier",
+              "start": 1061,
+              "end": 1071,
+              "name": "super",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "typeArguments": null
+          }
+        ],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 1083,
+        "end": 1145,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 1089,
+          "end": 1109,
+          "name": "EscapedSuperTypeArgs",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 1135,
+          "end": 1145,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 1137,
+              "end": 1143,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 1137,
+                "end": 1138,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 1138,
+                "end": 1143,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 1141,
+                  "end": 1143,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [
+          {
+            "type": "TSClassImplements",
+            "start": 1121,
+            "end": 1134,
+            "expression": {
+              "type": "Identifier",
+              "start": 1121,
+              "end": 1131,
+              "name": "super",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "typeArguments": {
+              "type": "TSTypeParameterInstantiation",
+              "start": 1131,
+              "end": 1134,
+              "params": [
+                {
+                  "type": "TSTypeReference",
+                  "start": 1132,
+                  "end": 1133,
+                  "typeName": {
+                    "type": "Identifier",
+                    "start": 1132,
+                    "end": 1133,
+                    "name": "T",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "typeArguments": null
+                }
+              ]
+            }
+          }
+        ],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 1146,
+        "end": 1205,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 1152,
+          "end": 1170,
+          "name": "EscapedSuperMember",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 1195,
+          "end": 1205,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 1197,
+              "end": 1203,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 1197,
+                "end": 1198,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 1198,
+                "end": 1203,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 1201,
+                  "end": 1203,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [
+          {
+            "type": "TSClassImplements",
+            "start": 1182,
+            "end": 1194,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 1182,
+              "end": 1194,
+              "object": {
+                "type": "Identifier",
+                "start": 1182,
+                "end": 1192,
+                "name": "super",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 1193,
+                "end": 1194,
+                "name": "X",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "computed": false,
+              "optional": false
+            },
+            "typeArguments": null
+          }
+        ],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 1263,
+        "end": 1290,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 1269,
+            "end": 1289,
+            "id": {
+              "type": "Identifier",
+              "start": 1269,
+              "end": 1285,
+              "name": "afterDanglingDot",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 1288,
+              "end": 1289,
+              "value": 1,
+              "raw": "1"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 1351,
+        "end": 1387,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 1357,
+            "end": 1386,
+            "id": {
+              "type": "Identifier",
+              "start": 1357,
+              "end": 1382,
+              "name": "afterInterfaceDanglingDot",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 1385,
+              "end": 1386,
+              "value": 1,
+              "raw": "1"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 1453,
+        "end": 1486,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 1459,
+            "end": 1485,
+            "id": {
+              "type": "Identifier",
+              "start": 1459,
+              "end": 1481,
+              "name": "afterDanglingDotMember",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 1484,
+              "end": 1485,
+              "value": 1,
+              "raw": "1"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 1552,
+        "end": 1583,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 1558,
+            "end": 1582,
+            "id": {
+              "type": "Identifier",
+              "start": 1558,
+              "end": 1578,
+              "name": "afterDanglingDotDeep",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 1581,
+              "end": 1582,
+              "value": 1,
+              "raw": "1"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "'super' must be followed by an argument list or member access",
+      "path": null,
+      "start": 43,
+      "end": 44,
+      "labels": [],
+      "help": "Call it as 'super()', or access a member as 'super.name' or 'super[name]'"
+    },
+    {
+      "severity": "error",
+      "message": "'super' must be followed by an argument list or member access",
+      "path": null,
+      "start": 100,
+      "end": 101,
+      "labels": [],
+      "help": "Call it as 'super()', or access a member as 'super.name' or 'super[name]'"
+    },
+    {
+      "severity": "error",
+      "message": "'super' must be followed by an argument list or member access",
+      "path": null,
+      "start": 164,
+      "end": 165,
+      "labels": [],
+      "help": "Call it as 'super()', or access a member as 'super.name' or 'super[name]'"
+    },
+    {
+      "severity": "error",
+      "message": "A class can only implement an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 218,
+      "end": 225,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "A class can only implement an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 284,
+      "end": 291,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "'super' must be followed by an argument list or member access",
+      "path": null,
+      "start": 349,
+      "end": 350,
+      "labels": [],
+      "help": "Call it as 'super()', or access a member as 'super.name' or 'super[name]'"
+    },
+    {
+      "severity": "error",
+      "message": "'super' must be followed by an argument list or member access",
+      "path": null,
+      "start": 409,
+      "end": 410,
+      "labels": [],
+      "help": "Call it as 'super()', or access a member as 'super.name' or 'super[name]'"
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 466,
+      "end": 473,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "'super' must be followed by an argument list or member access",
+      "path": null,
+      "start": 525,
+      "end": 526,
+      "labels": [],
+      "help": "Call it as 'super()', or access a member as 'super.name' or 'super[name]'"
+    },
+    {
+      "severity": "error",
+      "message": "'super' must be followed by an argument list or member access",
+      "path": null,
+      "start": 576,
+      "end": 577,
+      "labels": [],
+      "help": "Call it as 'super()', or access a member as 'super.name' or 'super[name]'"
+    },
+    {
+      "severity": "error",
+      "message": "'super' is a reserved word and cannot be used as an identifier",
+      "path": null,
+      "start": 680,
+      "end": 685,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected '{' to start the class body, but found '('",
+      "path": null,
+      "start": 685,
+      "end": 686,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'super' is a reserved word and cannot be used as an identifier",
+      "path": null,
+      "start": 740,
+      "end": 745,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected '{' to start the class body, but found '['",
+      "path": null,
+      "start": 745,
+      "end": 746,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'super' is a reserved word and cannot be used as an identifier",
+      "path": null,
+      "start": 801,
+      "end": 806,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected '{' to start the class body, but found '?.'",
+      "path": null,
+      "start": 806,
+      "end": 808,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'super' is a reserved word and cannot be used as an identifier",
+      "path": null,
+      "start": 860,
+      "end": 865,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected '{' to start the class body, but found '+'",
+      "path": null,
+      "start": 866,
+      "end": 867,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'super' must be followed by an argument list or member access",
+      "path": null,
+      "start": 1016,
+      "end": 1017,
+      "labels": [],
+      "help": "Call it as 'super()', or access a member as 'super.name' or 'super[name]'"
+    },
+    {
+      "severity": "error",
+      "message": "'super' is a reserved word and cannot be used as an identifier",
+      "path": null,
+      "start": 1061,
+      "end": 1071,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'super' is a reserved word and cannot be used as an identifier",
+      "path": null,
+      "start": 1121,
+      "end": 1131,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'super' is a reserved word and cannot be used as an identifier",
+      "path": null,
+      "start": 1182,
+      "end": 1192,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'super' is a reserved word and cannot be used as an identifier",
+      "path": null,
+      "start": 1245,
+      "end": 1250,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected an identifier, but found '{'",
+      "path": null,
+      "start": 1252,
+      "end": 1253,
+      "labels": [],
+      "help": "Identifiers start with a letter, '_', or '$'"
+    },
+    {
+      "severity": "error",
+      "message": "'super' is a reserved word and cannot be used as an identifier",
+      "path": null,
+      "start": 1330,
+      "end": 1335,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected an identifier, but found '{'",
+      "path": null,
+      "start": 1337,
+      "end": 1338,
+      "labels": [],
+      "help": "Identifiers start with a letter, '_', or '$'"
+    },
+    {
+      "severity": "error",
+      "message": "'super' is a reserved word and cannot be used as an identifier",
+      "path": null,
+      "start": 1433,
+      "end": 1438,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected an identifier, but found '{'",
+      "path": null,
+      "start": 1442,
+      "end": 1443,
+      "labels": [],
+      "help": "Identifiers start with a letter, '_', or '$'"
+    },
+    {
+      "severity": "error",
+      "message": "'super' is a reserved word and cannot be used as an identifier",
+      "path": null,
+      "start": 1530,
+      "end": 1535,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected an identifier, but found '{'",
+      "path": null,
+      "start": 1541,
+      "end": 1542,
+      "labels": [],
+      "help": "Identifiers start with a letter, '_', or '$'"
+    },
+    {
+      "severity": "error",
+      "message": "'super' can only be referenced in members of derived classes or object literal expressions",
+      "path": null,
+      "start": 218,
+      "end": 225,
+      "labels": [],
+      "help": "Use an arrow function to keep the method's 'super' binding"
+    },
+    {
+      "severity": "error",
+      "message": "'super' can only be referenced in members of derived classes or object literal expressions",
+      "path": null,
+      "start": 284,
+      "end": 291,
+      "labels": [],
+      "help": "Use an arrow function to keep the method's 'super' binding"
+    },
+    {
+      "severity": "error",
+      "message": "'super' can only be referenced in members of derived classes or object literal expressions",
+      "path": null,
+      "start": 466,
+      "end": 473,
+      "labels": [],
+      "help": "Use an arrow function to keep the method's 'super' binding"
+    },
+    {
+      "severity": "error",
+      "message": "'super' can only be referenced in members of derived classes or object literal expressions",
+      "path": null,
+      "start": 624,
+      "end": 631,
+      "labels": [],
+      "help": "Use an arrow function to keep the method's 'super' binding"
+    }
+  ]
+}
