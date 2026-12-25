@@ -1148,3 +1148,54 @@ test("interface private member keys print # through detached AST", () => {
   expect(print(file).code).toBe(source);
   expect(print(structuredClone(file.program)).code).toBe(source);
 });
+
+test("fixed parenthesized unary heritage retains its root parens under preserveParens:false", () => {
+  const parseOptions: ParseOptions = { lang: "ts", preserveParens: false, semanticErrors: true };
+  const cases: [source: string, printed: string, diagnostics: number][] = [
+    ["interface I extends (typeof A) { x: number }", "interface I extends (typeof A) {\n  x: number;\n}", 1],
+    ["interface I extends (+A) { x: number }", "interface I extends (+A) {\n  x: number;\n}", 1],
+    [
+      "interface I extends (delete A) { x: number }",
+      "interface I extends (delete A) {\n  x: number;\n}",
+      2,
+    ],
+    [
+      "interface I extends (typeof A), B { x: number }",
+      "interface I extends (typeof A), B {\n  x: number;\n}",
+      1,
+    ],
+    [
+      "class C implements (typeof A) { m() {} }",
+      "class C implements (typeof A) {\n  m() {}\n}",
+      1,
+    ],
+    [
+      "interface I extends (typeof A) { x: number }\nconst after = (B);",
+      "interface I extends (typeof A) {\n  x: number;\n}\nconst after = B;",
+      1,
+    ],
+  ];
+  for (const [source, expected, diagnostics] of cases) {
+    const file = parse(source, parseOptions);
+    expect(file.diagnostics.length).toBe(diagnostics);
+    expect(print(file).code).toBe(expected);
+    expect(print(structuredClone(file.program)).code).toBe(expected);
+    const reparsed = parse(expected, parseOptions);
+    expect(reparsed.diagnostics.map((d) => d.message)).toEqual(
+      file.diagnostics.map((d) => d.message),
+    );
+    expect(print(reparsed).code).toBe(expected);
+  }
+});
+
+test("an edited unary heritage expression keeps its existing print shape", () => {
+  const unary = nodesOf(parse("let x = typeof A;", { lang: "ts" }).program, "UnaryExpression")[0]!;
+  for (const [source, expected, typeName] of [
+    ["interface I extends A {}", "interface I extends typeof A {}", "TSInterfaceHeritage"],
+    ["class C implements A {}", "class C implements typeof A {}", "TSClassImplements"],
+  ] as const) {
+    const file = parse(source, { lang: "ts" });
+    nodesOf(file.program, typeName)[0]!.expression = unary;
+    expect(print(file).code).toBe(expected);
+  }
+});

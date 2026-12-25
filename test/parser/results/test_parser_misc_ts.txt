@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       146/146 (100.00%)
+Passed:       147/147 (100.00%)
 Failed:       0
-AST mismatch: 0/146
+AST mismatch: 0/147
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -378,6 +378,16 @@ error: An interface can only extend an identifier/qualified-name with optional t
  1 | interface RegexStart extends /re/ {}
    |                              ^^^^
  2 | interface RegexBody extends /re/ { x: number }
+   |
+   = help: Use a plain name, optionally qualified and with type arguments
+
+
+✓ test/parser/misc/ts/heritage-root-paren.ts
+error: An interface can only extend an identifier/qualified-name with optional type arguments.
+   |
+ 1 | interface TypeofHeritage extends (typeof A) { x: number }
+   |                                  ^^^^^^^^^^
+ 2 | interface PlusHeritage extends (+A) { x: number }
    |
    = help: Use a plain name, optionally qualified and with type arguments
 

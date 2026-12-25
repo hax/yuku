@@ -161,6 +161,20 @@ describe("hoist targets", () => {
   });
 });
 
+describe("fixed parenthesized unary heritage", () => {
+  test("keeps the following binding in the enclosing function body", () => {
+    const file = parse(
+      `function f() { interface I extends (typeof A) { x: number } let after = 3; }`,
+      { lang: "ts", analyze: true, path: "input.ts" },
+    );
+    const after = file.bindings.find((binding) => binding.name === "after")!;
+    expect(after.scope.kind).toBe("functionBody");
+    expect(after.scope.parent?.node.type).toBe("FunctionDeclaration");
+    file.reanalyze();
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["f", "I", "after"]);
+  });
+});
+
 describe("regexp heritage recovery", () => {
   test("a recovered interface heritage item leaves following bindings in the function body", () => {
     const file = parse(`function f() { interface I extends /re/ { x: number } let after = 3; }`, {

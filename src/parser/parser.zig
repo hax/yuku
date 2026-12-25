@@ -57,7 +57,8 @@ const ParserState = struct {
     cover_init_names: u32 = 0,
     // `(a) = b` is legal, but the same node is a syntax error in binding position
     stripped_paren: ?ast.NodeIndex = null,
-    // 只有确实恢复了 `()` 或 `(a,)` 才需要在 pp:false 的 strip 里保护其 Paren。
+    // 只有确实恢复了 `()`、`(a,)` 或已接收的固定形状根括号 heritage 项时，
+    // pp:false 的 strip 才走保护括号的慢路径；正常文件不走这个分支。
     has_recovery_parens: bool = false,
 };
 
@@ -136,9 +137,9 @@ pub const Parser = struct {
         self.tree.diagnostics = self.diagnostics;
         if (!self.options.preserve_parens) {
             if (self.state.has_recovery_parens)
-                stripParenthesizedNodes(&self.tree, true)
+                try stripParenthesizedNodes(&self.tree, true)
             else
-                stripParenthesizedNodes(&self.tree, false);
+                try stripParenthesizedNodes(&self.tree, false);
         }
         const collected = self.lexer.comments.items;
         if (self.options.comments == .attach) try comments.attach(&self.tree, collected);
@@ -708,7 +709,42 @@ pub const Parser = struct {
         return tree.isEmptyExpressionPlaceholder(expressions[expressions.len - 1]);
     }
 
-    fn stripParenthesizedNodes(tree: *ast.Tree, comptime keep_recovery_parens: bool) void {
+    fn markProtectedHeritageParen(
+        tree: *ast.Tree,
+        expression: ast.NodeIndex,
+        protected: *?[]bool,
+    ) Error!void {
+        if (expression == .null or tree.data(expression) != .parenthesized_expression) return;
+        if (protected.* == null) {
+            // 只在真正出现根括号 recovery 时分配；合法 parse 不进入这个路径。
+            const marks = try tree.allocator().alloc(bool, tree.nodes.len);
+            @memset(marks, false);
+            protected.* = marks;
+        }
+        const marks = protected.* orelse unreachable;
+        marks[@backingInt(expression)] = true;
+    }
+
+    fn stripParenthesizedNodes(tree: *ast.Tree, comptime keep_recovery_parens: bool) Error!void {
+        var protected: ?[]bool = null;
+        defer if (protected) |marks| tree.allocator().free(marks);
+        if (comptime keep_recovery_parens) {
+            // 只做一次 O(nodes) 的最终树扫描；保留项是 heritage 的直接 expression
+            // 子节点（来自本入口的封闭根括号），不是任意 Paren 或子树扫描。
+            for (tree.nodes.items(.data)) |data| switch (data) {
+                .ts_interface_heritage => |heritage| try markProtectedHeritageParen(
+                    tree,
+                    heritage.expression,
+                    &protected,
+                ),
+                .ts_class_implements => |heritage| try markProtectedHeritageParen(
+                    tree,
+                    heritage.expression,
+                    &protected,
+                ),
+                else => {},
+            };
+        }
         const datas = tree.nodes.items(.data);
         const spans = tree.nodes.items(.span);
         for (0..datas.len) |i| {
@@ -717,6 +753,9 @@ pub const Parser = struct {
                 switch (datas[inner]) {
                     .parenthesized_expression => |p| {
                         if (comptime keep_recovery_parens) {
+                            if (protected) |marks| {
+                                if (marks[i]) break;
+                            }
                             // `()` / `(a,)` 恢复的括号是恢复必需的：去掉 Seq 的括号会
                             // 把 `[a, ]` / `[a, ] = x` 洗成另一个合法树。其余 Paren 链
                             // 照旧 unwrap；检查只在确实有过这类恢复后才编译进来。

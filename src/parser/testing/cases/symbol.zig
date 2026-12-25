@@ -1525,3 +1525,76 @@ test "a computed member keeps max_depth boundaries for empty and partial indexes
         }
     }
 }
+
+test "a fixed parenthesized unary heritage keeps its depth boundary" {
+    const source = "interface I extends (typeof A) { x: number }";
+    const cases = [_]struct { depth: u32, nested: bool }{
+        .{ .depth = 1, .nested = true },
+        // parseStatement -> parenthesized assignment -> unary operand.
+        .{ .depth = 2, .nested = true },
+        .{ .depth = 3, .nested = false },
+    };
+    for (cases) |case| {
+        var tree = try parser.parse(testing.allocator, source, .{
+            .lang = .ts,
+            .preserve_parens = false,
+            .max_depth = case.depth,
+        });
+        defer tree.deinit();
+        if (case.nested) {
+            try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+            try testing.expectEqualStrings(
+                "Code is nested too deeply to parse",
+                tree.diagnostics.items[0].message,
+            );
+        } else {
+            try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+            try testing.expect(std.mem.startsWith(
+                u8,
+                tree.diagnostics.items[0].message,
+                "An interface can only extend",
+            ));
+        }
+    }
+}
+
+test "the recovered heritage parenthesis and unary children stay postorder" {
+    var tree = try parser.parse(testing.allocator, "interface I extends (typeof A) { x: number }", .{
+        .lang = .ts,
+        .preserve_parens = false,
+    });
+    defer tree.deinit();
+
+    const body = tree.extra(tree.data(tree.root).program.body);
+    try testing.expectEqual(@as(usize, 1), body.len);
+    const declaration = tree.data(body[0]).ts_interface_declaration;
+    const heritage_items = tree.extra(declaration.extends);
+    try testing.expectEqual(@as(usize, 1), heritage_items.len);
+    const heritage = heritage_items[0];
+    const expression = tree.data(heritage).ts_interface_heritage.expression;
+    try testing.expect(@backingInt(expression) < @backingInt(heritage));
+    try testing.expect(tree.data(expression) == .parenthesized_expression);
+    const inner = tree.data(expression).parenthesized_expression.expression;
+    try testing.expect(@backingInt(inner) < @backingInt(expression));
+    try testing.expect(tree.data(inner) == .unary_expression);
+    const argument = tree.data(inner).unary_expression.argument;
+    try testing.expect(@backingInt(argument) < @backingInt(inner));
+}
+
+test "a fixed parenthesized unary heritage handles every allocation failure" {
+    const source = "interface I extends (typeof A) { x: number }";
+    var index: usize = 0;
+    while (true) : (index += 1) {
+        var failing: std.testing.FailingAllocator = .init(testing.allocator, .{ .fail_index = index });
+        var tree = parser.parse(failing.allocator(), source, .{
+            .lang = .ts,
+            .preserve_parens = false,
+        }) catch |err| {
+            try testing.expectEqual(error.OutOfMemory, err);
+            continue;
+        };
+        defer tree.deinit();
+        try testing.expect(!failing.has_induced_failure);
+        break;
+    }
+}

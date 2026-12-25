@@ -390,6 +390,31 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
     }
   });
 
+  test("agrees with WebAssembly on fixed parenthesized unary heritage through reanalysis and print", () => {
+    const sources = [
+      `interface I extends (typeof A) { x: number }`,
+      `interface I extends (+A) { x: number }`,
+      `interface I extends (-A) { x: number }`,
+      `interface I extends (!A) { x: number }`,
+      `interface I extends (~A) { x: number }`,
+      `interface I extends (delete A) { x: number }`,
+      `interface I extends (void A) { x: number }`,
+      `interface I extends (typeof A), B { x: number }`,
+      `class C implements (typeof A) { m() {} }`,
+      `class C implements (delete A) { m() {} }`,
+      `interface I extends (typeof A) { x: number }\nconst after = (B);`,
+      `interface I extends (A\ninterface Next { y: number }`,
+      `interface I extends (typ\\u0065of A) { x: number }`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+  });
+
   test("agrees with WebAssembly on missing default exports through reanalysis and print", () => {
     const sources = [
       `export default ;\nconst after = 1;`,

@@ -1882,7 +1882,8 @@ pub const TSInterfaceBody = struct {
 
 /// An entry of an interface `extends` clause.
 pub const TSInterfaceHeritage = struct {
-    /// `identifier_reference`, `this_expression`, or a `member_expression` of names.
+    /// `identifier_reference`, `this_expression`, a `member_expression` of names, or a
+    /// recovered `parenthesized_expression` accepted only at a clause comma/body end.
     expression: NodeIndex,
     /// `ts_type_parameter_instantiation`. `.null` when absent.
     type_arguments: NodeIndex = .null,
@@ -1890,7 +1891,8 @@ pub const TSInterfaceHeritage = struct {
 
 /// An entry of a class `implements` clause.
 pub const TSClassImplements = struct {
-    /// `identifier_reference`, `this_expression`, or a `member_expression` of names.
+    /// `identifier_reference`, `this_expression`, a `member_expression` of names, or a
+    /// recovered `parenthesized_expression` accepted only at a clause comma/body end.
     expression: NodeIndex,
     /// `ts_type_parameter_instantiation`. `.null` when absent.
     type_arguments: NodeIndex = .null,

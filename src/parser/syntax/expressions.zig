@@ -313,7 +313,7 @@ fn reportStrayPrivateIdentifier(parser: *Parser, node: ast.NodeIndex) Error!void
     );
 }
 
-fn parseParenthesizedExpression(parser: *Parser) Error!?ast.NodeIndex {
+pub fn parseParenthesizedExpression(parser: *Parser) Error!?ast.NodeIndex {
     const cover = try grammar.parseBracketed(parser, .parenthesized) orelse return null;
     return parenthesized.coverToParenthesizedExpression(parser, cover);
 }

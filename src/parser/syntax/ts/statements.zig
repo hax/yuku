@@ -5,6 +5,7 @@ const Parser = @import("../../parser.zig").Parser;
 const Error = @import("../../parser.zig").Error;
 const Token = @import("../../token.zig").Token;
 const TokenTag = @import("../../token.zig").TokenTag;
+const dialect = @import("../../dialect.zig");
 
 const literals = @import("../literals.zig");
 const functions = @import("../functions.zig");
@@ -281,13 +282,46 @@ fn parseHeritage(
     );
 }
 
+fn isFixedHeritageParenthesized(parser: *Parser) bool {
+    if (comptime dialect.has(.expression)) return false;
+    if (comptime dialect.has(.operator)) return false;
+
+    var peek = parser.beginPeek();
+    defer peek.end();
+
+    const operator = peek.next();
+    if (!operator.tag.isUnaryOperator() or operator.isEscaped()) return false;
+    const identifier = peek.next();
+    if (identifier.tag != .identifier or identifier.isEscaped()) return false;
+    if (peek.next().tag != .right_paren) return false;
+    const after = peek.next();
+    return after.tag == .comma or after.tag == .left_brace;
+}
+
 fn parseHeritageExpression(parser: *Parser, misplaced: *bool) Error!?ast.NodeIndex {
     const tag = parser.current_token.tag;
-    if (tag == .slash or tag == .slash_assign) {
-        misplaced.* = true;
-        // 继承项名字位在 `/` 处拒绝时，用共用 LHS 入口让既有 literal 路径
-        // 重扫 regex lexer mode，并读完整合法后缀；失败就停在当前消费点。
-        return try expressions.parseLeftHandSideExpression(parser, .extends_clause);
+    switch (tag) {
+        .slash, .slash_assign => {
+            misplaced.* = true;
+            // 继承项名字位在 `/` 处拒绝时，用共用 LHS 入口让既有 literal 路径
+            // 重扫 regex lexer mode，并读完整合法后缀；失败就停在当前消费点。
+            return try expressions.parseLeftHandSideExpression(parser, .extends_clause);
+        },
+        .left_paren => {
+            // 固定 5-token 形状：`(` + 一个未转义内置一元符 + 一个未转义普通
+            // identifier + `)` + `,`/`{`。不命中则不消费并原样落入旧 identifier
+            // 路径；消费后不再靠诊断数或形状拒绝（避免 successor 被 recover 吞）。
+            if (isFixedHeritageParenthesized(parser)) {
+                const expression = try expressions.parseParenthesizedExpression(parser) orelse
+                    return null;
+                misplaced.* = true;
+                // 复用既有 strip 慢路径开关；根括号保护在最终树一次 pass 中按
+                // heritage 直接 expression 子节点登记，不靠形状打印。
+                parser.state.has_recovery_parens = true;
+                return expression;
+            }
+        },
+        else => {},
     }
     var expression = try (if (parser.at(.this))
         parser.leaf(.{ .this_expression = .{} })

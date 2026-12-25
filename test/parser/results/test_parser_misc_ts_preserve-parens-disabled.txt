@@ -1,7 +1,17 @@
 test/parser/misc/ts/preserve-parens-disabled
 ============================================
-Passed:       1/1 (100.00%)
+Passed:       2/2 (100.00%)
 Failed:       0
-AST mismatch: 0/1
+AST mismatch: 0/2
+
+✓ test/parser/misc/ts/preserve-parens-disabled/heritage-root-paren.ts
+error: An interface can only extend an identifier/qualified-name with optional type arguments.
+   |
+ 1 | interface TypeofHeritage extends (typeof A) { x: number }
+   |                                  ^^^^^^^^^^
+ 2 | interface PlusHeritage extends (+A) { x: number }
+   |
+   = help: Use a plain name, optionally qualified and with type arguments
+
 
 ✓ test/parser/misc/ts/preserve-parens-disabled/type-predicate.ts
