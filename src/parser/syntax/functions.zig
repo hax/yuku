@@ -61,7 +61,9 @@ pub fn parseFunction(
 
     const is_ts = parser.tree.isTs();
     const type_parameters: ast.NodeIndex = if (is_ts) try ts.parseTypeParameters(parser) else .null;
-    const params = try parseFormalParameters(parser, .formal_parameters, false) orelse return null;
+    var params_lost = false;
+    const params = try parseFormalParameters(parser, .formal_parameters, false, &params_lost) orelse
+        return null;
     const params_end = parser.tree.span(params).end;
 
     var return_type: ast.NodeIndex = .null;
@@ -84,7 +86,7 @@ pub fn parseFunction(
     const body: ast.NodeIndex = if (is_ambient_declaration)
         .null
     else
-        try parseFunctionBody(parser, presence) orelse .null;
+        try parseFunctionBody(parser, presence, !params_lost) orelse .null;
 
     const end = if (body != .null)
         parser.tree.span(body).end
@@ -114,16 +116,21 @@ pub fn parseFunction(
 pub const BodyPresence = enum { required, optional };
 
 // `.null` when an optional body is absent
-pub inline fn parseFunctionBody(parser: *Parser, presence: BodyPresence) Error!?ast.NodeIndex {
+pub inline fn parseFunctionBody(
+    parser: *Parser,
+    presence: BodyPresence,
+    allow_eof_body: bool,
+) Error!?ast.NodeIndex {
     if (comptime dialect.has(.function_body)) {
         if (try parseDialectFunctionBody(parser)) |body| return body;
     }
     if (presence == .optional and !parser.at(.left_brace)) return .null;
-    return parseBlockFunctionBody(parser);
+    return parseBlockFunctionBody(parser, allow_eof_body);
 }
 
-fn parseBlockFunctionBody(parser: *Parser) Error!?ast.NodeIndex {
+fn parseBlockFunctionBody(parser: *Parser, allow_eof_body: bool) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
+    const diagnostics_before = parser.diagnostics.items.len;
     if (!try parser.expect(.left_brace, "Expected '{' to start the function body", null)) {
         return null;
     }
@@ -133,11 +140,16 @@ fn parseBlockFunctionBody(parser: *Parser) Error!?ast.NodeIndex {
     defer parser.context.@"return" = saved_return;
 
     const body = try @call(.always_inline, Parser.parseBody, .{ parser, .right_brace, .function });
-    if (!try parser.expect(
+    const body_had_diagnostics = parser.diagnostics.items.len != diagnostics_before;
+    const closed = try parser.expect(
         .right_brace,
         "Expected '}' to close the function body",
         "Check that every '{' in the function has a matching '}'",
-    )) return null;
+    );
+    if (!closed and (!parser.at(.eof) or body_had_diagnostics or !allow_eof_body)) return null;
+    // An error-free body whose sole missing delimiter is the closing brace
+    // keeps its parsed statements; expect reported that brace above. A lossy
+    // parameter list must keep the parent's no-body result.
     return try parser.finish(start, .{ .function_body = .{ .body = body } });
 }
 
@@ -145,6 +157,7 @@ pub fn parseFormalParameters(
     parser: *Parser,
     kind: ast.FormalParameterKind,
     allow_parameter_properties: bool,
+    params_lost: ?*bool,
 ) Error!?ast.NodeIndex {
     const is_ts = parser.tree.isTs();
     const start = parser.current_token.span.start;
@@ -155,6 +168,7 @@ pub fn parseFormalParameters(
     const items = parser.list();
     defer items.deinit();
     var rest: ast.NodeIndex = .null;
+    var lost = false;
 
     while (!parser.at(.right_paren) and !parser.at(.eof)) {
         const param_start = parser.current_token.span.start;
@@ -166,6 +180,7 @@ pub fn parseFormalParameters(
 
         if (parser.at(.spread)) {
             rest = try patterns.parseBindingRestElement(parser) orelse .null;
+            if (rest == .null) lost = true;
             if (rest != .null) ts.applyDecoratorsToPattern(parser, rest, decorators);
 
             if (parser.at(.comma) and rest != .null) {
@@ -194,8 +209,12 @@ pub fn parseFormalParameters(
                 decorators,
                 param_start,
                 kind,
-            ) orelse break;
-            try items.append(param);
+            );
+            if (param == null) {
+                lost = true;
+                break;
+            }
+            try items.append(param.?);
         }
 
         if (!(try parser.eat(.comma) orelse return null)) break;
@@ -204,6 +223,7 @@ pub fn parseFormalParameters(
     if (!try parser.expect(.right_paren, "Expected ')' to close the parameter list", null)) {
         return null;
     }
+    if (params_lost) |flag| flag.* = lost;
     return try parser.finish(start, .{ .formal_parameters = .{
         .items = try items.finish(),
         .rest = rest,

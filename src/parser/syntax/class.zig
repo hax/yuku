@@ -434,10 +434,12 @@ fn parseMethodDefinition(
         .{ .help = "Declare the type parameters on the class instead" },
     );
 
+    var params_lost = false;
     const params = try functions.parseFormalParameters(
         parser,
         .unique_formal_parameters,
         kind == .constructor,
+        &params_lost,
     ) orelse return null;
     _ = try functions.checkAccessorArity(parser, kind, params);
 
@@ -448,7 +450,7 @@ fn parseMethodDefinition(
         end = parser.tree.span(return_type).end;
     }
 
-    const body = try functions.parseFunctionBody(parser, .optional) orelse return null;
+    const body = try functions.parseFunctionBody(parser, .optional, !params_lost) orelse return null;
     if (body != .null) {
         end = parser.tree.span(body).end;
         // an abstract constructor is already reported as a misplaced modifier

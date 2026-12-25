@@ -243,10 +243,12 @@ pub fn parseArrow(
     if (has_angle and type_parameters == .null) return null;
     if (!parser.at(.left_paren)) return null;
 
+    var params_lost = false;
     const params = try functions.parseFormalParameters(
         parser,
         .arrow_formal_parameters,
         false,
+        &params_lost,
     ) orelse return null;
     const return_type: ast.NodeIndex = if (parser.tree.isTs() and parser.at(.colon))
         try types.parseReturnTypeAnnotation(parser) orelse return null
@@ -271,6 +273,7 @@ pub fn parseArrow(
         type_parameters,
         return_type,
         options,
+        !params_lost,
     );
 }
 

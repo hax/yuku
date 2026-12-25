@@ -390,6 +390,37 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
     }
   });
 
+  test("agrees with WebAssembly on an unclosed function body at EOF", () => {
+    const sources = [
+      `function f() {\n  const x = 1;\n  let y = 2;`,
+      `const f = function g() {\n  const x = 1;`,
+      `const f = () => {\n  const x = 1;`,
+      `export default function f() {\n  const x = 1;`,
+      `function f() {\n  "use strict";\n  const x = 1;`,
+      `function f() {\n  if (x) {\n    y();`,
+      `function f() {\n  return (`,
+      `function f() {\n  const x = 1; /* never closed`,
+      `function f() {\n  let x =`,
+      `function f(a =) {\n  const x = 1;`,
+      `function f(ok: number, a =) {\n  return a;`,
+      `function f(... , a) {\n  return a;`,
+      `const f = (a: number =) => {\n  return a;`,
+      `function f() {`,
+      `function f() {\n  const = 1;`,
+      `function f() {\n  const = 1;\n}`,
+      `function f();`,
+      `class C { m(); }`,
+      `class C { m() {\n  const x = 1;\n } }`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+  });
+
   test("agrees with WebAssembly on missing default exports through reanalysis and print", () => {
     const sources = [
       `export default ;\nconst after = 1;`,
