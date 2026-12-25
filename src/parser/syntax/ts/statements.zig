@@ -289,7 +289,18 @@ fn parseHeritageExpression(parser: *Parser, misplaced: *bool) Error!?ast.NodeInd
         // 重扫 regex lexer mode，并读完整合法后缀；失败就停在当前消费点。
         return try expressions.parseLeftHandSideExpression(parser, .extends_clause);
     }
-    var expression = try (if (parser.at(.this))
+    var expression = try (if (parser.at(.super)) blk: {
+        const super_expression = try expressions.parseSuperExpression(parser) orelse return null;
+        // parseSuperExpression already reported the bare-super error when the
+        // next token is not an expression suffix. A suffix it accepted is not
+        // a heritage name, so report the existing heritage limitation instead
+        // of the old reserved-word error.
+        switch (parser.current_token.tag) {
+            .dot, .left_paren, .left_bracket => misplaced.* = true,
+            else => {},
+        }
+        break :blk super_expression;
+    } else if (parser.at(.this))
         parser.leaf(.{ .this_expression = .{} })
     else
         literals.parseIdentifier(parser)) orelse return null;

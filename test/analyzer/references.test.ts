@@ -510,3 +510,35 @@ describe("missing computed index", () => {
     expect(file.references.map((reference) => reference.name)).toEqual([]);
   });
 });
+
+describe("super heritage recovery", () => {
+  test("keeps a bare super out of the reference list", () => {
+    const file = parse("class C implements super { m() {} }", {
+      lang: "ts",
+      analyze: true,
+      semanticErrors: true,
+      path: "input.ts",
+    });
+    expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      "'super' must be followed by an argument list or member access",
+    ]);
+    expect(file.references.filter((reference) => reference.name === "super")).toEqual([]);
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["C"]);
+    file.reanalyze();
+    expect(file.references.filter((reference) => reference.name === "super")).toEqual([]);
+  });
+
+  test("keeps a super member heritage out of the reference list", () => {
+    const file = parse("class C implements super.X { m() {} }", {
+      lang: "ts",
+      analyze: true,
+      semanticErrors: true,
+      path: "input.ts",
+    });
+    expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      "A class can only implement an identifier/qualified-name with optional type arguments.",
+      "'super' can only be referenced in members of derived classes or object literal expressions",
+    ]);
+    expect(file.references.filter((reference) => reference.name === "super")).toEqual([]);
+  });
+});

@@ -609,12 +609,12 @@ fn parseYieldExpression(parser: *Parser, options: ParseExpressionOptions) Error!
     );
 }
 
-fn parseSuperExpression(parser: *Parser) Error!?ast.NodeIndex {
+pub fn parseSuperExpression(parser: *Parser) Error!?ast.NodeIndex {
     const span = parser.current_token.span;
     _ = try parser.take(.super) orelse return null;
     switch (parser.current_token.tag) {
         .left_paren, .dot, .left_bracket => {},
-        else => return parser.fail(
+        else => try parser.report(
             parser.current_token.span,
             "'super' must be followed by an argument list or member access",
             .{ .help = "Call it as 'super()', or access a member as 'super.name' or" ++

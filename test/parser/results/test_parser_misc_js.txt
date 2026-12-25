@@ -1,8 +1,8 @@
 test/parser/misc/js
 ===================
-Passed:       92/92 (100.00%)
+Passed:       93/93 (100.00%)
 Failed:       0
-AST mismatch: 0/92
+AST mismatch: 0/93
 
 ✓ test/parser/misc/js/accessor-line-terminator.js
 ✓ test/parser/misc/js/arrow-parameter-parenthesized-with-computed-key.js
@@ -488,6 +488,16 @@ error: Expected ';' after the statement, but found '{'
  2 | let a = 1;
    |
    = help: Add ';' or a line break before it
+
+
+✓ test/parser/misc/js/super-recovery.js
+error: 'super' must be followed by an argument list or member access
+   |
+ 1 | super; next();
+   |      ^
+ 2 | super
+   |
+   = help: Call it as 'super()', or access a member as 'super.name' or 'super[name]'
 
 
 ✓ test/parser/misc/js/tagged-template-with-optional-chaining.js

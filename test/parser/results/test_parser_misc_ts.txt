@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       146/146 (100.00%)
+Passed:       147/147 (100.00%)
 Failed:       0
-AST mismatch: 0/146
+AST mismatch: 0/147
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -749,6 +749,16 @@ error: 'yield' is a reserved word in strict mode and cannot be used as an identi
    |                     ^^^^^
  3 | 
    |
+
+✓ test/parser/misc/ts/super-heritage.ts
+error: 'super' must be followed by an argument list or member access
+   |
+ 1 | class ImplementsBareSuper implements super { m() {} }
+   |                                            ^
+ 2 | class ImplementsSuperThenName implements super, Name { m() {} }
+   |
+   = help: Call it as 'super()', or access a member as 'super.name' or 'super[name]'
+
 
 ✓ test/parser/misc/ts/template-literal-type-escapes.ts
 error: Invalid escape sequence in an untagged template literal

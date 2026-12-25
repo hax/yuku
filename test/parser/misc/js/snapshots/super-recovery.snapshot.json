@@ -1,0 +1,804 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 342,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExpressionStatement",
+        "start": 0,
+        "end": 6,
+        "expression": {
+          "type": "Super",
+          "start": 0,
+          "end": 5
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 7,
+        "end": 14,
+        "expression": {
+          "type": "CallExpression",
+          "start": 7,
+          "end": 13,
+          "callee": {
+            "type": "Identifier",
+            "start": 7,
+            "end": 11,
+            "name": "next"
+          },
+          "arguments": [],
+          "optional": false
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 15,
+        "end": 20,
+        "expression": {
+          "type": "Super",
+          "start": 15,
+          "end": 20
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 21,
+        "end": 28,
+        "expression": {
+          "type": "CallExpression",
+          "start": 21,
+          "end": 27,
+          "callee": {
+            "type": "Identifier",
+            "start": 21,
+            "end": 25,
+            "name": "next"
+          },
+          "arguments": [],
+          "optional": false
+        }
+      },
+      {
+        "type": "IfStatement",
+        "start": 29,
+        "end": 45,
+        "test": {
+          "type": "Identifier",
+          "start": 33,
+          "end": 37,
+          "name": "flag"
+        },
+        "consequent": {
+          "type": "ExpressionStatement",
+          "start": 39,
+          "end": 45,
+          "expression": {
+            "type": "Super",
+            "start": 39,
+            "end": 44
+          }
+        },
+        "alternate": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 46,
+        "end": 53,
+        "expression": {
+          "type": "CallExpression",
+          "start": 46,
+          "end": 52,
+          "callee": {
+            "type": "Identifier",
+            "start": 46,
+            "end": 50,
+            "name": "next"
+          },
+          "arguments": [],
+          "optional": false
+        }
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 54,
+        "end": 72,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 58,
+            "end": 71,
+            "id": {
+              "type": "Identifier",
+              "start": 58,
+              "end": 63,
+              "name": "value"
+            },
+            "init": {
+              "type": "Super",
+              "start": 66,
+              "end": 71
+            }
+          }
+        ]
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 73,
+        "end": 114,
+        "id": {
+          "type": "Identifier",
+          "start": 82,
+          "end": 83,
+          "name": "f"
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 86,
+          "end": 114,
+          "body": [
+            {
+              "type": "ExpressionStatement",
+              "start": 88,
+              "end": 94,
+              "expression": {
+                "type": "Super",
+                "start": 88,
+                "end": 93
+              }
+            },
+            {
+              "type": "ExpressionStatement",
+              "start": 95,
+              "end": 103,
+              "expression": {
+                "type": "MemberExpression",
+                "start": 95,
+                "end": 102,
+                "object": {
+                  "type": "Super",
+                  "start": 95,
+                  "end": 100
+                },
+                "property": {
+                  "type": "Identifier",
+                  "start": 101,
+                  "end": 102,
+                  "name": "x"
+                },
+                "computed": false,
+                "optional": false
+              }
+            },
+            {
+              "type": "ExpressionStatement",
+              "start": 104,
+              "end": 112,
+              "expression": {
+                "type": "CallExpression",
+                "start": 104,
+                "end": 111,
+                "callee": {
+                  "type": "Super",
+                  "start": 104,
+                  "end": 109
+                },
+                "arguments": [],
+                "optional": false
+              }
+            }
+          ]
+        },
+        "expression": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 115,
+        "end": 149,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 121,
+          "end": 122,
+          "name": "C"
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 123,
+          "end": 149,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 125,
+              "end": 147,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 125,
+                "end": 126,
+                "name": "m"
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 126,
+                "end": 147,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 129,
+                  "end": 147,
+                  "body": [
+                    {
+                      "type": "ExpressionStatement",
+                      "start": 131,
+                      "end": 137,
+                      "expression": {
+                        "type": "Super",
+                        "start": 131,
+                        "end": 136
+                      }
+                    },
+                    {
+                      "type": "ExpressionStatement",
+                      "start": 138,
+                      "end": 145,
+                      "expression": {
+                        "type": "CallExpression",
+                        "start": 138,
+                        "end": 144,
+                        "callee": {
+                          "type": "Identifier",
+                          "start": 138,
+                          "end": 142,
+                          "name": "next"
+                        },
+                        "arguments": [],
+                        "optional": false
+                      }
+                    }
+                  ]
+                },
+                "expression": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false
+            }
+          ]
+        }
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 150,
+        "end": 215,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 156,
+          "end": 157,
+          "name": "D"
+        },
+        "superClass": {
+          "type": "Identifier",
+          "start": 166,
+          "end": 167,
+          "name": "B"
+        },
+        "body": {
+          "type": "ClassBody",
+          "start": 168,
+          "end": 215,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 170,
+              "end": 196,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 170,
+                "end": 181,
+                "name": "constructor"
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 181,
+                "end": 196,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 184,
+                  "end": 196,
+                  "body": [
+                    {
+                      "type": "ExpressionStatement",
+                      "start": 186,
+                      "end": 194,
+                      "expression": {
+                        "type": "CallExpression",
+                        "start": 186,
+                        "end": 193,
+                        "callee": {
+                          "type": "Super",
+                          "start": 186,
+                          "end": 191
+                        },
+                        "arguments": [],
+                        "optional": false
+                      }
+                    }
+                  ]
+                },
+                "expression": false
+              },
+              "kind": "constructor",
+              "computed": false,
+              "static": false
+            },
+            {
+              "type": "MethodDefinition",
+              "start": 197,
+              "end": 213,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 197,
+                "end": 198,
+                "name": "m"
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 198,
+                "end": 213,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 201,
+                  "end": 213,
+                  "body": [
+                    {
+                      "type": "ExpressionStatement",
+                      "start": 203,
+                      "end": 211,
+                      "expression": {
+                        "type": "MemberExpression",
+                        "start": 203,
+                        "end": 210,
+                        "object": {
+                          "type": "Super",
+                          "start": 203,
+                          "end": 208
+                        },
+                        "property": {
+                          "type": "Identifier",
+                          "start": 209,
+                          "end": 210,
+                          "name": "x"
+                        },
+                        "computed": false,
+                        "optional": false
+                      }
+                    }
+                  ]
+                },
+                "expression": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false
+            }
+          ]
+        }
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 216,
+        "end": 252,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 222,
+            "end": 251,
+            "id": {
+              "type": "Identifier",
+              "start": 222,
+              "end": 228,
+              "name": "object"
+            },
+            "init": {
+              "type": "ObjectExpression",
+              "start": 231,
+              "end": 251,
+              "properties": [
+                {
+                  "type": "Property",
+                  "start": 233,
+                  "end": 249,
+                  "key": {
+                    "type": "Identifier",
+                    "start": 233,
+                    "end": 234,
+                    "name": "m"
+                  },
+                  "value": {
+                    "type": "FunctionExpression",
+                    "start": 234,
+                    "end": 249,
+                    "id": null,
+                    "generator": false,
+                    "async": false,
+                    "params": [],
+                    "body": {
+                      "type": "BlockStatement",
+                      "start": 237,
+                      "end": 249,
+                      "body": [
+                        {
+                          "type": "ExpressionStatement",
+                          "start": 239,
+                          "end": 247,
+                          "expression": {
+                            "type": "MemberExpression",
+                            "start": 239,
+                            "end": 246,
+                            "object": {
+                              "type": "Super",
+                              "start": 239,
+                              "end": 244
+                            },
+                            "property": {
+                              "type": "Identifier",
+                              "start": 245,
+                              "end": 246,
+                              "name": "x"
+                            },
+                            "computed": false,
+                            "optional": false
+                          }
+                        }
+                      ]
+                    },
+                    "expression": false
+                  },
+                  "kind": "init",
+                  "method": true,
+                  "shorthand": false,
+                  "computed": false
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 253,
+        "end": 263,
+        "expression": {
+          "type": "BinaryExpression",
+          "start": 253,
+          "end": 262,
+          "left": {
+            "type": "Super",
+            "start": 253,
+            "end": 258
+          },
+          "right": {
+            "type": "Literal",
+            "start": 261,
+            "end": 262,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "+"
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 264,
+        "end": 271,
+        "expression": {
+          "type": "CallExpression",
+          "start": 264,
+          "end": 270,
+          "callee": {
+            "type": "Identifier",
+            "start": 264,
+            "end": 268,
+            "name": "next"
+          },
+          "arguments": [],
+          "optional": false
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 272,
+        "end": 282,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 272,
+          "end": 281,
+          "left": {
+            "type": "Super",
+            "start": 272,
+            "end": 277
+          },
+          "right": {
+            "type": "Literal",
+            "start": 280,
+            "end": 281,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "="
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 283,
+        "end": 290,
+        "expression": {
+          "type": "CallExpression",
+          "start": 283,
+          "end": 289,
+          "callee": {
+            "type": "Identifier",
+            "start": 283,
+            "end": 287,
+            "name": "next"
+          },
+          "arguments": [],
+          "optional": false
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 291,
+        "end": 300,
+        "expression": {
+          "type": "ChainExpression",
+          "start": 291,
+          "end": 299,
+          "expression": {
+            "type": "MemberExpression",
+            "start": 291,
+            "end": 299,
+            "object": {
+              "type": "Super",
+              "start": 291,
+              "end": 296
+            },
+            "property": {
+              "type": "Identifier",
+              "start": 298,
+              "end": 299,
+              "name": "x"
+            },
+            "computed": false,
+            "optional": true
+          }
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 301,
+        "end": 308,
+        "expression": {
+          "type": "CallExpression",
+          "start": 301,
+          "end": 307,
+          "callee": {
+            "type": "Identifier",
+            "start": 301,
+            "end": 305,
+            "name": "next"
+          },
+          "arguments": [],
+          "optional": false
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 309,
+        "end": 323,
+        "expression": {
+          "type": "SequenceExpression",
+          "start": 309,
+          "end": 322,
+          "expressions": [
+            {
+              "type": "Super",
+              "start": 309,
+              "end": 314
+            },
+            {
+              "type": "CallExpression",
+              "start": 316,
+              "end": 322,
+              "callee": {
+                "type": "Identifier",
+                "start": 316,
+                "end": 320,
+                "name": "next"
+              },
+              "arguments": [],
+              "optional": false
+            }
+          ]
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 324,
+        "end": 333,
+        "expression": {
+          "type": "CallExpression",
+          "start": 324,
+          "end": 332,
+          "callee": {
+            "type": "Identifier",
+            "start": 324,
+            "end": 325,
+            "name": "f"
+          },
+          "arguments": [
+            {
+              "type": "Super",
+              "start": 326,
+              "end": 331
+            }
+          ],
+          "optional": false
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 334,
+        "end": 341,
+        "expression": {
+          "type": "CallExpression",
+          "start": 334,
+          "end": 340,
+          "callee": {
+            "type": "Identifier",
+            "start": 334,
+            "end": 338,
+            "name": "next"
+          },
+          "arguments": [],
+          "optional": false
+        }
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "'super' must be followed by an argument list or member access",
+      "path": null,
+      "start": 5,
+      "end": 6,
+      "labels": [],
+      "help": "Call it as 'super()', or access a member as 'super.name' or 'super[name]'"
+    },
+    {
+      "severity": "error",
+      "message": "'super' must be followed by an argument list or member access",
+      "path": null,
+      "start": 21,
+      "end": 25,
+      "labels": [],
+      "help": "Call it as 'super()', or access a member as 'super.name' or 'super[name]'"
+    },
+    {
+      "severity": "error",
+      "message": "'super' must be followed by an argument list or member access",
+      "path": null,
+      "start": 44,
+      "end": 45,
+      "labels": [],
+      "help": "Call it as 'super()', or access a member as 'super.name' or 'super[name]'"
+    },
+    {
+      "severity": "error",
+      "message": "'super' must be followed by an argument list or member access",
+      "path": null,
+      "start": 71,
+      "end": 72,
+      "labels": [],
+      "help": "Call it as 'super()', or access a member as 'super.name' or 'super[name]'"
+    },
+    {
+      "severity": "error",
+      "message": "'super' must be followed by an argument list or member access",
+      "path": null,
+      "start": 93,
+      "end": 94,
+      "labels": [],
+      "help": "Call it as 'super()', or access a member as 'super.name' or 'super[name]'"
+    },
+    {
+      "severity": "error",
+      "message": "'super' must be followed by an argument list or member access",
+      "path": null,
+      "start": 136,
+      "end": 137,
+      "labels": [],
+      "help": "Call it as 'super()', or access a member as 'super.name' or 'super[name]'"
+    },
+    {
+      "severity": "error",
+      "message": "'super' must be followed by an argument list or member access",
+      "path": null,
+      "start": 259,
+      "end": 260,
+      "labels": [],
+      "help": "Call it as 'super()', or access a member as 'super.name' or 'super[name]'"
+    },
+    {
+      "severity": "error",
+      "message": "'super' must be followed by an argument list or member access",
+      "path": null,
+      "start": 278,
+      "end": 279,
+      "labels": [],
+      "help": "Call it as 'super()', or access a member as 'super.name' or 'super[name]'"
+    },
+    {
+      "severity": "error",
+      "message": "The left-hand side of an assignment expression must be a variable or a property access",
+      "path": null,
+      "start": 272,
+      "end": 277,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "'super' must be followed by an argument list or member access",
+      "path": null,
+      "start": 296,
+      "end": 298,
+      "labels": [],
+      "help": "Call it as 'super()', or access a member as 'super.name' or 'super[name]'"
+    },
+    {
+      "severity": "error",
+      "message": "'super' must be followed by an argument list or member access",
+      "path": null,
+      "start": 314,
+      "end": 315,
+      "labels": [],
+      "help": "Call it as 'super()', or access a member as 'super.name' or 'super[name]'"
+    },
+    {
+      "severity": "error",
+      "message": "'super' must be followed by an argument list or member access",
+      "path": null,
+      "start": 331,
+      "end": 332,
+      "labels": [],
+      "help": "Call it as 'super()', or access a member as 'super.name' or 'super[name]'"
+    }
+  ]
+}
