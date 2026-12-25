@@ -1,0 +1,1372 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 783,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 0,
+        "end": 54,
+        "id": {
+          "type": "Identifier",
+          "start": 10,
+          "end": 21,
+          "name": "ParenTypeof",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 30,
+            "end": 40,
+            "expression": {
+              "type": "ParenthesizedExpression",
+              "start": 30,
+              "end": 40,
+              "expression": {
+                "type": "UnaryExpression",
+                "start": 31,
+                "end": 39,
+                "operator": "typeof",
+                "prefix": true,
+                "argument": {
+                  "type": "Identifier",
+                  "start": 38,
+                  "end": 39,
+                  "name": "A",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                }
+              }
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 41,
+          "end": 54,
+          "body": [
+            {
+              "type": "TSPropertySignature",
+              "start": 43,
+              "end": 52,
+              "key": {
+                "type": "Identifier",
+                "start": 43,
+                "end": 44,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 44,
+                "end": 52,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 46,
+                  "end": 52
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 55,
+        "end": 91,
+        "id": {
+          "type": "Identifier",
+          "start": 65,
+          "end": 75,
+          "name": "RegexStart",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 84,
+            "end": 88,
+            "expression": {
+              "type": "Literal",
+              "start": 84,
+              "end": 88,
+              "value": "(RegExp) /re/",
+              "raw": "/re/",
+              "regex": {
+                "pattern": "re",
+                "flags": ""
+              }
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 89,
+          "end": 91,
+          "body": []
+        },
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 92,
+        "end": 143,
+        "id": {
+          "type": "Identifier",
+          "start": 102,
+          "end": 112,
+          "name": "RegexFlags",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 121,
+            "end": 129,
+            "expression": {
+              "type": "Literal",
+              "start": 121,
+              "end": 129,
+              "value": "(RegExp) /a\\/b/gi",
+              "raw": "/a\\/b/gi",
+              "regex": {
+                "pattern": "a\\/b",
+                "flags": "gi"
+              }
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 130,
+          "end": 143,
+          "body": [
+            {
+              "type": "TSPropertySignature",
+              "start": 132,
+              "end": 141,
+              "key": {
+                "type": "Identifier",
+                "start": 132,
+                "end": 133,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 133,
+                "end": 141,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 135,
+                  "end": 141
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 144,
+        "end": 181,
+        "id": {
+          "type": "Identifier",
+          "start": 154,
+          "end": 165,
+          "name": "RegexAssign",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 174,
+            "end": 178,
+            "expression": {
+              "type": "Literal",
+              "start": 174,
+              "end": 178,
+              "value": "(RegExp) /=a/",
+              "raw": "/=a/",
+              "regex": {
+                "pattern": "=a",
+                "flags": ""
+              }
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 179,
+          "end": 181,
+          "body": []
+        },
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 182,
+        "end": 234,
+        "id": {
+          "type": "Identifier",
+          "start": 192,
+          "end": 205,
+          "name": "ParenSequence",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 214,
+            "end": 220,
+            "expression": {
+              "type": "ParenthesizedExpression",
+              "start": 214,
+              "end": 220,
+              "expression": {
+                "type": "SequenceExpression",
+                "start": 215,
+                "end": 219,
+                "expressions": [
+                  {
+                    "type": "Identifier",
+                    "start": 215,
+                    "end": 216,
+                    "name": "A",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  {
+                    "type": "Identifier",
+                    "start": 218,
+                    "end": 219,
+                    "name": "B",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  }
+                ]
+              }
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 221,
+          "end": 234,
+          "body": [
+            {
+              "type": "TSPropertySignature",
+              "start": 223,
+              "end": 232,
+              "key": {
+                "type": "Identifier",
+                "start": 223,
+                "end": 224,
+                "name": "y",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 224,
+                "end": 232,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 226,
+                  "end": 232
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 235,
+        "end": 287,
+        "id": {
+          "type": "Identifier",
+          "start": 245,
+          "end": 258,
+          "name": "ParenThenName",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 267,
+            "end": 270,
+            "expression": {
+              "type": "ParenthesizedExpression",
+              "start": 267,
+              "end": 270,
+              "expression": {
+                "type": "Identifier",
+                "start": 268,
+                "end": 269,
+                "name": "A",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              }
+            },
+            "typeArguments": null
+          },
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 272,
+            "end": 273,
+            "expression": {
+              "type": "Identifier",
+              "start": 272,
+              "end": 273,
+              "name": "B",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 274,
+          "end": 287,
+          "body": [
+            {
+              "type": "TSPropertySignature",
+              "start": 276,
+              "end": 285,
+              "key": {
+                "type": "Identifier",
+                "start": 276,
+                "end": 277,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 277,
+                "end": 285,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 279,
+                  "end": 285
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 288,
+        "end": 346,
+        "id": {
+          "type": "Identifier",
+          "start": 298,
+          "end": 314,
+          "name": "SequenceThenName",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 323,
+            "end": 329,
+            "expression": {
+              "type": "ParenthesizedExpression",
+              "start": 323,
+              "end": 329,
+              "expression": {
+                "type": "SequenceExpression",
+                "start": 324,
+                "end": 328,
+                "expressions": [
+                  {
+                    "type": "Identifier",
+                    "start": 324,
+                    "end": 325,
+                    "name": "A",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  {
+                    "type": "Identifier",
+                    "start": 327,
+                    "end": 328,
+                    "name": "B",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  }
+                ]
+              }
+            },
+            "typeArguments": null
+          },
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 331,
+            "end": 332,
+            "expression": {
+              "type": "Identifier",
+              "start": 331,
+              "end": 332,
+              "name": "C",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 333,
+          "end": 346,
+          "body": [
+            {
+              "type": "TSPropertySignature",
+              "start": 335,
+              "end": 344,
+              "key": {
+                "type": "Identifier",
+                "start": 335,
+                "end": 336,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 336,
+                "end": 344,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 338,
+                  "end": 344
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 347,
+        "end": 413,
+        "id": {
+          "type": "Identifier",
+          "start": 357,
+          "end": 368,
+          "name": "MixedStarts",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 377,
+            "end": 378,
+            "expression": {
+              "type": "Identifier",
+              "start": 377,
+              "end": 378,
+              "name": "A",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "typeArguments": null
+          },
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 380,
+            "end": 390,
+            "expression": {
+              "type": "ParenthesizedExpression",
+              "start": 380,
+              "end": 390,
+              "expression": {
+                "type": "UnaryExpression",
+                "start": 381,
+                "end": 389,
+                "operator": "typeof",
+                "prefix": true,
+                "argument": {
+                  "type": "Identifier",
+                  "start": 388,
+                  "end": 389,
+                  "name": "B",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                }
+              }
+            },
+            "typeArguments": null
+          },
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 392,
+            "end": 396,
+            "expression": {
+              "type": "Literal",
+              "start": 392,
+              "end": 396,
+              "value": "(RegExp) /re/",
+              "raw": "/re/",
+              "regex": {
+                "pattern": "re",
+                "flags": ""
+              }
+            },
+            "typeArguments": null
+          },
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 398,
+            "end": 399,
+            "expression": {
+              "type": "Identifier",
+              "start": 398,
+              "end": 399,
+              "name": "C",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 400,
+          "end": 413,
+          "body": [
+            {
+              "type": "TSPropertySignature",
+              "start": 402,
+              "end": 411,
+              "key": {
+                "type": "Identifier",
+                "start": 402,
+                "end": 403,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 403,
+                "end": 411,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 405,
+                  "end": 411
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 414,
+        "end": 463,
+        "id": {
+          "type": "Identifier",
+          "start": 424,
+          "end": 435,
+          "name": "ParenMember",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 444,
+            "end": 449,
+            "expression": {
+              "type": "MemberExpression",
+              "start": 444,
+              "end": 449,
+              "object": {
+                "type": "ParenthesizedExpression",
+                "start": 444,
+                "end": 447,
+                "expression": {
+                  "type": "Identifier",
+                  "start": 445,
+                  "end": 446,
+                  "name": "A",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                }
+              },
+              "property": {
+                "type": "Identifier",
+                "start": 448,
+                "end": 449,
+                "name": "B",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "computed": false,
+              "optional": false
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 450,
+          "end": 463,
+          "body": [
+            {
+              "type": "TSPropertySignature",
+              "start": 452,
+              "end": 461,
+              "key": {
+                "type": "Identifier",
+                "start": 452,
+                "end": 453,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 453,
+                "end": 461,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 455,
+                  "end": 461
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 464,
+        "end": 502,
+        "id": {
+          "type": "Identifier",
+          "start": 474,
+          "end": 484,
+          "name": "ParenRegex",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 493,
+            "end": 499,
+            "expression": {
+              "type": "ParenthesizedExpression",
+              "start": 493,
+              "end": 499,
+              "expression": {
+                "type": "Literal",
+                "start": 494,
+                "end": 498,
+                "value": "(RegExp) /re/",
+                "raw": "/re/",
+                "regex": {
+                  "pattern": "re",
+                  "flags": ""
+                }
+              }
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 500,
+          "end": 502,
+          "body": []
+        },
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 503,
+        "end": 556,
+        "id": {
+          "type": "Identifier",
+          "start": 513,
+          "end": 523,
+          "name": "AfterParen",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 532,
+            "end": 542,
+            "expression": {
+              "type": "ParenthesizedExpression",
+              "start": 532,
+              "end": 542,
+              "expression": {
+                "type": "UnaryExpression",
+                "start": 533,
+                "end": 541,
+                "operator": "typeof",
+                "prefix": true,
+                "argument": {
+                  "type": "Identifier",
+                  "start": 540,
+                  "end": 541,
+                  "name": "A",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                }
+              }
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 543,
+          "end": 556,
+          "body": [
+            {
+              "type": "TSPropertySignature",
+              "start": 545,
+              "end": 554,
+              "key": {
+                "type": "Identifier",
+                "start": 545,
+                "end": 546,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 546,
+                "end": 554,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 548,
+                  "end": 554
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 557,
+        "end": 575,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 563,
+            "end": 574,
+            "id": {
+              "type": "Identifier",
+              "start": 563,
+              "end": 568,
+              "name": "after",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "ParenthesizedExpression",
+              "start": 571,
+              "end": 574,
+              "expression": {
+                "type": "Identifier",
+                "start": 572,
+                "end": 573,
+                "name": "A",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              }
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 576,
+        "end": 630,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 582,
+          "end": 597,
+          "name": "ImplementsParen",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 620,
+          "end": 630,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 622,
+              "end": 628,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 622,
+                "end": 623,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 623,
+                "end": 628,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 626,
+                  "end": 628,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [
+          {
+            "type": "TSClassImplements",
+            "start": 609,
+            "end": 619,
+            "expression": {
+              "type": "ParenthesizedExpression",
+              "start": 609,
+              "end": 619,
+              "expression": {
+                "type": "UnaryExpression",
+                "start": 610,
+                "end": 618,
+                "operator": "typeof",
+                "prefix": true,
+                "argument": {
+                  "type": "Identifier",
+                  "start": 617,
+                  "end": 618,
+                  "name": "A",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                }
+              }
+            },
+            "typeArguments": null
+          }
+        ],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 631,
+        "end": 679,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 637,
+          "end": 652,
+          "name": "ImplementsRegex",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 669,
+          "end": 679,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 671,
+              "end": 677,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 671,
+                "end": 672,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 672,
+                "end": 677,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 675,
+                  "end": 677,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [
+          {
+            "type": "TSClassImplements",
+            "start": 664,
+            "end": 668,
+            "expression": {
+              "type": "Literal",
+              "start": 664,
+              "end": 668,
+              "value": "(RegExp) /re/",
+              "raw": "/re/",
+              "regex": {
+                "pattern": "re",
+                "flags": ""
+              }
+            },
+            "typeArguments": null
+          }
+        ],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 680,
+        "end": 782,
+        "id": {
+          "type": "Identifier",
+          "start": 689,
+          "end": 698,
+          "name": "enclosing",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 701,
+          "end": 782,
+          "body": [
+            {
+              "type": "TSInterfaceDeclaration",
+              "start": 705,
+              "end": 763,
+              "id": {
+                "type": "Identifier",
+                "start": 715,
+                "end": 730,
+                "name": "NestedInterface",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "typeParameters": null,
+              "extends": [
+                {
+                  "type": "TSInterfaceHeritage",
+                  "start": 739,
+                  "end": 749,
+                  "expression": {
+                    "type": "ParenthesizedExpression",
+                    "start": 739,
+                    "end": 749,
+                    "expression": {
+                      "type": "UnaryExpression",
+                      "start": 740,
+                      "end": 748,
+                      "operator": "typeof",
+                      "prefix": true,
+                      "argument": {
+                        "type": "Identifier",
+                        "start": 747,
+                        "end": 748,
+                        "name": "A",
+                        "decorators": [],
+                        "optional": false,
+                        "typeAnnotation": null
+                      }
+                    }
+                  },
+                  "typeArguments": null
+                }
+              ],
+              "body": {
+                "type": "TSInterfaceBody",
+                "start": 750,
+                "end": 763,
+                "body": [
+                  {
+                    "type": "TSPropertySignature",
+                    "start": 752,
+                    "end": 761,
+                    "key": {
+                      "type": "Identifier",
+                      "start": 752,
+                      "end": 753,
+                      "name": "x",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    },
+                    "typeAnnotation": {
+                      "type": "TSTypeAnnotation",
+                      "start": 753,
+                      "end": 761,
+                      "typeAnnotation": {
+                        "type": "TSNumberKeyword",
+                        "start": 755,
+                        "end": 761
+                      }
+                    },
+                    "computed": false,
+                    "optional": false,
+                    "readonly": false,
+                    "accessibility": null,
+                    "static": false
+                  }
+                ]
+              },
+              "declare": false
+            },
+            {
+              "type": "VariableDeclaration",
+              "start": 766,
+              "end": 780,
+              "kind": "let",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 770,
+                  "end": 779,
+                  "id": {
+                    "type": "Identifier",
+                    "start": 770,
+                    "end": 775,
+                    "name": "after",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "init": {
+                    "type": "Literal",
+                    "start": 778,
+                    "end": 779,
+                    "value": 3,
+                    "raw": "3"
+                  },
+                  "definite": false
+                }
+              ],
+              "declare": false
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 30,
+      "end": 40,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 84,
+      "end": 88,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 121,
+      "end": 129,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 174,
+      "end": 178,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 214,
+      "end": 220,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 267,
+      "end": 270,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 323,
+      "end": 329,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 380,
+      "end": 390,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 392,
+      "end": 396,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 444,
+      "end": 449,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 493,
+      "end": 499,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 532,
+      "end": 542,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "A class can only implement an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 609,
+      "end": 619,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "A class can only implement an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 664,
+      "end": 668,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 739,
+      "end": 749,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    }
+  ]
+}

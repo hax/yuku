@@ -299,6 +299,31 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
     }
   });
 
+  test("agrees with WebAssembly on expression-start heritage recovery through reanalysis and print", () => {
+    const sources = [
+      `interface I extends (typeof A) { x: number }`,
+      `interface I extends /re/ {}`,
+      `interface I extends /* c */ /re/ {}`,
+      `interface I extends /a\\/b/gi { x: number }`,
+      `interface I extends /=a/ {}`,
+      `interface I extends (A, B) { x: number }`,
+      `interface I extends (A), B { x: number }`,
+      `interface I extends (A, B), C { x: number }`,
+      `interface I extends A, (typeof B), /re/, C { x: number }`,
+      `interface I extends (A).B { x: number }`,
+      `class C implements (typeof A) { m() {} }`,
+      `class C implements /re/ { m() {} }`,
+      `interface I extends (typeof A) { x: number }\nconst after = (B);`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+  });
+
   test("agrees with WebAssembly on missing default exports through reanalysis and print", () => {
     const sources = [
       `export default ;\nconst after = 1;`,

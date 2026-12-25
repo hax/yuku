@@ -1092,3 +1092,35 @@ test("an await operand outside async prints at unary precedence", () => {
   expect(gen(fallback, {}, "input.js", { sourceType: "script" })).toMatchInlineSnapshot(`"const g = (x = await work()) => x;"`);
   expect(gen(fallback, { minify: true }, "input.js", { sourceType: "script" })).toMatchInlineSnapshot(`"const g=(x=await work())=>x"`);
 });
+
+test("recovered heritage expression parentheses survive preserveParens:false", () => {
+  const parseOptions: ParseOptions = { lang: "ts", preserveParens: false };
+  const cases: [source: string, printed: string, diagnostics: number][] = [
+    ["interface I extends (typeof A) { x: number }", "interface I extends (typeof A) {\n  x: number;\n}", 1],
+    ["interface I extends /re/ {}", "interface I extends /re/ {}", 1],
+    ["interface I extends (A, B) { x: number }", "interface I extends (A, B) {\n  x: number;\n}", 1],
+    ["interface I extends ((A, B)) { x: number }", "interface I extends (A, B) {\n  x: number;\n}", 1],
+    ["interface I extends (A), B { x: number }", "interface I extends (A), B {\n  x: number;\n}", 1],
+    [
+      "interface I extends A, (typeof B), /re/, C { x: number }",
+      "interface I extends A, (typeof B), /re/, C {\n  x: number;\n}",
+      2,
+    ],
+    [
+      "interface I extends (typeof A) { x: number }\nconst after = (B);",
+      "interface I extends (typeof A) {\n  x: number;\n}\nconst after = B;",
+      1,
+    ],
+  ];
+  for (const [source, expected, diagnostics] of cases) {
+    const file = parse(source, parseOptions);
+    expect(file.diagnostics.length).toBe(diagnostics);
+    expect(print(file).code).toBe(expected);
+    expect(print(structuredClone(file.program)).code).toBe(expected);
+    const reparsed = parse(expected, parseOptions);
+    expect(reparsed.diagnostics.map((d) => d.message)).toEqual(
+      file.diagnostics.map((d) => d.message),
+    );
+    expect(print(reparsed).code).toBe(expected);
+  }
+});

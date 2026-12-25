@@ -160,3 +160,30 @@ describe("hoist targets", () => {
     expect(fnScope.hoistTarget).toBe(fnScope);
   });
 });
+
+describe("heritage expression recovery", () => {
+  test("a recovered interface heritage item leaves following bindings in the function body", () => {
+    const file = parse(
+      `function f() { interface I extends (typeof A) { x: number } let after = 3; }`,
+      { lang: "ts", analyze: true, path: "input.ts" },
+    );
+    const after = file.bindings.find((binding) => binding.name === "after")!;
+    expect(after.scope.kind).toBe("functionBody");
+    expect(after.scope.parent?.node.type).toBe("FunctionDeclaration");
+    file.reanalyze();
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["f", "I", "after"]);
+  });
+
+  test("a recovered regexp implements item leaves the class and following binding scoped", () => {
+    const file = parse(`function f() { class C implements /re/ { m() {} } let after = 3; }`, {
+      lang: "ts",
+      analyze: true,
+      path: "input.ts",
+    });
+    const after = file.bindings.find((binding) => binding.name === "after")!;
+    expect(after.scope.kind).toBe("functionBody");
+    expect(after.scope.parent?.node.type).toBe("FunctionDeclaration");
+    file.reanalyze();
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["f", "C", "after"]);
+  });
+});
