@@ -111,12 +111,8 @@ fn parseImportSource(
 }
 
 fn parseImportClause(parser: *Parser, import_kind: ast.ImportOrExportKind) Error!?ast.IndexRange {
-    const allow_private_import = import_kind == .value and parser.tree.isTs() and
-        parser.tree.isModule();
-    if (parser.at(.left_brace)) {
-        if (allow_private_import) return parseNamedImports(parser, true);
-        return parseNamedImports(parser, false);
-    }
+    const roles = importSpecifierNameRoles(parser, import_kind);
+    if (parser.at(.left_brace)) return parseNamedImports(parser, roles);
 
     const specifiers = parser.list();
     defer specifiers.deinit();
@@ -144,10 +140,7 @@ fn parseImportClause(parser: *Parser, import_kind: ast.ImportOrExportKind) Error
             .import_namespace_specifier = .{ .local = local },
         }));
     } else if (parser.at(.left_brace)) {
-        const named = (if (allow_private_import)
-            try parseNamedImports(parser, true)
-        else
-            try parseNamedImports(parser, false)) orelse return null;
+        const named = try parseNamedImports(parser, roles) orelse return null;
         for (parser.tree.extra(named)) |specifier| try specifiers.append(specifier);
     } else {
         try parser.reportExpected(
@@ -166,13 +159,12 @@ fn parseImportClause(parser: *Parser, import_kind: ast.ImportOrExportKind) Error
     return try specifiers.finish();
 }
 
-fn parseNamedImports(parser: *Parser, comptime allow_private_import: bool) Error!?ast.IndexRange {
+fn parseNamedImports(parser: *Parser, roles: SpecifierNameRoles) Error!?ast.IndexRange {
     _ = try parser.take(.left_brace) orelse return null;
 
     const specifiers = parser.list();
     defer specifiers.deinit();
-    try specifiers.parseSeparated(.right_brace, parseImportSpecifier, .{allow_private_import}) orelse
-        return null;
+    try specifiers.parseSeparated(.right_brace, parseImportSpecifier, .{roles}) orelse return null;
 
     if (!try parser.expect(.right_brace, "Expected '}' to close the named imports", null)) {
         return null;
@@ -180,10 +172,9 @@ fn parseNamedImports(parser: *Parser, comptime allow_private_import: bool) Error
     return try specifiers.finish();
 }
 
-fn parseImportSpecifier(parser: *Parser, comptime allow_private_import: bool) Error!?ast.NodeIndex {
+fn parseImportSpecifier(parser: *Parser, roles: SpecifierNameRoles) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
-    const mode: SpecifierMode = if (allow_private_import) .import_value else .import_type;
-    const parts = try parseSpecifierParts(parser, mode) orelse return null;
+    const parts = try parseSpecifierParts(parser, roles) orelse return null;
     const name_span = parser.tree.span(parts.name);
     const name_data = parser.tree.data(parts.name);
 
@@ -219,31 +210,45 @@ const SpecifierParts = struct {
     fn parseName(
         parts: *SpecifierParts,
         parser: *Parser,
-        comptime allow_private_exported: bool,
+        role: ModuleExportNameMode,
     ) Error!?void {
         parts.name_token = parser.current_token;
-        parts.name = if (allow_private_exported)
-            try parseExportExternalModuleExportName(parser) orelse return null
-        else
-            try parseModuleExportName(parser) orelse return null;
+        parts.name = try parseModuleExportName(parser, role) orelse return null;
     }
 };
 
-const SpecifierMode = enum {
-    import_value,
-    import_type,
-    export_value,
-    export_type,
+const ModuleExportNameMode = enum { normal, import_value, export_value };
+
+const SpecifierNameRoles = struct {
+    first: ModuleExportNameMode = .normal,
+    after_as: ModuleExportNameMode = .normal,
 };
+
+fn importSpecifierNameRoles(
+    parser: *Parser,
+    import_kind: ast.ImportOrExportKind,
+) SpecifierNameRoles {
+    if (import_kind == .value and parser.tree.isTs() and parser.tree.isModule()) {
+        return .{ .first = .import_value };
+    }
+    return .{};
+}
+
+fn exportSpecifierNameRoles(
+    parser: *Parser,
+    export_kind: ast.ImportOrExportKind,
+) SpecifierNameRoles {
+    if (export_kind == .value and parser.tree.isTs() and parser.tree.isModule()) {
+        return .{ .after_as = .export_value };
+    }
+    return .{};
+}
 
 // `type` is a modifier only when a name follows, so `{ type as }` imports `as` type-only
 // and `{ type as as X }` renames `as` to `X` type-only
-fn parseSpecifierParts(parser: *Parser, comptime mode: SpecifierMode) Error!?SpecifierParts {
+fn parseSpecifierParts(parser: *Parser, roles: SpecifierNameRoles) Error!?SpecifierParts {
     const first_token = parser.current_token;
-    const first = if (comptime mode == .import_value)
-        try parseImportExternalModuleExportName(parser) orelse return null
-    else
-        try parseModuleExportName(parser) orelse return null;
+    const first = try parseModuleExportName(parser, roles.first) orelse return null;
 
     var parts: SpecifierParts = .{ .name = first, .name_token = first_token };
     var may_rename = true;
@@ -264,7 +269,7 @@ fn parseSpecifierParts(parser: *Parser, comptime mode: SpecifierMode) Error!?Spe
                     // `type as as <name>`
                     parts.kind = .type;
                     parts.property_name = first_as;
-                    try parts.parseName(parser, false) orelse return null;
+                    try parts.parseName(parser, .normal) orelse return null;
                 } else {
                     // `type as as`
                     parts.property_name = first;
@@ -275,7 +280,7 @@ fn parseSpecifierParts(parser: *Parser, comptime mode: SpecifierMode) Error!?Spe
             } else if (canStartModuleExportName(parser.current_token.tag)) {
                 // `type as <name>`
                 parts.property_name = first;
-                try parts.parseName(parser, false) orelse return null;
+                try parts.parseName(parser, .normal) orelse return null;
                 may_rename = false;
             } else {
                 // `type as`
@@ -286,22 +291,18 @@ fn parseSpecifierParts(parser: *Parser, comptime mode: SpecifierMode) Error!?Spe
         } else if (canStartModuleExportName(parser.current_token.tag)) {
             // `type <name>`
             parts.kind = .type;
-            try parts.parseName(parser, false) orelse return null;
+            try parts.parseName(parser, .normal) orelse return null;
         }
         // else `type` alone is the name
     }
 
     if (may_rename and (try parser.eat(.as) orelse return null)) {
         parts.property_name = parts.name;
-        if (comptime mode == .export_value) {
-            if (parts.kind == .value) {
-                try parts.parseName(parser, true) orelse return null;
-            } else {
-                try parts.parseName(parser, false) orelse return null;
-            }
-        } else {
-            try parts.parseName(parser, false) orelse return null;
-        }
+        const after_role: ModuleExportNameMode = if (parts.kind == .value)
+            roles.after_as
+        else
+            .normal;
+        try parts.parseName(parser, after_role) orelse return null;
     }
 
     return parts;
@@ -514,7 +515,7 @@ fn parseExportAllDeclaration(
     _ = try parser.take(.star) orelse return null;
 
     const exported: ast.NodeIndex = if (try parser.eat(.as) orelse return null)
-        try parseModuleExportName(parser) orelse return null
+        try parseModuleExportName(parser, .normal) orelse return null
     else
         .null;
 
@@ -539,7 +540,7 @@ fn parseExportAllDeclaration(
 fn parseExportNamedFromClause(
     parser: *Parser,
     start: u32,
-    comptime export_kind: ast.ImportOrExportKind,
+    export_kind: ast.ImportOrExportKind,
 ) Error!?ast.NodeIndex {
     _ = try parser.take(.left_brace) orelse return null;
 
@@ -547,16 +548,11 @@ fn parseExportNamedFromClause(
     defer list.deinit();
     const first_tags = parser.sideList();
     defer first_tags.deinit();
+    const roles = exportSpecifierNameRoles(parser, export_kind);
 
     while (!parser.at(.right_brace) and !parser.at(.eof)) {
         try first_tags.append(@bitCast(parser.current_token.tag));
-        const allow_private_exported = export_kind == .value and parser.tree.isTs() and
-            parser.tree.isModule();
-        const specifier = if (allow_private_exported)
-            try parseExportSpecifier(parser, true) orelse return null
-        else
-            try parseExportSpecifier(parser, false) orelse return null;
-        try list.append(specifier);
+        try list.append(try parseExportSpecifier(parser, roles) orelse return null);
         if (!(try parser.eat(.comma) orelse return null)) break;
     }
 
@@ -732,11 +728,10 @@ fn resolveLocalExportSpecifiers(
 
 fn parseExportSpecifier(
     parser: *Parser,
-    comptime allow_private_exported: bool,
+    roles: SpecifierNameRoles,
 ) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
-    const mode: SpecifierMode = if (allow_private_exported) .export_value else .export_type;
-    const parts = try parseSpecifierParts(parser, mode) orelse return null;
+    const parts = try parseSpecifierParts(parser, roles) orelse return null;
 
     const exported = parts.name;
     const local = if (parts.property_name != .null)
@@ -751,24 +746,7 @@ fn parseExportSpecifier(
     } });
 }
 
-fn parseModuleExportName(parser: *Parser) Error!?ast.NodeIndex {
-    return parseModuleExportNameImpl(parser, .normal);
-}
-
-fn parseImportExternalModuleExportName(parser: *Parser) Error!?ast.NodeIndex {
-    return parseModuleExportNameImpl(parser, .import_value);
-}
-
-fn parseExportExternalModuleExportName(parser: *Parser) Error!?ast.NodeIndex {
-    return parseModuleExportNameImpl(parser, .export_value);
-}
-
-const ModuleExportNameMode = enum { normal, import_value, export_value };
-
-fn parseModuleExportNameImpl(
-    parser: *Parser,
-    comptime mode: ModuleExportNameMode,
-) Error!?ast.NodeIndex {
+fn parseModuleExportName(parser: *Parser, role: ModuleExportNameMode) Error!?ast.NodeIndex {
     const token = parser.current_token;
 
     if (token.tag == .string_literal) {
@@ -782,14 +760,14 @@ fn parseModuleExportNameImpl(
         return literals.parseStringLiteral(parser);
     }
     if (token.tag.isIdentifierLike()) return literals.parseIdentifierName(parser);
-    if (comptime mode == .import_value) {
+    if (role == .import_value) {
         if (token.tag == .private_identifier and !token.isEscaped() and
             parser.peekAhead().tag == .as and
             canRecoverPrivateImportAlias(parser, parser.peekSecond()))
         {
             return parsePrivateModuleExportName(parser);
         }
-    } else if (comptime mode == .export_value) {
+    } else if (role == .export_value) {
         if (token.tag == .private_identifier and !token.isEscaped()) {
             return parsePrivateModuleExportName(parser);
         }
