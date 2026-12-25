@@ -743,13 +743,23 @@ const ImportAttributeResult = union(enum) {
     failed: void,
 };
 
+const WithClauseOwner = enum { statement, ambient_module };
+
 pub fn parseWithClause(
     parser: *Parser,
-    comptime owner: enum { statement, ambient_module },
+    comptime owner: WithClauseOwner,
     top_level: bool,
 ) Error!ast.IndexRange {
     const is_assert = parser.at(.assert) and !parser.current_token.hasLineTerminatorBefore();
     if (!parser.at(.with) and !is_assert) return .empty;
+    return parseWithClauseBody(parser, owner, top_level);
+}
+
+noinline fn parseWithClauseBody(
+    parser: *Parser,
+    comptime owner: WithClauseOwner,
+    top_level: bool,
+) Error!ast.IndexRange {
     try parser.advance() orelse return .empty;
 
     if (!try parser.expect(.left_brace, "Expected '{' to start the import attributes", null)) {
