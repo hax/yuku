@@ -32,7 +32,7 @@ pub fn coverToParenthesizedExpression(
             span,
         );
     }
-    if (cover.has_trailing_comma) {
+    if (cover.hasTrailingComma()) {
         // `(...a,)` 的 spread 不是“缺逗号右侧”；与旧版一致，仍报这里的
         // trailing-comma 诊断（无尾逗号的 spread 才走下面原有的 rest 诊断）。
         for (elements) |element| {
@@ -98,12 +98,15 @@ pub fn coverToArrowFunction(
     cover: grammar.Bracketed,
     arrow_start: u32,
     options: ParseExpressionOptions,
+    diagnostics_before: usize,
+    cover_init_names_before: u32,
 ) Error!?ast.NodeIndex {
     const items = parser.list();
     defer items.deinit();
 
     var rest: ast.NodeIndex = .null;
-    for (parser.tree.extra(cover.elements)) |element| {
+    const element_count = parser.tree.extra(cover.elements).len;
+    for (parser.tree.extra(cover.elements), 0..) |element, i| {
         if (rest != .null) return parser.fail(
             parser.tree.span(rest),
             "A rest parameter must be last in a parameter list",
@@ -115,13 +118,36 @@ pub fn coverToArrowFunction(
             continue;
         }
 
+        const spread_argument = parser.tree.data(element).spread_element.argument;
+        const direct_binding_identifier =
+            parser.tree.data(spread_argument) == .identifier_reference;
         try grammar.expressionToPattern(parser, element, .binding);
         rest = element;
-        if (cover.has_trailing_comma) return parser.fail(
-            parser.tree.span(element),
-            "A rest parameter cannot have a trailing comma",
-            .{ .help = "Remove the trailing comma" },
-        );
+        if (cover.hasTrailingComma()) {
+            // 只有转换前就是直接的 identifier_reference，且整段 cover 参数
+            // 解析/转换没有新增诊断、也没有留下本段新增的 cover-init pending
+            // 时，才恢复尾逗号；避免把非法 target、前置非法 child 或延迟错误
+            // 变成树。解构等其它合法形状先保持父版 fail。
+            if (i + 1 == element_count and
+                direct_binding_identifier and
+                parser.diagnostics.items.len == diagnostics_before and
+                parser.state.cover_init_names == cover_init_names_before)
+            {
+                if (cover.trailingCommaSpan()) |comma| {
+                    try parser.report(
+                        comma,
+                        "A rest parameter cannot have a trailing comma",
+                        .{ .help = "Remove the trailing comma" },
+                    );
+                    continue;
+                }
+            }
+            return parser.fail(
+                parser.tree.span(element),
+                "A rest parameter cannot have a trailing comma",
+                .{ .help = "Remove the trailing comma" },
+            );
+        }
     }
 
     const params = try parser.tree.addNode(.{ .formal_parameters = .{

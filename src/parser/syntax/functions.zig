@@ -155,6 +155,8 @@ pub fn parseFormalParameters(
     const items = parser.list();
     defer items.deinit();
     var rest: ast.NodeIndex = .null;
+    const diagnostics_before = parser.diagnostics.items.len;
+    const cover_init_names_before = parser.state.cover_init_names;
 
     while (!parser.at(.right_paren) and !parser.at(.eof)) {
         const param_start = parser.current_token.span.start;
@@ -170,22 +172,37 @@ pub fn parseFormalParameters(
 
             if (parser.at(.comma) and rest != .null) {
                 const is_trailing = parser.peekAhead().tag == .right_paren;
+                const comma_span = parser.current_token.span;
                 // tsc allows `(...rest,)` in ambient contexts only
                 const span: ast.Span = .{
                     .start = parser.tree.span(rest).start,
-                    .end = parser.current_token.span.end,
+                    .end = comma_span.end,
                 };
-                if (!is_trailing or !parser.ts_context.ambient) return parser.fail(
+                if (!is_trailing) return parser.fail(
                     span,
-                    if (is_trailing)
-                        "A rest parameter cannot have a trailing comma"
-                    else
-                        "A rest parameter must be last in a parameter list",
-                    .{ .help = if (is_trailing)
-                        "Remove the trailing comma"
-                    else
-                        "Move the rest parameter to the end" },
+                    "A rest parameter must be last in a parameter list",
+                    .{ .help = "Move the rest parameter to the end" },
                 );
+                if (!parser.ts_context.ambient) {
+                    const rest_argument = parser.tree.data(rest).binding_rest_element.argument;
+                    // 只在 rest 是直接 binding identifier、参数解析没有新增诊断
+                    // 且本段没有留下 cover-init pending 时恢复；解构、非法 target
+                    // 或前置错误保持父版 fail。
+                    if (parser.diagnostics.items.len == diagnostics_before and
+                        parser.state.cover_init_names == cover_init_names_before and
+                        parser.tree.data(rest_argument) == .binding_identifier)
+                    {
+                        try parser.report(
+                            comma_span,
+                            "A rest parameter cannot have a trailing comma",
+                            .{ .help = "Remove the trailing comma" },
+                        );
+                    } else return parser.fail(
+                        span,
+                        "A rest parameter cannot have a trailing comma",
+                        .{ .help = "Remove the trailing comma" },
+                    );
+                }
             }
         } else {
             const param = try parseFormalParameter(
