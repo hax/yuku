@@ -6,6 +6,7 @@ const Precedence = @import("../token.zig").Precedence;
 const TokenTag = @import("../token.zig").TokenTag;
 
 const expressions = @import("expressions.zig");
+const literals = @import("literals.zig");
 const patterns = @import("patterns.zig");
 const ts = @import("ts/types.zig");
 
@@ -69,7 +70,11 @@ pub fn parseVariableDeclarator(
     context: DeclaratorContext,
 ) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
-    var id = try patterns.parseBindingPattern(parser) orelse return null;
+    var id = if (kind != .using and kind != .await_using and
+        parser.current_token.tag == .private_identifier and !parser.current_token.isEscaped())
+        try literals.parseBindingIdentifierPrivate(parser, .variable) orelse return null
+    else
+        try patterns.parseBindingPattern(parser) orelse return null;
     const id_span = parser.tree.span(id);
 
     var definite = false;

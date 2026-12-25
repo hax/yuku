@@ -112,6 +112,13 @@ file.sourceType;  // "module"
 
 The parser recovers from errors, so a file with diagnostics still has a program.
 
+When recovery keeps a direct binding name written with a leading `#` (for example
+`const #x = 1;` or `function #f() {}`), `Identifier.name` keeps the `#`. Such a
+name is an ordinary binding, not a private member. This applies to direct `const`/
+`var` bindings, function declaration names, and named or namespace import local
+aliases; destructuring binding values, parameters, and other positions remain
+unchanged.
+
 ## Options
 
 | Option           | Default                                             | Description                                                           |

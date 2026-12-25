@@ -43,6 +43,9 @@ pub fn parseFunction(
 
     const id = if (parser.current_token.tag.isIdentifierLike())
         try literals.parseBindingIdentifier(parser) orelse .null
+    else if (!is_function_expression and parser.current_token.tag == .private_identifier and
+        !parser.current_token.isEscaped())
+        try literals.parseBindingIdentifierPrivate(parser, .outside_class) orelse .null
     else
         .null;
 
