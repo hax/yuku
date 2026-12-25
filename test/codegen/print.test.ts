@@ -1148,3 +1148,39 @@ test("interface private member keys print # through detached AST", () => {
   expect(print(file).code).toBe(source);
   expect(print(structuredClone(file.program)).code).toBe(source);
 });
+
+test("a partial function body at EOF prints with its closing brace", () => {
+  const cases: [source: string, printed: string][] = [
+    ["function f() {\n  const x = 1;", "function f() {\n  const x = 1;\n}"],
+    [
+      "const f = function g() {\n  const x = 1;",
+      "const f = function g() {\n  const x = 1;\n};",
+    ],
+    ["const f = () => {\n  const x = 1;", "const f = () => {\n  const x = 1;\n};"],
+    [
+      "export default function f() {\n  const x = 1;",
+      "export default function f() {\n  const x = 1;\n}",
+    ],
+  ];
+  for (const [source, printed] of cases) {
+    const file = parse(source, { lang: "ts", analyze: true, semanticErrors: true });
+    expect(print(file).code).toBe(printed);
+    expect(print(structuredClone(file.program)).code).toBe(printed);
+    const reparsed = parse(printed, { lang: "ts", analyze: true, semanticErrors: true });
+    expect(reparsed.diagnostics).toEqual([]);
+    expect(print(reparsed).code).toBe(printed);
+  }
+});
+
+test("an EOF function body with another diagnostic keeps its parent print", () => {
+  for (const source of [
+    "function f() {\n  return (",
+    "function f() {\n  const x = 1; /* never closed",
+    "function f() {\n  if (x) {\n    y();",
+    "function f(a =) {\n  const x = 1;",
+  ]) {
+    const file = parse(source, { lang: "ts", analyze: true, semanticErrors: true });
+    expect(print(file).code).toBe("function f();");
+    expect(file.diagnostics).toHaveLength(2);
+  }
+});

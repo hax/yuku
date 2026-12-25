@@ -1,0 +1,166 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 95,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSDeclareFunction",
+        "start": 0,
+        "end": 22,
+        "id": {
+          "type": "Identifier",
+          "start": 9,
+          "end": 19,
+          "name": "overloaded",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": null,
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "TSDeclareFunction",
+        "start": 23,
+        "end": 51,
+        "id": {
+          "type": "Identifier",
+          "start": 32,
+          "end": 42,
+          "name": "overloaded",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": null,
+        "expression": false,
+        "typeParameters": null,
+        "returnType": {
+          "type": "TSTypeAnnotation",
+          "start": 44,
+          "end": 50,
+          "typeAnnotation": {
+            "type": "TSVoidKeyword",
+            "start": 46,
+            "end": 50
+          }
+        },
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 52,
+        "end": 94,
+        "id": {
+          "type": "Identifier",
+          "start": 61,
+          "end": 62,
+          "name": "f",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 65,
+          "end": 94,
+          "body": [
+            {
+              "type": "VariableDeclaration",
+              "start": 69,
+              "end": 81,
+              "kind": "const",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 75,
+                  "end": 80,
+                  "id": {
+                    "type": "Identifier",
+                    "start": 75,
+                    "end": 76,
+                    "name": "x",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "init": {
+                    "type": "Literal",
+                    "start": 79,
+                    "end": 80,
+                    "value": 1,
+                    "raw": "1"
+                  },
+                  "definite": false
+                }
+              ],
+              "declare": false
+            },
+            {
+              "type": "VariableDeclaration",
+              "start": 84,
+              "end": 94,
+              "kind": "let",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 88,
+                  "end": 93,
+                  "id": {
+                    "type": "Identifier",
+                    "start": 88,
+                    "end": 89,
+                    "name": "y",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "init": {
+                    "type": "Literal",
+                    "start": 92,
+                    "end": 93,
+                    "value": 2,
+                    "raw": "2"
+                  },
+                  "definite": false
+                }
+              ],
+              "declare": false
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Expected '}' to close the function body, but found end of file",
+      "path": null,
+      "start": 95,
+      "end": 95,
+      "labels": [],
+      "help": "Check that every '{' in the function has a matching '}'"
+    }
+  ]
+}

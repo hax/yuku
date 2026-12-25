@@ -1,8 +1,8 @@
 test/parser/misc/js
 ===================
-Passed:       92/92 (100.00%)
+Passed:       93/93 (100.00%)
 Failed:       0
-AST mismatch: 0/92
+AST mismatch: 0/93
 
 ✓ test/parser/misc/js/accessor-line-terminator.js
 ✓ test/parser/misc/js/arrow-parameter-parenthesized-with-computed-key.js
@@ -444,6 +444,16 @@ error: Expected ';' after the statement, but found '+'
  2 | 
    |
    = help: Add ';' or a line break before it
+
+
+✓ test/parser/misc/js/partial-function-body.js
+error: Expected '}' to close the function body, but found end of file
+   |
+ 2 |   const x = 1;
+ 3 | 
+   | ^
+   |
+   = help: Check that every '{' in the function has a matching '}'
 
 
 ✓ test/parser/misc/js/regex-after-arrow-function.js

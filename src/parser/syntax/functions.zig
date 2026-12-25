@@ -124,6 +124,7 @@ pub inline fn parseFunctionBody(parser: *Parser, presence: BodyPresence) Error!?
 
 fn parseBlockFunctionBody(parser: *Parser) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
+    const diagnostics_before = parser.diagnostics.items.len;
     if (!try parser.expect(.left_brace, "Expected '{' to start the function body", null)) {
         return null;
     }
@@ -133,11 +134,16 @@ fn parseBlockFunctionBody(parser: *Parser) Error!?ast.NodeIndex {
     defer parser.context.@"return" = saved_return;
 
     const body = try @call(.always_inline, Parser.parseBody, .{ parser, .right_brace, .function });
-    if (!try parser.expect(
+    const body_had_diagnostics = parser.diagnostics.items.len != diagnostics_before;
+    const closed = try parser.expect(
         .right_brace,
         "Expected '}' to close the function body",
         "Check that every '{' in the function has a matching '}'",
-    )) return null;
+    );
+    if (!closed and
+        (!parser.at(.eof) or diagnostics_before != 0 or body_had_diagnostics)) return null;
+    // Only a clean parse whose sole missing delimiter is the closing brace
+    // keeps the body; expect reported that brace above.
     return try parser.finish(start, .{ .function_body = .{ .body = body } });
 }
 
