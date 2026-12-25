@@ -218,7 +218,9 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
 
     var computed = false;
     if (key == .null) {
-        key, computed = try object.parsePropertyKey(parser, .class) orelse return null;
+        const key_result = try object.parsePropertyKey(parser, .class) orelse return null;
+        key = key_result.node;
+        computed = key_result.computed;
     }
 
     if (is_ts) switch (parser.current_token.tag) {

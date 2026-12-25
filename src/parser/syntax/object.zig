@@ -59,7 +59,9 @@ pub fn parseProperty(parser: *Parser) Error!?ast.NodeIndex {
 
     if (key == .null) {
         const key_token = parser.current_token;
-        key, computed = try parsePropertyKey(parser, .object) orelse return null;
+        const key_result = try parsePropertyKey(parser, .object) orelse return null;
+        key = key_result.node;
+        computed = key_result.computed;
         if (key_token.tag.isIdentifierLike()) key_identifier_token = key_token;
     }
 
@@ -139,10 +141,16 @@ pub fn parseProperty(parser: *Parser) Error!?ast.NodeIndex {
     } });
 }
 
+pub const PropertyKey = struct {
+    node: ast.NodeIndex,
+    computed: bool,
+    private_key: bool = false,
+};
+
 pub fn parsePropertyKey(
     parser: *Parser,
-    comptime owner: enum { object, class, signature },
-) Error!?struct { ast.NodeIndex, bool } {
+    comptime owner: enum { object, class, signature, interface_signature },
+) Error!?PropertyKey {
     const token = parser.current_token;
     if (try parser.eat(.left_bracket) orelse return null) {
         // a key is never a pattern, so its strips must not replace the pattern's record
@@ -151,7 +159,8 @@ pub fn parsePropertyKey(
         // 恢复在这里不生效）。只报告给当前箭头参数头试读拥有的局部槽；没有槽
         // （普通解析、函数体）或已被清空时不留下事实。
         if (parser.await_head_conflict) |conflict| {
-            if (owner != .signature and parser.current_token.tag == .await and
+            if (owner != .signature and owner != .interface_signature and
+                parser.current_token.tag == .await and
                 parser.context.await_operator and parser.peekAhead().tag == .right_bracket)
             {
                 conflict.* = true;
@@ -160,8 +169,8 @@ pub fn parsePropertyKey(
         // 无操作数的 `[await]`：tsc parser 把 `await` 保成标识符，把抱怨留给 binder
         // （模块顶层 TS1262）或名字解析（script 里 TS2304），对象字面量、键和后续
         // 语句都留在树里。只恢复无操作数形态；`[await x]` 仍是 await 表达式，
-        // 类型成员键（owner == .signature）也没有可恢复成的表达式形态。
-        const await_identifier_key = owner != .signature and
+        // 类型成员键（owner == .signature/.interface_signature）也没有可恢复成的表达式形态。
+        const await_identifier_key = owner != .signature and owner != .interface_signature and
             parser.current_token.tag == .await and
             parser.context.await and
             !parser.context.await_operator and
@@ -176,7 +185,7 @@ pub fn parsePropertyKey(
             "Expected ']' to close the computed property name",
             null,
         )) return null;
-        return .{ key, true };
+        return .{ .node = key, .computed = true };
     }
 
     const key = if (token.tag.isIdentifierLike())
@@ -185,7 +194,8 @@ pub fn parsePropertyKey(
         try literals.parseStringLiteral(parser) orelse return null
     else if (token.tag.isNumericLiteral())
         try literals.parseNumericLiteral(parser) orelse return null
-    else if (owner == .class and token.tag == .private_identifier)
+    else if (token.tag == .private_identifier and
+        (owner == .class or (owner == .interface_signature and !token.isEscaped())))
         try literals.parsePrivateIdentifier(parser) orelse return null
     else {
         const message, const help = switch (owner) {
@@ -198,7 +208,7 @@ pub fn parsePropertyKey(
                 "Use an identifier, a string, a number, a private name such as '#name', or a" ++
                     " computed name such as '[key]'",
             },
-            .signature => .{
+            .signature, .interface_signature => .{
                 "Expected a type member name",
                 "Use an identifier, a string, a number, or a computed name such as '[key]'",
             },
@@ -206,7 +216,11 @@ pub fn parsePropertyKey(
         try parser.reportExpected(message, .{ .help = help });
         return null;
     };
-    return .{ key, false };
+    return .{
+        .node = key,
+        .computed = false,
+        .private_key = owner == .interface_signature and token.tag == .private_identifier,
+    };
 }
 
 inline fn isPropertyKeyStart(tag: TokenTag) bool {

@@ -225,7 +225,7 @@ pub fn parseInterfaceDeclaration(
         .{ .help = "Write an interface body as '{ name: Type; }'" },
     );
     const body_start = parser.current_token.span.start;
-    const members = try types.parseObjectTypeMembers(parser) orelse return null;
+    const members = try types.parseObjectTypeMembers(parser, true) orelse return null;
     const body = try parser.finish(body_start, .{ .ts_interface_body = .{ .body = members } });
 
     return try parser.finish(start, .{ .ts_interface_declaration = .{
