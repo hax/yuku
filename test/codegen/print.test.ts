@@ -1148,3 +1148,23 @@ test("interface private member keys print # through detached AST", () => {
   expect(print(file).code).toBe(source);
   expect(print(structuredClone(file.program)).code).toBe(source);
 });
+
+test("super heritage recovery prints and reparses its recovered Super node", () => {
+  const sources = [
+    "class C implements super {\n  m() {}\n}",
+    "class C implements super.X {\n  m() {}\n}",
+    "interface I extends super {\n  x: number;\n}",
+    "class C implements super<T> {}",
+    "class C implements super.X<T> {}",
+  ];
+  for (const source of sources) {
+    const file = parse(source, { lang: "ts", analyze: true, semanticErrors: true });
+    expect(print(file).code).toBe(source);
+    expect(print(structuredClone(file.program)).code).toBe(source);
+    const reparsed = parse(source, { lang: "ts", analyze: true, semanticErrors: true });
+    expect(reparsed.diagnostics.map((diagnostic) => diagnostic.message)).toEqual(
+      file.diagnostics.map((diagnostic) => diagnostic.message),
+    );
+    expect(print(reparsed).code).toBe(source);
+  }
+});
