@@ -65,7 +65,7 @@ const BracketKind = enum {
 /// https://tc39.es/ecma262/#sec-array-initializer
 /// https://tc39.es/ecma262/#sec-object-initializer
 /// https://tc39.es/ecma262/#prod-CoverParenthesizedExpressionAndArrowParameterList
-pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracketed {
+pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind, allow_private_binding_key: bool) Error!?Bracketed {
     const bracket = comptime kind.bracket();
     const start = try parser.take(bracket.open) orelse return null;
 
@@ -83,7 +83,7 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
 
         const is_spread = parser.at(.spread);
         const element = if (kind == .object and !is_spread)
-            try object.parseProperty(parser) orelse return null
+            try object.parseProperty(parser, allow_private_binding_key) orelse return null
         else
             try expressions.parseSpreadOrAssignment(parser) orelse return null;
         try elements.append(element);
@@ -416,6 +416,12 @@ pub fn objectToPattern(
             .shorthand = prop.shorthand,
             .computed = prop.computed,
         } });
+        if (context == .binding and !prop.computed and
+            parser.tree.data(prop.key) == .private_identifier) try parser.report(
+            parser.tree.span(prop.key),
+            "Private identifiers cannot be used in destructuring patterns.",
+            .{ .code = 18064 },
+        );
     }
 
     return .{ .properties = properties, .rest = .null };

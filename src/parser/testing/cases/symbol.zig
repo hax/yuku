@@ -1525,3 +1525,13 @@ test "a computed member keeps max_depth boundaries for empty and partial indexes
         }
     }
 }
+
+test "a private destructuring key reports TS18064 on the key token" {
+    var tree = try parser.parse(testing.allocator, "const {#x: local} = obj;", .{ .lang = .ts });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expectEqual(ast.Layer.syntax, tree.diagnostics.items[0].layer);
+    try testing.expectEqual(@as(u16, 18064), tree.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 7), tree.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 9), tree.diagnostics.items[0].span.end);
+}

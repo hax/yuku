@@ -1,0 +1,1383 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 975,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 0,
+        "end": 24,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 6,
+            "end": 23,
+            "id": {
+              "type": "ObjectPattern",
+              "start": 6,
+              "end": 17,
+              "properties": [
+                {
+                  "type": "Property",
+                  "start": 7,
+                  "end": 16,
+                  "kind": "init",
+                  "key": {
+                    "type": "PrivateIdentifier",
+                    "start": 7,
+                    "end": 9,
+                    "name": "x"
+                  },
+                  "value": {
+                    "type": "Identifier",
+                    "start": 11,
+                    "end": 16,
+                    "name": "local",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "method": false,
+                  "shorthand": false,
+                  "computed": false,
+                  "optional": false
+                }
+              ],
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "init": {
+              "type": "Identifier",
+              "start": 20,
+              "end": 23,
+              "name": "obj",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 25,
+        "end": 48,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 31,
+            "end": 47,
+            "id": {
+              "type": "ObjectPattern",
+              "start": 31,
+              "end": 41,
+              "properties": [
+                {
+                  "type": "Property",
+                  "start": 32,
+                  "end": 40,
+                  "kind": "init",
+                  "key": {
+                    "type": "PrivateIdentifier",
+                    "start": 32,
+                    "end": 34,
+                    "name": "x"
+                  },
+                  "value": {
+                    "type": "Identifier",
+                    "start": 35,
+                    "end": 40,
+                    "name": "local",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "method": false,
+                  "shorthand": false,
+                  "computed": false,
+                  "optional": false
+                }
+              ],
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "init": {
+              "type": "Identifier",
+              "start": 44,
+              "end": 47,
+              "name": "obj",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 49,
+        "end": 75,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 55,
+            "end": 74,
+            "id": {
+              "type": "ObjectPattern",
+              "start": 55,
+              "end": 68,
+              "properties": [
+                {
+                  "type": "Property",
+                  "start": 56,
+                  "end": 61,
+                  "kind": "init",
+                  "key": {
+                    "type": "PrivateIdentifier",
+                    "start": 56,
+                    "end": 58,
+                    "name": "a"
+                  },
+                  "value": {
+                    "type": "Identifier",
+                    "start": 60,
+                    "end": 61,
+                    "name": "a",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "method": false,
+                  "shorthand": false,
+                  "computed": false,
+                  "optional": false
+                },
+                {
+                  "type": "Property",
+                  "start": 63,
+                  "end": 67,
+                  "kind": "init",
+                  "key": {
+                    "type": "Identifier",
+                    "start": 63,
+                    "end": 64,
+                    "name": "b",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "value": {
+                    "type": "Identifier",
+                    "start": 66,
+                    "end": 67,
+                    "name": "c",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "method": false,
+                  "shorthand": false,
+                  "computed": false,
+                  "optional": false
+                }
+              ],
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "init": {
+              "type": "Identifier",
+              "start": 71,
+              "end": 74,
+              "name": "obj",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 76,
+        "end": 99,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 82,
+            "end": 98,
+            "id": {
+              "type": "ObjectPattern",
+              "start": 82,
+              "end": 92,
+              "properties": [
+                {
+                  "type": "Property",
+                  "start": 83,
+                  "end": 91,
+                  "kind": "init",
+                  "key": {
+                    "type": "PrivateIdentifier",
+                    "start": 83,
+                    "end": 85,
+                    "name": "r"
+                  },
+                  "value": {
+                    "type": "Identifier",
+                    "start": 87,
+                    "end": 91,
+                    "name": "rest",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "method": false,
+                  "shorthand": false,
+                  "computed": false,
+                  "optional": false
+                }
+              ],
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "init": {
+              "type": "Identifier",
+              "start": 95,
+              "end": 98,
+              "name": "obj",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 100,
+        "end": 128,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 106,
+            "end": 127,
+            "id": {
+              "type": "ObjectPattern",
+              "start": 106,
+              "end": 121,
+              "properties": [
+                {
+                  "type": "Property",
+                  "start": 107,
+                  "end": 119,
+                  "kind": "init",
+                  "key": {
+                    "type": "PrivateIdentifier",
+                    "start": 107,
+                    "end": 109,
+                    "name": "t"
+                  },
+                  "value": {
+                    "type": "Identifier",
+                    "start": 111,
+                    "end": 119,
+                    "name": "trailing",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "method": false,
+                  "shorthand": false,
+                  "computed": false,
+                  "optional": false
+                }
+              ],
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "init": {
+              "type": "Identifier",
+              "start": 124,
+              "end": 127,
+              "name": "obj",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 129,
+        "end": 198,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 135,
+          "end": 136,
+          "name": "C",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 137,
+          "end": 198,
+          "body": [
+            {
+              "type": "PropertyDefinition",
+              "start": 139,
+              "end": 146,
+              "decorators": [],
+              "key": {
+                "type": "PrivateIdentifier",
+                "start": 139,
+                "end": 141,
+                "name": "x"
+              },
+              "value": {
+                "type": "Literal",
+                "start": 144,
+                "end": 145,
+                "value": 1,
+                "raw": "1"
+              },
+              "computed": false,
+              "static": false,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null
+            },
+            {
+              "type": "MethodDefinition",
+              "start": 147,
+              "end": 196,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 147,
+                "end": 148,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 148,
+                "end": 196,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [
+                  {
+                    "type": "Identifier",
+                    "start": 149,
+                    "end": 152,
+                    "name": "obj",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  }
+                ],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 154,
+                  "end": 196,
+                  "body": [
+                    {
+                      "type": "VariableDeclaration",
+                      "start": 156,
+                      "end": 180,
+                      "kind": "const",
+                      "declarations": [
+                        {
+                          "type": "VariableDeclarator",
+                          "start": 162,
+                          "end": 179,
+                          "id": {
+                            "type": "ObjectPattern",
+                            "start": 162,
+                            "end": 173,
+                            "properties": [
+                              {
+                                "type": "Property",
+                                "start": 163,
+                                "end": 172,
+                                "kind": "init",
+                                "key": {
+                                  "type": "PrivateIdentifier",
+                                  "start": 163,
+                                  "end": 165,
+                                  "name": "x"
+                                },
+                                "value": {
+                                  "type": "Identifier",
+                                  "start": 167,
+                                  "end": 172,
+                                  "name": "local",
+                                  "decorators": [],
+                                  "typeAnnotation": null,
+                                  "optional": false
+                                },
+                                "method": false,
+                                "shorthand": false,
+                                "computed": false,
+                                "optional": false
+                              }
+                            ],
+                            "decorators": [],
+                            "optional": false,
+                            "typeAnnotation": null
+                          },
+                          "init": {
+                            "type": "Identifier",
+                            "start": 176,
+                            "end": 179,
+                            "name": "obj",
+                            "decorators": [],
+                            "optional": false,
+                            "typeAnnotation": null
+                          },
+                          "definite": false
+                        }
+                      ],
+                      "declare": false
+                    },
+                    {
+                      "type": "ReturnStatement",
+                      "start": 181,
+                      "end": 194,
+                      "argument": {
+                        "type": "Identifier",
+                        "start": 188,
+                        "end": 193,
+                        "name": "local",
+                        "decorators": [],
+                        "optional": false,
+                        "typeAnnotation": null
+                      }
+                    }
+                  ]
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 199,
+        "end": 253,
+        "id": {
+          "type": "Identifier",
+          "start": 208,
+          "end": 209,
+          "name": "f",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "BlockStatement",
+          "start": 211,
+          "end": 253,
+          "body": [
+            {
+              "type": "VariableDeclaration",
+              "start": 213,
+              "end": 237,
+              "kind": "const",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 219,
+                  "end": 236,
+                  "id": {
+                    "type": "ObjectPattern",
+                    "start": 219,
+                    "end": 230,
+                    "properties": [
+                      {
+                        "type": "Property",
+                        "start": 220,
+                        "end": 229,
+                        "kind": "init",
+                        "key": {
+                          "type": "PrivateIdentifier",
+                          "start": 220,
+                          "end": 222,
+                          "name": "x"
+                        },
+                        "value": {
+                          "type": "Identifier",
+                          "start": 224,
+                          "end": 229,
+                          "name": "local",
+                          "decorators": [],
+                          "typeAnnotation": null,
+                          "optional": false
+                        },
+                        "method": false,
+                        "shorthand": false,
+                        "computed": false,
+                        "optional": false
+                      }
+                    ],
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "init": {
+                    "type": "Identifier",
+                    "start": 233,
+                    "end": 236,
+                    "name": "obj",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "definite": false
+                }
+              ],
+              "declare": false
+            },
+            {
+              "type": "ReturnStatement",
+              "start": 238,
+              "end": 251,
+              "argument": {
+                "type": "Identifier",
+                "start": 245,
+                "end": 250,
+                "name": "local",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              }
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "ForOfStatement",
+        "start": 254,
+        "end": 288,
+        "left": {
+          "type": "VariableDeclaration",
+          "start": 259,
+          "end": 275,
+          "kind": "const",
+          "declarations": [
+            {
+              "type": "VariableDeclarator",
+              "start": 265,
+              "end": 275,
+              "id": {
+                "type": "ObjectPattern",
+                "start": 265,
+                "end": 275,
+                "properties": [
+                  {
+                    "type": "Property",
+                    "start": 266,
+                    "end": 274,
+                    "kind": "init",
+                    "key": {
+                      "type": "PrivateIdentifier",
+                      "start": 266,
+                      "end": 268,
+                      "name": "w"
+                    },
+                    "value": {
+                      "type": "Identifier",
+                      "start": 270,
+                      "end": 274,
+                      "name": "item",
+                      "decorators": [],
+                      "typeAnnotation": null,
+                      "optional": false
+                    },
+                    "method": false,
+                    "shorthand": false,
+                    "computed": false,
+                    "optional": false
+                  }
+                ],
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "init": null,
+              "definite": false
+            }
+          ],
+          "declare": false
+        },
+        "right": {
+          "type": "Identifier",
+          "start": 279,
+          "end": 284,
+          "name": "items",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "BlockStatement",
+          "start": 286,
+          "end": 288,
+          "body": []
+        },
+        "await": false
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 289,
+        "end": 323,
+        "declaration": {
+          "type": "VariableDeclaration",
+          "start": 296,
+          "end": 323,
+          "kind": "const",
+          "declarations": [
+            {
+              "type": "VariableDeclarator",
+              "start": 302,
+              "end": 322,
+              "id": {
+                "type": "ObjectPattern",
+                "start": 302,
+                "end": 316,
+                "properties": [
+                  {
+                    "type": "Property",
+                    "start": 303,
+                    "end": 315,
+                    "kind": "init",
+                    "key": {
+                      "type": "PrivateIdentifier",
+                      "start": 303,
+                      "end": 305,
+                      "name": "e"
+                    },
+                    "value": {
+                      "type": "Identifier",
+                      "start": 307,
+                      "end": 315,
+                      "name": "exported",
+                      "decorators": [],
+                      "typeAnnotation": null,
+                      "optional": false
+                    },
+                    "method": false,
+                    "shorthand": false,
+                    "computed": false,
+                    "optional": false
+                  }
+                ],
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "init": {
+                "type": "Identifier",
+                "start": 319,
+                "end": 322,
+                "name": "obj",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "definite": false
+            }
+          ],
+          "declare": false
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 324,
+        "end": 358,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 338,
+            "end": 357,
+            "id": {
+              "type": "ObjectPattern",
+              "start": 338,
+              "end": 357,
+              "properties": [
+                {
+                  "type": "Property",
+                  "start": 339,
+                  "end": 351,
+                  "kind": "init",
+                  "key": {
+                    "type": "PrivateIdentifier",
+                    "start": 339,
+                    "end": 341,
+                    "name": "i"
+                  },
+                  "value": {
+                    "type": "Identifier",
+                    "start": 343,
+                    "end": 351,
+                    "name": "declared",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "method": false,
+                  "shorthand": false,
+                  "computed": false,
+                  "optional": false
+                }
+              ],
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 352,
+                "end": 357,
+                "typeAnnotation": {
+                  "type": "TSAnyKeyword",
+                  "start": 354,
+                  "end": 357
+                }
+              }
+            },
+            "init": null,
+            "definite": false
+          }
+        ],
+        "declare": true
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 359,
+        "end": 382,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 365,
+            "end": 381,
+            "id": {
+              "type": "ObjectPattern",
+              "start": 365,
+              "end": 375,
+              "properties": [
+                {
+                  "type": "Property",
+                  "start": 366,
+                  "end": 374,
+                  "kind": "init",
+                  "key": {
+                    "type": "Identifier",
+                    "start": 366,
+                    "end": 367,
+                    "name": "x",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "value": {
+                    "type": "Identifier",
+                    "start": 369,
+                    "end": 374,
+                    "name": "valid",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "method": false,
+                  "shorthand": false,
+                  "computed": false,
+                  "optional": false
+                }
+              ],
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "init": {
+              "type": "Identifier",
+              "start": 378,
+              "end": 381,
+              "name": "obj",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 402,
+        "end": 426,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 408,
+            "end": 425,
+            "id": {
+              "type": "ObjectPattern",
+              "start": 408,
+              "end": 419,
+              "properties": [
+                {
+                  "type": "Property",
+                  "start": 409,
+                  "end": 418,
+                  "kind": "init",
+                  "key": {
+                    "type": "Identifier",
+                    "start": 409,
+                    "end": 410,
+                    "name": "p",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "value": {
+                    "type": "PrivateIdentifier",
+                    "start": 412,
+                    "end": 418,
+                    "name": "value"
+                  },
+                  "method": false,
+                  "shorthand": false,
+                  "computed": false,
+                  "optional": false
+                }
+              ],
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "init": {
+              "type": "Identifier",
+              "start": 422,
+              "end": 425,
+              "name": "obj",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 459,
+        "end": 488,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 465,
+            "end": 487,
+            "id": {
+              "type": "ObjectPattern",
+              "start": 465,
+              "end": 481,
+              "properties": [
+                {
+                  "type": "Property",
+                  "start": 466,
+                  "end": 480,
+                  "kind": "init",
+                  "key": {
+                    "type": "PrivateIdentifier",
+                    "start": 467,
+                    "end": 469,
+                    "name": "c"
+                  },
+                  "value": {
+                    "type": "Identifier",
+                    "start": 472,
+                    "end": 480,
+                    "name": "computed",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "method": false,
+                  "shorthand": false,
+                  "computed": true,
+                  "optional": false
+                }
+              ],
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "init": {
+              "type": "Identifier",
+              "start": 484,
+              "end": 487,
+              "name": "obj",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 566,
+        "end": 593,
+        "id": {
+          "type": "Identifier",
+          "start": 576,
+          "end": 577,
+          "name": "I",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 578,
+          "end": 593,
+          "body": [
+            {
+              "type": "TSPropertySignature",
+              "start": 580,
+              "end": 591,
+              "key": {
+                "type": "PrivateIdentifier",
+                "start": 580,
+                "end": 582,
+                "name": "x"
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 582,
+                "end": 590,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 584,
+                  "end": 590
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            }
+          ]
+        },
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Private identifiers cannot be used in destructuring patterns.",
+      "path": null,
+      "start": 7,
+      "end": 9,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers cannot be used in destructuring patterns.",
+      "path": null,
+      "start": 32,
+      "end": 34,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers cannot be used in destructuring patterns.",
+      "path": null,
+      "start": 56,
+      "end": 58,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers cannot be used in destructuring patterns.",
+      "path": null,
+      "start": 83,
+      "end": 85,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers cannot be used in destructuring patterns.",
+      "path": null,
+      "start": 107,
+      "end": 109,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers cannot be used in destructuring patterns.",
+      "path": null,
+      "start": 163,
+      "end": 165,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers cannot be used in destructuring patterns.",
+      "path": null,
+      "start": 220,
+      "end": 222,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers cannot be used in destructuring patterns.",
+      "path": null,
+      "start": 266,
+      "end": 268,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers cannot be used in destructuring patterns.",
+      "path": null,
+      "start": 303,
+      "end": 305,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an export declaration outside a module",
+      "path": null,
+      "start": 289,
+      "end": 323,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers cannot be used in destructuring patterns.",
+      "path": null,
+      "start": 339,
+      "end": 341,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected a property name, but found '#s'",
+      "path": null,
+      "start": 391,
+      "end": 393,
+      "labels": [],
+      "help": "Use an identifier, a string, a number, or a computed name such as '[key]'"
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers are only allowed in class bodies and may only be used as part of a class member declaration, property access, or on the left-hand-side of an 'in' expression",
+      "path": null,
+      "start": 412,
+      "end": 418,
+      "labels": [],
+      "help": "Use it as 'this.#name' or '#name in obj'"
+    },
+    {
+      "severity": "error",
+      "message": "Binding patterns can only contain identifiers and nested patterns",
+      "path": null,
+      "start": 412,
+      "end": 418,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected a property name, but found '#\\u0078'",
+      "path": null,
+      "start": 434,
+      "end": 441,
+      "labels": [],
+      "help": "Use an identifier, a string, a number, or a computed name such as '[key]'"
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers are only allowed in class bodies and may only be used as part of a class member declaration, property access, or on the left-hand-side of an 'in' expression",
+      "path": null,
+      "start": 467,
+      "end": 469,
+      "labels": [],
+      "help": "Use it as 'this.#name' or '#name in obj'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected a property name, but found '#n'",
+      "path": null,
+      "start": 500,
+      "end": 502,
+      "labels": [],
+      "help": "Use an identifier, a string, a number, or a computed name such as '[key]'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected a property name, but found '#x'",
+      "path": null,
+      "start": 527,
+      "end": 529,
+      "labels": [],
+      "help": "Use an identifier, a string, a number, or a computed name such as '[key]'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected a property name, but found '#x'",
+      "path": null,
+      "start": 558,
+      "end": 560,
+      "labels": [],
+      "help": "Use an identifier, a string, a number, or a computed name such as '[key]'"
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers are not allowed outside class bodies",
+      "path": null,
+      "start": 580,
+      "end": 582,
+      "labels": [],
+      "help": "Move the private name into a class body, or use a normal property name"
+    },
+    {
+      "severity": "error",
+      "message": "Expected a property name, but found '#a'",
+      "path": null,
+      "start": 610,
+      "end": 612,
+      "labels": [],
+      "help": "Use an identifier, a string, a number, or a computed name such as '[key]'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected a property name, but found '#b'",
+      "path": null,
+      "start": 648,
+      "end": 650,
+      "labels": [],
+      "help": "Use an identifier, a string, a number, or a computed name such as '[key]'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ')' to close the parameter list, but found '#b'",
+      "path": null,
+      "start": 648,
+      "end": 650,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected a type member name, but found '#b'",
+      "path": null,
+      "start": 689,
+      "end": 691,
+      "labels": [],
+      "help": "Use an identifier, a string, a number, or a computed name such as '[key]'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected a type, but found '#b'",
+      "path": null,
+      "start": 689,
+      "end": 691,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected a type, but found '#b'",
+      "path": null,
+      "start": 689,
+      "end": 691,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected a property name, but found '#x'",
+      "path": null,
+      "start": 738,
+      "end": 740,
+      "labels": [],
+      "help": "Use an identifier, a string, a number, or a computed name such as '[key]'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected a property name, but found '#x'",
+      "path": null,
+      "start": 767,
+      "end": 769,
+      "labels": [],
+      "help": "Use an identifier, a string, a number, or a computed name such as '[key]'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected a property name, but found '#x'",
+      "path": null,
+      "start": 796,
+      "end": 798,
+      "labels": [],
+      "help": "Use an identifier, a string, a number, or a computed name such as '[key]'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected a property name, but found '#x'",
+      "path": null,
+      "start": 826,
+      "end": 828,
+      "labels": [],
+      "help": "Use an identifier, a string, a number, or a computed name such as '[key]'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected a property name, but found '#x'",
+      "path": null,
+      "start": 848,
+      "end": 850,
+      "labels": [],
+      "help": "Use an identifier, a string, a number, or a computed name such as '[key]'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected a property name, but found '#x'",
+      "path": null,
+      "start": 872,
+      "end": 874,
+      "labels": [],
+      "help": "Use an identifier, a string, a number, or a computed name such as '[key]'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected a property name, but found '#x'",
+      "path": null,
+      "start": 901,
+      "end": 903,
+      "labels": [],
+      "help": "Use an identifier, a string, a number, or a computed name such as '[key]'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected a property name, but found '#x'",
+      "path": null,
+      "start": 930,
+      "end": 932,
+      "labels": [],
+      "help": "Use an identifier, a string, a number, or a computed name such as '[key]'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected a property name, but found '#x'",
+      "path": null,
+      "start": 955,
+      "end": 957,
+      "labels": [],
+      "help": "Use an identifier, a string, a number, or a computed name such as '[key]'"
+    },
+    {
+      "severity": "error",
+      "message": "Cannot redeclare block-scoped variable 'local'",
+      "path": null,
+      "start": 35,
+      "end": 40,
+      "labels": [
+        {
+          "start": 11,
+          "end": 16,
+          "message": "'local' was first declared as a variable here"
+        },
+        {
+          "start": 35,
+          "end": 40,
+          "message": "cannot be redeclared here"
+        }
+      ],
+      "help": "Rename or remove this declaration of 'local'"
+    }
+  ]
+}

@@ -435,6 +435,59 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
       expect(agrees(`export default <X/>;`, { lang, analyze: true, semanticErrors: true })).toBeNull();
     }
   });
+
+  test("agrees with WebAssembly on recovered private destructuring keys", () => {
+    const sources = [
+      `const {#x: local} = obj;`,
+      `const {#x: local, y: z} = obj;`,
+      `const {#x: local,} = obj;`,
+      `class C { #x = 1; m(obj) { const {#x: local} = obj; return local; } }`,
+      `function f(){ const {#x: local} = obj; return local; }`,
+      `for (const {#w: item} of items) {}`,
+      `export const {#e: exported} = obj;`,
+      `declare const {#i: declared}: any;`,
+      `const {x: valid} = obj;`,
+      `const {#s} = obj;`,
+      `const {p: #value} = obj;`,
+      `const {#\u0078: local} = obj;`,
+      `const {#x: l\u006fcal} = obj;`,
+      `const {[#c]: computed} = obj;`,
+      `const {#x: local = 1} = obj;`,
+      `const {#x: local.foo} = obj;`,
+      `const {#x: local += b} = obj;`,
+      `const {#x: if} = obj;`,
+      `const {#x: eval} = obj;`,
+      `const {#x: arguments} = obj;`,
+      `const {#x: \u0065val} = obj;`,
+      `const {#x: async} = obj;`,
+      `const {#x: "local"} = obj;`,
+      `const o = {#x: 1};`,
+      `interface I { #x: number; }`,
+      `const arrow = ({#x: local}) => local;`,
+      `function param({#x: local}) { return local; }`,
+      `type F = ({#x: local}) => void;`,
+      `({#x: local} = obj);`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) {
+        expect(agrees(source, options)).toBeNull();
+        const native = parse(source, options);
+        const fallback = parse(source, { ...options, core });
+        expect(print(structuredClone(native.program)).code).toBe(
+          print(structuredClone(fallback.program)).code,
+        );
+      }
+    }
+    expect(agrees(`const {#x: local} = obj;`, {
+      lang: "js",
+      analyze: true,
+      semanticErrors: true,
+    })).toBeNull();
+  });
 });
 
 test("only runtimes with the node condition load an addon, each from its own package", () => {
