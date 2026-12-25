@@ -43,7 +43,8 @@ Expression`）、builders/guards 均已覆盖；printer 已有两者的 emit（�
   属性花括号内的文本断言（`a={/* c */}`），合法子节点注释对照零诊断，缺值与
   未闭合对照不造空容器。
 - `test/parser/misc/jsx/empty-attribute-container.jsx`：fixture；snapshot 由
-  runner 实跑生成，与两份 misc 汇总一并纳入提交。
+  runner 实跑生成，与 `test/parser/results/test_parser_misc_jsx.txt` 这一份 misc 汇总
+  一并纳入提交。
 
 ## 验证方法
 

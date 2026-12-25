@@ -10,8 +10,14 @@
   可选链的选项。
 - **为什么**：`parseUpdateExpression` 原先 `parser.fail` 报错并返回 null，操作数、
   更新节点与所在语句丢失；赋值侧同类非法目标早已「保树并报错」，更新侧对齐该约定。
-  诊断本身是对的，丢树才是问题。tsc 同源对照（7.1.2 与 6.0.3 逐例一致）：链根操作数
-  报 TS2777、其余 TS2357，与 yuku 两分支文案同形——**只登记对照，本项不填码**。
+  诊断本身是对的，丢树才是问题。tsc 7.1.2/6.0.3 在已测样例中一致：同一
+  `obj?.x++` 下，`declare const obj: { x: number } | undefined` 给 TS2777 + TS18048，
+  `declare const obj: { x: { y: number } } | undefined` 给 TS2356 + TS18048（receiver
+  `obj` 两次都是可能 undefined 的对象，变化的是属性 `x` 的类型）；带括号的
+  `(obj?.x)++`、`(obj?.x.y)++` 另给 TS2532（并仍有 TS2777）。数值调用/字面量/复合
+  与嵌套目标给 TS2357。这只是已测样例的对照，不是所有非法更新目标的语义诊断映射；
+  对唯一已测嵌套输入 `((--a)++)--;`，tsc 语义查询为 outer-then-inner，而 yuku
+  保留的 parser 为 inner-then-outer。**只登记对照，本项不填码**。
 
 ## 最小例
 
@@ -31,8 +37,10 @@ const after = 1;
 **下游无硬限制**：wire schema 对 `update_expression.argument` 开放（无 fields 覆盖）；
 JS 类型 `argument: Expression` 已宽松；printer 经 `emitAssignTarget` 打印（本项仅在
 更新路径加结合级括号）；checker 仅 strict eval/arguments 检查，`isWriteTarget` 逐级
-上溯在 member/call/chain 父级截止——非法操作数的子引用天然保持读。唯一契约点是
-`ast.zig` 的 `UpdateExpression.argument` 文档措辞，已补恢复语义。
+上溯在 member/call/chain 父级截止——非法操作数的子引用天然保持读。`ast.zig` 的
+`UpdateExpression.argument` 注释写明：合法 operand 是 simple assignment target；
+非法更新目标恢复时也可持任意已读表达式（链、调用、字面量等），诊断保留。首句
+“简单赋值目标”仅描述合法目标，不是恢复后的 operand 限制。
 
 ## 打印与回环（稳定事实与验法）
 
