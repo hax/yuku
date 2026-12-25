@@ -79,6 +79,9 @@ pub const Parser = struct {
     scratch: std.ArrayList(ast.NodeIndex) = .empty,
     scratch_side: std.ArrayList(ast.NodeIndex) = .empty,
     scratch_string: std.ArrayList(u8) = .empty,
+    // 从括号起点恢复的 heritage 表达式不能因 pp:false 丢分组：它们没有
+    // recovery 占位可判，故按节点索引保护（仅非法项路径写入）。
+    protected_parens: std.ArrayList(ast.NodeIndex) = .empty,
 
     context: Context = .{},
     ts_context: TsContext = .{},
@@ -136,9 +139,9 @@ pub const Parser = struct {
         self.tree.diagnostics = self.diagnostics;
         if (!self.options.preserve_parens) {
             if (self.state.has_recovery_parens)
-                stripParenthesizedNodes(&self.tree, true)
+                stripParenthesizedNodes(&self.tree, true, self.protected_parens.items)
             else
-                stripParenthesizedNodes(&self.tree, false);
+                stripParenthesizedNodes(&self.tree, false, self.protected_parens.items);
         }
         const collected = self.lexer.comments.items;
         if (self.options.comments == .attach) try comments.attach(&self.tree, collected);
@@ -708,7 +711,11 @@ pub const Parser = struct {
         return tree.isEmptyExpressionPlaceholder(expressions[expressions.len - 1]);
     }
 
-    fn stripParenthesizedNodes(tree: *ast.Tree, comptime keep_recovery_parens: bool) void {
+    fn stripParenthesizedNodes(
+        tree: *ast.Tree,
+        comptime keep_recovery_parens: bool,
+        protected_parens: []const ast.NodeIndex,
+    ) void {
         const datas = tree.nodes.items(.data);
         const spans = tree.nodes.items(.span);
         for (0..datas.len) |i| {
@@ -723,6 +730,11 @@ pub const Parser = struct {
                             if (tree.isEmptyExpressionPlaceholder(p.expression) or
                                 sequenceEndsWithMissingExpression(tree, p.expression)) break;
                         }
+                        if (std.mem.indexOfScalar(
+                            ast.NodeIndex,
+                            protected_parens,
+                            @fromBackingInt(@intCast(i)),
+                        ) != null) break;
                         inner = @backingInt(p.expression);
                     },
                     .ts_parenthesized_type => |p| inner = @backingInt(p.type_annotation),
