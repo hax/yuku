@@ -1,22 +1,42 @@
 const Parser = @import("../parser.zig").Parser;
 const Error = @import("../parser.zig").Error;
 const ast = @import("../ast.zig");
+const Token = @import("../token.zig").Token;
 
 const grammar = @import("../grammar.zig");
 const literals = @import("literals.zig");
 const ts = @import("ts/types.zig");
 
 pub inline fn parseBindingPattern(parser: *Parser) Error!?ast.NodeIndex {
-    try parser.descend();
-    defer parser.ascend();
-    if (parser.current_token.tag.isIdentifierLike()) {
-        return literals.parseBindingIdentifier(parser);
-    }
-    return parseDestructuringPattern(parser);
+    return parseBindingPatternImpl(parser, false);
 }
 
-fn parseDestructuringPattern(parser: *Parser) Error!?ast.NodeIndex {
-    switch (parser.current_token.tag) {
+pub inline fn parseFormalParameterBindingPattern(
+    parser: *Parser,
+    allow_private_parameter: bool,
+) Error!?ast.NodeIndex {
+    return parseBindingPatternImpl(parser, allow_private_parameter);
+}
+
+fn parseBindingPatternImpl(
+    parser: *Parser,
+    allow_private_parameter: bool,
+) Error!?ast.NodeIndex {
+    try parser.descend();
+    defer parser.ascend();
+    const token = parser.current_token;
+    if (token.tag.isIdentifierLike()) {
+        return literals.parseBindingIdentifier(parser);
+    }
+    return parseDestructuringPattern(parser, token, allow_private_parameter);
+}
+
+fn parseDestructuringPattern(
+    parser: *Parser,
+    token: Token,
+    allow_private_parameter: bool,
+) Error!?ast.NodeIndex {
+    switch (token.tag) {
         .left_bracket => {
             const literal = try grammar.parseBracketed(parser, .array) orelse return null;
             const span = literal.span();
@@ -30,6 +50,9 @@ fn parseDestructuringPattern(parser: *Parser) Error!?ast.NodeIndex {
             return try parser.tree.addNode(.{ .object_pattern = pattern }, span);
         },
         else => {
+            if (allow_private_parameter and token.tag == .private_identifier and !token.isEscaped()) {
+                return literals.parseParameterBindingIdentifierPrivate(parser);
+            }
             return parser.failExpected("Expected an identifier or a destructuring pattern", .{});
         },
     }

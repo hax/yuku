@@ -1,0 +1,1145 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 762,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "FunctionDeclaration",
+        "start": 0,
+        "end": 47,
+        "id": {
+          "type": "Identifier",
+          "start": 9,
+          "end": 10,
+          "name": "f",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "Identifier",
+            "start": 11,
+            "end": 21,
+            "name": "#x",
+            "decorators": [],
+            "typeAnnotation": {
+              "type": "TSTypeAnnotation",
+              "start": 13,
+              "end": 21,
+              "typeAnnotation": {
+                "type": "TSNumberKeyword",
+                "start": 15,
+                "end": 21
+              }
+            },
+            "optional": false
+          },
+          {
+            "type": "Identifier",
+            "start": 23,
+            "end": 32,
+            "name": "x",
+            "decorators": [],
+            "typeAnnotation": {
+              "type": "TSTypeAnnotation",
+              "start": 24,
+              "end": 32,
+              "typeAnnotation": {
+                "type": "TSNumberKeyword",
+                "start": 26,
+                "end": 32
+              }
+            },
+            "optional": false
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 34,
+          "end": 47,
+          "body": [
+            {
+              "type": "ReturnStatement",
+              "start": 36,
+              "end": 45,
+              "argument": {
+                "type": "Identifier",
+                "start": 43,
+                "end": 44,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              }
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 48,
+        "end": 92,
+        "id": {
+          "type": "Identifier",
+          "start": 57,
+          "end": 65,
+          "name": "optional",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "Identifier",
+            "start": 66,
+            "end": 77,
+            "name": "#y",
+            "decorators": [],
+            "typeAnnotation": {
+              "type": "TSTypeAnnotation",
+              "start": 69,
+              "end": 77,
+              "typeAnnotation": {
+                "type": "TSNumberKeyword",
+                "start": 71,
+                "end": 77
+              }
+            },
+            "optional": true
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 79,
+          "end": 92,
+          "body": [
+            {
+              "type": "ReturnStatement",
+              "start": 81,
+              "end": 90,
+              "argument": {
+                "type": "Literal",
+                "start": 88,
+                "end": 89,
+                "value": 1,
+                "raw": "1"
+              }
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 93,
+        "end": 141,
+        "id": {
+          "type": "Identifier",
+          "start": 102,
+          "end": 111,
+          "name": "defaulted",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "AssignmentPattern",
+            "start": 112,
+            "end": 126,
+            "left": {
+              "type": "Identifier",
+              "start": 112,
+              "end": 122,
+              "name": "#z",
+              "decorators": [],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 114,
+                "end": 122,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 116,
+                  "end": 122
+                }
+              },
+              "optional": false
+            },
+            "right": {
+              "type": "Literal",
+              "start": 125,
+              "end": 126,
+              "value": 1,
+              "raw": "1"
+            },
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 128,
+          "end": 141,
+          "body": [
+            {
+              "type": "ReturnStatement",
+              "start": 130,
+              "end": 139,
+              "argument": {
+                "type": "Literal",
+                "start": 137,
+                "end": 138,
+                "value": 1,
+                "raw": "1"
+              }
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 142,
+        "end": 190,
+        "id": {
+          "type": "Identifier",
+          "start": 157,
+          "end": 164,
+          "name": "asyncFn",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": true,
+        "params": [
+          {
+            "type": "Identifier",
+            "start": 165,
+            "end": 175,
+            "name": "#a",
+            "decorators": [],
+            "typeAnnotation": {
+              "type": "TSTypeAnnotation",
+              "start": 167,
+              "end": 175,
+              "typeAnnotation": {
+                "type": "TSNumberKeyword",
+                "start": 169,
+                "end": 175
+              }
+            },
+            "optional": false
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 177,
+          "end": 190,
+          "body": [
+            {
+              "type": "ReturnStatement",
+              "start": 179,
+              "end": 188,
+              "argument": {
+                "type": "Literal",
+                "start": 186,
+                "end": 187,
+                "value": 1,
+                "raw": "1"
+              }
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 191,
+        "end": 237,
+        "id": {
+          "type": "Identifier",
+          "start": 201,
+          "end": 212,
+          "name": "generatorFn",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": true,
+        "async": false,
+        "params": [
+          {
+            "type": "Identifier",
+            "start": 213,
+            "end": 223,
+            "name": "#b",
+            "decorators": [],
+            "typeAnnotation": {
+              "type": "TSTypeAnnotation",
+              "start": 215,
+              "end": 223,
+              "typeAnnotation": {
+                "type": "TSNumberKeyword",
+                "start": 217,
+                "end": 223
+              }
+            },
+            "optional": false
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 225,
+          "end": 237,
+          "body": [
+            {
+              "type": "ExpressionStatement",
+              "start": 227,
+              "end": 235,
+              "expression": {
+                "type": "YieldExpression",
+                "start": 227,
+                "end": 234,
+                "argument": {
+                  "type": "Literal",
+                  "start": 233,
+                  "end": 234,
+                  "value": 1,
+                  "raw": "1"
+                },
+                "delegate": false
+              },
+              "directive": null
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 238,
+        "end": 285,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 244,
+          "end": 245,
+          "name": "C",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 246,
+          "end": 285,
+          "body": [
+            {
+              "type": "PropertyDefinition",
+              "start": 248,
+              "end": 255,
+              "decorators": [],
+              "key": {
+                "type": "PrivateIdentifier",
+                "start": 248,
+                "end": 250,
+                "name": "x"
+              },
+              "value": {
+                "type": "Literal",
+                "start": 253,
+                "end": 254,
+                "value": 1,
+                "raw": "1"
+              },
+              "computed": false,
+              "static": false,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null
+            },
+            {
+              "type": "MethodDefinition",
+              "start": 256,
+              "end": 283,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 256,
+                "end": 257,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 257,
+                "end": 283,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [
+                  {
+                    "type": "Identifier",
+                    "start": 258,
+                    "end": 268,
+                    "name": "#p",
+                    "decorators": [],
+                    "typeAnnotation": {
+                      "type": "TSTypeAnnotation",
+                      "start": 260,
+                      "end": 268,
+                      "typeAnnotation": {
+                        "type": "TSNumberKeyword",
+                        "start": 262,
+                        "end": 268
+                      }
+                    },
+                    "optional": false
+                  }
+                ],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 270,
+                  "end": 283,
+                  "body": [
+                    {
+                      "type": "ReturnStatement",
+                      "start": 272,
+                      "end": 281,
+                      "argument": {
+                        "type": "Identifier",
+                        "start": 279,
+                        "end": 280,
+                        "name": "p",
+                        "decorators": [],
+                        "optional": false,
+                        "typeAnnotation": null
+                      }
+                    }
+                  ]
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 286,
+        "end": 328,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 292,
+            "end": 327,
+            "id": {
+              "type": "Identifier",
+              "start": 292,
+              "end": 293,
+              "name": "o",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "ObjectExpression",
+              "start": 296,
+              "end": 327,
+              "properties": [
+                {
+                  "type": "Property",
+                  "start": 298,
+                  "end": 325,
+                  "key": {
+                    "type": "Identifier",
+                    "start": 298,
+                    "end": 299,
+                    "name": "m",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "value": {
+                    "type": "FunctionExpression",
+                    "start": 299,
+                    "end": 325,
+                    "id": null,
+                    "generator": false,
+                    "async": false,
+                    "params": [
+                      {
+                        "type": "Identifier",
+                        "start": 300,
+                        "end": 310,
+                        "name": "#q",
+                        "decorators": [],
+                        "typeAnnotation": {
+                          "type": "TSTypeAnnotation",
+                          "start": 302,
+                          "end": 310,
+                          "typeAnnotation": {
+                            "type": "TSNumberKeyword",
+                            "start": 304,
+                            "end": 310
+                          }
+                        },
+                        "optional": false
+                      }
+                    ],
+                    "body": {
+                      "type": "BlockStatement",
+                      "start": 312,
+                      "end": 325,
+                      "body": [
+                        {
+                          "type": "ReturnStatement",
+                          "start": 314,
+                          "end": 323,
+                          "argument": {
+                            "type": "Identifier",
+                            "start": 321,
+                            "end": 322,
+                            "name": "q",
+                            "decorators": [],
+                            "optional": false,
+                            "typeAnnotation": null
+                          }
+                        }
+                      ]
+                    },
+                    "expression": false,
+                    "typeParameters": null,
+                    "returnType": null,
+                    "declare": false
+                  },
+                  "kind": "init",
+                  "method": true,
+                  "shorthand": false,
+                  "computed": false,
+                  "optional": false
+                }
+              ]
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "TSDeclareFunction",
+        "start": 329,
+        "end": 373,
+        "id": {
+          "type": "Identifier",
+          "start": 346,
+          "end": 354,
+          "name": "declared",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "Identifier",
+            "start": 355,
+            "end": 365,
+            "name": "#r",
+            "decorators": [],
+            "typeAnnotation": {
+              "type": "TSTypeAnnotation",
+              "start": 357,
+              "end": 365,
+              "typeAnnotation": {
+                "type": "TSNumberKeyword",
+                "start": 359,
+                "end": 365
+              }
+            },
+            "optional": false
+          }
+        ],
+        "body": null,
+        "expression": false,
+        "typeParameters": null,
+        "returnType": {
+          "type": "TSTypeAnnotation",
+          "start": 366,
+          "end": 372,
+          "typeAnnotation": {
+            "type": "TSVoidKeyword",
+            "start": 368,
+            "end": 372
+          }
+        },
+        "declare": true
+      },
+      {
+        "type": "TSDeclareFunction",
+        "start": 374,
+        "end": 412,
+        "id": {
+          "type": "Identifier",
+          "start": 383,
+          "end": 393,
+          "name": "overloaded",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "Identifier",
+            "start": 394,
+            "end": 404,
+            "name": "#s",
+            "decorators": [],
+            "typeAnnotation": {
+              "type": "TSTypeAnnotation",
+              "start": 396,
+              "end": 404,
+              "typeAnnotation": {
+                "type": "TSNumberKeyword",
+                "start": 398,
+                "end": 404
+              }
+            },
+            "optional": false
+          }
+        ],
+        "body": null,
+        "expression": false,
+        "typeParameters": null,
+        "returnType": {
+          "type": "TSTypeAnnotation",
+          "start": 405,
+          "end": 411,
+          "typeAnnotation": {
+            "type": "TSVoidKeyword",
+            "start": 407,
+            "end": 411
+          }
+        },
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 413,
+        "end": 446,
+        "id": {
+          "type": "Identifier",
+          "start": 422,
+          "end": 432,
+          "name": "overloaded",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "Identifier",
+            "start": 433,
+            "end": 442,
+            "name": "s",
+            "decorators": [],
+            "typeAnnotation": {
+              "type": "TSTypeAnnotation",
+              "start": 434,
+              "end": 442,
+              "typeAnnotation": {
+                "type": "TSNumberKeyword",
+                "start": 436,
+                "end": 442
+              }
+            },
+            "optional": false
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 444,
+          "end": 446,
+          "body": []
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 447,
+        "end": 478,
+        "id": {
+          "type": "Identifier",
+          "start": 456,
+          "end": 461,
+          "name": "plain",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "Identifier",
+            "start": 462,
+            "end": 463,
+            "name": "x",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 465,
+          "end": 478,
+          "body": [
+            {
+              "type": "ReturnStatement",
+              "start": 467,
+              "end": 476,
+              "argument": {
+                "type": "Identifier",
+                "start": 474,
+                "end": 475,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              }
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 479,
+        "end": 513,
+        "id": {
+          "type": "Identifier",
+          "start": 488,
+          "end": 495,
+          "name": "jsStyle",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "Identifier",
+            "start": 496,
+            "end": 498,
+            "name": "#j",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 500,
+          "end": 513,
+          "body": [
+            {
+              "type": "ReturnStatement",
+              "start": 502,
+              "end": 511,
+              "argument": {
+                "type": "Identifier",
+                "start": 509,
+                "end": 510,
+                "name": "j",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              }
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start": 697,
+        "end": 728,
+        "id": {
+          "type": "Identifier",
+          "start": 706,
+          "end": 717,
+          "name": "destructure",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "ObjectPattern",
+            "start": 718,
+            "end": 724,
+            "properties": [
+              {
+                "type": "Property",
+                "start": 719,
+                "end": 723,
+                "kind": "init",
+                "key": {
+                  "type": "Identifier",
+                  "start": 719,
+                  "end": 720,
+                  "name": "p",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "value": {
+                  "type": "PrivateIdentifier",
+                  "start": 721,
+                  "end": 723,
+                  "name": "e"
+                },
+                "method": false,
+                "shorthand": false,
+                "computed": false,
+                "optional": false
+              }
+            ],
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 726,
+          "end": 728,
+          "body": []
+        },
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      },
+      {
+        "type": "TSDeclareFunction",
+        "start": 730,
+        "end": 759,
+        "id": {
+          "type": "Identifier",
+          "start": 739,
+          "end": 747,
+          "name": "unclosed",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "Identifier",
+            "start": 748,
+            "end": 758,
+            "name": "#u",
+            "decorators": [],
+            "typeAnnotation": {
+              "type": "TSTypeAnnotation",
+              "start": 750,
+              "end": 758,
+              "typeAnnotation": {
+                "type": "TSNumberKeyword",
+                "start": 752,
+                "end": 758
+              }
+            },
+            "optional": false
+          }
+        ],
+        "body": null,
+        "expression": false,
+        "typeParameters": null,
+        "returnType": null,
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Private identifiers cannot be used as parameters.",
+      "path": null,
+      "start": 11,
+      "end": 13,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers cannot be used as parameters.",
+      "path": null,
+      "start": 66,
+      "end": 68,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers cannot be used as parameters.",
+      "path": null,
+      "start": 112,
+      "end": 114,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers cannot be used as parameters.",
+      "path": null,
+      "start": 165,
+      "end": 167,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers cannot be used as parameters.",
+      "path": null,
+      "start": 213,
+      "end": 215,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers cannot be used as parameters.",
+      "path": null,
+      "start": 258,
+      "end": 260,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers cannot be used as parameters.",
+      "path": null,
+      "start": 300,
+      "end": 302,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers cannot be used as parameters.",
+      "path": null,
+      "start": 355,
+      "end": 357,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers cannot be used as parameters.",
+      "path": null,
+      "start": 394,
+      "end": 396,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers cannot be used as parameters.",
+      "path": null,
+      "start": 496,
+      "end": 498,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers are only allowed in class bodies and may only be used as part of a class member declaration, property access, or on the left-hand-side of an 'in' expression",
+      "path": null,
+      "start": 530,
+      "end": 532,
+      "labels": [],
+      "help": "Use it as 'this.#name' or '#name in obj'"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ',' or ')' in the parenthesized expression, but found ':'",
+      "path": null,
+      "start": 532,
+      "end": 533,
+      "labels": [],
+      "help": "Separate the expressions with ','"
+    },
+    {
+      "severity": "error",
+      "message": "Expected a type, but found '#b'",
+      "path": null,
+      "start": 558,
+      "end": 560,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected a type, but found '#b'",
+      "path": null,
+      "start": 558,
+      "end": 560,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected an identifier or a destructuring pattern, but found '#c'",
+      "path": null,
+      "start": 596,
+      "end": 598,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected ')' to close the parameter list, but found '#c'",
+      "path": null,
+      "start": 596,
+      "end": 598,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected ')' to close the parameter list, but found '#d'",
+      "path": null,
+      "start": 643,
+      "end": 645,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected an identifier or a destructuring pattern, but found '#\\u0078'",
+      "path": null,
+      "start": 677,
+      "end": 684,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected ')' to close the parameter list, but found '#\\u0078'",
+      "path": null,
+      "start": 677,
+      "end": 684,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers are only allowed in class bodies and may only be used as part of a class member declaration, property access, or on the left-hand-side of an 'in' expression",
+      "path": null,
+      "start": 721,
+      "end": 723,
+      "labels": [],
+      "help": "Use it as 'this.#name' or '#name in obj'"
+    },
+    {
+      "severity": "error",
+      "message": "Binding patterns can only contain identifiers and nested patterns",
+      "path": null,
+      "start": 721,
+      "end": 723,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers cannot be used as parameters.",
+      "path": null,
+      "start": 748,
+      "end": 750,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected '}' to close the function body, but found end of file",
+      "path": null,
+      "start": 762,
+      "end": 762,
+      "labels": [],
+      "help": "Check that every '{' in the function has a matching '}'"
+    }
+  ]
+}

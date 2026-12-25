@@ -226,6 +226,25 @@ pub inline fn parseBindingIdentifier(parser: *Parser) Error!?ast.NodeIndex {
     );
 }
 
+/// Recovery-only parameter binding name: preserve the source spelling including
+/// `#` and report the parameter-position TS18009 on the token.
+pub inline fn parseParameterBindingIdentifierPrivate(parser: *Parser) Error!?ast.NodeIndex {
+    const token = parser.current_token;
+    std.debug.assert(token.tag == .private_identifier and !token.isEscaped());
+    try parser.report(
+        token.span,
+        "Private identifiers cannot be used as parameters.",
+        .{ .code = 18009 },
+    );
+    try parser.advance() orelse return null;
+    return try parser.tree.addNode(
+        .{ .binding_identifier = .{
+            .name = parser.tree.sourceSlice(token.span.start, token.span.end),
+        } },
+        token.span,
+    );
+}
+
 pub inline fn parsePrivateIdentifier(parser: *Parser) Error!?ast.NodeIndex {
     std.debug.assert(parser.at(.private_identifier));
     const token = parser.current_token;

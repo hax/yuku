@@ -435,6 +435,42 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
       expect(agrees(`export default <X/>;`, { lang, analyze: true, semanticErrors: true })).toBeNull();
     }
   });
+
+  test("agrees with WebAssembly on recovered private parameter bindings", () => {
+    const sources = [
+      `function f(#x: number, x: number) { return x; }`,
+      `class C { #x = 1; m(#p: number) { return p; } }`,
+      `const o = { m(#q: number) { return q; } };`,
+      `declare function d(#r: number): void;`,
+      `function overloaded(#s: number): void;\nfunction overloaded(s: number) {}`,
+      `const f = (#a: number) => a;`,
+      `type F = (#b: number) => void;`,
+      `function f(...#c: number[]) {}`,
+      `class P { constructor(private #d: number) {} }`,
+      `function f(#\u0078: number) {}`,
+      `function f({p:#e}) {}`,
+      `function f(#x) { return 1; }\nconst after = 1;`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) {
+        expect(agrees(source, options)).toBeNull();
+        const native = parse(source, options);
+        const fallback = parse(source, { ...options, core });
+        expect(print(structuredClone(native.program)).code).toBe(
+          print(structuredClone(fallback.program)).code,
+        );
+      }
+    }
+    expect(agrees(`function f(#x: number) { return <X/>; }`, {
+      lang: "tsx",
+      analyze: true,
+      semanticErrors: true,
+    })).toBeNull();
+  });
 });
 
 test("only runtimes with the node condition load an addon, each from its own package", () => {

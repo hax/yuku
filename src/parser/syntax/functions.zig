@@ -241,7 +241,12 @@ fn parseFormalParameter(
         is_property = true;
     };
 
-    var pattern = try patterns.parseBindingPattern(parser) orelse return null;
+    const allow_private_parameter = (kind == .formal_parameters or
+        kind == .unique_formal_parameters) and !is_property;
+    var pattern = try patterns.parseFormalParameterBindingPattern(
+        parser,
+        allow_private_parameter,
+    ) orelse return null;
 
     if (is_property and patterns.isDestructuringPattern(parser, pattern)) try parser.report(
         parser.tree.span(pattern),

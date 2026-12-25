@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       146/146 (100.00%)
+Passed:       147/147 (100.00%)
 Failed:       0
-AST mismatch: 0/146
+AST mismatch: 0/147
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -593,6 +593,14 @@ error: Duplicate private name '#f'
 16 |   static #f() {}
    |   ^^^^^^^^^^^^^^
 17 |   #g(): void;
+   |
+
+✓ test/parser/misc/ts/private-parameter-binding.ts
+error: Private identifiers cannot be used as parameters.
+   |
+ 1 | function f(#x: number, x: number) { return x; }
+   |            ^^
+ 2 | function optional(#y?: number) { return 1; }
    |
 
 ✓ test/parser/misc/ts/redeclare-error-ambient.ts

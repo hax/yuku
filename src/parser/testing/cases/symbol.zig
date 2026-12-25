@@ -1525,3 +1525,13 @@ test "a computed member keeps max_depth boundaries for empty and partial indexes
         }
     }
 }
+
+test "a private parameter binding reports TS18009 on the parameter token" {
+    var tree = try parser.parse(testing.allocator, "function f(#x: number) {}", .{ .lang = .ts });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expectEqual(ast.Layer.syntax, tree.diagnostics.items[0].layer);
+    try testing.expectEqual(@as(u16, 18009), tree.diagnostics.items[0].code);
+    try testing.expectEqual(@as(u32, 11), tree.diagnostics.items[0].span.start);
+    try testing.expectEqual(@as(u32, 13), tree.diagnostics.items[0].span.end);
+}
