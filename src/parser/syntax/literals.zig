@@ -226,6 +226,43 @@ pub inline fn parseBindingIdentifier(parser: *Parser) Error!?ast.NodeIndex {
     );
 }
 
+pub const PrivateBindingKind = enum {
+    variable,
+    outside_class,
+
+    fn message(self: PrivateBindingKind) []const u8 {
+        return switch (self) {
+            .variable => "Private identifiers are not allowed in variable declarations.",
+            .outside_class => "Private identifiers are not allowed outside class bodies.",
+        };
+    }
+
+    fn code(self: PrivateBindingKind) u16 {
+        return switch (self) {
+            .variable => 18029,
+            .outside_class => 18016,
+        };
+    }
+};
+
+/// Recovery-only binding name: keep the source spelling including `#` instead of
+/// passing a private token through `parseBindingIdentifier` (which would strip it).
+pub inline fn parseBindingIdentifierPrivate(
+    parser: *Parser,
+    kind: PrivateBindingKind,
+) Error!?ast.NodeIndex {
+    const token = parser.current_token;
+    std.debug.assert(token.tag == .private_identifier and !token.isEscaped());
+    try parser.report(token.span, kind.message(), .{ .code = kind.code() });
+    try parser.advance() orelse return null;
+    return try parser.tree.addNode(
+        .{ .binding_identifier = .{
+            .name = parser.tree.sourceSlice(token.span.start, token.span.end),
+        } },
+        token.span,
+    );
+}
+
 pub inline fn parsePrivateIdentifier(parser: *Parser) Error!?ast.NodeIndex {
     std.debug.assert(parser.at(.private_identifier));
     const token = parser.current_token;
