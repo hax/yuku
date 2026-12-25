@@ -277,7 +277,7 @@ inline fn parsePrimaryExpression(parser: *Parser, precedence: u8) Error!?ast.Nod
         .true, .false => literals.parseBooleanLiteral(parser),
         .null_literal => parser.leaf(.{ .null_literal = .{} }),
         .this => parser.leaf(.{ .this_expression = .{} }),
-        .super => parseSuperExpression(parser),
+        .super => parseSuperExpression(parser, false),
         .slash, .slash_assign => literals.parseRegExpLiteral(parser),
         .template_head => literals.parseTemplateLiteral(parser, false),
         .no_substitution_template => literals.parseNoSubstitutionTemplate(parser, false),
@@ -609,12 +609,22 @@ fn parseYieldExpression(parser: *Parser, options: ParseExpressionOptions) Error!
     );
 }
 
-fn parseSuperExpression(parser: *Parser) Error!?ast.NodeIndex {
+pub fn parseSuperExpression(
+    parser: *Parser,
+    comptime preserve_bare_heritage: bool,
+) Error!?ast.NodeIndex {
     const span = parser.current_token.span;
     _ = try parser.take(.super) orelse return null;
     switch (parser.current_token.tag) {
         .left_paren, .dot, .left_bracket => {},
-        else => return parser.fail(
+        else => if (comptime preserve_bare_heritage) {
+            try parser.report(
+                parser.current_token.span,
+                "'super' must be followed by an argument list or member access",
+                .{ .help = "Call it as 'super()', or access a member as 'super.name' or" ++
+                    " 'super[name]'" },
+            );
+        } else return parser.fail(
             parser.current_token.span,
             "'super' must be followed by an argument list or member access",
             .{ .help = "Call it as 'super()', or access a member as 'super.name' or" ++
