@@ -133,7 +133,11 @@ fn parseImportClause(parser: *Parser, import_kind: ast.ImportOrExportKind) Error
             "Expected 'as' after '*' in the namespace import",
             "Write a namespace import as '* as name'",
         )) return null;
-        const local = try literals.parseBindingIdentifier(parser) orelse return null;
+        const local = if (parser.current_token.tag == .private_identifier and
+            !parser.current_token.isEscaped())
+            try literals.parseBindingIdentifierPrivate(parser, .outside_class) orelse return null
+        else
+            try literals.parseBindingIdentifier(parser) orelse return null;
         try specifiers.append(try parser.finish(start, .{
             .import_namespace_specifier = .{ .local = local },
         }));
@@ -172,7 +176,7 @@ fn parseNamedImports(parser: *Parser) Error!?ast.IndexRange {
 
 fn parseImportSpecifier(parser: *Parser) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
-    const parts = try parseSpecifierParts(parser) orelse return null;
+    const parts = try parseSpecifierParts(parser, true) orelse return null;
     const name_span = parser.tree.span(parts.name);
     const name_data = parser.tree.data(parts.name);
 
@@ -205,15 +209,25 @@ const SpecifierParts = struct {
     name_token: Token,
     kind: ast.ImportOrExportKind = .value,
 
-    fn parseName(parts: *SpecifierParts, parser: *Parser) Error!?void {
+    fn parseName(
+        parts: *SpecifierParts,
+        parser: *Parser,
+        comptime allow_private_local: bool,
+    ) Error!?void {
         parts.name_token = parser.current_token;
-        parts.name = try parseModuleExportName(parser) orelse return null;
+        parts.name = if (allow_private_local)
+            try parseLocalModuleExportName(parser, &parts.name_token) orelse return null
+        else
+            try parseModuleExportName(parser) orelse return null;
     }
 };
 
 // `type` is a modifier only when a name follows, so `{ type as }` imports `as` type-only
 // and `{ type as as X }` renames `as` to `X` type-only
-fn parseSpecifierParts(parser: *Parser) Error!?SpecifierParts {
+fn parseSpecifierParts(
+    parser: *Parser,
+    comptime allow_private_local: bool,
+) Error!?SpecifierParts {
     const first_token = parser.current_token;
     const first = try parseModuleExportName(parser) orelse return null;
 
@@ -232,11 +246,13 @@ fn parseSpecifierParts(parser: *Parser) Error!?SpecifierParts {
                 const second_as_token = parser.current_token;
                 const second_as = try literals.parseIdentifierName(parser) orelse return null;
 
-                if (canStartModuleExportName(parser.current_token.tag)) {
+                if (canStartModuleExportName(parser.current_token.tag) or
+                    canStartPrivateLocalName(parser, allow_private_local))
+                {
                     // `type as as <name>`
                     parts.kind = .type;
                     parts.property_name = first_as;
-                    try parts.parseName(parser) orelse return null;
+                    try parts.parseName(parser, allow_private_local) orelse return null;
                 } else {
                     // `type as as`
                     parts.property_name = first;
@@ -244,10 +260,12 @@ fn parseSpecifierParts(parser: *Parser) Error!?SpecifierParts {
                     parts.name_token = second_as_token;
                 }
                 may_rename = false;
-            } else if (canStartModuleExportName(parser.current_token.tag)) {
+            } else if (canStartModuleExportName(parser.current_token.tag) or
+                canStartPrivateLocalName(parser, allow_private_local))
+            {
                 // `type as <name>`
                 parts.property_name = first;
-                try parts.parseName(parser) orelse return null;
+                try parts.parseName(parser, allow_private_local) orelse return null;
                 may_rename = false;
             } else {
                 // `type as`
@@ -258,14 +276,14 @@ fn parseSpecifierParts(parser: *Parser) Error!?SpecifierParts {
         } else if (canStartModuleExportName(parser.current_token.tag)) {
             // `type <name>`
             parts.kind = .type;
-            try parts.parseName(parser) orelse return null;
+            try parts.parseName(parser, false) orelse return null;
         }
         // else `type` alone is the name
     }
 
     if (may_rename and (try parser.eat(.as) orelse return null)) {
         parts.property_name = parts.name;
-        try parts.parseName(parser) orelse return null;
+        try parts.parseName(parser, allow_private_local) orelse return null;
     }
 
     return parts;
@@ -273,6 +291,12 @@ fn parseSpecifierParts(parser: *Parser) Error!?SpecifierParts {
 
 fn canStartModuleExportName(tag: TokenTag) bool {
     return tag.isIdentifierLike() or tag == .string_literal;
+}
+
+fn canStartPrivateLocalName(parser: *Parser, comptime allowed: bool) bool {
+    if (!allowed) return false;
+    return parser.current_token.tag == .private_identifier and
+        !parser.current_token.isEscaped();
 }
 
 pub fn parseExportDeclaration(parser: *Parser) Error!?ast.NodeIndex {
@@ -690,7 +714,7 @@ fn resolveLocalExportSpecifiers(
 
 fn parseExportSpecifier(parser: *Parser) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
-    const parts = try parseSpecifierParts(parser) orelse return null;
+    const parts = try parseSpecifierParts(parser, false) orelse return null;
 
     const exported = parts.name;
     const local = if (parts.property_name != .null)
@@ -706,6 +730,21 @@ fn parseExportSpecifier(parser: *Parser) Error!?ast.NodeIndex {
 }
 
 fn parseModuleExportName(parser: *Parser) Error!?ast.NodeIndex {
+    return parseModuleExportNameImpl(parser, false, null);
+}
+
+fn parseLocalModuleExportName(
+    parser: *Parser,
+    token_out: *Token,
+) Error!?ast.NodeIndex {
+    return parseModuleExportNameImpl(parser, true, token_out);
+}
+
+fn parseModuleExportNameImpl(
+    parser: *Parser,
+    comptime allow_private: bool,
+    token_out: ?*Token,
+) Error!?ast.NodeIndex {
     const token = parser.current_token;
 
     if (token.tag == .string_literal) {
@@ -719,6 +758,16 @@ fn parseModuleExportName(parser: *Parser) Error!?ast.NodeIndex {
         return literals.parseStringLiteral(parser);
     }
     if (token.tag.isIdentifierLike()) return literals.parseIdentifierName(parser);
+    if (comptime allow_private) {
+        if (token.tag == .private_identifier and !token.isEscaped()) {
+            const node = try literals.parseIdentifierNamePrivate(parser, .outside_class) orelse
+                return null;
+            if (token_out) |out| {
+                out.* = .{ .span = token.span, .tag = .identifier, .flags = token.flags };
+            }
+            return node;
+        }
+    }
     return parser.failExpected("Expected an identifier or string literal", .{});
 }
 
