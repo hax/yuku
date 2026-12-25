@@ -1,0 +1,248 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 143,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ImportDeclaration",
+        "start": 0,
+        "end": 30,
+        "specifiers": [
+          {
+            "type": "ImportSpecifier",
+            "start": 8,
+            "end": 19,
+            "imported": {
+              "type": "Identifier",
+              "start": 8,
+              "end": 10,
+              "name": "#p",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "local": {
+              "type": "Identifier",
+              "start": 14,
+              "end": 19,
+              "name": "local",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "importKind": "value"
+          }
+        ],
+        "source": {
+          "type": "Literal",
+          "start": 26,
+          "end": 29,
+          "value": "m",
+          "raw": "\"m\""
+        },
+        "attributes": [],
+        "phase": null,
+        "importKind": "value"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 31,
+        "end": 52,
+        "declaration": null,
+        "specifiers": [
+          {
+            "type": "ExportSpecifier",
+            "start": 39,
+            "end": 50,
+            "local": {
+              "type": "Identifier",
+              "start": 39,
+              "end": 44,
+              "name": "local",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 48,
+              "end": 50,
+              "name": "#p",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          }
+        ],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 53,
+        "end": 83,
+        "declaration": null,
+        "specifiers": [
+          {
+            "type": "ExportSpecifier",
+            "start": 61,
+            "end": 72,
+            "local": {
+              "type": "Identifier",
+              "start": 61,
+              "end": 66,
+              "name": "other",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Identifier",
+              "start": 70,
+              "end": 72,
+              "name": "#q",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exportKind": "value"
+          }
+        ],
+        "source": {
+          "type": "Literal",
+          "start": 79,
+          "end": 82,
+          "value": "n",
+          "raw": "\"n\""
+        },
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "ImportDeclaration",
+        "start": 84,
+        "end": 117,
+        "specifiers": [
+          {
+            "type": "ImportSpecifier",
+            "start": 92,
+            "end": 106,
+            "imported": {
+              "type": "Literal",
+              "start": 92,
+              "end": 96,
+              "value": "#s",
+              "raw": "\"#s\""
+            },
+            "local": {
+              "type": "Identifier",
+              "start": 100,
+              "end": 106,
+              "name": "quoted",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "importKind": "value"
+          }
+        ],
+        "source": {
+          "type": "Literal",
+          "start": 113,
+          "end": 116,
+          "value": "m",
+          "raw": "\"m\""
+        },
+        "attributes": [],
+        "phase": null,
+        "importKind": "value"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 118,
+        "end": 142,
+        "declaration": null,
+        "specifiers": [
+          {
+            "type": "ExportSpecifier",
+            "start": 126,
+            "end": 140,
+            "local": {
+              "type": "Identifier",
+              "start": 126,
+              "end": 132,
+              "name": "quoted",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "exported": {
+              "type": "Literal",
+              "start": 136,
+              "end": 140,
+              "value": "#s",
+              "raw": "\"#s\""
+            },
+            "exportKind": "value"
+          }
+        ],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Cannot use an import declaration outside a module",
+      "path": null,
+      "start": 0,
+      "end": 30,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an export declaration outside a module",
+      "path": null,
+      "start": 31,
+      "end": 52,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an export declaration outside a module",
+      "path": null,
+      "start": 53,
+      "end": 83,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an import declaration outside a module",
+      "path": null,
+      "start": 84,
+      "end": 117,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an export declaration outside a module",
+      "path": null,
+      "start": 118,
+      "end": 142,
+      "labels": [],
+      "help": null
+    }
+  ]
+}
