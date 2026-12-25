@@ -734,6 +734,12 @@ fn parseModuleSpecifier(parser: *Parser) Error!?ast.NodeIndex {
     return literals.parseStringLiteral(parser);
 }
 
+const ImportAttributeResult = union(enum) {
+    node: ast.NodeIndex,
+    recovered: void,
+    failed: void,
+};
+
 pub fn parseWithClause(
     parser: *Parser,
     comptime owner: enum { statement, ambient_module },
@@ -749,7 +755,12 @@ pub fn parseWithClause(
     const attributes = parser.list();
     defer attributes.deinit();
     while (!parser.at(.right_brace) and !parser.at(.eof)) {
-        try attributes.append(try parseImportAttribute(parser) orelse return .empty);
+        const recover = owner == .ambient_module or attributes.items().len > 0;
+        switch (try parseImportAttribute(parser, recover)) {
+            .node => |node| try attributes.append(node),
+            .recovered => continue,
+            .failed => return .empty,
+        }
         if (try parser.eat(.comma) orelse return .empty) continue;
         if (owner == .statement) break;
         if (try parser.eat(.semicolon) orelse return .empty) continue;
@@ -762,31 +773,63 @@ pub fn parseWithClause(
     return attributes.finish();
 }
 
-fn parseImportAttribute(parser: *Parser) Error!?ast.NodeIndex {
+fn parseImportAttribute(parser: *Parser, recover: bool) Error!ImportAttributeResult {
     const start = parser.current_token.span.start;
+    const key_was_escaped = parser.current_token.isEscaped();
     const tag = parser.current_token.tag;
     const key = if (tag == .string_literal)
-        try literals.parseStringLiteral(parser) orelse return null
+        try literals.parseStringLiteral(parser) orelse return .failed
     else if (tag.isIdentifierLike())
-        try literals.parseIdentifierName(parser) orelse return null
-    else
-        return parser.failExpected(
+        try literals.parseIdentifierName(parser) orelse return .failed
+    else {
+        try parser.reportExpected(
             "Expected an identifier or string literal for the attribute key",
             .{},
         );
+        return .failed;
+    };
 
     if (!try parser.expect(.colon, "Expected ':' after the import attribute key", null)) {
-        return null;
+        if (recover and !key_was_escaped and
+            parser.at(.right_brace) and
+            @as(usize, @backingInt(key)) + 1 == parser.tree.nodes.len)
+        {
+            parser.tree.nodes.shrinkRetainingCapacity(@backingInt(key));
+            return .recovered;
+        }
+        return .failed;
     }
 
-    if (!parser.at(.string_literal)) return parser.fail(
-        parser.current_token.span,
-        "Import attribute values must be string literal expressions",
-        .{},
-    );
-    const value = try literals.parseStringLiteral(parser) orelse return null;
+    if (!parser.at(.string_literal)) {
+        try parser.report(
+            parser.current_token.span,
+            "Import attribute values must be string literal expressions",
+            .{},
+        );
+        if (recover and !key_was_escaped and
+            @as(usize, @backingInt(key)) + 1 == parser.tree.nodes.len)
+        {
+            if (parser.at(.right_brace)) {
+                parser.tree.nodes.shrinkRetainingCapacity(@backingInt(key));
+                return .recovered;
+            }
+            if (parser.current_token.tag.isNumericLiteral() and
+                parser.peekAhead().tag == .right_brace)
+            {
+                try parser.advance() orelse return .failed;
+                if (!parser.at(.right_brace)) return .failed;
+                parser.tree.nodes.shrinkRetainingCapacity(@backingInt(key));
+                return .recovered;
+            }
+        }
+        return .failed;
+    }
+    const value = try literals.parseStringLiteral(parser) orelse return .failed;
 
-    return try parser.finish(start, .{ .import_attribute = .{ .key = key, .value = value } });
+    return .{ .node = try parser.finish(start, .{ .import_attribute = .{
+        .key = key,
+        .value = value,
+    } }) };
 }
 
 pub fn parseDynamicImport(

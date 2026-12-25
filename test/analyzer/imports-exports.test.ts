@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { parse, print } from "yuku";
 import { summary } from "./utils/summarize";
 
 describe("imports", () => {
@@ -309,5 +310,124 @@ describe("exports", () => {
       exports
         default → #0 type"
     `);
+  });
+
+  test("local import attribute recovery keeps prior attributes and following declarations", () => {
+    const source = `import x from "m" with { type: "json", mode: 1 };\nimport y from "n";`;
+    const file = parse(source, { path: "input.ts", analyze: true, semanticErrors: true });
+    expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      "Import attribute values must be string literal expressions",
+    ]);
+    expect(file.program.body.map((node) => node.type)).toEqual([
+      "ImportDeclaration",
+      "ImportDeclaration",
+    ]);
+    const first = file.program.body[0] as any;
+    expect(first.attributes.map((attribute: any) => [attribute.key.name, attribute.value.value]))
+      .toEqual([["type", "json"]]);
+    expect(file.imports.map((entry) => entry.specifier)).toEqual(["m", "n"]);
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["x", "y"]);
+    const printed = print(file).code;
+    expect(printed).toBe('import x from "m" with { type: "json" };\nimport y from "n";');
+    const detached = structuredClone(file.program);
+    expect(print(detached).code).toBe(printed);
+    const reparsed = parse(printed, { path: "input.ts", analyze: true, semanticErrors: true });
+    expect(reparsed.diagnostics).toHaveLength(0);
+    expect(reparsed.imports.map((entry) => entry.specifier)).toEqual(["m", "n"]);
+    file.program.body[0] = detached.body[0]!;
+    file.reanalyze();
+    expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      "Import attribute values must be string literal expressions",
+    ]);
+    expect(file.imports.map((entry) => entry.specifier)).toEqual(["m", "n"]);
+  });
+
+  test("preserved duplicate import attributes keep their semantic report", () => {
+    const source = `import x from "m" with { type: "json", type: "again", mode: 1 };`;
+    const file = parse(source, { path: "input.ts", analyze: true, semanticErrors: true });
+    expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      "Import attribute values must be string literal expressions",
+      "Duplicate import attribute 'type'",
+    ]);
+    const first = file.program.body[0] as any;
+    expect(first.attributes.map((attribute: any) => [attribute.key.name, attribute.value.value]))
+      .toEqual([["type", "json"], ["type", "again"]]);
+  });
+
+  test("local import attribute recovery keeps collected comments and tokens", () => {
+    const source = `import x from "m" with { type: "json", mode: 1 /*tail*/ };\nimport y from "n";`;
+    const file = parse(source, {
+      path: "input.ts",
+      analyze: true,
+      semanticErrors: true,
+      attachComments: true,
+      tokens: true,
+    });
+    expect(file.program.body).toHaveLength(2);
+    expect(file.comments.map((comment) => comment.value)).toEqual(["tail"]);
+    expect(file.tokens.length).toBeGreaterThan(0);
+    expect(print(file).code).toBe(
+      'import x from "m" with { type: "json" /*tail*/ };\nimport y from "n";',
+    );
+  });
+
+  test("legacy assert recovery matches the legal prefix and existing print normalization", () => {
+    const legal = parse(`import x from "m" assert { type: "json" };`, {
+      path: "input.ts",
+      analyze: true,
+      semanticErrors: true,
+    });
+    const recovered = parse(`import x from "m" assert { type: "json", mode: 1 };\nimport y from "n";`, {
+      path: "input.ts",
+      analyze: true,
+      semanticErrors: true,
+    });
+    expect(print(legal).code).toBe('import x from "m" with { type: "json" };');
+    expect(print(recovered).code).toBe(
+      'import x from "m" with { type: "json" };\nimport y from "n";',
+    );
+    expect(recovered.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      "Import attribute values must be string literal expressions",
+    ]);
+    expect(recovered.program.body).toHaveLength(2);
+    const first = recovered.program.body[0] as any;
+    const legalFirst = legal.program.body[0] as any;
+    expect(first.attributes).toEqual(legalFirst.attributes);
+  });
+
+  test("ambient module pattern diagnostics survive recovery and empty retained attributes", () => {
+    const pattern = "An ambient module declaration with import attributes must use a pattern name with an '*' character";
+    const legal = parse(`declare module "pkg" with { type: "css" } {}`, {
+      path: "input.ts",
+      analyze: true,
+      semanticErrors: true,
+    });
+    expect(legal.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([pattern]);
+    for (const source of [
+      `declare module "pkg" with { type: "css", mode: 1 } {}`,
+      `declare module "pkg" with { mode: 1 } {}`,
+    ]) {
+      const file = parse(source, { path: "input.ts", analyze: true, semanticErrors: true });
+      expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+        "Import attribute values must be string literal expressions",
+        pattern,
+      ]);
+      expect(file.program.body).toHaveLength(1);
+      expect((file.program.body[0] as any).body.type).toBe("TSModuleBlock");
+    }
+    const empty = parse(`declare module "pkg" with { mode: 1 } {}`, {
+      path: "input.ts",
+      analyze: true,
+      semanticErrors: true,
+    });
+    expect((empty.program.body[0] as any).attributes).toEqual([]);
+    const wildcard = parse(`declare module "*" with { mode: 1 } {}`, {
+      path: "input.ts",
+      analyze: true,
+      semanticErrors: true,
+    });
+    expect(wildcard.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      "Import attribute values must be string literal expressions",
+    ]);
   });
 });

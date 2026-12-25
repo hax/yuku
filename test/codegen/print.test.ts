@@ -499,6 +499,19 @@ declare module "*.empty" with {} {}`;
   );
 });
 
+test("import attribute local recovery prints prior attributes and following statements", () => {
+  expect(gen(`import x from "m" with { type: "json", mode: 1 };\nimport y from "n";`)).toBe(
+    'import x from "m" with { type: "json" };\nimport y from "n";',
+  );
+  expect(gen(`declare module "*.css" with { type: "css", mode: 1 } { const x: number; }\ndeclare module "*.json" with { type: "json" };`))
+    .toBe(
+      'declare module "*.css" with { type: "css" } {\n  const x: number;\n}\ndeclare module "*.json" with { type: "json" };',
+    );
+  expect(gen(`import x from "m" assert { type: "json", mode: 1 };`)).toBe(
+    'import x from "m" with { type: "json" };',
+  );
+});
+
 test("a chain of any depth prints", () => {
   const chains: [ParseOptions["lang"], string][] = [
     ["js", `a${".b".repeat(100_000)}`],

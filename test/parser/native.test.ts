@@ -435,6 +435,34 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
       expect(agrees(`export default <X/>;`, { lang, analyze: true, semanticErrors: true })).toBeNull();
     }
   });
+
+  test("agrees with WebAssembly on import-attribute local recovery", () => {
+    const sources = [
+      `import x from "m" with { type: "json", mode: 1 };\nimport y from "n";`,
+      `import x from "m" with { type: "json", bad };\nimport y from "n";`,
+      `import x from "m" with { type: "json", mode: };\nimport y from "n";`,
+      `import x from "m" with { type: "json", type: "again", mode: 1 };\nimport y from "n";`,
+      `import x from "m" with { type: "json", mode: 1 /*tail*/ };\nimport y from "n";`,
+      `import x from "m" with { type: "json", mode /*c*/ : 1 };\nimport y from "n";`,
+      `import x from "m" with { type: "json", "\\u0074ype": 1 };\nimport y from "n";`,
+      `import x from "m" with { type: "json", \\u0069f: 1 };\nimport y from "n";`,
+      `import x from "m" with { type: "json", mode: 1, extra: "x" };\nimport y from "n";`,
+      `declare module "*.css" with { type: "css", mode: 1 } { const x: number; }\ndeclare module "*.json" with { type: "json" };`,
+      `declare module "*.less" with { type: "less", bad } { const y: number; }\ndeclare module "*.json" with { type: "json" };`,
+      `import x from "m" assert { type: "json", mode: 1 };\nimport y from "n";`,
+      `declare module "pkg" with { type: "css", mode: 1 } {}`,
+      `declare module "pkg" with { mode: 1 } {}`,
+      `import("dyn", { with: { type: "json", mode: 1 } });`,
+      `import open from "m" with { type: "json", mode: 1`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+  });
 });
 
 test("only runtimes with the node condition load an addon, each from its own package", () => {

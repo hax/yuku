@@ -1,0 +1,1490 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 1315,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ImportDeclaration",
+        "start": 0,
+        "end": 52,
+        "specifiers": [
+          {
+            "type": "ImportDefaultSpecifier",
+            "start": 7,
+            "end": 11,
+            "local": {
+              "type": "Identifier",
+              "start": 7,
+              "end": 11,
+              "name": "keep",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            }
+          }
+        ],
+        "source": {
+          "type": "Literal",
+          "start": 17,
+          "end": 20,
+          "value": "m",
+          "raw": "\"m\""
+        },
+        "attributes": [
+          {
+            "type": "ImportAttribute",
+            "start": 28,
+            "end": 40,
+            "key": {
+              "type": "Identifier",
+              "start": 28,
+              "end": 32,
+              "name": "type",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "value": {
+              "type": "Literal",
+              "start": 34,
+              "end": 40,
+              "value": "json",
+              "raw": "\"json\""
+            }
+          }
+        ],
+        "phase": null,
+        "importKind": "value"
+      },
+      {
+        "type": "ImportDeclaration",
+        "start": 53,
+        "end": 75,
+        "specifiers": [
+          {
+            "type": "ImportDefaultSpecifier",
+            "start": 60,
+            "end": 65,
+            "local": {
+              "type": "Identifier",
+              "start": 60,
+              "end": 65,
+              "name": "after",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            }
+          }
+        ],
+        "source": {
+          "type": "Literal",
+          "start": 71,
+          "end": 74,
+          "value": "n",
+          "raw": "\"n\""
+        },
+        "attributes": [],
+        "phase": null,
+        "importKind": "value"
+      },
+      {
+        "type": "ImportDeclaration",
+        "start": 77,
+        "end": 127,
+        "specifiers": [
+          {
+            "type": "ImportDefaultSpecifier",
+            "start": 84,
+            "end": 89,
+            "local": {
+              "type": "Identifier",
+              "start": 84,
+              "end": 89,
+              "name": "keep2",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            }
+          }
+        ],
+        "source": {
+          "type": "Literal",
+          "start": 95,
+          "end": 99,
+          "value": "m2",
+          "raw": "\"m2\""
+        },
+        "attributes": [
+          {
+            "type": "ImportAttribute",
+            "start": 107,
+            "end": 119,
+            "key": {
+              "type": "Identifier",
+              "start": 107,
+              "end": 111,
+              "name": "type",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "value": {
+              "type": "Literal",
+              "start": 113,
+              "end": 119,
+              "value": "json",
+              "raw": "\"json\""
+            }
+          }
+        ],
+        "phase": null,
+        "importKind": "value"
+      },
+      {
+        "type": "ImportDeclaration",
+        "start": 128,
+        "end": 152,
+        "specifiers": [
+          {
+            "type": "ImportDefaultSpecifier",
+            "start": 135,
+            "end": 141,
+            "local": {
+              "type": "Identifier",
+              "start": 135,
+              "end": 141,
+              "name": "after2",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            }
+          }
+        ],
+        "source": {
+          "type": "Literal",
+          "start": 147,
+          "end": 151,
+          "value": "n2",
+          "raw": "\"n2\""
+        },
+        "attributes": [],
+        "phase": null,
+        "importKind": "value"
+      },
+      {
+        "type": "ImportDeclaration",
+        "start": 154,
+        "end": 206,
+        "specifiers": [
+          {
+            "type": "ImportDefaultSpecifier",
+            "start": 161,
+            "end": 166,
+            "local": {
+              "type": "Identifier",
+              "start": 161,
+              "end": 166,
+              "name": "keep3",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            }
+          }
+        ],
+        "source": {
+          "type": "Literal",
+          "start": 172,
+          "end": 176,
+          "value": "m3",
+          "raw": "\"m3\""
+        },
+        "attributes": [
+          {
+            "type": "ImportAttribute",
+            "start": 184,
+            "end": 196,
+            "key": {
+              "type": "Identifier",
+              "start": 184,
+              "end": 188,
+              "name": "type",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "value": {
+              "type": "Literal",
+              "start": 190,
+              "end": 196,
+              "value": "json",
+              "raw": "\"json\""
+            }
+          }
+        ],
+        "phase": null,
+        "importKind": "value"
+      },
+      {
+        "type": "ImportDeclaration",
+        "start": 207,
+        "end": 231,
+        "specifiers": [
+          {
+            "type": "ImportDefaultSpecifier",
+            "start": 214,
+            "end": 220,
+            "local": {
+              "type": "Identifier",
+              "start": 214,
+              "end": 220,
+              "name": "after3",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            }
+          }
+        ],
+        "source": {
+          "type": "Literal",
+          "start": 226,
+          "end": 230,
+          "value": "n3",
+          "raw": "\"n3\""
+        },
+        "attributes": [],
+        "phase": null,
+        "importKind": "value"
+      },
+      {
+        "type": "ImportDeclaration",
+        "start": 233,
+        "end": 302,
+        "specifiers": [
+          {
+            "type": "ImportDefaultSpecifier",
+            "start": 240,
+            "end": 245,
+            "local": {
+              "type": "Identifier",
+              "start": 240,
+              "end": 245,
+              "name": "keep4",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            }
+          }
+        ],
+        "source": {
+          "type": "Literal",
+          "start": 251,
+          "end": 255,
+          "value": "m4",
+          "raw": "\"m4\""
+        },
+        "attributes": [
+          {
+            "type": "ImportAttribute",
+            "start": 263,
+            "end": 275,
+            "key": {
+              "type": "Identifier",
+              "start": 263,
+              "end": 267,
+              "name": "type",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "value": {
+              "type": "Literal",
+              "start": 269,
+              "end": 275,
+              "value": "json",
+              "raw": "\"json\""
+            }
+          },
+          {
+            "type": "ImportAttribute",
+            "start": 277,
+            "end": 290,
+            "key": {
+              "type": "Identifier",
+              "start": 277,
+              "end": 281,
+              "name": "type",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "value": {
+              "type": "Literal",
+              "start": 283,
+              "end": 290,
+              "value": "again",
+              "raw": "\"again\""
+            }
+          }
+        ],
+        "phase": null,
+        "importKind": "value"
+      },
+      {
+        "type": "ImportDeclaration",
+        "start": 303,
+        "end": 327,
+        "specifiers": [
+          {
+            "type": "ImportDefaultSpecifier",
+            "start": 310,
+            "end": 316,
+            "local": {
+              "type": "Identifier",
+              "start": 310,
+              "end": 316,
+              "name": "after4",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            }
+          }
+        ],
+        "source": {
+          "type": "Literal",
+          "start": 322,
+          "end": 326,
+          "value": "n4",
+          "raw": "\"n4\""
+        },
+        "attributes": [],
+        "phase": null,
+        "importKind": "value"
+      },
+      {
+        "type": "ImportDeclaration",
+        "start": 329,
+        "end": 392,
+        "specifiers": [
+          {
+            "type": "ImportDefaultSpecifier",
+            "start": 336,
+            "end": 341,
+            "local": {
+              "type": "Identifier",
+              "start": 336,
+              "end": 341,
+              "name": "keep5",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            }
+          }
+        ],
+        "source": {
+          "type": "Literal",
+          "start": 347,
+          "end": 351,
+          "value": "m5",
+          "raw": "\"m5\""
+        },
+        "attributes": [
+          {
+            "type": "ImportAttribute",
+            "start": 359,
+            "end": 371,
+            "key": {
+              "type": "Identifier",
+              "start": 359,
+              "end": 363,
+              "name": "type",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "value": {
+              "type": "Literal",
+              "start": 365,
+              "end": 371,
+              "value": "json",
+              "raw": "\"json\""
+            }
+          }
+        ],
+        "phase": null,
+        "importKind": "value"
+      },
+      {
+        "type": "ImportDeclaration",
+        "start": 393,
+        "end": 417,
+        "specifiers": [
+          {
+            "type": "ImportDefaultSpecifier",
+            "start": 400,
+            "end": 406,
+            "local": {
+              "type": "Identifier",
+              "start": 400,
+              "end": 406,
+              "name": "after5",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            }
+          }
+        ],
+        "source": {
+          "type": "Literal",
+          "start": 412,
+          "end": 416,
+          "value": "n5",
+          "raw": "\"n5\""
+        },
+        "attributes": [],
+        "phase": null,
+        "importKind": "value"
+      },
+      {
+        "type": "ImportDeclaration",
+        "start": 419,
+        "end": 480,
+        "specifiers": [
+          {
+            "type": "ImportDefaultSpecifier",
+            "start": 426,
+            "end": 431,
+            "local": {
+              "type": "Identifier",
+              "start": 426,
+              "end": 431,
+              "name": "keep6",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            }
+          }
+        ],
+        "source": {
+          "type": "Literal",
+          "start": 437,
+          "end": 441,
+          "value": "m6",
+          "raw": "\"m6\""
+        },
+        "attributes": [
+          {
+            "type": "ImportAttribute",
+            "start": 449,
+            "end": 461,
+            "key": {
+              "type": "Identifier",
+              "start": 449,
+              "end": 453,
+              "name": "type",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "value": {
+              "type": "Literal",
+              "start": 455,
+              "end": 461,
+              "value": "json",
+              "raw": "\"json\""
+            }
+          }
+        ],
+        "phase": null,
+        "importKind": "value"
+      },
+      {
+        "type": "ImportDeclaration",
+        "start": 481,
+        "end": 505,
+        "specifiers": [
+          {
+            "type": "ImportDefaultSpecifier",
+            "start": 488,
+            "end": 494,
+            "local": {
+              "type": "Identifier",
+              "start": 488,
+              "end": 494,
+              "name": "after6",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            }
+          }
+        ],
+        "source": {
+          "type": "Literal",
+          "start": 500,
+          "end": 504,
+          "value": "n6",
+          "raw": "\"n6\""
+        },
+        "attributes": [],
+        "phase": null,
+        "importKind": "value"
+      },
+      {
+        "type": "ImportDeclaration",
+        "start": 569,
+        "end": 593,
+        "specifiers": [
+          {
+            "type": "ImportDefaultSpecifier",
+            "start": 576,
+            "end": 582,
+            "local": {
+              "type": "Identifier",
+              "start": 576,
+              "end": 582,
+              "name": "after7",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            }
+          }
+        ],
+        "source": {
+          "type": "Literal",
+          "start": 588,
+          "end": 592,
+          "value": "n7",
+          "raw": "\"n7\""
+        },
+        "attributes": [],
+        "phase": null,
+        "importKind": "value"
+      },
+      {
+        "type": "ImportDeclaration",
+        "start": 653,
+        "end": 677,
+        "specifiers": [
+          {
+            "type": "ImportDefaultSpecifier",
+            "start": 660,
+            "end": 666,
+            "local": {
+              "type": "Identifier",
+              "start": 660,
+              "end": 666,
+              "name": "after8",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            }
+          }
+        ],
+        "source": {
+          "type": "Literal",
+          "start": 672,
+          "end": 676,
+          "value": "n8",
+          "raw": "\"n8\""
+        },
+        "attributes": [],
+        "phase": null,
+        "importKind": "value"
+      },
+      {
+        "type": "ImportDeclaration",
+        "start": 746,
+        "end": 770,
+        "specifiers": [
+          {
+            "type": "ImportDefaultSpecifier",
+            "start": 753,
+            "end": 759,
+            "local": {
+              "type": "Identifier",
+              "start": 753,
+              "end": 759,
+              "name": "after9",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            }
+          }
+        ],
+        "source": {
+          "type": "Literal",
+          "start": 765,
+          "end": 769,
+          "value": "n9",
+          "raw": "\"n9\""
+        },
+        "attributes": [],
+        "phase": null,
+        "importKind": "value"
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 772,
+        "end": 845,
+        "id": {
+          "type": "Literal",
+          "start": 787,
+          "end": 794,
+          "value": "*.css",
+          "raw": "\"*.css\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "attributes": [
+          {
+            "type": "ImportAttribute",
+            "start": 802,
+            "end": 813,
+            "key": {
+              "type": "Identifier",
+              "start": 802,
+              "end": 806,
+              "name": "type",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "value": {
+              "type": "Literal",
+              "start": 808,
+              "end": 813,
+              "value": "css",
+              "raw": "\"css\""
+            }
+          }
+        ],
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 825,
+          "end": 845,
+          "body": [
+            {
+              "type": "VariableDeclaration",
+              "start": 827,
+              "end": 843,
+              "kind": "const",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 833,
+                  "end": 842,
+                  "id": {
+                    "type": "Identifier",
+                    "start": 833,
+                    "end": 842,
+                    "name": "x",
+                    "decorators": [],
+                    "typeAnnotation": {
+                      "type": "TSTypeAnnotation",
+                      "start": 834,
+                      "end": 842,
+                      "typeAnnotation": {
+                        "type": "TSNumberKeyword",
+                        "start": 836,
+                        "end": 842
+                      }
+                    },
+                    "optional": false
+                  },
+                  "init": null,
+                  "definite": false
+                }
+              ],
+              "declare": false
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 846,
+        "end": 892,
+        "id": {
+          "type": "Literal",
+          "start": 861,
+          "end": 869,
+          "value": "*.json",
+          "raw": "\"*.json\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "attributes": [
+          {
+            "type": "ImportAttribute",
+            "start": 877,
+            "end": 889,
+            "key": {
+              "type": "Identifier",
+              "start": 877,
+              "end": 881,
+              "name": "type",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "value": {
+              "type": "Literal",
+              "start": 883,
+              "end": 889,
+              "value": "json",
+              "raw": "\"json\""
+            }
+          }
+        ]
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 894,
+        "end": 965,
+        "id": {
+          "type": "Literal",
+          "start": 909,
+          "end": 917,
+          "value": "*.less",
+          "raw": "\"*.less\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "attributes": [
+          {
+            "type": "ImportAttribute",
+            "start": 925,
+            "end": 937,
+            "key": {
+              "type": "Identifier",
+              "start": 925,
+              "end": 929,
+              "name": "type",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "value": {
+              "type": "Literal",
+              "start": 931,
+              "end": 937,
+              "value": "less",
+              "raw": "\"less\""
+            }
+          }
+        ],
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 945,
+          "end": 965,
+          "body": [
+            {
+              "type": "VariableDeclaration",
+              "start": 947,
+              "end": 963,
+              "kind": "const",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 953,
+                  "end": 962,
+                  "id": {
+                    "type": "Identifier",
+                    "start": 953,
+                    "end": 962,
+                    "name": "y",
+                    "decorators": [],
+                    "typeAnnotation": {
+                      "type": "TSTypeAnnotation",
+                      "start": 954,
+                      "end": 962,
+                      "typeAnnotation": {
+                        "type": "TSNumberKeyword",
+                        "start": 956,
+                        "end": 962
+                      }
+                    },
+                    "optional": false
+                  },
+                  "init": null,
+                  "definite": false
+                }
+              ],
+              "declare": false
+            }
+          ]
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 966,
+        "end": 1013,
+        "id": {
+          "type": "Literal",
+          "start": 981,
+          "end": 990,
+          "value": "*.json2",
+          "raw": "\"*.json2\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "attributes": [
+          {
+            "type": "ImportAttribute",
+            "start": 998,
+            "end": 1010,
+            "key": {
+              "type": "Identifier",
+              "start": 998,
+              "end": 1002,
+              "name": "type",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "value": {
+              "type": "Literal",
+              "start": 1004,
+              "end": 1010,
+              "value": "json",
+              "raw": "\"json\""
+            }
+          }
+        ]
+      },
+      {
+        "type": "ImportDeclaration",
+        "start": 1015,
+        "end": 1076,
+        "specifiers": [
+          {
+            "type": "ImportDefaultSpecifier",
+            "start": 1022,
+            "end": 1028,
+            "local": {
+              "type": "Identifier",
+              "start": 1022,
+              "end": 1028,
+              "name": "legacy",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            }
+          }
+        ],
+        "source": {
+          "type": "Literal",
+          "start": 1034,
+          "end": 1042,
+          "value": "legacy",
+          "raw": "\"legacy\""
+        },
+        "attributes": [
+          {
+            "type": "ImportAttribute",
+            "start": 1052,
+            "end": 1064,
+            "key": {
+              "type": "Identifier",
+              "start": 1052,
+              "end": 1056,
+              "name": "type",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "value": {
+              "type": "Literal",
+              "start": 1058,
+              "end": 1064,
+              "value": "json",
+              "raw": "\"json\""
+            }
+          }
+        ],
+        "phase": null,
+        "importKind": "value"
+      },
+      {
+        "type": "ImportDeclaration",
+        "start": 1077,
+        "end": 1111,
+        "specifiers": [
+          {
+            "type": "ImportDefaultSpecifier",
+            "start": 1084,
+            "end": 1095,
+            "local": {
+              "type": "Identifier",
+              "start": 1084,
+              "end": 1095,
+              "name": "afterLegacy",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            }
+          }
+        ],
+        "source": {
+          "type": "Literal",
+          "start": 1101,
+          "end": 1110,
+          "value": "legacy2",
+          "raw": "\"legacy2\""
+        },
+        "attributes": [],
+        "phase": null,
+        "importKind": "value"
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 1113,
+        "end": 1166,
+        "id": {
+          "type": "Literal",
+          "start": 1128,
+          "end": 1133,
+          "value": "pkg",
+          "raw": "\"pkg\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "attributes": [
+          {
+            "type": "ImportAttribute",
+            "start": 1141,
+            "end": 1152,
+            "key": {
+              "type": "Identifier",
+              "start": 1141,
+              "end": 1145,
+              "name": "type",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "value": {
+              "type": "Literal",
+              "start": 1147,
+              "end": 1152,
+              "value": "css",
+              "raw": "\"css\""
+            }
+          }
+        ],
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 1164,
+          "end": 1166,
+          "body": []
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 1167,
+        "end": 1208,
+        "id": {
+          "type": "Literal",
+          "start": 1182,
+          "end": 1188,
+          "value": "pkg2",
+          "raw": "\"pkg2\""
+        },
+        "kind": "module",
+        "declare": true,
+        "global": false,
+        "attributes": [],
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 1206,
+          "end": 1208,
+          "body": []
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 1210,
+        "end": 1261,
+        "expression": {
+          "type": "ImportExpression",
+          "start": 1210,
+          "end": 1260,
+          "source": {
+            "type": "Literal",
+            "start": 1217,
+            "end": 1222,
+            "value": "dyn",
+            "raw": "\"dyn\""
+          },
+          "options": {
+            "type": "ObjectExpression",
+            "start": 1224,
+            "end": 1259,
+            "properties": [
+              {
+                "type": "Property",
+                "start": 1226,
+                "end": 1257,
+                "key": {
+                  "type": "Identifier",
+                  "start": 1226,
+                  "end": 1230,
+                  "name": "with",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "value": {
+                  "type": "ObjectExpression",
+                  "start": 1232,
+                  "end": 1257,
+                  "properties": [
+                    {
+                      "type": "Property",
+                      "start": 1234,
+                      "end": 1246,
+                      "key": {
+                        "type": "Identifier",
+                        "start": 1234,
+                        "end": 1238,
+                        "name": "type",
+                        "decorators": [],
+                        "optional": false,
+                        "typeAnnotation": null
+                      },
+                      "value": {
+                        "type": "Literal",
+                        "start": 1240,
+                        "end": 1246,
+                        "value": "json",
+                        "raw": "\"json\""
+                      },
+                      "kind": "init",
+                      "method": false,
+                      "shorthand": false,
+                      "computed": false,
+                      "optional": false
+                    },
+                    {
+                      "type": "Property",
+                      "start": 1248,
+                      "end": 1255,
+                      "key": {
+                        "type": "Identifier",
+                        "start": 1248,
+                        "end": 1252,
+                        "name": "mode",
+                        "decorators": [],
+                        "optional": false,
+                        "typeAnnotation": null
+                      },
+                      "value": {
+                        "type": "Literal",
+                        "start": 1254,
+                        "end": 1255,
+                        "value": 1,
+                        "raw": "1"
+                      },
+                      "kind": "init",
+                      "method": false,
+                      "shorthand": false,
+                      "computed": false,
+                      "optional": false
+                    }
+                  ]
+                },
+                "kind": "init",
+                "method": false,
+                "shorthand": false,
+                "computed": false,
+                "optional": false
+              }
+            ]
+          },
+          "phase": null
+        },
+        "directive": null
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Block",
+      "value": "tail",
+      "start": 381,
+      "end": 389
+    },
+    {
+      "type": "Block",
+      "value": "c",
+      "start": 468,
+      "end": 473
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Import attribute values must be string literal expressions",
+      "path": null,
+      "start": 48,
+      "end": 49,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an import declaration outside a module",
+      "path": null,
+      "start": 0,
+      "end": 52,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an import declaration outside a module",
+      "path": null,
+      "start": 53,
+      "end": 75,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected ':' after the import attribute key, but found '}'",
+      "path": null,
+      "start": 125,
+      "end": 126,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an import declaration outside a module",
+      "path": null,
+      "start": 77,
+      "end": 127,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an import declaration outside a module",
+      "path": null,
+      "start": 128,
+      "end": 152,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Import attribute values must be string literal expressions",
+      "path": null,
+      "start": 204,
+      "end": 205,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an import declaration outside a module",
+      "path": null,
+      "start": 154,
+      "end": 206,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an import declaration outside a module",
+      "path": null,
+      "start": 207,
+      "end": 231,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Import attribute values must be string literal expressions",
+      "path": null,
+      "start": 298,
+      "end": 299,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an import declaration outside a module",
+      "path": null,
+      "start": 233,
+      "end": 302,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an import declaration outside a module",
+      "path": null,
+      "start": 303,
+      "end": 327,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Import attribute values must be string literal expressions",
+      "path": null,
+      "start": 379,
+      "end": 380,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an import declaration outside a module",
+      "path": null,
+      "start": 329,
+      "end": 392,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an import declaration outside a module",
+      "path": null,
+      "start": 393,
+      "end": 417,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Import attribute values must be string literal expressions",
+      "path": null,
+      "start": 476,
+      "end": 477,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an import declaration outside a module",
+      "path": null,
+      "start": 419,
+      "end": 480,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an import declaration outside a module",
+      "path": null,
+      "start": 481,
+      "end": 505,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Import attribute values must be string literal expressions",
+      "path": null,
+      "start": 564,
+      "end": 565,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found '1'",
+      "path": null,
+      "start": 564,
+      "end": 565,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an import declaration outside a module",
+      "path": null,
+      "start": 569,
+      "end": 593,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Import attribute values must be string literal expressions",
+      "path": null,
+      "start": 648,
+      "end": 649,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found '1'",
+      "path": null,
+      "start": 648,
+      "end": 649,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an import declaration outside a module",
+      "path": null,
+      "start": 653,
+      "end": 677,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Import attribute values must be string literal expressions",
+      "path": null,
+      "start": 729,
+      "end": 730,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found '1'",
+      "path": null,
+      "start": 729,
+      "end": 730,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an import declaration outside a module",
+      "path": null,
+      "start": 746,
+      "end": 770,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Import attribute values must be string literal expressions",
+      "path": null,
+      "start": 821,
+      "end": 822,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected ':' after the import attribute key, but found '}'",
+      "path": null,
+      "start": 943,
+      "end": 944,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Import attribute values must be string literal expressions",
+      "path": null,
+      "start": 1072,
+      "end": 1073,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an import declaration outside a module",
+      "path": null,
+      "start": 1015,
+      "end": 1076,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an import declaration outside a module",
+      "path": null,
+      "start": 1077,
+      "end": 1111,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Import attribute values must be string literal expressions",
+      "path": null,
+      "start": 1160,
+      "end": 1161,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Import attribute values must be string literal expressions",
+      "path": null,
+      "start": 1202,
+      "end": 1203,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Import attribute values must be string literal expressions",
+      "path": null,
+      "start": 1313,
+      "end": 1314,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found '1'",
+      "path": null,
+      "start": 1313,
+      "end": 1314,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Duplicate import attribute 'type'",
+      "path": null,
+      "start": 277,
+      "end": 281,
+      "labels": [
+        {
+          "start": 263,
+          "end": 267,
+          "message": "first used here"
+        }
+      ],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "An ambient module declaration with import attributes must use a pattern name with an '*' character",
+      "path": null,
+      "start": 1128,
+      "end": 1133,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "An ambient module declaration with import attributes must use a pattern name with an '*' character",
+      "path": null,
+      "start": 1182,
+      "end": 1188,
+      "labels": [],
+      "help": null
+    }
+  ]
+}
