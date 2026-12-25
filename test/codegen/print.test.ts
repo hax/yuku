@@ -1141,3 +1141,17 @@ x: {
   });
   expect(print(built).code).toBe("break #x;\ncontinue #x;");
 });
+
+test("private module external names print # through detached AST", () => {
+  const source = `import { #p as local } from "m";
+export { local as #p };`;
+  const file = parse(source, { path: "input.ts" });
+  expect(print(file).code).toBe(source);
+  expect(print(structuredClone(file.program)).code).toBe(source);
+  const again = parse(print(structuredClone(file.program)).code, { path: "input.ts" });
+  expect(again.program.body[0]).toMatchObject({ type: "ImportDeclaration" });
+  expect((again.program.body[0] as any).specifiers[0].imported).toMatchObject({
+    type: "Identifier",
+    name: "#p",
+  });
+});

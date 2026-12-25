@@ -169,6 +169,42 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
     }
   });
 
+  test("agrees with WebAssembly on recovered private module external names", () => {
+    const sources = [
+      `import {#p as local} from "m";`,
+      `const local = 1; export {local as #p};`,
+      `export {local as #p} from "m";`,
+      `import {"#p" as local} from "m"; export {local as "#p"};`,
+      `import {#p} from "m";`,
+      `export {#p};`,
+      `export {#p as local};`,
+      `import {#p as #local} from "m";`,
+      `export {#local as #p};`,
+      `import {p as #local} from "m";`,
+      `export * as #p from "m";`,
+      `export type {local as #p} from "m";`,
+      `import type {#p as local} from "m";`,
+      `import {type #p as local} from "m";`,
+      `export {type as #p};`,
+      `import {#\\u0070 as local} from "m";`,
+      `export {local as #\\u0070};`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) {
+        expect(agrees(source, options)).toBeNull();
+        const native = parse(source, options);
+        const fallback = parse(source, { ...options, core });
+        expect(print(structuredClone(native.program)).code).toBe(
+          print(structuredClone(fallback.program)).code,
+        );
+      }
+    }
+  });
+
   test("agrees with WebAssembly on missing initializers through reanalysis and print", () => {
     const sources = [
       `let x = ;\nlet y = , z = 1;\nlet plain;`,

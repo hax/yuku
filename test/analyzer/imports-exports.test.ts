@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { parse } from "yuku";
 import { summary } from "./utils/summarize";
 
 describe("imports", () => {
@@ -309,5 +310,117 @@ describe("exports", () => {
       exports
         default → #0 type"
     `);
+  });
+});
+
+describe("private module external names", () => {
+  test("imported #p binds only its ordinary local alias", () => {
+    const file = parse(`import {#p as local} from "m";`, {
+      path: "input.ts",
+      analyze: true,
+      semanticErrors: true,
+    });
+    expect(file.diagnostics).toHaveLength(0);
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["local"]);
+    expect(file.references).toHaveLength(0);
+    expect(file.imports.map((entry) => [entry.kind, entry.name, entry.specifier])).toEqual([
+      ["named", "#p", "m"],
+    ]);
+    const specifier = (file.program.body[0] as any).specifiers[0];
+    expect(specifier.imported).toMatchObject({ type: "Identifier", name: "#p" });
+    expect(specifier.local).toMatchObject({ type: "Identifier", name: "local" });
+  });
+
+  test("exported #p is a module record name, not a local binding", () => {
+    const file = parse(`const local = 1; export {local as #p};`, {
+      path: "input.ts",
+      analyze: true,
+      semanticErrors: true,
+    });
+    expect(file.diagnostics).toHaveLength(0);
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["local"]);
+    expect(file.references.map((reference) => reference.name)).toEqual(["local"]);
+    expect(file.exports.map((entry) => [entry.kind, entry.name, entry.specifier])).toEqual([
+      ["named", "#p", null],
+    ]);
+    const specifier = (file.program.body[1] as any).specifiers[0];
+    expect(specifier.local).toMatchObject({ type: "Identifier", name: "local" });
+    expect(specifier.exported).toMatchObject({ type: "Identifier", name: "#p" });
+  });
+
+  test("re-exported #p has no local binding or reference", () => {
+    const file = parse(`export {local as #p} from "m";`, {
+      path: "input.ts",
+      analyze: true,
+      semanticErrors: true,
+    });
+    expect(file.diagnostics).toHaveLength(0);
+    expect(file.bindings).toHaveLength(0);
+    expect(file.references).toHaveLength(0);
+    expect(file.exports.map((entry) => [entry.kind, entry.name, entry.specifier])).toEqual([
+      ["reExport", "#p", "m"],
+    ]);
+  });
+
+  test("string literal module names remain distinct from private identifier names", () => {
+    const file = parse(`import {"#p" as local} from "m"; export {local as "#p"};`, {
+      path: "input.ts",
+      analyze: true,
+      semanticErrors: true,
+    });
+    expect(file.diagnostics).toHaveLength(0);
+    expect(file.imports.map((entry) => entry.name)).toEqual(["#p"]);
+    expect(file.exports.map((entry) => entry.name)).toEqual(["#p"]);
+    const importSpecifier = (file.program.body[0] as any).specifiers[0];
+    const exportSpecifier = (file.program.body[1] as any).specifiers[0];
+    expect(importSpecifier.imported.type).toBe("Literal");
+    expect(exportSpecifier.exported.type).toBe("Literal");
+  });
+
+  test("detached external-name edits reanalyze without a ghost binding", () => {
+    const file = parse(`import {p as local} from "m"; export {local as q};`, {
+      path: "input.ts",
+      analyze: true,
+      semanticErrors: true,
+    });
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["local"]);
+    const detached = structuredClone(file.program);
+    const importSpecifier = (detached.body[0] as any).specifiers[0];
+    const exportSpecifier = (detached.body[1] as any).specifiers[0];
+    importSpecifier.imported.name = "#p";
+    exportSpecifier.exported.name = "#p";
+    file.program.body[0] = detached.body[0]!;
+    file.program.body[1] = detached.body[1]!;
+    file.reanalyze();
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["local"]);
+    expect(file.references.map((reference) => reference.name)).toEqual(["local"]);
+    expect(file.imports.map((entry) => entry.name)).toEqual(["#p"]);
+    expect(file.exports.map((entry) => entry.name)).toEqual(["#p"]);
+  });
+
+  test("unadjudicated private module-name shapes remain parent failures", () => {
+    const cases = [
+      `import {#p} from "m";`,
+      `export {#p};`,
+      `export {#p as local};`,
+      `import {#p as #local} from "m";`,
+      `export {#local as #p};`,
+      `import {p as #local} from "m";`,
+      `export {#p as local} from "m";`,
+      `export * as #p from "m";`,
+      `export type {local as #p} from "m";`,
+      `import type {#p as local} from "m";`,
+      `import {type #p as local} from "m";`,
+      `export {type as #p};`,
+      `import {#\\u0070 as local} from "m";`,
+      `export {local as #\\u0070};`,
+    ];
+    for (const source of cases) {
+      const file = parse(source, { path: "input.ts", analyze: true, semanticErrors: true });
+      expect(file.program.body).toHaveLength(0);
+      expect(file.bindings).toHaveLength(0);
+      expect(file.imports).toHaveLength(0);
+      expect(file.exports).toHaveLength(0);
+    }
   });
 });

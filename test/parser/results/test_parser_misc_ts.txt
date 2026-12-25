@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       144/144 (100.00%)
+Passed:       145/145 (100.00%)
 Failed:       0
-AST mismatch: 0/144
+AST mismatch: 0/145
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -572,6 +572,14 @@ error: Duplicate private name '#f'
 16 |   static #f() {}
    |   ^^^^^^^^^^^^^^
 17 |   #g(): void;
+   |
+
+✓ test/parser/misc/ts/private-module-export-name.ts
+error: Cannot use an import declaration outside a module
+   |
+ 1 | import {#p as local} from "m";
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ 2 | export {local as #p};
    |
 
 ✓ test/parser/misc/ts/redeclare-error-ambient.ts
