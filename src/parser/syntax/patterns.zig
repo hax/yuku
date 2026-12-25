@@ -7,24 +7,38 @@ const literals = @import("literals.zig");
 const ts = @import("ts/types.zig");
 
 pub inline fn parseBindingPattern(parser: *Parser) Error!?ast.NodeIndex {
+    return parseBindingPatternImpl(parser, false);
+}
+
+pub inline fn parseVariableBindingPattern(parser: *Parser) Error!?ast.NodeIndex {
+    return parseBindingPatternImpl(parser, true);
+}
+
+fn parseBindingPatternImpl(
+    parser: *Parser,
+    allow_private_binding_key: bool,
+) Error!?ast.NodeIndex {
     try parser.descend();
     defer parser.ascend();
     if (parser.current_token.tag.isIdentifierLike()) {
         return literals.parseBindingIdentifier(parser);
     }
-    return parseDestructuringPattern(parser);
+    return parseDestructuringPattern(parser, allow_private_binding_key);
 }
 
-fn parseDestructuringPattern(parser: *Parser) Error!?ast.NodeIndex {
+fn parseDestructuringPattern(
+    parser: *Parser,
+    allow_private_binding_key: bool,
+) Error!?ast.NodeIndex {
     switch (parser.current_token.tag) {
         .left_bracket => {
-            const literal = try grammar.parseBracketed(parser, .array) orelse return null;
+            const literal = try grammar.parseBracketed(parser, .array, false) orelse return null;
             const span = literal.span();
             const pattern = try grammar.arrayToPattern(parser, literal.elements, span, .binding);
             return try parser.tree.addNode(.{ .array_pattern = pattern }, span);
         },
         .left_brace => {
-            const literal = try grammar.parseBracketed(parser, .object) orelse return null;
+            const literal = try grammar.parseBracketed(parser, .object, allow_private_binding_key) orelse return null;
             const span = literal.span();
             const pattern = try grammar.objectToPattern(parser, literal.elements, span, .binding);
             return try parser.tree.addNode(.{ .object_pattern = pattern }, span);

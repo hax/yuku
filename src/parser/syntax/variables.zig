@@ -69,7 +69,7 @@ pub fn parseVariableDeclarator(
     context: DeclaratorContext,
 ) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
-    var id = try patterns.parseBindingPattern(parser) orelse return null;
+    var id = try patterns.parseVariableBindingPattern(parser) orelse return null;
     const id_span = parser.tree.span(id);
 
     var definite = false;

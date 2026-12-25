@@ -314,7 +314,7 @@ fn reportStrayPrivateIdentifier(parser: *Parser, node: ast.NodeIndex) Error!void
 }
 
 fn parseParenthesizedExpression(parser: *Parser) Error!?ast.NodeIndex {
-    const cover = try grammar.parseBracketed(parser, .parenthesized) orelse return null;
+    const cover = try grammar.parseBracketed(parser, .parenthesized, false) orelse return null;
     return parenthesized.coverToParenthesizedExpression(parser, cover);
 }
 
@@ -342,7 +342,7 @@ fn parseParenthesizedOrArrowFunction(
         }
     }
 
-    const cover = try grammar.parseBracketed(parser, .parenthesized) orelse return null;
+    const cover = try grammar.parseBracketed(parser, .parenthesized, false) orelse return null;
 
     // ts arrows all went through the tristate above, a stray `:` belongs to the outer context
     if (isArrowNext(parser, precedence)) {
@@ -406,7 +406,7 @@ fn parseAsyncFunctionOrArrow(
         const await_identifier_recovery = parser.context.await and
             !parser.context.await_operator;
         const head = parser.checkpoint();
-        const cover = try grammar.parseBracketed(parser, .parenthesized) orelse {
+        const cover = try grammar.parseBracketed(parser, .parenthesized, false) orelse {
             // 冷路径：只有本次试读自己报告撞上 R03 冲突，才按箭头头重读报真错；
             // 其余读不完的头维持平常失败通路。
             if (head_await_conflict and await_identifier_recovery) {
@@ -464,7 +464,7 @@ fn parseAsyncFunctionOrArrow(
             var is_async_head = false;
             const type_arguments = try ts.tryParseTypeArgumentsInExpression(parser, false);
             if (type_arguments != .null and parser.at(.left_paren)) {
-                const cover = try grammar.parseBracketed(parser, .parenthesized);
+                const cover = try grammar.parseBracketed(parser, .parenthesized, false);
                 is_async_head = cover == null or isArrowNext(parser, precedence);
             }
             parser.rewind(head);
@@ -998,7 +998,7 @@ pub fn isSimpleAssignmentTarget(parser: *Parser, index: ast.NodeIndex) bool {
 }
 
 pub fn parseArrayExpression(parser: *Parser) Error!?ast.NodeIndex {
-    const array = try grammar.parseBracketed(parser, .array) orelse return null;
+    const array = try grammar.parseBracketed(parser, .array, false) orelse return null;
     return try parser.finish(array.start, .{ .array_expression = .{ .elements = array.elements } });
 }
 
