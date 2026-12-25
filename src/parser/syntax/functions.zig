@@ -61,7 +61,9 @@ pub fn parseFunction(
 
     const is_ts = parser.tree.isTs();
     const type_parameters: ast.NodeIndex = if (is_ts) try ts.parseTypeParameters(parser) else .null;
-    const params = try parseFormalParameters(parser, .formal_parameters, false) orelse return null;
+    var recovery: ?RestCommaRecovery = null;
+    const params = try parseFormalParameters(parser, .formal_parameters, false, &recovery) orelse
+        return null;
     const params_end = parser.tree.span(params).end;
 
     var return_type: ast.NodeIndex = .null;
@@ -81,10 +83,17 @@ pub fn parseFunction(
     }
 
     const presence: BodyPresence = if (!is_ts or is_function_expression) .required else .optional;
-    const body: ast.NodeIndex = if (is_ambient_declaration)
-        .null
-    else
-        try parseFunctionBody(parser, presence) orelse .null;
+    var body_diag_start: usize = 0;
+    if (recovery != null) body_diag_start = parser.diagnostics.items.len;
+    var body: ast.NodeIndex = .null;
+    if (!is_ambient_declaration) {
+        if (try parseFunctionBody(parser, presence)) |parsed| {
+            body = parsed;
+        } else if (recovery) |r| {
+            return failRestCommaRecovery(parser, r, body_diag_start);
+        }
+    }
+    if (recovery) |r| try reportRestCommaRecovery(parser, r);
 
     const end = if (body != .null)
         parser.tree.span(body).end
@@ -141,11 +150,39 @@ fn parseBlockFunctionBody(parser: *Parser) Error!?ast.NodeIndex {
     return try parser.finish(start, .{ .function_body = .{ .body = body } });
 }
 
+pub const RestCommaRecovery = struct {
+    comma_span: ast.Span,
+    fallback_span: ast.Span,
+};
+
+pub fn reportRestCommaRecovery(parser: *Parser, recovery: RestCommaRecovery) Error!void {
+    try parser.report(
+        recovery.comma_span,
+        "A rest parameter cannot have a trailing comma",
+        .{ .help = "Remove the trailing comma" },
+    );
+}
+
+pub fn failRestCommaRecovery(
+    parser: *Parser,
+    recovery: RestCommaRecovery,
+    diagnostics_before_body: usize,
+) Error!?ast.NodeIndex {
+    parser.diagnostics.shrinkRetainingCapacity(diagnostics_before_body);
+    return parser.fail(
+        recovery.fallback_span,
+        "A rest parameter cannot have a trailing comma",
+        .{ .help = "Remove the trailing comma" },
+    );
+}
+
 pub fn parseFormalParameters(
     parser: *Parser,
     kind: ast.FormalParameterKind,
     allow_parameter_properties: bool,
+    recovery: ?*?RestCommaRecovery,
 ) Error!?ast.NodeIndex {
+    if (recovery) |r| r.* = null;
     const is_ts = parser.tree.isTs();
     const start = parser.current_token.span.start;
     if (!try parser.expect(.left_paren, "Expected '(' to start the parameter list", null)) {
@@ -155,6 +192,8 @@ pub fn parseFormalParameters(
     const items = parser.list();
     defer items.deinit();
     var rest: ast.NodeIndex = .null;
+    const diagnostics_before = parser.diagnostics.items.len;
+    const cover_init_names_before = parser.state.cover_init_names;
 
     while (!parser.at(.right_paren) and !parser.at(.eof)) {
         const param_start = parser.current_token.span.start;
@@ -170,22 +209,54 @@ pub fn parseFormalParameters(
 
             if (parser.at(.comma) and rest != .null) {
                 const is_trailing = parser.peekAhead().tag == .right_paren;
+                const comma_span = parser.current_token.span;
                 // tsc allows `(...rest,)` in ambient contexts only
                 const span: ast.Span = .{
                     .start = parser.tree.span(rest).start,
-                    .end = parser.current_token.span.end,
+                    .end = comma_span.end,
                 };
-                if (!is_trailing or !parser.ts_context.ambient) return parser.fail(
+                if (!is_trailing) return parser.fail(
                     span,
-                    if (is_trailing)
-                        "A rest parameter cannot have a trailing comma"
-                    else
-                        "A rest parameter must be last in a parameter list",
-                    .{ .help = if (is_trailing)
-                        "Remove the trailing comma"
-                    else
-                        "Move the rest parameter to the end" },
+                    "A rest parameter must be last in a parameter list",
+                    .{ .help = "Move the rest parameter to the end" },
                 );
+                var can_recover_kind = false;
+                if (recovery != null) {
+                    switch (kind) {
+                        .formal_parameters, .unique_formal_parameters => {
+                            can_recover_kind = parser.peekSecond().tag == .left_brace;
+                        },
+                        .arrow_formal_parameters => {
+                            var peek = parser.beginPeek();
+                            defer peek.end();
+                            _ = peek.next();
+                            const arrow = peek.next();
+                            if (arrow.tag == .arrow and !arrow.hasLineTerminatorBefore()) {
+                                can_recover_kind = expressions.isStartOfExpression(peek.next().tag);
+                            }
+                        },
+                        .signature => {},
+                    }
+                }
+                if (!parser.ts_context.ambient) {
+                    const rest_argument = parser.tree.data(rest).binding_rest_element.argument;
+                    // 只在 rest 是直接 binding identifier、参数解析没有新增诊断、
+                    // 本段没有留下 cover-init pending，且 owner 能确认有 body 或
+                    // 已确认的 arrow body 时记录 recovery；实际报告延迟到 owner
+                    // body 成功后，body 失败则按父版 fail。解构、非法 target、
+                    // 前置错误和 signature 保持父版 fail。
+                    if (can_recover_kind and
+                        parser.diagnostics.items.len == diagnostics_before and
+                        parser.state.cover_init_names == cover_init_names_before and
+                        parser.tree.data(rest_argument) == .binding_identifier)
+                    {
+                        recovery.?.* = .{ .comma_span = comma_span, .fallback_span = span };
+                    } else return parser.fail(
+                        span,
+                        "A rest parameter cannot have a trailing comma",
+                        .{ .help = "Remove the trailing comma" },
+                    );
+                }
             }
         } else {
             const param = try parseFormalParameter(

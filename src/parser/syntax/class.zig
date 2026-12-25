@@ -434,10 +434,12 @@ fn parseMethodDefinition(
         .{ .help = "Declare the type parameters on the class instead" },
     );
 
+    var recovery: ?functions.RestCommaRecovery = null;
     const params = try functions.parseFormalParameters(
         parser,
         .unique_formal_parameters,
         kind == .constructor,
+        if (modifiers.abstract) null else &recovery,
     ) orelse return null;
     _ = try functions.checkAccessorArity(parser, kind, params);
 
@@ -448,7 +450,13 @@ fn parseMethodDefinition(
         end = parser.tree.span(return_type).end;
     }
 
-    const body = try functions.parseFunctionBody(parser, .optional) orelse return null;
+    var body_diag_start: usize = 0;
+    if (recovery != null) body_diag_start = parser.diagnostics.items.len;
+    const body = try functions.parseFunctionBody(parser, .optional) orelse {
+        if (recovery) |r| return functions.failRestCommaRecovery(parser, r, body_diag_start);
+        return null;
+    };
+    if (recovery) |r| try functions.reportRestCommaRecovery(parser, r);
     if (body != .null) {
         end = parser.tree.span(body).end;
         // an abstract constructor is already reported as a misplaced modifier

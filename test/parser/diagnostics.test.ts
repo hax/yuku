@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { Core, parse, type ParseOptions } from "yuku";
+import { Core, parse, print, type ParseOptions } from "yuku";
 
 const script: ParseOptions = { sourceType: "script" };
 
@@ -222,6 +222,600 @@ describe("await operand recovery", () => {
         source.indexOf("await"),
         source.indexOf("await") + 5,
       ]);
+    }
+  });
+});
+
+describe("rest parameter trailing comma recovery", () => {
+  const commaAfterRest = (source: string) => {
+    const rest = source.indexOf("...xs");
+    return source.indexOf(",", rest);
+  };
+  const coverInitMessage =
+    "An '=' can only follow a property name when the containing object literal is part of a destructuring pattern";
+
+  test("keeps TS and JS functions, their bodies, outer code, and bindings", () => {
+    for (const lang of ["js", "ts"] as const) {
+      const source =
+        lang === "ts"
+          ? 'function f(a = "😀", ...xs: number[],) { return xs; }\nafter();'
+          : 'function f(a = "😀", ...xs,) { return xs; }\nafter();';
+      const file = parse(source, { lang, analyze: true });
+      const comma = commaAfterRest(source);
+      expect(file.diagnostics.map((d) => [d.start, d.end, d.message]), lang).toEqual([
+        [comma, comma + 1, "A rest parameter cannot have a trailing comma"],
+      ]);
+      expect(file.program.body.map((node) => node.type), lang).toEqual([
+        "FunctionDeclaration",
+        "ExpressionStatement",
+      ]);
+      const fn = file.program.body[0] as any;
+      expect(fn.body.body.map((node: any) => node.type), lang).toEqual(["ReturnStatement"]);
+      expect(fn.params.map((param: any) => param.type), lang).toEqual([
+        "AssignmentPattern",
+        "RestElement",
+      ]);
+      expect(file.bindings.map((binding) => binding.name), lang).toEqual(["f", "a", "xs"]);
+      expect(
+        file.references.find((reference) => reference.name === "xs")?.binding?.name,
+        lang,
+      ).toBe("xs");
+    }
+  });
+
+  test("anchors the comma through astral text, comments, newlines, and tokens on or off", () => {
+    for (const lang of ["js", "ts"] as const) {
+      const source =
+        lang === "ts"
+          ? 'const f = (a: "😀", ...xs: number[], // trailing\n) => xs;\nafter();'
+          : 'const f = (a = "😀", ...xs, // trailing\n) => xs;\nafter();';
+      const comma = commaAfterRest(source);
+      for (const tokens of [false, true] as const) {
+        const file = parse(source, { lang, tokens });
+        expect(
+          file.diagnostics.map((d) => [d.start, d.end, d.message]),
+          `${lang} tokens=${tokens}`,
+        ).toEqual([[comma, comma + 1, "A rest parameter cannot have a trailing comma"]]);
+        expect(
+          file.comments.map((comment) => comment.value),
+          `${lang} tokens=${tokens}`,
+        ).toEqual([" trailing"]);
+        expect(file.program.body, `${lang} tokens=${tokens}`).toHaveLength(2);
+        expect(
+          (file.program.body[0] as any).declarations[0].init.type,
+          `${lang} tokens=${tokens}`,
+        ).toBe("ArrowFunctionExpression");
+      }
+    }
+  });
+
+  test("keeps parent failures for non-last rest and non-arrow parentheses", () => {
+    const failures: [string, "js" | "ts", string, "rest" | "element" | "cover"][] = [
+      [
+        "function f(...xs, y) { return y; }",
+        "ts",
+        "A rest parameter must be last in a parameter list",
+        "rest",
+      ],
+      [
+        "function f(...xs, ...ys) {}",
+        "ts",
+        "A rest parameter must be last in a parameter list",
+        "rest",
+      ],
+      [
+        "function f(...xs, y,) { return y; }",
+        "ts",
+        "A rest parameter must be last in a parameter list",
+        "rest",
+      ],
+      [
+        "const f = (...xs, y) => y;",
+        "js",
+        "A rest parameter cannot have a trailing comma",
+        "element",
+      ],
+      [
+        "const f = (...xs, y, z) => z;",
+        "js",
+        "A rest parameter must be last in a parameter list",
+        "element",
+      ],
+      [
+        "const f = (...xs, ...ys) => ys;",
+        "js",
+        "A rest parameter cannot have a trailing comma",
+        "element",
+      ],
+      [
+        "const f = (...xs: number[], y: number) => y;",
+        "ts",
+        "A rest parameter must be last in a parameter list",
+        "rest",
+      ],
+      ["(...xs,);", "js", "A parenthesized expression cannot have a trailing comma", "cover"],
+      ["(...xs, y);", "js", "A parenthesized expression cannot have a trailing comma", "cover"],
+    ];
+    for (const [source, lang, message, kind] of failures) {
+      const file = parse(source, { lang });
+      const rest = source.indexOf("...xs");
+      const start = kind === "cover" ? source.indexOf("(") : rest;
+      const end =
+        kind === "cover"
+          ? source.lastIndexOf(")") + 1
+          : kind === "rest"
+            ? source.indexOf(",", rest) + 1
+            : rest + "...xs".length;
+      expect(file.program.body, source).toHaveLength(0);
+      expect(file.diagnostics.map((d) => [d.start, d.end, d.message]), source).toEqual([
+        [start, end, message],
+      ]);
+    }
+  });
+
+  test("keeps parent diagnostics for invalid rest targets, destructuring, and earlier errors", () => {
+    const cases: [string, "js" | "ts", [number, number, string][]][] = [
+      [
+        "const f = (...if,) => 1;",
+        "js",
+        [
+          [14, 16, "'if' is a reserved word and cannot be used as an identifier"],
+          [11, 16, "A rest parameter cannot have a trailing comma"],
+        ],
+      ],
+      [
+        "const f = (a = obj[], ...xs,) => xs;",
+        "js",
+        [
+          [19, 20, "Expected an expression, but found ']'"],
+          [22, 27, "A rest parameter cannot have a trailing comma"],
+        ],
+      ],
+      [
+        "const f = (1, ...xs,) => xs;",
+        "js",
+        [
+          [11, 12, "Binding patterns can only contain identifiers and nested patterns"],
+          [14, 19, "A rest parameter cannot have a trailing comma"],
+        ],
+      ],
+      [
+        "const f = (...1,) => 1;",
+        "js",
+        [
+          [14, 15, "Binding patterns can only contain identifiers and nested patterns"],
+          [11, 15, "A rest parameter cannot have a trailing comma"],
+        ],
+      ],
+      [
+        "const f = (...a = [],) => a;",
+        "js",
+        [
+          [11, 20, "A rest element cannot have an initializer"],
+          [11, 20, "A rest parameter cannot have a trailing comma"],
+        ],
+      ],
+      [
+        "const f = (...(a),) => a;",
+        "js",
+        [
+          [14, 17, "Parentheses are not allowed in binding patterns"],
+          [11, 17, "A rest parameter cannot have a trailing comma"],
+        ],
+      ],
+      [
+        "const f = (...a.b,) => a;",
+        "js",
+        [
+          [14, 17, "Member expressions are not allowed in binding patterns"],
+          [11, 17, "A rest parameter cannot have a trailing comma"],
+        ],
+      ],
+      [
+        "const f = (...[a],) => a;",
+        "js",
+        [[11, 17, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "const f = (...{a},) => a;",
+        "js",
+        [[11, 17, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "function f(...[a.b],) {}",
+        "ts",
+        [
+          [15, 18, "Member expressions are not allowed in binding patterns"],
+          [11, 20, "A rest parameter cannot have a trailing comma"],
+        ],
+      ],
+      [
+        "function f([a.b], ...xs,) {}",
+        "ts",
+        [
+          [12, 15, "Member expressions are not allowed in binding patterns"],
+          [18, 24, "A rest parameter cannot have a trailing comma"],
+        ],
+      ],
+      [
+        "function f(...[a],) {}",
+        "ts",
+        [[11, 18, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "function f(...{a},) {}",
+        "ts",
+        [[11, 18, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "function f(...1,) {}",
+        "ts",
+        [
+          [14, 15, "Expected an identifier or a destructuring pattern, but found '1'"],
+          [14, 15, "Expected ')' to close the parameter list, but found '1'"],
+        ],
+      ],
+      [
+        "function f(...a = [],) {}",
+        "ts",
+        [[16, 17, "Expected ')' to close the parameter list, but found '='"]],
+      ],
+    ];
+    for (const [source, lang, expected] of cases) {
+      const file = parse(source, { lang });
+      expect(file.program.body, source).toHaveLength(0);
+      expect(file.diagnostics.map((d) => [d.start, d.end, d.message]), source).toEqual(expected);
+    }
+  });
+
+  test("keeps parent behavior for deferred cover-initialized-name diagnostics", () => {
+    const source = "(a={x=1},...xs,)=>xs";
+    const file = parse(source, { lang: "js" });
+    expect(file.program.body, source).toHaveLength(0);
+    expect(file.diagnostics.map((d) => [d.start, d.end, d.message]), source).toEqual([
+      [9, 14, "A rest parameter cannot have a trailing comma"],
+      [
+        4,
+        7,
+        coverInitMessage,
+      ],
+    ]);
+  });
+
+  test("does not let a pending outer cover-init diagnostic suppress a later recoverable rest comma", () => {
+    const source = "({x=1});\nconst f = (...xs,) => xs;";
+    const file = parse(source, { lang: "js" });
+    const comma = commaAfterRest(source);
+    expect(file.diagnostics.map((d) => [d.start, d.end, d.message]), source).toEqual([
+      [comma, comma + 1, "A rest parameter cannot have a trailing comma"],
+      [
+        2,
+        5,
+        coverInitMessage,
+      ],
+    ]);
+    expect(file.program.body.map((node) => node.type), source).toEqual([
+      "ExpressionStatement",
+      "VariableDeclaration",
+    ]);
+  });
+
+  test("allows recovery after local destructuring defaults consume cover-init names", () => {
+    const source = "const f = ({x=1}, ...xs,) => xs;";
+    const file = parse(source, { lang: "js" });
+    const comma = commaAfterRest(source);
+    expect(file.diagnostics.map((d) => [d.start, d.end, d.message]), source).toEqual([
+      [comma, comma + 1, "A rest parameter cannot have a trailing comma"],
+    ]);
+    expect(file.program.body, source).toHaveLength(1);
+  });
+
+  test("keeps parent behavior for formal delayed cover-initialized-name diagnostics", () => {
+    const cases: [string, [number, number, string][], number][] = [
+      [
+        "function f(a={x=1},...xs,) {}",
+        [
+          [19, 25, "A rest parameter cannot have a trailing comma"],
+          [14, 17, coverInitMessage],
+        ],
+        0,
+      ],
+      ["function f(a={x=1},...xs) {}", [[14, 17, coverInitMessage]], 1],
+    ];
+    for (const [source, expected, body] of cases) {
+      const file = parse(source, { lang: "ts" });
+      expect(file.diagnostics.map((d) => [d.start, d.end, d.message]), source).toEqual(expected);
+      expect(file.program.body, source).toHaveLength(body);
+    }
+  });
+
+  test("does not let a pending outer cover-init diagnostic suppress a later formal rest comma", () => {
+    const source = "({x=1});\nfunction f(...xs,) {}";
+    const file = parse(source, { lang: "ts" });
+    const comma = commaAfterRest(source);
+    expect(file.diagnostics.map((d) => [d.start, d.end, d.message]), source).toEqual([
+      [comma, comma + 1, "A rest parameter cannot have a trailing comma"],
+      [2, 5, coverInitMessage],
+    ]);
+    expect(file.program.body.map((node) => node.type), source).toEqual([
+      "ExpressionStatement",
+      "FunctionDeclaration",
+    ]);
+  });
+
+  test("allows formal recovery after local destructuring defaults consume cover-init names", () => {
+    const source = "function f({x=1},...xs,) {}";
+    const file = parse(source, { lang: "ts" });
+    const comma = commaAfterRest(source);
+    expect(file.diagnostics.map((d) => [d.start, d.end, d.message]), source).toEqual([
+      [comma, comma + 1, "A rest parameter cannot have a trailing comma"],
+    ]);
+    expect(file.program.body, source).toHaveLength(1);
+  });
+
+  test("does not let an earlier diagnostic suppress a later recoverable rest comma", () => {
+    const cases = [
+      [
+        "js",
+        "const bad = ;\nconst f = (...xs,) => xs;",
+        ["VariableDeclaration", "VariableDeclaration"],
+      ],
+      [
+        "ts",
+        "const bad = ;\nfunction f(...xs,) { return xs; }",
+        ["VariableDeclaration", "FunctionDeclaration"],
+      ],
+    ] as const;
+    for (const [lang, source, body] of cases) {
+      const file = parse(source, { lang });
+      const firstSemicolon = source.indexOf(";");
+      const comma = commaAfterRest(source);
+      expect(file.diagnostics.map((d) => [d.start, d.end, d.message]), source).toEqual([
+        [firstSemicolon, firstSemicolon + 1, "Expected an expression, but found ';'"],
+        [comma, comma + 1, "A rest parameter cannot have a trailing comma"],
+      ]);
+      expect(file.program.body.map((node) => node.type), source).toEqual([...body]);
+    }
+  });
+
+  test("recovers confirmed TS/TSX arrow commas, including async and generic", () => {
+    const cases = [
+      ["const f = (...xs,) => xs;", "ts"],
+      ["const f = (...xs,) => xs;", "tsx"],
+      ["const f = async (...xs,) => xs;", "ts"],
+      ["const f = async (...xs,) => xs;", "tsx"],
+      ["const f = <T>(...xs,) => xs;", "ts"],
+      ["const f = <T,>(...xs,) => xs;", "tsx"],
+      ["const f = async (...xs: number[],) => xs;", "ts"],
+      ["const f = <T>(...xs: T[],) => xs;", "ts"],
+      ["const f = (...xs, /*\n*/) => xs;", "ts"],
+      ["const f = (...xs, // c\n) => xs;", "ts"],
+    ] as const;
+    for (const [source, lang] of cases) {
+      const file = parse(source, { lang });
+      const comma = commaAfterRest(source);
+      expect(file.diagnostics.map((d) => [d.start, d.end, d.message]), source).toEqual([
+        [comma, comma + 1, "A rest parameter cannot have a trailing comma"],
+      ]);
+      expect(file.program.body, source).toHaveLength(1);
+    }
+  });
+
+  test("recovers declared function and method lists", () => {
+    const cases = [
+      "const f = function (...xs,) {};",
+      "class C { m(...xs,) {} }",
+      "const o = { m(...xs,) {} };",
+    ];
+    for (const source of cases) {
+      const file = parse(source, { lang: "ts" });
+      const comma = commaAfterRest(source);
+      expect(file.diagnostics.map((d) => [d.start, d.end, d.message]), source).toEqual([
+        [comma, comma + 1, "A rest parameter cannot have a trailing comma"],
+      ]);
+      expect(file.program.body, source).toHaveLength(1);
+    }
+  });
+
+  test("keeps parent failures for unconfirmed TS arrows, incomplete lists, and return types", () => {
+    const cases: [string, [number, number, string][]][] = [
+      [
+        "const f = (...xs,)\n=> xs;",
+        [[11, 17, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "const f = (...xs,) /*\n*/ => xs;",
+        [[11, 17, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "const f = (...xs: number[],);",
+        [[11, 27, "A rest parameter cannot have a trailing comma"]],
+      ],
+      ["const f = (...xs,);", [[11, 17, "A rest parameter cannot have a trailing comma"]]],
+      [
+        "const f = (...xs,): number => 1;",
+        [[11, 17, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "const f = async (...xs,): Promise<number> => 1;",
+        [[24, 25, "Expected ';' after the statement, but found ':'"]],
+      ],
+      [
+        "const f = <T>(...xs,): T => xs;",
+        [[13, 21, "A parenthesized expression cannot have a trailing comma"]],
+      ],
+      [
+        "const f = async (...xs: number[],): Promise<number> => 1;",
+        [[22, 23, "Expected an expression, but found ':'"]],
+      ],
+      [
+        "const f = <T>(...xs: T[],): T => xs;",
+        [[19, 20, "Expected an expression, but found ':'"]],
+      ],
+      [
+        "const f = (...xs,",
+        [[11, 17, "A rest parameter must be last in a parameter list"]],
+      ],
+    ];
+    for (const [source, expected] of cases) {
+      const file = parse(source, { lang: "ts", analyze: true });
+      expect(file.program.body, source).toHaveLength(0);
+      expect(file.diagnostics.map((d) => [d.start, d.end, d.message]), source).toEqual(expected);
+      expect(file.bindings, source).toEqual([]);
+      expect(file.scopes.map((scope) => scope.kind), source).toEqual(["global", "module"]);
+    }
+  });
+
+  test("keeps parent failures for signature parameter lists", () => {
+    const cases: [string, [number, number, string][]][] = [
+      [
+        "type F = (...xs: number[],) => void;",
+        [[10, 26, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "interface I { m(...xs: number[],): void; }",
+        [[16, 32, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "interface I { (...xs: number[],): void; }",
+        [[15, 31, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "type C = new (...xs: number[],) => object;",
+        [[14, 30, "A rest parameter cannot have a trailing comma"]],
+      ],
+    ];
+    for (const [source, expected] of cases) {
+      const file = parse(source, { lang: "ts", analyze: true });
+      expect(file.program.body, source).toHaveLength(0);
+      expect(file.diagnostics.map((d) => [d.start, d.end, d.message]), source).toEqual(expected);
+      expect(file.bindings, source).toEqual([]);
+      expect(file.scopes.map((scope) => scope.kind), source).toEqual(["global", "module"]);
+    }
+  });
+
+  test("keeps parent behavior for bodyless, unclosed, and invalid-body rest lists", () => {
+    const cases: [string, "js" | "ts", [number, number, string][]][] = [
+      [
+        "function f(...xs,); after();",
+        "js",
+        [[11, 17, "A rest parameter cannot have a trailing comma"]],
+      ],
+      ["function f(...xs,)", "js", [[11, 17, "A rest parameter cannot have a trailing comma"]]],
+      ["function f(...xs,) {", "js", [[11, 17, "A rest parameter cannot have a trailing comma"]]],
+      [
+        "const f = function (...xs,); after();",
+        "js",
+        [[20, 26, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "const f = function (...xs,)",
+        "js",
+        [[20, 26, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "const f = function (...xs,) {",
+        "js",
+        [[20, 26, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "class C { m(...xs,); }",
+        "ts",
+        [[12, 18, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "abstract class C { abstract m(...xs,); }",
+        "ts",
+        [[30, 36, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "abstract class C { abstract m(...xs,) {} }",
+        "ts",
+        [[30, 36, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "function f(...xs,): number {}",
+        "ts",
+        [[11, 17, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "function f(...xs,): number;",
+        "ts",
+        [[11, 17, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "class C { m(...xs,) }",
+        "js",
+        [[12, 18, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "const o = { m(...xs,) };",
+        "js",
+        [[14, 20, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "const f = (...xs,) => ;",
+        "ts",
+        [[11, 17, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "const f = (...xs,) => ;",
+        "js",
+        [[11, 16, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "const f = (...xs,) => {",
+        "ts",
+        [[11, 17, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "const f = (...xs,) => {",
+        "js",
+        [[11, 16, "A rest parameter cannot have a trailing comma"]],
+      ],
+      [
+        "const f = async (...xs,) => ;",
+        "ts",
+        [[17, 23, "A rest parameter cannot have a trailing comma"]],
+      ],
+    ];
+    for (const [source, lang, expected] of cases) {
+      const file = parse(source, { lang, analyze: true });
+      expect(file.diagnostics.map((d) => [d.start, d.end, d.message]), source).toEqual(expected);
+      expect(file.program.body, source).toHaveLength(0);
+      expect(file.bindings, source).toEqual([]);
+      expect(file.scopes.map((scope) => scope.kind), source).toEqual(["global", "module"]);
+      expect(print(file).code, source).toBe("");
+    }
+  });
+
+  test("keeps ambient rest trailing commas valid", () => {
+    for (const source of [
+      "declare function f(...xs: string[],): void;",
+      "declare const f: (...xs: number[],) => void;",
+    ]) {
+      const file = parse(source, { lang: "ts" });
+      expect(file.diagnostics, source).toEqual([]);
+      expect(file.program.body, source).toHaveLength(1);
+    }
+  });
+
+  test("#96 drops the rejected comma when printing and reparses clean", () => {
+    const cases = [
+      ["js", "function f(...xs,) { return xs; }", "function f(...xs) {\n  return xs;\n}"],
+      [
+        "ts",
+        "function f(...xs: number[],) { return xs; }",
+        "function f(...xs: number[]) {\n  return xs;\n}",
+      ],
+      ["js", "const f = (...xs,) => xs;", "const f = (...xs) => xs;"],
+    ] as const;
+    for (const [lang, source, expected] of cases) {
+      const file = parse(source, { lang });
+      expect(file.diagnostics, source).toHaveLength(1);
+      const printed = print(file);
+      expect(printed.code, source).toBe(expected);
+      expect(parse(printed.code, { lang }).diagnostics, source).toEqual([]);
     }
   });
 });

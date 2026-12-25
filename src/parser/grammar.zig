@@ -11,10 +11,21 @@ pub const Bracketed = struct {
     elements: ast.IndexRange,
     start: u32,
     end: u32,
-    has_trailing_comma: bool,
+    /// 0 = 旧 has_trailing_comma 为 false；1 = 旧标志为 true，但没有记录真实
+    /// 尾逗号位置；>1 = spread 后真实尾逗号的 end offset。
+    trailing_comma_end: u32 = 0,
 
     pub fn span(self: Bracketed) ast.Span {
         return .{ .start = self.start, .end = self.end };
+    }
+
+    pub fn hasTrailingComma(self: Bracketed) bool {
+        return self.trailing_comma_end != 0;
+    }
+
+    pub fn trailingCommaSpan(self: Bracketed) ?ast.Span {
+        if (self.trailing_comma_end <= 1) return null;
+        return .{ .start = self.trailing_comma_end - 1, .end = self.trailing_comma_end };
     }
 };
 
@@ -72,7 +83,7 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
     const elements = parser.list();
     defer elements.deinit();
     var end = start + 1;
-    var has_trailing_comma = false;
+    var trailing_comma_end: u32 = 0;
 
     while (!parser.at(bracket.close) and !parser.at(.eof)) {
         if (kind == .array and parser.at(.comma)) {
@@ -90,7 +101,17 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
         end = parser.tree.span(element).end;
 
         if (try parser.eat(.comma) orelse return null) {
-            if (kind == .parenthesized) has_trailing_comma = is_spread or parser.at(.right_paren);
+            if (kind == .parenthesized) {
+                const at_close = parser.at(.right_paren);
+                if (!is_spread and !at_close) {
+                    trailing_comma_end = 0;
+                } else if (is_spread and at_close) {
+                    // eat 已越过逗号；prev_token_end 是它的末端。
+                    trailing_comma_end = parser.prev_token_end;
+                } else {
+                    trailing_comma_end = 1;
+                }
+            }
         } else if (!parser.at(bracket.close) and !(kind == .parenthesized and is_spread)) {
             try parser.reportExpected(bracket.separator_message, .{
                 .help = bracket.separator_help,
@@ -112,7 +133,7 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
         .elements = try elements.finish(),
         .start = start,
         .end = parser.prev_token_end,
-        .has_trailing_comma = has_trailing_comma,
+        .trailing_comma_end = trailing_comma_end,
     };
 }
 

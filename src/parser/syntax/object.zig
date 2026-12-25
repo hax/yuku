@@ -249,17 +249,25 @@ fn parseMethod(
     const is_ts = parser.tree.isTs();
     const function_start = parser.current_token.span.start;
     const type_parameters: ast.NodeIndex = if (is_ts) try ts.parseTypeParameters(parser) else .null;
+    var recovery: ?functions.RestCommaRecovery = null;
     const params = try functions.parseFormalParameters(
         parser,
         .unique_formal_parameters,
         false,
+        &recovery,
     ) orelse return null;
     if (!try functions.checkAccessorArity(parser, kind, params)) return null;
     const return_type: ast.NodeIndex = if (is_ts and parser.at(.colon))
         try ts.parseReturnTypeAnnotation(parser) orelse return null
     else
         .null;
-    const body = try functions.parseFunctionBody(parser, .required) orelse return null;
+    var body_diag_start: usize = 0;
+    if (recovery != null) body_diag_start = parser.diagnostics.items.len;
+    const body = try functions.parseFunctionBody(parser, .required) orelse {
+        if (recovery) |r| return functions.failRestCommaRecovery(parser, r, body_diag_start);
+        return null;
+    };
+    if (recovery) |r| try functions.reportRestCommaRecovery(parser, r);
 
     const function = try parser.finish(function_start, .{ .function = .{
         .type = .function_expression,

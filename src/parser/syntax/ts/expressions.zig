@@ -243,10 +243,12 @@ pub fn parseArrow(
     if (has_angle and type_parameters == .null) return null;
     if (!parser.at(.left_paren)) return null;
 
+    var recovery: ?functions.RestCommaRecovery = null;
     const params = try functions.parseFormalParameters(
         parser,
         .arrow_formal_parameters,
         false,
+        &recovery,
     ) orelse return null;
     const return_type: ast.NodeIndex = if (parser.tree.isTs() and parser.at(.colon))
         try types.parseReturnTypeAnnotation(parser) orelse return null
@@ -263,7 +265,9 @@ pub fn parseArrow(
         "Line terminator not permitted before arrow",
         .{ .help = "Move '=>' to the line of the parameters" },
     );
-    return parenthesized.buildArrowFunction(
+    var body_diag_start: usize = 0;
+    if (recovery != null) body_diag_start = parser.diagnostics.items.len;
+    const arrow = try parenthesized.buildArrowFunction(
         parser,
         params,
         is_async,
@@ -272,6 +276,11 @@ pub fn parseArrow(
         return_type,
         options,
     );
+    if (recovery) |r| {
+        if (arrow == null) return functions.failRestCommaRecovery(parser, r, body_diag_start);
+        try functions.reportRestCommaRecovery(parser, r);
+    }
+    return arrow;
 }
 
 // rewind on failure so a parenthesized expression, call, jsx, or `<T>` assertion can win
