@@ -2,6 +2,8 @@ const std = @import("std");
 const ast = @import("../ast.zig");
 const Parser = @import("../parser.zig").Parser;
 const Error = @import("../parser.zig").Error;
+const Token = @import("../token.zig").Token;
+const TokenTag = @import("../token.zig").TokenTag;
 
 const literals = @import("literals.zig");
 const patterns = @import("patterns.zig");
@@ -167,74 +169,76 @@ pub fn parseFormalParameters(
             .empty;
 
         var recovery_modifiers: ?ast.IndexRange = null;
-        if (allow_recovery and isParameterPropertyModifierStart(parser)) {
-            const checkpoint = parser.checkpoint();
-            recovery_modifiers = try consumeRecoveryModifierRun(parser);
-            const starts_parameter = if (parser.at(.spread)) blk: {
-                const next = parser.peekAhead();
-                break :blk next.tag != .this and
-                    (next.tag == .left_bracket or next.tag == .left_brace or
-                        next.tag.isIdentifierLike());
-            } else blk: {
-                const tag = parser.current_token.tag;
-                break :blk tag == .left_bracket or tag == .left_brace or tag.isIdentifierLike();
-            };
-            if (recovery_modifiers == null or parser.at(.this) or !starts_parameter) {
-                parser.rewind(checkpoint);
-                recovery_modifiers = null;
-            }
-        }
+        var is_rest = false;
+        var parsed: ast.NodeIndex = .null;
+        var succeeded = false;
 
-        if (parser.at(.spread)) {
-            rest = try patterns.parseBindingRestElement(parser, recovery_modifiers != null) orelse .null;
-            if (rest != .null) ts.applyDecoratorsToPattern(parser, rest, decorators);
-            if (rest != .null) {
-                if (recovery_modifiers) |modifiers| {
-                    rest = try parser.finishAt(param_start, rest, .{
-                        .recovery_parameter = .{
-                            .pattern = rest,
-                            .modifiers = modifiers,
-                        },
-                    });
-                    try parser.report(
-                        parser.tree.span(rest),
-                        "A parameter property is only allowed in a constructor implementation",
-                        .{ .code = 0 },
+        while (true) {
+            if (parser.at(.spread)) {
+                rest = try patterns.parseBindingRestElement(parser, recovery_modifiers != null) orelse .null;
+                if (rest != .null) ts.applyDecoratorsToPattern(parser, rest, decorators);
+                if (rest != .null) {
+                    if (recovery_modifiers) |modifiers| {
+                        rest = try parser.finishAt(param_start, rest, .{
+                            .recovery_parameter = .{
+                                .pattern = rest,
+                                .modifiers = modifiers,
+                            },
+                        });
+                        try parser.report(
+                            parser.tree.span(rest),
+                            "A parameter property is only allowed in a constructor implementation",
+                            .{ .code = 0 },
+                        );
+                    }
+                }
+
+                if (parser.at(.comma) and rest != .null) {
+                    const is_trailing = parser.peekAhead().tag == .right_paren;
+                    // tsc allows `(...rest,)` in ambient contexts only
+                    const span: ast.Span = .{
+                        .start = parser.tree.span(rest).start,
+                        .end = parser.current_token.span.end,
+                    };
+                    if (!is_trailing or !parser.ts_context.ambient) return parser.fail(
+                        span,
+                        if (is_trailing)
+                            "A rest parameter cannot have a trailing comma"
+                        else
+                            "A rest parameter must be last in a parameter list",
+                        .{ .help = if (is_trailing)
+                            "Remove the trailing comma"
+                        else
+                            "Move the rest parameter to the end" },
                     );
                 }
+                is_rest = true;
+            } else {
+                parsed = try parseFormalParameter(
+                    parser,
+                    allow_parameter_properties,
+                    decorators,
+                    param_start,
+                    recovery_modifiers,
+                ) orelse break;
+                is_rest = false;
             }
 
-            if (parser.at(.comma) and rest != .null) {
-                const is_trailing = parser.peekAhead().tag == .right_paren;
-                // tsc allows `(...rest,)` in ambient contexts only
-                const span: ast.Span = .{
-                    .start = parser.tree.span(rest).start,
-                    .end = parser.current_token.span.end,
-                };
-                if (!is_trailing or !parser.ts_context.ambient) return parser.fail(
-                    span,
-                    if (is_trailing)
-                        "A rest parameter cannot have a trailing comma"
-                    else
-                        "A rest parameter must be last in a parameter list",
-                    .{ .help = if (is_trailing)
-                        "Remove the trailing comma"
-                    else
-                        "Move the rest parameter to the end" },
-                );
+            if (try parser.eat(.comma) orelse return null) {
+                succeeded = true;
+                break;
             }
-        } else {
-            const param = try parseFormalParameter(
-                parser,
-                allow_parameter_properties,
-                decorators,
-                param_start,
-                recovery_modifiers,
-            ) orelse break;
-            try items.append(param);
+            if (parser.at(.right_paren)) {
+                succeeded = true;
+                break;
+            }
+            if (!allow_recovery or recovery_modifiers != null or is_rest) break;
+            recovery_modifiers = try recoverRecoveryModifierParameter(parser, parsed) orelse break;
+            parsed = .null;
         }
 
-        if (!(try parser.eat(.comma) orelse return null)) break;
+        if (!succeeded) break;
+        if (!is_rest) try items.append(parsed);
     }
 
     if (!try parser.expect(.right_paren, "Expected ')' to close the parameter list", null)) {
@@ -407,17 +411,80 @@ fn parseThisParameter(parser: *Parser) Error!?ast.NodeIndex {
 }
 
 // `constructor(readonly)` names a parameter, not a modifier
-fn isParameterPropertyModifierStart(parser: *Parser) bool {
-    switch (parser.current_token.tag) {
-        .public, .private, .protected, .readonly, .override => {},
-        else => return false,
-    }
-    const next = parser.peekAhead();
+fn isParameterPropertyModifierTag(tag: TokenTag) bool {
+    return switch (tag) {
+        .public, .private, .protected, .readonly, .override => true,
+        else => false,
+    };
+}
+
+fn isParameterPropertyModifierStartAfterTag(next: Token) bool {
     if (next.hasLineTerminatorBefore()) return false;
     return switch (next.tag) {
         .left_bracket, .left_brace, .spread => true,
         else => next.tag.isIdentifierLike(),
     };
+}
+
+fn isParameterPropertyModifierStart(parser: *Parser) bool {
+    if (!isParameterPropertyModifierTag(parser.current_token.tag)) return false;
+    return isParameterPropertyModifierStartAfterTag(parser.peekAhead());
+}
+
+fn isRecoveryModifierName(name: []const u8) bool {
+    return std.mem.eql(u8, name, "public") or
+        std.mem.eql(u8, name, "private") or
+        std.mem.eql(u8, name, "protected") or
+        std.mem.eql(u8, name, "readonly") or
+        std.mem.eql(u8, name, "override");
+}
+
+// Peek-only cold preflight for the post-name delimiter recovery. It matches the
+// run a794's leading isParameterPropertyModifierStart loop would have accepted.
+fn recoveryModifierRunStartsParameter(parser: *Parser) bool {
+    var peek = parser.beginPeek();
+    defer peek.end();
+
+    var token = parser.current_token;
+    while (true) {
+        if (!isParameterPropertyModifierTag(token.tag)) break;
+        const next = peek.next();
+        if (!isParameterPropertyModifierStartAfterTag(next)) break;
+        token = next;
+    }
+    if (token.tag == .this) return false;
+    if (token.tag == .spread) {
+        const next = peek.next();
+        return next.tag != .this and
+            (next.tag == .left_bracket or next.tag == .left_brace or next.tag.isIdentifierLike());
+    }
+    return token.tag == .left_bracket or token.tag == .left_brace or token.tag.isIdentifierLike();
+}
+
+// The normal parse already consumed the first modifier word as a bare binding
+// name. Only on a delimiter failure, turn that identifier node into the first
+// modifier and resume after it. There is no checkpoint and no rollback of any
+// type/default suffix here: such a suffix makes the pattern ineligible.
+fn recoverRecoveryModifierParameter(parser: *Parser, param: ast.NodeIndex) Error!?ast.IndexRange {
+    if (parser.current_token.hasLineTerminatorBefore()) return null;
+    if (parser.tree.data(param) != .formal_parameter) return null;
+    const pattern = parser.tree.data(param).formal_parameter.pattern;
+    if (parser.tree.data(pattern) != .binding_identifier) return null;
+    const binding = parser.tree.data(pattern).binding_identifier;
+    if (binding.optional or binding.type_annotation != .null) return null;
+    if (!isRecoveryModifierName(parser.tree.string(binding.name))) return null;
+    if (@backingInt(pattern) + 1 != @backingInt(param) or
+        parser.tree.nodes.len != @backingInt(param) + 1) return null;
+    if (!recoveryModifierRunStartsParameter(parser)) return null;
+
+    const span = parser.tree.span(pattern);
+    if (std.mem.indexOfScalar(u8, parser.tree.source[span.start..span.end], '\\') != null) {
+        try parser.reportEscapedKeyword(span);
+    }
+    parser.tree.setData(pattern, .{ .identifier_name = .{ .name = binding.name } });
+    parser.tree.nodes.shrinkRetainingCapacity(@backingInt(param));
+
+    return try consumeRecoveryModifierRun(parser, pattern);
 }
 
 fn consumeRecoveryModifier(parser: *Parser, modifiers: Parser.List) Error!bool {
@@ -432,15 +499,13 @@ fn consumeRecoveryModifier(parser: *Parser, modifiers: Parser.List) Error!bool {
     return true;
 }
 
-fn consumeRecoveryModifierRun(parser: *Parser) Error!?ast.IndexRange {
+fn consumeRecoveryModifierRun(parser: *Parser, first: ast.NodeIndex) Error!?ast.IndexRange {
     const modifiers = parser.list();
     defer modifiers.deinit();
-    var any = false;
+    try modifiers.append(first);
     while (isParameterPropertyModifierStart(parser)) {
         if (!try consumeRecoveryModifier(parser, modifiers)) return null;
-        any = true;
     }
-    if (!any) return null;
     return try modifiers.finish();
 }
 
