@@ -435,6 +435,53 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
       expect(agrees(`export default <X/>;`, { lang, analyze: true, semanticErrors: true })).toBeNull();
     }
   });
+
+  test("agrees with WebAssembly on recovered private destructuring keys", () => {
+    const sources = [
+      `const {#x: local} = obj;`,
+      `let {#y: other} = obj;`,
+      `var {#z: third} = obj;`,
+      `const {#d: withDefault = 1} = obj;`,
+      `const {#n: {a}} = obj;`,
+      `for (const {#w: item} of items) {}`,
+      `export const {#e: exported} = obj;`,
+      `declare const {#i: declared}: any;`,
+      `class C { #x = 1; m(obj) { const {#x: local} = obj; return local; } }`,
+      `function f(){ const {#x: local} = obj; return local; }`,
+      `const {x: valid} = obj;`,
+      `const {#s} = obj;`,
+      `const {p: #value} = obj;`,
+      `const {#\u0078: escaped} = obj;`,
+      `const {[#c]: computed} = obj;`,
+      `const {#x:} = obj;`,
+      `const {a: {#n: nested}} = obj;`,
+      `const {#x, ...rest} = obj;`,
+      `const o = {#x: 1};`,
+      `interface I { #x: number; }`,
+      `const arrow = ({#a: local}) => local;`,
+      `function param({#b: local}) { return local; }`,
+      `({#c: local} = obj);`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) {
+        expect(agrees(source, options)).toBeNull();
+        const native = parse(source, options);
+        const fallback = parse(source, { ...options, core });
+        expect(print(structuredClone(native.program)).code).toBe(
+          print(structuredClone(fallback.program)).code,
+        );
+      }
+    }
+    expect(agrees(`const {#x: local} = obj;`, {
+      lang: "js",
+      analyze: true,
+      semanticErrors: true,
+    })).toBeNull();
+  });
 });
 
 test("only runtimes with the node condition load an addon, each from its own package", () => {

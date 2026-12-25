@@ -55,6 +55,8 @@ pub const TsContext = packed struct {
 const ParserState = struct {
     // `{ a = 1 }` defaults not yet part of a pattern, any left at the end are errors
     cover_init_names: u32 = 0,
+    // Set only while parsing a variable declarator's direct binding-object pattern.
+    allow_private_binding_key: bool = false,
     // `(a) = b` is legal, but the same node is a syntax error in binding position
     stripped_paren: ?ast.NodeIndex = null,
     // 只有确实恢复了 `()` 或 `(a,)` 才需要在 pp:false 的 strip 里保护其 Paren。

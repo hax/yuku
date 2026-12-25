@@ -20,6 +20,9 @@ pub fn parseObjectExpression(parser: *Parser) Error!?ast.NodeIndex {
 
 pub fn parseProperty(parser: *Parser) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
+    const allow_private_binding_key = parser.state.allow_private_binding_key;
+    parser.state.allow_private_binding_key = false;
+    defer parser.state.allow_private_binding_key = allow_private_binding_key;
     var is_async = false;
     var is_generator = false;
     var kind: ast.PropertyKind = .init;
@@ -59,7 +62,10 @@ pub fn parseProperty(parser: *Parser) Error!?ast.NodeIndex {
 
     if (key == .null) {
         const key_token = parser.current_token;
+        if (allow_private_binding_key and key_token.tag == .private_identifier)
+            parser.state.allow_private_binding_key = true;
         const key_result = try parsePropertyKey(parser, .object) orelse return null;
+        parser.state.allow_private_binding_key = false;
         key = key_result.node;
         computed = key_result.computed;
         if (key_token.tag.isIdentifierLike()) key_identifier_token = key_token;
@@ -195,7 +201,9 @@ pub fn parsePropertyKey(
     else if (token.tag.isNumericLiteral())
         try literals.parseNumericLiteral(parser) orelse return null
     else if (token.tag == .private_identifier and
-        (owner == .class or (owner == .interface_signature and !token.isEscaped())))
+        (owner == .class or (owner == .interface_signature and !token.isEscaped()) or
+            (owner == .object and parser.state.allow_private_binding_key and !token.isEscaped() and
+                isPrivateBindingKeyValueStart(parser))))
         try literals.parsePrivateIdentifier(parser) orelse return null
     else {
         const message, const help = switch (owner) {
@@ -221,6 +229,14 @@ pub fn parsePropertyKey(
         .computed = false,
         .private_key = owner == .interface_signature and token.tag == .private_identifier,
     };
+}
+
+fn isPrivateBindingKeyValueStart(parser: *Parser) bool {
+    var peek = parser.beginPeek();
+    defer peek.end();
+    if (peek.next().tag != .colon) return false;
+    const value = peek.next();
+    return value.tag.isIdentifierLike() or value.tag == .left_brace or value.tag == .left_bracket;
 }
 
 inline fn isPropertyKeyStart(tag: TokenTag) bool {

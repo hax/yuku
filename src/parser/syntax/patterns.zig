@@ -7,10 +7,27 @@ const literals = @import("literals.zig");
 const ts = @import("ts/types.zig");
 
 pub inline fn parseBindingPattern(parser: *Parser) Error!?ast.NodeIndex {
+    return parseBindingPatternImpl(parser, false);
+}
+
+pub inline fn parseVariableBindingPattern(parser: *Parser) Error!?ast.NodeIndex {
+    return parseBindingPatternImpl(parser, true);
+}
+
+fn parseBindingPatternImpl(
+    parser: *Parser,
+    allow_private_binding_key: bool,
+) Error!?ast.NodeIndex {
     try parser.descend();
     defer parser.ascend();
     if (parser.current_token.tag.isIdentifierLike()) {
         return literals.parseBindingIdentifier(parser);
+    }
+    if (allow_private_binding_key and parser.current_token.tag == .left_brace) {
+        const saved = parser.state.allow_private_binding_key;
+        parser.state.allow_private_binding_key = true;
+        defer parser.state.allow_private_binding_key = saved;
+        return parseDestructuringPattern(parser);
     }
     return parseDestructuringPattern(parser);
 }
