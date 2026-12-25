@@ -752,6 +752,38 @@ test("a missing arrow default keeps its attached comment", () => {
   );
 });
 
+test("a confirmed arrow keeps a direct parameter with a missing type", () => {
+  const sources: [string, string][] = [
+    [`const f = (x:) => x;`, `const f = (x: ) => x;`],
+    [`const f = (a, x:) => x;`, `const f = (a, x: ) => x;`],
+    [`const f = (x?:) => x;`, `const f = (x?: ) => x;`],
+    [`const f = async (x:) => x;`, `const f = async (x: ) => x;`],
+    [`const f = <T>(x:) => x;`, `const f = <T,>(x: ) => x;`],
+    [`const f = (a, x: /*c*/) => x;`, `const f = (a, x: /*c*/ ) => x;`],
+  ];
+  for (const preserveParens of [true, false]) {
+    for (const [source, expected] of sources) {
+      expect(gen(source, {}, "input.ts", { preserveParens })).toBe(expected);
+    }
+  }
+});
+
+test("a missing arrow parameter type does not widen to its controls", () => {
+  expect(gen(`const f = (x:): T => x;`)).toBe(`const f = (): T => x;`);
+  expect(gen(`function f(x:) {}`)).toBe(`function f() {}`);
+  expect(gen(`const f = ({ x }: ) => x;`)).toBe(`const f = () => x;`);
+  expect(gen(`const f = (...x:) => x;`)).toBe(`const f = () => x;`);
+  expect(gen(`const f = (x: A<) => x;`)).toBe(`const f = (x: A) => x;`);
+});
+
+test("a zero-width real unknown type still prints", () => {
+  const unknown = b.TSUnknownKeyword({});
+  expect([unknown.start, unknown.end]).toEqual([0, 0]);
+  const annotation = b.TSTypeAnnotation({ typeAnnotation: unknown });
+  expect([annotation.start, annotation.end]).toEqual([0, 0]);
+  expect(print(annotation).code).toBe(": unknown");
+});
+
 test("a partial or untyped arrow default stays on the parent path", () => {
   expect(gen(`const f = (a, x: number = a + ) => x;`)).toBe(`const f = (a) => x;`);
   expect(gen(`const g = (a, x = ) => x;`)).toBe(`const g = (a) => x;`);

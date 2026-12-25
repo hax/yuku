@@ -259,6 +259,46 @@ describe("variable kinds", () => {
     expect(parameter.end).toBe(26);
   });
 
+  test("a confirmed arrow keeps a direct parameter with a missing type", () => {
+    const source = `const f = (a, x:) => x + a;`;
+    const file = parse(source, {
+      analyze: true,
+      path: "input.ts",
+      semanticErrors: true,
+    });
+    expect(file.diagnostics.map((diagnostic) => [
+      diagnostic.start,
+      diagnostic.end,
+      diagnostic.message,
+    ])).toEqual([[16, 17, "Expected a type, but found ')'"]]);
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["f", "a", "x"]);
+    expect(file.references.map((reference) => reference.name)).toEqual(["x", "a"]);
+    const arrow = (file.program.body[0] as any).declarations[0].init;
+    expect(arrow.type).toBe("ArrowFunctionExpression");
+    expect(arrow.params.map((param: any) => param.type)).toEqual(["Identifier", "Identifier"]);
+    expect(arrow.params[1]).toMatchObject({
+      type: "Identifier",
+      name: "x",
+      start: 14,
+      end: 16,
+      typeAnnotation: {
+        type: "TSTypeAnnotation",
+        start: 15,
+        end: 16,
+        typeAnnotation: {
+          type: "TSTypeReference",
+          start: 16,
+          end: 16,
+          typeArguments: null,
+          typeName: { type: "Identifier", name: "", start: 16, end: 16 },
+        },
+      },
+    });
+    file.reanalyze();
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["f", "a", "x"]);
+    expect(file.references.map((reference) => reference.name)).toEqual(["x", "a"]);
+  });
+
   test("a missing throw argument keeps its statement without an empty reference", () => {
     const file = parse(`throw ;\nconst after = 1;`, {
       analyze: true,

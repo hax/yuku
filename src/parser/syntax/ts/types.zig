@@ -1275,13 +1275,52 @@ fn unparenthesized(parser: *Parser, node: ast.NodeIndex) ast.NodeIndex {
 }
 
 pub fn parsePatternTypeAnnotation(parser: *Parser, pattern: ast.NodeIndex) Error!?ast.NodeIndex {
+    return parsePatternTypeAnnotationWith(parser, pattern, false);
+}
+
+pub fn parseArrowPatternTypeAnnotation(
+    parser: *Parser,
+    pattern: ast.NodeIndex,
+) Error!?ast.NodeIndex {
+    return parsePatternTypeAnnotationWith(parser, pattern, true);
+}
+
+fn parsePatternTypeAnnotationWith(
+    parser: *Parser,
+    pattern: ast.NodeIndex,
+    allow_missing_arrow: bool,
+) Error!?ast.NodeIndex {
     std.debug.assert(@backingInt(pattern) + 1 == parser.tree.nodes.len);
 
     var data = parser.tree.data(pattern);
     var span = parser.tree.span(pattern);
+    const annotation_start = parser.current_token.span.start;
+    const colon_end = parser.current_token.span.end;
     parser.tree.nodes.shrinkRetainingCapacity(@backingInt(pattern));
 
-    const annotation = try parseTypeAnnotation(parser) orelse return null;
+    const annotation = try parseTypeAnnotation(parser) orelse blk: {
+        // 合法类型先走原 parseTypeAnnotation；只有它失败且没消费任何 token，
+        // 才为已确认的箭头参数补既有空名 TSTypeReference 占位。
+        if (!allow_missing_arrow or
+            data != .binding_identifier or
+            parser.prev_token_end != colon_end or
+            parser.tree.nodes.len != @backingInt(pattern) or
+            !parser.at(.right_paren))
+        {
+            return null;
+        }
+        const next = parser.peekAhead();
+        if (next.tag != .arrow or next.hasLineTerminatorBefore()) return null;
+
+        const missing_start = parser.current_token.span.start;
+        const missing = try expressions.addMissingExpressionAt(parser, missing_start);
+        const type_reference = try parser.finishAt(missing_start, missing, .{
+            .ts_type_reference = .{ .type_name = missing },
+        });
+        break :blk try parser.finishAt(annotation_start, type_reference, .{
+            .ts_type_annotation = .{ .type_annotation = type_reference },
+        });
+    };
     switch (data) {
         inline .binding_identifier,
         .object_pattern,

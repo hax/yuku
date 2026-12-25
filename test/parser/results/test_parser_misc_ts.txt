@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       141/141 (100.00%)
+Passed:       142/142 (100.00%)
 Failed:       0
-AST mismatch: 0/141
+AST mismatch: 0/142
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -25,6 +25,15 @@ error: Expected an expression, but found ')'
  2 | const f = (a, x: number = ) => x;
    |                           ^
  3 | const g = (x: number = ) => x;
+   |
+
+✓ test/parser/misc/ts/arrow-missing-param-type.ts
+error: Expected a type, but found ')'
+   |
+ 1 | // A confirmed arrow keeps a direct parameter whose type is missing after the colon.
+ 2 | const f = (x:) => x;
+   |              ^
+ 3 | const g = (a, x:) => x + a;
    |
 
 ✓ test/parser/misc/ts/arrow-return-type-ternary-colon-steal.ts

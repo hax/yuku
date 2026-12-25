@@ -254,7 +254,11 @@ fn parseFormalParameter(
             ts.markPatternOptional(parser, pattern, parser.prev_token_end);
         }
         if (parser.at(.colon)) {
-            pattern = try ts.parsePatternTypeAnnotation(parser, pattern) orelse return null;
+            const annotation = if (kind == .arrow_formal_parameters)
+                try ts.parseArrowPatternTypeAnnotation(parser, pattern)
+            else
+                try ts.parsePatternTypeAnnotation(parser, pattern);
+            pattern = annotation orelse return null;
         }
     }
 

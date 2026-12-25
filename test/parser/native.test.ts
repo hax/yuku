@@ -231,6 +231,34 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
     }
   });
 
+  test("agrees with WebAssembly on confirmed arrows with missing parameter types", () => {
+    const sources = [
+      `const f = (x:) => x;`,
+      `const f = (a, x:) => x + a;`,
+      `const f = (x?:) => x;`,
+      `const f = async (x:) => x;`,
+      `const f = <T>(x:) => x;`,
+      `const f = (a, x: /*c*/) => x;`,
+      `const f = (x:): T => x;`,
+      `function f(x:) {}`,
+      `const f = ({x}:) => x;`,
+      `const f = (...x:) => x;`,
+      `const f = (x: A<) => x;`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+    expect(agrees(`const f = (x:) => <div />;`, {
+      lang: "tsx",
+      analyze: true,
+      semanticErrors: true,
+    })).toBeNull();
+  });
+
   test("agrees with WebAssembly on empty computed indexes through reanalysis and print", () => {
     const sources = [
       `obj[];\nobj[] = 1;\nobj[]++;\na?.[];\n(obj[]);\n[obj[]];`,
