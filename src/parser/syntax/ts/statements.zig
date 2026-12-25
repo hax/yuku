@@ -254,7 +254,22 @@ fn parseHeritage(
     parser: *Parser,
     comptime tag: std.meta.Tag(ast.NodeData),
 ) Error!?ast.NodeIndex {
-    const expression = try parseHeritageExpression(parser) orelse return null;
+    var misplaced = false;
+    const expression = try parseHeritageExpression(parser, &misplaced) orelse return null;
+    if (misplaced) try parser.report(
+        .{
+            .start = parser.tree.span(expression).start,
+            .end = parser.prev_token_end,
+        },
+        if (tag == .ts_interface_heritage)
+            "An interface can only extend an identifier/qualified-name with optional type arguments."
+        else
+            "A class can only implement an identifier/qualified-name with optional type arguments.",
+        .{
+            .code = if (tag == .ts_interface_heritage) 2499 else 2500,
+            .help = "Use a plain name, optionally qualified and with type arguments",
+        },
+    );
     const type_arguments = try types.parseTypeArguments(parser);
     return try parser.finishAt(
         parser.tree.span(expression).start,
@@ -266,7 +281,25 @@ fn parseHeritage(
     );
 }
 
-fn parseHeritageExpression(parser: *Parser) Error!?ast.NodeIndex {
+fn parseHeritageExpression(parser: *Parser, misplaced: *bool) Error!?ast.NodeIndex {
+    const tag = parser.current_token.tag;
+    if (tag == .left_paren) {
+        const nodes_before = parser.tree.nodes.len;
+        const expression = try expressions.parseAssignment(parser) orelse return null;
+        // pp:false 的通用 strip 只保护占位恢复括号；`(typeof A)` / `(A, B)`
+        // 的分组是本入口的语法依据，须在 strip 后仍在。只记本表达式新建的 Paren。
+        for (nodes_before..parser.tree.nodes.len) |i| {
+            const node: ast.NodeIndex = @fromBackingInt(@intCast(i));
+            if (parser.tree.data(node) == .parenthesized_expression)
+                try parser.protected_parens.append(parser.allocator(), node);
+        }
+        misplaced.* = true;
+        return expression;
+    }
+    if (tag == .slash or tag == .slash_assign) {
+        misplaced.* = true;
+        return try expressions.parseLeftHandSideExpression(parser, .extends_clause);
+    }
     var expression = try (if (parser.at(.this))
         parser.leaf(.{ .this_expression = .{} })
     else
