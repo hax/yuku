@@ -1141,3 +1141,10 @@ x: {
   });
   expect(print(built).code).toBe("break #x;\ncontinue #x;");
 });
+
+test("interface private member keys print # through detached AST", () => {
+  const source = `interface I {\n  #p: number;\n  #m<T>(x: T): T;\n  x: number;\n}`;
+  const file = parse(source, { path: "input.ts" });
+  expect(print(file).code).toBe(source);
+  expect(print(structuredClone(file.program)).code).toBe(source);
+});

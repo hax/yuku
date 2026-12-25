@@ -1,0 +1,352 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 155,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 0,
+        "end": 101,
+        "id": {
+          "type": "Identifier",
+          "start": 10,
+          "end": 11,
+          "name": "I",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 12,
+          "end": 101,
+          "body": [
+            {
+              "type": "TSMethodSignature",
+              "start": 25,
+              "end": 40,
+              "key": {
+                "type": "PrivateIdentifier",
+                "start": 25,
+                "end": 27,
+                "name": "m"
+              },
+              "computed": false,
+              "optional": false,
+              "kind": "method",
+              "typeParameters": {
+                "type": "TSTypeParameterDeclaration",
+                "start": 27,
+                "end": 30,
+                "params": [
+                  {
+                    "type": "TSTypeParameter",
+                    "start": 28,
+                    "end": 29,
+                    "name": {
+                      "type": "Identifier",
+                      "start": 28,
+                      "end": 29,
+                      "name": "T",
+                      "decorators": [],
+                      "typeAnnotation": null,
+                      "optional": false
+                    },
+                    "constraint": null,
+                    "default": null,
+                    "in": false,
+                    "out": false,
+                    "const": false
+                  }
+                ]
+              },
+              "params": [
+                {
+                  "type": "Identifier",
+                  "start": 31,
+                  "end": 35,
+                  "name": "x",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 32,
+                    "end": 35,
+                    "typeAnnotation": {
+                      "type": "TSTypeReference",
+                      "start": 34,
+                      "end": 35,
+                      "typeName": {
+                        "type": "Identifier",
+                        "start": 34,
+                        "end": 35,
+                        "name": "T",
+                        "decorators": [],
+                        "optional": false,
+                        "typeAnnotation": null
+                      },
+                      "typeArguments": null
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "returnType": {
+                "type": "TSTypeAnnotation",
+                "start": 36,
+                "end": 39,
+                "typeAnnotation": {
+                  "type": "TSTypeReference",
+                  "start": 38,
+                  "end": 39,
+                  "typeName": {
+                    "type": "Identifier",
+                    "start": 38,
+                    "end": 39,
+                    "name": "T",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "typeArguments": null
+                }
+              },
+              "accessibility": null,
+              "readonly": false,
+              "static": false
+            },
+            {
+              "type": "TSPropertySignature",
+              "start": 51,
+              "end": 63,
+              "key": {
+                "type": "PrivateIdentifier",
+                "start": 51,
+                "end": 53,
+                "name": "p"
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 54,
+                "end": 62,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 56,
+                  "end": 62
+                }
+              },
+              "computed": false,
+              "optional": true,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            },
+            {
+              "type": "TSPropertySignature",
+              "start": 66,
+              "end": 86,
+              "key": {
+                "type": "PrivateIdentifier",
+                "start": 75,
+                "end": 77,
+                "name": "r"
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 77,
+                "end": 85,
+                "typeAnnotation": {
+                  "type": "TSStringKeyword",
+                  "start": 79,
+                  "end": 85
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": true,
+              "accessibility": null,
+              "static": false
+            },
+            {
+              "type": "TSPropertySignature",
+              "start": 89,
+              "end": 99,
+              "key": {
+                "type": "Identifier",
+                "start": 89,
+                "end": 90,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 90,
+                "end": 98,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 92,
+                  "end": 98
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 102,
+        "end": 154,
+        "id": {
+          "type": "Identifier",
+          "start": 112,
+          "end": 113,
+          "name": "J",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 114,
+          "end": 154,
+          "body": [
+            {
+              "type": "TSMethodSignature",
+              "start": 118,
+              "end": 139,
+              "key": {
+                "type": "PrivateIdentifier",
+                "start": 127,
+                "end": 130,
+                "name": "rm"
+              },
+              "computed": false,
+              "optional": false,
+              "kind": "method",
+              "typeParameters": null,
+              "params": [],
+              "returnType": {
+                "type": "TSTypeAnnotation",
+                "start": 132,
+                "end": 138,
+                "typeAnnotation": {
+                  "type": "TSVoidKeyword",
+                  "start": 134,
+                  "end": 138
+                }
+              },
+              "accessibility": null,
+              "readonly": false,
+              "static": false
+            },
+            {
+              "type": "TSPropertySignature",
+              "start": 142,
+              "end": 152,
+              "key": {
+                "type": "Identifier",
+                "start": 142,
+                "end": 143,
+                "name": "y",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 143,
+                "end": 151,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 145,
+                  "end": 151
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            }
+          ]
+        },
+        "declare": false
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Block",
+      "value": "lead",
+      "start": 16,
+      "end": 24
+    },
+    {
+      "type": "Line",
+      "value": " tail",
+      "start": 41,
+      "end": 48
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Private identifiers are not allowed outside class bodies",
+      "path": null,
+      "start": 25,
+      "end": 40,
+      "labels": [],
+      "help": "Move the private name into a class body, or use a normal property name"
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers are not allowed outside class bodies",
+      "path": null,
+      "start": 51,
+      "end": 53,
+      "labels": [],
+      "help": "Move the private name into a class body, or use a normal property name"
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers are not allowed outside class bodies",
+      "path": null,
+      "start": 75,
+      "end": 77,
+      "labels": [],
+      "help": "Move the private name into a class body, or use a normal property name"
+    },
+    {
+      "severity": "error",
+      "message": "'readonly' modifier can only appear on a property declaration or index signature",
+      "path": null,
+      "start": 118,
+      "end": 130,
+      "labels": [],
+      "help": "Remove 'readonly'"
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers are not allowed outside class bodies",
+      "path": null,
+      "start": 118,
+      "end": 139,
+      "labels": [],
+      "help": "Move the private name into a class body, or use a normal property name"
+    }
+  ]
+}

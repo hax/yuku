@@ -169,6 +169,39 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
     }
   });
 
+  test("agrees with WebAssembly on interface private member keys", () => {
+    const sources = [
+      `interface I { #p: number; #m(): void; x: number; }`,
+      `interface I { #m<T>(x: T): T; x: number; }`,
+      `interface I { /*lead*/ #m<T>(x: T): T; // tail
+  x: number; }`,
+      `interface I { #p?: number; readonly #r: string; x: number; }`,
+      `interface I { readonly #m(): void; x: number; }`,
+      `interface I { get #g(): number; set #s(v: number); }`,
+      `interface I { #constructor: number; #constructor(): void; }`,
+      `interface I { [#x]: number; x: number; }`,
+      `interface I { #\\u0070: number; x: number; }`,
+      `type T = { #p: number; x: number };`,
+      `const o = {#x: 1, y: 2};`,
+      `const {#x: local} = obj;`,
+      `class C { #x = 1; #m() {} }`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) {
+        expect(agrees(source, options)).toBeNull();
+        const native = parse(source, options);
+        const fallback = parse(source, { ...options, core });
+        expect(print(structuredClone(native.program)).code).toBe(
+          print(structuredClone(fallback.program)).code,
+        );
+      }
+    }
+  });
+
   test("agrees with WebAssembly on missing initializers through reanalysis and print", () => {
     const sources = [
       `let x = ;\nlet y = , z = 1;\nlet plain;`,

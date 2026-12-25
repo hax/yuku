@@ -871,17 +871,21 @@ fn parseTypeParameter(parser: *Parser) Error!?ast.NodeIndex {
 
 fn parseTypeLiteral(parser: *Parser) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
-    const members = try parseObjectTypeMembers(parser) orelse return null;
+    const members = try parseObjectTypeMembers(parser, false) orelse return null;
     return try parser.finish(start, .{ .ts_type_literal = .{ .members = members } });
 }
 
-pub fn parseObjectTypeMembers(parser: *Parser) Error!?ast.IndexRange {
+pub fn parseObjectTypeMembers(
+    parser: *Parser,
+    comptime interface_owner: bool,
+) Error!?ast.IndexRange {
     _ = try parser.take(.left_brace) orelse return null;
 
     const members = parser.list();
     defer members.deinit();
     while (!parser.at(.right_brace) and !parser.at(.eof)) {
-        const member = try @call(.always_inline, parseTypeMember, .{parser}) orelse return null;
+        const member = try @call(.always_inline, parseTypeMember, .{ parser, interface_owner }) orelse
+            return null;
         try members.append(member);
 
         switch (parser.current_token.tag) {
@@ -903,6 +907,7 @@ pub fn parseObjectTypeMembers(parser: *Parser) Error!?ast.IndexRange {
                 return null;
             },
         }
+        if (interface_owner) try reportInterfacePrivateMember(parser, member);
     }
 
     if (!try parser.expect(
@@ -911,6 +916,34 @@ pub fn parseObjectTypeMembers(parser: *Parser) Error!?ast.IndexRange {
         "Check that every '{' in the type has a matching '}'",
     )) return null;
     return try members.finish();
+}
+
+fn reportInterfacePrivateMember(parser: *Parser, member: ast.NodeIndex) Error!void {
+    const data = parser.tree.data(member);
+    var key: ast.NodeIndex = .null;
+    var anchor: ast.NodeIndex = .null;
+    switch (data) {
+        .ts_property_signature => |sig| {
+            if (sig.computed) return;
+            key = sig.key;
+            anchor = sig.key;
+        },
+        .ts_method_signature => |sig| {
+            if (sig.computed or sig.kind != .method) return;
+            key = sig.key;
+            anchor = member;
+        },
+        else => return,
+    }
+    if (parser.tree.data(key) != .private_identifier) return;
+    try parser.report(
+        parser.tree.span(anchor),
+        "Private identifiers are not allowed outside class bodies",
+        .{
+            .code = 18016,
+            .help = "Move the private name into a class body, or use a normal property name",
+        },
+    );
 }
 
 fn isStartOfMappedType(parser: *Parser) bool {
@@ -988,7 +1021,7 @@ fn parseMappedModifier(
     return sign;
 }
 
-fn parseTypeMember(parser: *Parser) Error!?ast.NodeIndex {
+fn parseTypeMember(parser: *Parser, comptime interface_owner: bool) Error!?ast.NodeIndex {
     const tag = parser.current_token.tag;
     const start = parser.current_token.span.start;
 
@@ -1006,7 +1039,9 @@ fn parseTypeMember(parser: *Parser) Error!?ast.NodeIndex {
     var is_readonly = false;
     if (tag == .readonly) {
         const next = parser.peekAhead();
-        if (!next.hasLineTerminatorBefore() and canFollowReadonlyModifier(next.tag)) {
+        if (!next.hasLineTerminatorBefore() and
+            canFollowReadonlyModifier(next.tag, interface_owner))
+        {
             try parser.advance() orelse return null;
             is_readonly = true;
         }
@@ -1014,7 +1049,7 @@ fn parseTypeMember(parser: *Parser) Error!?ast.NodeIndex {
     if (parser.at(.left_bracket) and isIndexSignatureStart(parser)) {
         return parseIndexSignature(parser, start, .{ .readonly = is_readonly });
     }
-    return parsePropertyOrMethodSignature(parser, start, is_readonly);
+    return parsePropertyOrMethodSignature(parser, start, is_readonly, interface_owner);
 }
 
 pub fn isIndexSignatureStart(parser: *Parser) bool {
@@ -1035,8 +1070,9 @@ inline fn canFollowAccessorKeyword(tag: TokenTag) bool {
 }
 
 // bad combinations are reported later
-inline fn canFollowReadonlyModifier(tag: TokenTag) bool {
+inline fn canFollowReadonlyModifier(tag: TokenTag, comptime interface_owner: bool) bool {
     return canFollowAccessorKeyword(tag) or
+        (interface_owner and tag == .private_identifier) or
         tag == .left_brace or
         tag == .star or
         tag == .spread;
@@ -1122,6 +1158,7 @@ fn parsePropertyOrMethodSignature(
     parser: *Parser,
     start: u32,
     is_readonly: bool,
+    comptime interface_owner: bool,
 ) Error!?ast.NodeIndex {
     var kind: ast.TSMethodSignatureKind = .method;
     if (parser.at(.get) or parser.at(.set)) {
@@ -1131,8 +1168,10 @@ fn parsePropertyOrMethodSignature(
         }
     }
 
-    const key, const computed = try object.parsePropertyKey(parser, .signature) orelse
-        return null;
+    const key, const computed = try object.parsePropertyKey(
+        parser,
+        if (interface_owner) .interface_signature else .signature,
+    ) orelse return null;
     const is_optional = try parser.eat(.question) orelse return null;
 
     // accessors take the method path so a missing `(` is an error, not a property

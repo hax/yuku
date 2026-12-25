@@ -141,7 +141,7 @@ pub fn parseProperty(parser: *Parser) Error!?ast.NodeIndex {
 
 pub fn parsePropertyKey(
     parser: *Parser,
-    comptime owner: enum { object, class, signature },
+    comptime owner: enum { object, class, signature, interface_signature },
 ) Error!?struct { ast.NodeIndex, bool } {
     const token = parser.current_token;
     if (try parser.eat(.left_bracket) orelse return null) {
@@ -185,7 +185,8 @@ pub fn parsePropertyKey(
         try literals.parseStringLiteral(parser) orelse return null
     else if (token.tag.isNumericLiteral())
         try literals.parseNumericLiteral(parser) orelse return null
-    else if (owner == .class and token.tag == .private_identifier)
+    else if (token.tag == .private_identifier and
+        (owner == .class or (owner == .interface_signature and !token.isEscaped())))
         try literals.parsePrivateIdentifier(parser) orelse return null
     else {
         const message, const help = switch (owner) {
@@ -198,7 +199,7 @@ pub fn parsePropertyKey(
                 "Use an identifier, a string, a number, a private name such as '#name', or a" ++
                     " computed name such as '[key]'",
             },
-            .signature => .{
+            .signature, .interface_signature => .{
                 "Expected a type member name",
                 "Use an identifier, a string, a number, or a computed name such as '[key]'",
             },
