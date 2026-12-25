@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { parse, print } from "yuku";
 import { summary } from "./utils/summarize";
 
 describe("imports", () => {
@@ -309,5 +310,110 @@ describe("exports", () => {
       exports
         default → #0 type"
     `);
+  });
+
+  test("narrow numeric import attribute recovery keeps prior attrs and next declaration", () => {
+    const valueMessage = "Import attribute values must be string literal expressions";
+    const file = parse(`import x from "m" with { type: "json", bad: 1 };\nimport y from "n";`, {
+      path: "input.ts",
+      analyze: true,
+      semanticErrors: true,
+    });
+    expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([valueMessage]);
+    expect(file.program.body.map((node) => node.type)).toEqual([
+      "ImportDeclaration",
+      "ImportDeclaration",
+    ]);
+    const first = file.program.body[0] as any;
+    expect(first.attributes.map((attribute: any) => [attribute.key.name, attribute.value.value]))
+      .toEqual([["type", "json"]]);
+    expect(file.imports.map((entry) => entry.specifier)).toEqual(["m", "n"]);
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["x", "y"]);
+    expect(print(file).code).toBe(
+      'import x from "m" with { type: "json" };\nimport y from "n";',
+    );
+
+    for (const [source, kind, name, code] of [
+      ['export {p as q} from "m" with { type: "json", bad: 1 };', "reExport", "q", 'export { p as q } from "m" with { type: "json" };'],
+      ['export * from "m" with { type: "json", bad: 1 };', "star", null, 'export * from "m" with { type: "json" };'],
+      ['export * as ns from "m" with { type: "json", bad: 1 };', "namespace", "ns", 'export * as ns from "m" with { type: "json" };'],
+    ] as const) {
+      const exportFile = parse(source, { path: "input.ts", analyze: true, semanticErrors: true });
+      expect(exportFile.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([valueMessage]);
+      expect(exportFile.exports.map((entry) => ({kind: entry.kind, name: entry.name, specifier: entry.specifier})))
+        .toEqual([{kind, name, specifier: "m"}]);
+      expect(print(exportFile).code).toBe(code);
+    }
+  });
+
+  test("narrow numeric recovery stays parent for no-prior, nested, ambient and newline numeric", () => {
+    const valueMessage = "Import attribute values must be string literal expressions";
+    const noPrior = parse(`import x from "m" with { bad: 1 };\nimport y from "n";`, {
+      path: "input.ts",
+      analyze: true,
+      semanticErrors: true,
+    });
+    expect(noPrior.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      valueMessage,
+      "Expected ';' after the statement, but found '1'",
+    ]);
+    expect(noPrior.program.body.map((node) => node.type)).toEqual(["ImportDeclaration"]);
+    expect(noPrior.imports.map((entry) => entry.specifier)).toEqual(["n"]);
+
+    const ambient = parse(`declare module "*.css" with { type: "css", bad: 1 } { const x: number; }\ndeclare module "*.json" with { type: "json" };`, {
+      path: "input.ts",
+      analyze: true,
+      semanticErrors: true,
+    });
+    expect(ambient.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      valueMessage,
+      "Expected ';' after the statement, but found '1'",
+    ]);
+    expect(ambient.program.body.map((node) => node.type)).toEqual(["TSModuleDeclaration"]);
+    expect((ambient.program.body[0] as any).id.value).toBe("*.json");
+
+    const namespace = parse(`namespace N { export * from "m" with { type: "json", bad: 1 } }\nconst after = 1;`, {
+      path: "input.ts",
+      analyze: true,
+      semanticErrors: true,
+    });
+    expect(namespace.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      valueMessage,
+      "Expected ';' after the statement, but found '1'",
+      "Expected an expression, but found '}'",
+    ]);
+    expect(namespace.program.body.map((node) => node.type)).toEqual([
+      "TSModuleDeclaration",
+      "VariableDeclaration",
+    ]);
+    expect((namespace.program.body[0] as any).body.body).toHaveLength(0);
+
+    const newline = parse(`import x from "m" with { type: "json", bad:\n1 };\nconst after = 1;`, {
+      path: "input.ts",
+      analyze: true,
+      semanticErrors: true,
+    });
+    expect(newline.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      valueMessage,
+      "Expected an expression, but found '}'",
+    ]);
+    expect(newline.program.body.map((node) => node.type)).toEqual([
+      "ImportDeclaration",
+      "ExpressionStatement",
+      "VariableDeclaration",
+    ]);
+    expect((newline.program.body[0] as any).attributes).toHaveLength(0);
+
+    const duplicate = parse(`import x from "m" with { type: "json", type: "again", bad: 1 };`, {
+      path: "input.ts",
+      analyze: true,
+      semanticErrors: true,
+    });
+    expect(duplicate.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      valueMessage,
+      "Duplicate import attribute 'type'",
+    ]);
+    expect((duplicate.program.body[0] as any).attributes.map((attribute: any) => attribute.key.name))
+      .toEqual(["type", "type"]);
   });
 });

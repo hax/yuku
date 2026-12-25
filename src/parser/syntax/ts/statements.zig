@@ -468,7 +468,7 @@ fn parseModuleDeclaration(
     const has_attributes = parser.tree.data(id) == .string_literal and parser.at(.with) and
         parser.peekAhead().tag == .left_brace;
     const attributes: ast.IndexRange = if (has_attributes)
-        try modules.parseWithClause(parser, .ambient_module)
+        try modules.parseWithClause(parser, .ambient_module, false)
     else
         .empty;
     const body: ast.NodeIndex = if (parser.at(.left_brace))
