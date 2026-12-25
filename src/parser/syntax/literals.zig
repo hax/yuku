@@ -275,12 +275,34 @@ pub inline fn addIdentifierName(parser: *Parser, token: Token) Error!ast.NodeInd
 
 pub fn parseLabelIdentifier(parser: *Parser) Error!?ast.NodeIndex {
     const token = parser.current_token;
-    try validateIdentifier(parser, "a label", token);
+    const name = try labelIdentifierName(parser, token);
     try parser.advance() orelse return null;
 
     return try parser.tree.addNode(.{
-        .label_identifier = .{ .name = try parser.identifierName(token) },
+        .label_identifier = .{ .name = name },
     }, token.span);
+}
+
+/// break/continue 同行的标签 role：只在既有 reserved-identifier 失败路径恢复私名；
+/// 常规 identifier 与合法 contextual keyword 不额外做 private 预判。
+fn labelIdentifierName(parser: *Parser, token: Token) Error!ast.String {
+    const tag = token.tag;
+    if (tag == .identifier) return parser.identifierName(token);
+
+    const is_reserved = !tag.isIdentifierLike() or tag.isUnconditionallyReserved() or
+        (tag == .yield and parser.context.yield) or
+        (tag == .await and (parser.context.await or parser.tree.isModule()));
+    if (!is_reserved) return parser.identifierName(token);
+    if (tag == .private_identifier and !token.isEscaped()) {
+        try parser.report(
+            token.span,
+            "Private identifiers are not allowed outside class bodies.",
+            .{ .code = 18016 },
+        );
+        return parser.tree.sourceSlice(token.span.start, token.span.end);
+    }
+    try reportReservedIdentifier(parser, "a label", tag, token.span.start, token.span.end);
+    return parser.identifierName(token);
 }
 
 pub inline fn validateIdentifier(

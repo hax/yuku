@@ -1120,3 +1120,24 @@ test("regexp heritage recovery prints without adding parentheses under preserveP
     expect(print(reparsed).code).toBe(expected);
   }
 });
+
+test("private break/continue labels print # through detached and built AST", () => {
+  const source = `x: {
+  break #x;
+}
+x: {
+  continue #x;
+}`;
+  const file = parse(source, { path: "input.ts" });
+  expect(print(file).code).toBe(source);
+  expect(print(structuredClone(file.program)).code).toBe(source);
+
+  const built = b.Program({
+    sourceType: "module",
+    body: [
+      b.BreakStatement({ label: b.Identifier({ name: "#x" }) }),
+      b.ContinueStatement({ label: b.Identifier({ name: "#x" }) }),
+    ],
+  });
+  expect(print(built).code).toBe("break #x;\ncontinue #x;");
+});

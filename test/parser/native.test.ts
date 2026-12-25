@@ -144,6 +144,31 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
     }
   });
 
+  test("agrees with WebAssembly on recovered private break/continue labels", () => {
+    const sources = [
+      `x: { break #x; }`,
+      `x: { continue #x; }`,
+      `outer: for (;;) { break #x; continue #x; }`,
+      `x: { break x; }\nouter: for (;;) { continue outer; }`,
+      `outer: for (;;) { break\n#x; }`,
+      `x: { break #\\u0078; }`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) {
+        expect(agrees(source, options)).toBeNull();
+        const native = parse(source, options);
+        const fallback = parse(source, { ...options, core });
+        expect(print(structuredClone(native.program)).code).toBe(
+          print(structuredClone(fallback.program)).code,
+        );
+      }
+    }
+  });
+
   test("agrees with WebAssembly on missing initializers through reanalysis and print", () => {
     const sources = [
       `let x = ;\nlet y = , z = 1;\nlet plain;`,
