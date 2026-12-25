@@ -188,3 +188,32 @@ describe("regexp heritage recovery", () => {
     expect(file.bindings.map((binding) => binding.name)).toEqual(["f", "C", "after"]);
   });
 });
+
+describe("partial function body at end of file", () => {
+  const cases: [
+    string,
+    string,
+    string[],
+    "FunctionDeclaration" | "FunctionExpression" | "ArrowFunctionExpression",
+  ][] = [
+    ["declaration", "function f() {\n let x=1;", ["f", "x"], "FunctionDeclaration"],
+    ["function expression", "const f = function g() {\n let x=1;", ["f", "g", "x"], "FunctionExpression"],
+    ["arrow", "const f = () => {\n let x=1;", ["f", "x"], "ArrowFunctionExpression"],
+    ["default export", "export default function f() {\n let x=1;", ["f", "x"], "FunctionDeclaration"],
+  ];
+
+  for (const [label, source, names, parentType] of cases) {
+    test(`${label} keeps its function-body binding`, () => {
+      const file = parse(source, { lang: "ts", analyze: true, semanticErrors: true, path: "input.ts" });
+      expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+        "Expected '}' to close the function body, but found end of file",
+      ]);
+      expect(file.bindings.map((binding) => binding.name)).toEqual(names);
+      const x = file.bindings.find((binding) => binding.name === "x")!;
+      expect(x.scope.kind).toBe("functionBody");
+      expect(x.scope.parent?.node.type).toBe(parentType);
+      file.reanalyze();
+      expect(file.bindings.map((binding) => binding.name)).toEqual(names);
+    });
+  }
+});

@@ -133,11 +133,15 @@ fn parseBlockFunctionBody(parser: *Parser) Error!?ast.NodeIndex {
     defer parser.context.@"return" = saved_return;
 
     const body = try @call(.always_inline, Parser.parseBody, .{ parser, .right_brace, .function });
-    if (!try parser.expect(
+    const closed = try parser.expect(
         .right_brace,
         "Expected '}' to close the function body",
         "Check that every '{' in the function has a matching '}'",
-    )) return null;
+    );
+    if (!closed and !parser.at(.eof)) return null;
+    // parseBody stops only at `}` or EOF. If the body opener was consumed and
+    // the body ran to EOF, keep the statements already read; expect reported
+    // the missing closing brace above.
     return try parser.finish(start, .{ .function_body = .{ .body = body } });
 }
 
