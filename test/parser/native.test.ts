@@ -248,6 +248,38 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
     expect(agrees(`<div>{obj[]}</div>;`, { lang: "tsx", analyze: true, semanticErrors: true })).toBeNull();
   });
 
+  test("agrees with WebAssembly on recovered direct private binding names through reanalysis and print", () => {
+    const sources = [
+      `const #x = 1; const x = 2;`,
+      `var #v = 1; const #typed: number = 1;`,
+      `const first = 0, #x = 1; var second = 0, #v = 1; export const third = 0, #e = 1; for (const fourth = 0, #f = 1; ; ) {}`,
+      `function #f(a: number) { return a; }`,
+      `import {p as #i} from "m"; import * as #ns from "m";`,
+      `function f(#x: number) {}`,
+      `const {p: #x} = obj;`,
+      `const f = (#x) => x;`,
+      `let first = 0, #x = 1;`,
+      `for (let a = 0, #x = 1; ; ) {}`,
+      `export let #x = 1;`,
+      `declare const #x = 1;`,
+      `const #x\\u0079 = 1;`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) {
+        expect(agrees(source, options)).toBeNull();
+        const native = parse(source, options);
+        const fallback = parse(source, { ...options, core });
+        expect(print(structuredClone(native.program)).code).toBe(
+          print(structuredClone(fallback.program)).code,
+        );
+      }
+    }
+  });
+
   test("agrees with WebAssembly on recovered empty parentheses through reanalysis and print", () => {
     const sources = [
       `let x = ();\nconst after = 1;`,
