@@ -254,7 +254,22 @@ fn parseHeritage(
     parser: *Parser,
     comptime tag: std.meta.Tag(ast.NodeData),
 ) Error!?ast.NodeIndex {
-    const expression = try parseHeritageExpression(parser) orelse return null;
+    var misplaced = false;
+    const expression = try parseHeritageExpression(parser, &misplaced) orelse return null;
+    if (misplaced) try parser.report(
+        .{
+            .start = parser.tree.span(expression).start,
+            .end = parser.prev_token_end,
+        },
+        if (tag == .ts_interface_heritage)
+            "An interface can only extend an identifier/qualified-name with optional type arguments."
+        else
+            "A class can only implement an identifier/qualified-name with optional type arguments.",
+        .{
+            .code = if (tag == .ts_interface_heritage) 2499 else 2500,
+            .help = "Use a plain name, optionally qualified and with type arguments",
+        },
+    );
     const type_arguments = try types.parseTypeArguments(parser);
     return try parser.finishAt(
         parser.tree.span(expression).start,
@@ -266,7 +281,14 @@ fn parseHeritage(
     );
 }
 
-fn parseHeritageExpression(parser: *Parser) Error!?ast.NodeIndex {
+fn parseHeritageExpression(parser: *Parser, misplaced: *bool) Error!?ast.NodeIndex {
+    const tag = parser.current_token.tag;
+    if (tag == .slash or tag == .slash_assign) {
+        misplaced.* = true;
+        // 继承项名字位在 `/` 处拒绝时，用共用 LHS 入口让既有 literal 路径
+        // 重扫 regex lexer mode，并读完整合法后缀；失败就停在当前消费点。
+        return try expressions.parseLeftHandSideExpression(parser, .extends_clause);
+    }
     var expression = try (if (parser.at(.this))
         parser.leaf(.{ .this_expression = .{} })
     else

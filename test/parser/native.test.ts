@@ -299,6 +299,35 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
     }
   });
 
+  test("agrees with WebAssembly on regexp heritage starts through reanalysis and print", () => {
+    const sources = [
+      `interface I extends /re/ {}`,
+      `interface I extends /re/ { x: number }`,
+      `interface I extends /a\\/b/gi { x: number }`,
+      `interface I extends /=a/ {}`,
+      `interface I extends A, /re/, B { x: number }`,
+      `interface I extends /* c */ /re/ { x: number }`,
+      `interface I extends /re/.source { x: number }`,
+      `interface I extends /re/?.x { x: number }`,
+      `interface I extends /re/() { x: number }`,
+      `interface I extends /re/! { x: number }`,
+      `interface I extends /re/\`x\` { x: number }`,
+      `interface I extends /re/?.() { x: number }`,
+      `interface I extends /re/<T>() { x: number }`,
+      `class C implements /re/ { m() {} }`,
+      `interface I extends /re/ { x: number }\nconst after = (B);`,
+      `interface I extends /re/z { x: number }`,
+      `interface I extends /re { x: number }\nconst after = 1;`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+  });
+
   test("agrees with WebAssembly on missing default exports through reanalysis and print", () => {
     const sources = [
       `export default ;\nconst after = 1;`,
