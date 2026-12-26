@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parse } from "yuku";
+import { parse, print } from "yuku";
 import { summary } from "./utils/summarize";
 
 describe("root scope", () => {
@@ -186,5 +186,307 @@ describe("regexp heritage recovery", () => {
     expect(after.scope.parent?.node.type).toBe("FunctionDeclaration");
     file.reanalyze();
     expect(file.bindings.map((binding) => binding.name)).toEqual(["f", "C", "after"]);
+  });
+});
+
+describe("partial function body at end of file", () => {
+  const cases: [
+    string,
+    string,
+    string[],
+    "FunctionDeclaration" | "FunctionExpression" | "ArrowFunctionExpression",
+  ][] = [
+    ["declaration", "function f() {\n let x=1;", ["f", "x"], "FunctionDeclaration"],
+    [
+      "typed declaration",
+      "function f<T>(a: T): T {\n let x=1;",
+      ["f", "T", "a", "x"],
+      "FunctionDeclaration",
+    ],
+    ["function expression", "const f = function g() {\n let x=1;", ["f", "g", "x"], "FunctionExpression"],
+    ["arrow", "const f = () => {\n let x=1;", ["f", "x"], "ArrowFunctionExpression"],
+    [
+      "typed block arrow",
+      "const f = (a: number): number => {\n let x=1;",
+      ["f", "a", "x"],
+      "ArrowFunctionExpression",
+    ],
+    ["default export", "export default function f() {\n let x=1;", ["f", "x"], "FunctionDeclaration"],
+    ["named export", "export function f() {\n let x=1;", ["f", "x"], "FunctionDeclaration"],
+  ];
+
+  for (const [label, source, names, parentType] of cases) {
+    test(`${label} keeps its function-body binding`, () => {
+      const file = parse(source, { lang: "ts", analyze: true, semanticErrors: true, path: "input.ts" });
+      expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+        "Expected '}' to close the function body, but found end of file",
+      ]);
+      expect(file.bindings.map((binding) => binding.name)).toEqual(names);
+      const x = file.bindings.find((binding) => binding.name === "x")!;
+      expect(x.scope.kind).toBe("functionBody");
+      expect(x.scope.parent?.node.type).toBe(parentType);
+      file.reanalyze();
+      expect(file.bindings.map((binding) => binding.name)).toEqual(names);
+    });
+  }
+
+  test("a previous body diagnostic keeps the parent no-body result", () => {
+    for (const source of [
+      "function f() {\n  return (",
+      "function f() {\n  const x = 1; /* never closed",
+      "function f() {\n  let x =",
+      "function f() {\n  if (x) {\n    y();",
+    ]) {
+      const file = parse(source, { lang: "ts", analyze: true, semanticErrors: true, path: "input.ts" });
+      expect(file.program.body.map((node) => node.type)).toEqual(["TSDeclareFunction"]);
+      expect(file.bindings.map((binding) => binding.name)).toEqual(["f"]);
+      expect(file.diagnostics.at(-1)!.message).toBe(
+        "Expected '}' to close the function body, but found end of file",
+      );
+      expect(file.diagnostics).toHaveLength(2);
+    }
+  });
+
+  test("an independent earlier error does not disable the clean-body recovery", () => {
+    const body = "function f() {\n  let x = 1;";
+    const reference = parse(body, { lang: "ts", analyze: true, semanticErrors: true, path: "input.ts" });
+    const stripSpans = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(stripSpans);
+      if (value === null || typeof value !== "object") return value;
+      return Object.fromEntries(
+        Object.entries(value)
+          .filter(([key]) => key !== "start" && key !== "end")
+          .map(([key, child]) => [key, stripSpans(child)]),
+      );
+    };
+    const functionNode = reference.program.body[0];
+    const cases: [string, string[], string[]][] = [
+      ["const before = 1;\n", ["before", "f", "x"], []],
+      ["throw;\n", ["f", "x"], ["Expected an expression, but found ';'"]],
+      ["obj[];\n", ["f", "x"], ["Expected an expression, but found ']'"]],
+      [
+        "const = 1;\n",
+        ["f", "x"],
+        ["Expected an identifier or a destructuring pattern, but found '='"],
+      ],
+    ];
+
+    for (const [prefix, expectedBindings, prefixDiagnostics] of cases) {
+      const file = parse(`${prefix}${body}`, {
+        lang: "ts",
+        analyze: true,
+        semanticErrors: true,
+        path: "input.ts",
+      });
+      expect(file.program.body.at(-1)!.type).toBe("FunctionDeclaration");
+      expect(stripSpans(file.program.body.at(-1))).toEqual(stripSpans(functionNode));
+      expect(file.bindings.map((binding) => binding.name)).toEqual(expectedBindings);
+      expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+        ...prefixDiagnostics,
+        "Expected '}' to close the function body, but found end of file",
+      ]);
+      expect(print(file).code.endsWith(print(reference).code)).toBe(true);
+      const x = file.bindings.find((binding) => binding.name === "x")!;
+      expect(x.scope.kind).toBe("functionBody");
+      expect(x.scope.parent?.node.type).toBe("FunctionDeclaration");
+      file.reanalyze();
+      expect(file.bindings.map((binding) => binding.name)).toEqual(expectedBindings);
+    }
+  });
+
+  test("a lossy parameter list keeps the parent no-body result", () => {
+    const cases: [string, string[]][] = [
+      ["function f(a =) {\n  return a;", ["f"]],
+      ["function f(ok: number, a =) {\n  return a;", ["f", "ok"]],
+      ["function f(... , a) {\n  return a;", ["f", "a"]],
+    ];
+    for (const [source, expectedBindings] of cases) {
+      const file = parse(source, {
+        lang: "ts",
+        analyze: true,
+        semanticErrors: true,
+        path: "input.ts",
+      });
+      expect(file.program.body.map((node) => node.type)).toEqual(["TSDeclareFunction"]);
+      expect(file.diagnostics).toHaveLength(2);
+      expect(file.bindings.map((binding) => binding.name)).toEqual(expectedBindings);
+      expect(file.references).toEqual([]);
+      expect(print(file).code.endsWith(");")).toBe(true);
+    }
+  });
+
+  test("a typed arrow header diagnostic keeps the parent no-body result", () => {
+    const source = "const f = (a: number =) => {\n  const y = 1;\n  return a;";
+    const file = parse(source, {
+      lang: "ts",
+      analyze: true,
+      semanticErrors: true,
+      path: "input.ts",
+    });
+    expect(file.program.body).toEqual([]);
+    expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      "Expected an expression, but found ')'",
+      "Expected '}' to close the function body, but found end of file",
+    ]);
+    expect(file.bindings).toEqual([]);
+    expect(file.references).toEqual([]);
+  });
+
+  test("generic type and return-type header diagnostics keep parent results", () => {
+    const cases: [string, string[], string[]][] = [
+      ["function f<T(){ const x=1; return x;", ["TSDeclareFunction"], ["f"]],
+      [
+        "const f=function g<T(){ const x=1; return x;",
+        ["VariableDeclaration"],
+        ["f", "g"],
+      ],
+      [
+        "function f(): {m<T(): void} { const x=1;",
+        ["TSDeclareFunction"],
+        ["f"],
+      ],
+      ["const f=(): { m<T():void } => { const x=1;", [], []],
+    ];
+    for (const [source, top, expectedBindings] of cases) {
+      const file = parse(source, {
+        lang: "ts",
+        analyze: true,
+        semanticErrors: true,
+        path: "input.ts",
+      });
+      expect(file.program.body.map((node) => node.type as string)).toEqual(top);
+      expect(file.bindings.map((binding) => binding.name)).toEqual(expectedBindings);
+      expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+        "Expected '>' to close the type parameter list, but found '('",
+        "Expected '}' to close the function body, but found end of file",
+      ]);
+    }
+  });
+
+  test("closed-body oracle agrees on AST, scopes, bindings and semantic diagnostics", () => {
+    const stripSpans = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(stripSpans);
+      if (value === null || typeof value !== "object") return value;
+      return Object.fromEntries(
+        Object.entries(value)
+          .filter(([key]) => key !== "start" && key !== "end")
+          .map(([key, child]) => [key, stripSpans(child)]),
+      );
+    };
+    const cases: [string, string][] = [
+      [
+        "function f<T>(a: T): T {\n let x=1;\n return a;",
+        "function f<T>(a: T): T {\n let x=1;\n return a;\n}",
+      ],
+      [
+        "const f = (a: number): number => {\n let x=1;\n return a;",
+        "const f = (a: number): number => {\n let x=1;\n return a;\n};",
+      ],
+      ["function f() {\n let x=1;\n let x=2;", "function f() {\n let x=1;\n let x=2;\n}"],
+    ];
+    for (const [open, closed] of cases) {
+      const file = parse(open, {
+        lang: "ts",
+        analyze: true,
+        semanticErrors: true,
+        path: "input.ts",
+      });
+      const oracle = parse(closed, {
+        lang: "ts",
+        analyze: true,
+        semanticErrors: true,
+        path: "input.ts",
+      });
+      expect(stripSpans(file.program)).toEqual(stripSpans(oracle.program));
+      expect(file.bindings.map((binding) => [binding.name, binding.scope.kind])).toEqual(
+        oracle.bindings.map((binding) => [binding.name, binding.scope.kind]),
+      );
+      expect(file.scopes.map((scope) => scope.kind)).toEqual(oracle.scopes.map((scope) => scope.kind));
+      expect(file.references.map((reference) => reference.name)).toEqual(
+        oracle.references.map((reference) => reference.name),
+      );
+      expect(
+        file.diagnostics
+          .filter(
+            (diagnostic) => diagnostic.message !== "Expected '}' to close the function body, but found end of file",
+          )
+          .map((diagnostic) => diagnostic.message),
+      ).toEqual(oracle.diagnostics.map((diagnostic) => diagnostic.message));
+      expect(print(file).code).toBe(print(oracle).code);
+      expect(print(structuredClone(file.program)).code).toBe(print(oracle).code);
+    }
+  });
+
+  test("nested closed bodies recover; a nested missing brace keeps the parent", () => {
+    const nestedClosed = parse("function f() {\n function g() {\n  let x=1;\n }\n", {
+      lang: "ts",
+      analyze: true,
+      semanticErrors: true,
+      path: "input.ts",
+    });
+    expect(nestedClosed.program.body.map((node) => node.type)).toEqual(["FunctionDeclaration"]);
+    expect(nestedClosed.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      "Expected '}' to close the function body, but found end of file",
+    ]);
+    expect(nestedClosed.bindings.map((binding) => binding.name)).toEqual(["f", "g", "x"]);
+    expect(nestedClosed.bindings.find((binding) => binding.name === "x")!.scope.parent?.node.type)
+      .toBe("FunctionDeclaration");
+
+    for (const source of [
+      "function f() {\n function g() {\n  let x=1;",
+      "function f() {\n const g = () => {\n  let x=1;",
+    ]) {
+      const file = parse(source, {
+        lang: "ts",
+        analyze: true,
+        semanticErrors: true,
+        path: "input.ts",
+      });
+      expect(file.program.body.map((node) => node.type)).toEqual(["TSDeclareFunction"]);
+      expect(file.bindings.map((binding) => binding.name)).toEqual(["f"]);
+      expect(file.diagnostics).toHaveLength(2);
+    }
+  });
+
+  test("single-name, async and method entries keep parent results", () => {
+    const cases: [string, string[], string[]][] = [
+      ["const f = x => {\n let y=1;", [], []],
+      ["async function f() {\n let x=1;", ["TSDeclareFunction"], ["f"]],
+      ["const f = async () => {\n let x=1;", [], []],
+      ["const f = async function g() {\n let x=1;", ["VariableDeclaration"], ["f", "g"]],
+      ["const f = async x => {\n let y=1;", [], []],
+      ["class C { m() {\n let x=1;", [], []],
+      ["const o = { m() {\n let x=1;", [], []],
+      ["export default async function f() {\n let x=1;", ["ExportDefaultDeclaration"], ["f"]],
+      ["export async function f() {\n let x=1;", ["ExportNamedDeclaration"], ["f"]],
+    ];
+    for (const [source, top, expectedBindings] of cases) {
+      const file = parse(source, {
+        lang: "ts",
+        analyze: true,
+        semanticErrors: true,
+        path: "input.ts",
+      });
+      expect(file.program.body.map((node) => node.type as string)).toEqual(top);
+      expect(file.bindings.map((binding) => binding.name)).toEqual(expectedBindings);
+      expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+        "Expected '}' to close the function body, but found end of file",
+      ]);
+    }
+  });
+
+  test("the JS parenthesized cover-arrow path uses the pre-cover baseline", () => {
+    const file = parse("const f = (a) => {\n let x=1;", {
+      lang: "js",
+      analyze: true,
+      semanticErrors: true,
+      path: "input.js",
+    });
+    expect(file.program.body.map((node) => node.type)).toEqual(["VariableDeclaration"]);
+    expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      "Expected '}' to close the function body, but found end of file",
+    ]);
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["f", "a", "x"]);
+    expect(file.bindings.find((binding) => binding.name === "x")!.scope.kind).toBe("functionBody");
   });
 });

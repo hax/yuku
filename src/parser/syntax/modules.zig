@@ -336,7 +336,11 @@ fn parseExportDefaultDeclaration(parser: *Parser, start: u32) Error!?ast.NodeInd
     var is_expression = false;
     const declaration = try blk: {
         if (tag == .function) {
-            break :blk functions.parseFunction(parser, .{ .is_default_export = true }, null);
+            break :blk functions.parseFunction(
+                parser,
+                .{ .is_default_export = true, .allow_eof_body = true },
+                null,
+            );
         }
 
         if (tag == .async and !parser.current_token.hasLineTerminatorBefore()) {
@@ -553,7 +557,7 @@ fn parseExportWithDeclaration(parser: *Parser, start: u32) Error!?ast.NodeIndex 
 
     const declaration = try switch (parser.current_token.tag) {
         .@"var", .@"const", .let => variables.parseVariableDeclaration(parser, .{}, null),
-        .function => functions.parseFunction(parser, .{}, null),
+        .function => functions.parseFunction(parser, .{ .allow_eof_body = true }, null),
         .async => blk: {
             const async_start = try parser.take(.async) orelse return null;
             break :blk functions.parseFunction(parser, .{ .is_async = true }, async_start);

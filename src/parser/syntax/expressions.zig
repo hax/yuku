@@ -291,7 +291,11 @@ inline fn parsePrimaryExpression(parser: *Parser, precedence: u8) Error!?ast.Nod
             }
             break :blk async_id;
         },
-        .function => functions.parseFunction(parser, .{ .is_expression = true }, null),
+        .function => functions.parseFunction(
+            parser,
+            .{ .is_expression = true, .allow_eof_body = true },
+            null,
+        ),
         .class => class.parseClass(parser, .{ .is_expression = true }, null),
         .at => class.parseDecoratedClass(parser, .{ .is_expression = true }),
         else => {
@@ -342,11 +346,18 @@ fn parseParenthesizedOrArrowFunction(
         }
     }
 
+    const eof_body_diagnostics = parser.diagnostics.items.len;
     const cover = try grammar.parseBracketed(parser, .parenthesized) orelse return null;
 
     // ts arrows all went through the tristate above, a stray `:` belongs to the outer context
     if (isArrowNext(parser, precedence)) {
-        return parenthesized.coverToArrowFunction(parser, cover, start, options);
+        return parenthesized.coverToArrowFunction(
+            parser,
+            cover,
+            start,
+            options,
+            eof_body_diagnostics,
+        );
     }
     return parenthesized.coverToParenthesizedExpression(parser, cover);
 }

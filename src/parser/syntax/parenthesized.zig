@@ -98,6 +98,7 @@ pub fn coverToArrowFunction(
     cover: grammar.Bracketed,
     arrow_start: u32,
     options: ParseExpressionOptions,
+    eof_body_diagnostics: ?usize,
 ) Error!?ast.NodeIndex {
     const items = parser.list();
     defer items.deinit();
@@ -129,7 +130,16 @@ pub fn coverToArrowFunction(
         .rest = rest,
         .kind = .arrow_formal_parameters,
     } }, cover.span());
-    return buildArrowFunction(parser, params, false, arrow_start, .null, .null, options);
+    return buildArrowFunction(
+        parser,
+        params,
+        false,
+        arrow_start,
+        .null,
+        .null,
+        options,
+        eof_body_diagnostics,
+    );
 }
 
 pub fn identifierToArrowFunction(
@@ -145,7 +155,7 @@ pub fn identifierToArrowFunction(
         .rest = .null,
         .kind = .arrow_formal_parameters,
     } }, parser.tree.span(id));
-    return buildArrowFunction(parser, params, is_async, start, .null, .null, options);
+    return buildArrowFunction(parser, params, is_async, start, .null, .null, options, null);
 }
 
 pub fn buildArrowFunction(
@@ -156,13 +166,15 @@ pub fn buildArrowFunction(
     type_parameters: ast.NodeIndex,
     return_type: ast.NodeIndex,
     options: ParseExpressionOptions,
+    eof_body_diagnostics: ?usize,
 ) Error!?ast.NodeIndex {
     try parser.advance() orelse return null;
 
     const outer = parser.enterFunction(is_async, false);
     defer parser.leaveFunction(outer);
 
-    var body = try functions.parseFunctionBody(parser, .optional) orelse return null;
+    var body = try functions.parseFunctionBody(parser, .optional, eof_body_diagnostics) orelse
+        return null;
     const is_expression = body == .null;
     if (is_expression) {
         body = try expressions.parseExpression(parser, Precedence.Assignment, options) orelse

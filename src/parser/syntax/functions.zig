@@ -16,6 +16,7 @@ const ParseFunctionOptions = struct {
     is_declare: bool = false,
     // `export default function` may omit the name yet stays a declaration
     is_default_export: bool = false,
+    allow_eof_body: bool = false,
 };
 
 pub fn parseFunction(
@@ -26,6 +27,10 @@ pub fn parseFunction(
     std.debug.assert(start_from_param != null or parser.at(.function));
 
     const start = start_from_param orelse parser.current_token.span.start;
+    const eof_body_diagnostics: ?usize = if (options.allow_eof_body and !options.is_async)
+        parser.diagnostics.items.len
+    else
+        null;
     if (!try parser.expect(.function, "Expected 'function'", null)) return null;
 
     const is_function_expression = options.is_expression and !options.is_default_export;
@@ -84,7 +89,7 @@ pub fn parseFunction(
     const body: ast.NodeIndex = if (is_ambient_declaration)
         .null
     else
-        try parseFunctionBody(parser, presence) orelse .null;
+        try parseFunctionBody(parser, presence, eof_body_diagnostics) orelse .null;
 
     const end = if (body != .null)
         parser.tree.span(body).end
@@ -114,15 +119,19 @@ pub fn parseFunction(
 pub const BodyPresence = enum { required, optional };
 
 // `.null` when an optional body is absent
-pub inline fn parseFunctionBody(parser: *Parser, presence: BodyPresence) Error!?ast.NodeIndex {
+pub inline fn parseFunctionBody(
+    parser: *Parser,
+    presence: BodyPresence,
+    eof_body_diagnostics: ?usize,
+) Error!?ast.NodeIndex {
     if (comptime dialect.has(.function_body)) {
         if (try parseDialectFunctionBody(parser)) |body| return body;
     }
     if (presence == .optional and !parser.at(.left_brace)) return .null;
-    return parseBlockFunctionBody(parser);
+    return parseBlockFunctionBody(parser, eof_body_diagnostics);
 }
 
-fn parseBlockFunctionBody(parser: *Parser) Error!?ast.NodeIndex {
+fn parseBlockFunctionBody(parser: *Parser, eof_body_diagnostics: ?usize) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
     if (!try parser.expect(.left_brace, "Expected '{' to start the function body", null)) {
         return null;
@@ -133,11 +142,16 @@ fn parseBlockFunctionBody(parser: *Parser) Error!?ast.NodeIndex {
     defer parser.context.@"return" = saved_return;
 
     const body = try @call(.always_inline, Parser.parseBody, .{ parser, .right_brace, .function });
-    if (!try parser.expect(
+    const closed = try parser.expect(
         .right_brace,
         "Expected '}' to close the function body",
         "Check that every '{' in the function has a matching '}'",
-    )) return null;
+    );
+    if (!closed) {
+        if (!parser.at(.eof)) return null;
+        const diagnostics_at_head_start = eof_body_diagnostics orelse return null;
+        if (parser.diagnostics.items.len != diagnostics_at_head_start + 1) return null;
+    }
     return try parser.finish(start, .{ .function_body = .{ .body = body } });
 }
 

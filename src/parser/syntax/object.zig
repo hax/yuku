@@ -259,7 +259,7 @@ fn parseMethod(
         try ts.parseReturnTypeAnnotation(parser) orelse return null
     else
         .null;
-    const body = try functions.parseFunctionBody(parser, .required) orelse return null;
+    const body = try functions.parseFunctionBody(parser, .required, null) orelse return null;
 
     const function = try parser.finish(function_start, .{ .function = .{
         .type = .function_expression,

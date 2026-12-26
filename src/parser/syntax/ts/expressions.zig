@@ -271,6 +271,7 @@ pub fn parseArrow(
         type_parameters,
         return_type,
         options,
+        if (is_async) null else diagnostics_len,
     );
 }
 

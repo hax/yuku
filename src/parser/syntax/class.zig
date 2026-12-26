@@ -448,7 +448,7 @@ fn parseMethodDefinition(
         end = parser.tree.span(return_type).end;
     }
 
-    const body = try functions.parseFunctionBody(parser, .optional) orelse return null;
+    const body = try functions.parseFunctionBody(parser, .optional, null) orelse return null;
     if (body != .null) {
         end = parser.tree.span(body).end;
         // an abstract constructor is already reported as a misplaced modifier
