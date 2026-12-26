@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parse } from "yuku";
+import { parse, print } from "yuku";
 import { summary } from "./utils/summarize";
 
 describe("root scope", () => {
@@ -186,5 +186,271 @@ describe("regexp heritage recovery", () => {
     expect(after.scope.parent?.node.type).toBe("FunctionDeclaration");
     file.reanalyze();
     expect(file.bindings.map((binding) => binding.name)).toEqual(["f", "C", "after"]);
+  });
+});
+
+describe("program function declaration at EOF", () => {
+  const missingBody =
+    "Expected '}' to close the function body, but found end of file";
+  const stripSpans = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(stripSpans);
+    if (value === null || typeof value !== "object") return value;
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([key]) => key !== "start" && key !== "end")
+        .map(([key, child]) => [key, stripSpans(child)]),
+    );
+  };
+
+  test("clean top-level functions keep bodies and functionBody bindings", () => {
+    const cases: [string, string[]][] = [
+      ["function f() {\n let x=1;", ["f", "x"]],
+      ["function f<T>(a: T): T {\n let x=1;", ["f", "T", "a", "x"]],
+      ["function* f() {\n let x=1;", ["f", "x"]],
+      ["function f\\u0061() {\n let x=1;", ["fa", "x"]],
+    ];
+    for (const [source, expectedBindings] of cases) {
+      const file = parse(source, {
+        lang: "ts",
+        analyze: true,
+        semanticErrors: true,
+        path: "input.ts",
+      });
+      expect(file.program.body.map((node) => node.type)).toEqual(["FunctionDeclaration"]);
+      expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([missingBody]);
+      expect(file.bindings.map((binding) => binding.name)).toEqual(expectedBindings);
+      const x = file.bindings.find((binding) => binding.name === "x")!;
+      expect(x.scope.kind).toBe("functionBody");
+      expect(x.scope.parent?.node.type).toBe("FunctionDeclaration");
+      file.reanalyze();
+      expect(file.bindings.map((binding) => binding.name)).toEqual(expectedBindings);
+    }
+  });
+
+  test("independent earlier diagnostics do not block a clean program function body", () => {
+    const body = "function f() {\n let x=1;";
+    const reference = parse(body, {
+      lang: "ts",
+      analyze: true,
+      semanticErrors: true,
+      path: "input.ts",
+    });
+    const functionNode = stripSpans(reference.program.body[0]);
+    const cases: [string, string[], string[]][] = [
+      ["const before=1;\n", ["before", "f", "x"], []],
+      ["throw;\n", ["f", "x"], ["Expected an expression, but found ';'"]],
+      ["obj[];\n", ["f", "x"], ["Expected an expression, but found ']'"]],
+      [
+        "const = 1;\n",
+        ["f", "x"],
+        ["Expected an identifier or a destructuring pattern, but found '='"],
+      ],
+    ];
+    for (const [prefix, expectedBindings, prefixDiagnostics] of cases) {
+      const file = parse(`${prefix}${body}`, {
+        lang: "ts",
+        analyze: true,
+        semanticErrors: true,
+        path: "input.ts",
+      });
+      expect(file.program.body.at(-1)!.type).toBe("FunctionDeclaration");
+      expect(stripSpans(file.program.body.at(-1))).toEqual(functionNode);
+      expect(file.bindings.map((binding) => binding.name)).toEqual(expectedBindings);
+      expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+        ...prefixDiagnostics,
+        missingBody,
+      ]);
+      expect(print(file).code.endsWith(print(reference).code)).toBe(true);
+    }
+  });
+
+  test("header or body diagnostics keep the parent no-body result", () => {
+    const cases: [string, string[]][] = [
+      ["function f<T(){ const x=1;", ["f"]],
+      ["function f(): {m<T(): void} { const x=1;", ["f"]],
+      ["function f(a =){ return a;", ["f"]],
+      ["function f(... , a){ return a;", ["f", "a"]],
+      ["function f() {\n return (", ["f"]],
+      ["function f() {\n const x=1; /* never closed", ["f"]],
+      ["function f() {\n let x =", ["f"]],
+      ["function f() {\n if (x) {\n  y();", ["f"]],
+    ];
+    for (const [source, expectedBindings] of cases) {
+      const file = parse(source, {
+        lang: "ts",
+        analyze: true,
+        semanticErrors: true,
+        path: "input.ts",
+      });
+      expect(file.program.body.map((node) => node.type)).toEqual(["TSDeclareFunction"]);
+      expect(file.bindings.map((binding) => binding.name)).toEqual(expectedBindings);
+      expect(file.diagnostics).toHaveLength(2);
+      expect(file.diagnostics.at(-1)!.message).toBe(missingBody);
+    }
+  });
+
+  test("deferred cover-initialized names reject only when owned pending remains", () => {
+    for (const source of [
+      "function f() { const x=1; ({a=1});",
+      "function f(a={x=1}) { const x=1;",
+    ]) {
+      const file = parse(source, {
+        lang: "ts",
+        analyze: true,
+        semanticErrors: true,
+        path: "input.ts",
+      });
+      expect(file.program.body.map((node) => node.type)).toEqual(["TSDeclareFunction"]);
+      expect(file.diagnostics).toHaveLength(2);
+      expect(file.diagnostics.at(-1)!.message).toContain("An '=' can only follow");
+    }
+    for (const source of [
+      "function f(){ const {a=1}=obj;",
+      "function f(){ ({a=1}=obj);",
+    ]) {
+      const file = parse(source, {
+        lang: "ts",
+        analyze: true,
+        semanticErrors: true,
+        path: "input.ts",
+      });
+      expect(file.program.body.map((node) => node.type)).toEqual(["FunctionDeclaration"]);
+      expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([missingBody]);
+    }
+    const prior = parse("({a=1});\nfunction f() { let x=1;", {
+      lang: "ts",
+      analyze: true,
+      semanticErrors: true,
+      path: "input.ts",
+    });
+    expect(prior.program.body.map((node) => node.type)).toEqual([
+      "ExpressionStatement",
+      "FunctionDeclaration",
+    ]);
+    expect(prior.bindings.map((binding) => binding.name)).toEqual(["f", "x"]);
+    expect(prior.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      missingBody,
+      "An '=' can only follow a property name when the containing object literal is" +
+        " part of a destructuring pattern",
+    ]);
+  });
+
+  test("closed-body oracle agrees on AST, scopes, bindings and semantic diagnostics", () => {
+    const cases: [string, string][] = [
+      [
+        "function f<T>(a: T): T {\n let x=1;\n return a;",
+        "function f<T>(a: T): T {\n let x=1;\n return a;\n}",
+      ],
+      ["function f() {\n let x=1;\n let x=2;", "function f() {\n let x=1;\n let x=2;\n}"],
+    ];
+    for (const [open, closed] of cases) {
+      const file = parse(open, {
+        lang: "ts",
+        analyze: true,
+        semanticErrors: true,
+        path: "input.ts",
+      });
+      const oracle = parse(closed, {
+        lang: "ts",
+        analyze: true,
+        semanticErrors: true,
+        path: "input.ts",
+      });
+      expect(stripSpans(file.program)).toEqual(stripSpans(oracle.program));
+      expect(file.bindings.map((binding) => [binding.name, binding.scope.kind])).toEqual(
+        oracle.bindings.map((binding) => [binding.name, binding.scope.kind]),
+      );
+      expect(file.references.map((reference) => reference.name)).toEqual(
+        oracle.references.map((reference) => reference.name),
+      );
+      expect(
+        file.diagnostics
+          .filter((diagnostic) => diagnostic.message !== missingBody)
+          .map((diagnostic) => diagnostic.message),
+      ).toEqual(oracle.diagnostics.map((diagnostic) => diagnostic.message));
+      expect(print(file).code).toBe(print(oracle).code);
+      expect(print(structuredClone(file.program)).code).toBe(print(oracle).code);
+    }
+  });
+
+  test("nested closed bodies recover, but nested missing braces keep parent", () => {
+    const innerClosed = parse("function f() {\n function g() {\n  let x=1;\n }\n", {
+      lang: "ts",
+      analyze: true,
+      semanticErrors: true,
+      path: "input.ts",
+    });
+    expect(innerClosed.program.body.map((node) => node.type)).toEqual(["FunctionDeclaration"]);
+    expect(innerClosed.bindings.map((binding) => binding.name)).toEqual(["f", "g", "x"]);
+    expect(innerClosed.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      missingBody,
+    ]);
+
+    for (const source of [
+      "function f() {\n function g() {\n  let x=1;",
+      "function f() {\n const g = () => {\n  let x=1;",
+    ]) {
+      const file = parse(source, {
+        lang: "ts",
+        analyze: true,
+        semanticErrors: true,
+        path: "input.ts",
+      });
+      expect(file.program.body.map((node) => node.type)).toEqual(["TSDeclareFunction"]);
+      expect(file.bindings.map((binding) => binding.name)).toEqual(["f"]);
+      expect(file.diagnostics).toHaveLength(2);
+    }
+  });
+
+  test("non-program, expression, export, async and method owners stay parent", () => {
+    const cases: [string, string[], string[]][] = [
+      ["const f = function g() {\n let x=1;", ["VariableDeclaration"], ["f", "g"]],
+      ["const f = () => {\n let x=1;", [], []],
+      ["const f = x => {\n let y=1;", [], []],
+      ["async function f() {\n let x=1;", ["TSDeclareFunction"], ["f"]],
+      ["export function f() {\n let x=1;", ["ExportNamedDeclaration"], ["f"]],
+      ["export default function f() {\n let x=1;", ["ExportDefaultDeclaration"], ["f"]],
+      ["export const f = function() {\n let x=1;", ["ExportNamedDeclaration"], ["f"]],
+      ["export const f = ()=> {\n let x=1;", [], []],
+      ["class C { m() {\n let x=1;", [], []],
+      ["const o = { m() {\n let x=1;", [], []],
+    ];
+    for (const [source, top, expectedBindings] of cases) {
+      const file = parse(source, {
+        lang: "ts",
+        analyze: true,
+        semanticErrors: true,
+        path: "input.ts",
+      });
+      expect(file.program.body.map((node) => node.type as string)).toEqual(top);
+      expect(file.bindings.map((binding) => binding.name)).toEqual(expectedBindings);
+      expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toContain(missingBody);
+    }
+  });
+
+  test("escaped keyword and d.ts ambient remain parent", () => {
+    const escaped = parse("functio\\u006e f() {\n let x=1;", {
+      lang: "ts",
+      analyze: true,
+      semanticErrors: true,
+      path: "input.ts",
+    });
+    expect(escaped.program.body.map((node) => node.type)).toEqual(["TSDeclareFunction"]);
+    expect(escaped.bindings.map((binding) => binding.name)).toEqual(["f"]);
+    expect(escaped.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      "Keywords cannot contain escape characters",
+      missingBody,
+    ]);
+
+    const ambient = parse("function f() {\n let x=1;", {
+      analyze: true,
+      semanticErrors: true,
+      path: "input.d.ts",
+    });
+    expect(ambient.program.body.map((node) => node.type)).toEqual(["VariableDeclaration"]);
+    expect(ambient.bindings.map((binding) => binding.name)).toEqual(["x"]);
+    expect(ambient.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      "An implementation cannot be declared in ambient contexts",
+    ]);
   });
 });

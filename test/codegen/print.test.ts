@@ -1148,3 +1148,31 @@ test("interface private member keys print # through detached AST", () => {
   expect(print(file).code).toBe(source);
   expect(print(structuredClone(file.program)).code).toBe(source);
 });
+
+test("a partial program function body at EOF prints its closing brace", () => {
+  const cases: [source: string, printed: string][] = [
+    ["function f() {\n let x=1;", "function f() {\n  let x = 1;\n}"],
+    [
+      "function f<T>(a: T): T {\n let x=1;",
+      "function f<T>(a: T): T {\n  let x = 1;\n}",
+    ],
+  ];
+  for (const [source, printed] of cases) {
+    const file = parse(source, { lang: "ts", analyze: true, semanticErrors: true });
+    expect(print(file).code).toBe(printed);
+    expect(print(structuredClone(file.program)).code).toBe(printed);
+    const reparsed = parse(printed, { lang: "ts", analyze: true, semanticErrors: true });
+    expect(reparsed.diagnostics).toEqual([]);
+    expect(print(reparsed).code).toBe(printed);
+  }
+});
+
+test("editing a structuredClone of a recovered program function stays printable", () => {
+  const file = parse("function f() {\n let x=1;", { lang: "ts", analyze: true, semanticErrors: true });
+  const program = structuredClone(file.program);
+  const declaration = program.body[0] as any;
+  declaration.id.name = "renamed";
+  declaration.body.body[0].declarations[0].id.name = "value";
+  expect(print(program).code).toBe("function renamed() {\n  let value = 1;\n}");
+  expect(print(file).code).toBe("function f() {\n  let x = 1;\n}");
+});

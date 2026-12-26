@@ -390,6 +390,44 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
     }
   });
 
+  test("agrees with WebAssembly on the narrowed program function-body EOF slice", () => {
+    const sources = [
+      `function f() {\n  let x = 1;`,
+      `function f<T>(a: T): T {\n  let x = 1;`,
+      `function* f() {\n  let x = 1;`,
+      `function f\\u0061() {\n  let x = 1;`,
+      `function f<T(){ const x = 1;`,
+      `function f(a =) {\n  return a;`,
+      `function f() {\n  return (`,
+      `function f() {\n  const x = 1; /* never closed`,
+      `function f() {\n  let x =`,
+      `throw;\nfunction f() {\n  let x = 1;`,
+      `const = 1;\nfunction f() {\n  let x = 1;`,
+      `function f() { const x = 1; ({a = 1});`,
+      `function f(a = { x = 1 }) { const x = 1;`,
+      `function f() { const { a = 1 } = obj;`,
+      `function f() { ({ a = 1 } = obj);`,
+      `({ a = 1 });\nfunction f() { const x = 1;`,
+      `function f() {\n  function g() {\n    let x = 1;\n  }\n`,
+      `function f() {\n  function g() {\n    let x = 1;`,
+      `const f = function g() {\n  let x = 1;`,
+      `const f = () => {\n  let x = 1;`,
+      `async function f() {\n  let x = 1;`,
+      `export function f() {\n  let x = 1;`,
+      `export default function f() {\n  let x = 1;`,
+      `export const f = function() {\n  let x = 1;`,
+      `class C { m() {\n  let x = 1;`,
+      `const o = { m() {\n  let x = 1;`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+  });
+
   test("agrees with WebAssembly on missing default exports through reanalysis and print", () => {
     const sources = [
       `export default ;\nconst after = 1;`,
