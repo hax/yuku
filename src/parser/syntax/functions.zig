@@ -21,7 +21,7 @@ const ParseFunctionOptions = struct {
     is_declare: bool = false,
     // `export default function` may omit the name yet stays a declaration
     is_default_export: bool = false,
-    eof_body_baseline: ?EofBodyBaseline = null,
+    eof_body_baseline: ?*const EofBodyBaseline = null,
 };
 
 pub fn parseFunction(
@@ -127,7 +127,7 @@ pub inline fn parseFunctionBody(parser: *Parser, presence: BodyPresence) Error!?
 inline fn parseFunctionBodyWithBaseline(
     parser: *Parser,
     presence: BodyPresence,
-    eof_body_baseline: ?EofBodyBaseline,
+    eof_body_baseline: ?*const EofBodyBaseline,
 ) Error!?ast.NodeIndex {
     if (comptime dialect.has(.function_body)) {
         if (try parseDialectFunctionBody(parser)) |body| return body;
@@ -136,7 +136,7 @@ inline fn parseFunctionBodyWithBaseline(
     return parseBlockFunctionBody(parser, eof_body_baseline);
 }
 
-fn parseBlockFunctionBody(parser: *Parser, eof_body_baseline: ?EofBodyBaseline) Error!?ast.NodeIndex {
+fn parseBlockFunctionBody(parser: *Parser, eof_body_baseline: ?*const EofBodyBaseline) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
     if (!try parser.expect(.left_brace, "Expected '{' to start the function body", null)) {
         return null;

@@ -50,13 +50,14 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
             parseExpressionStatement(parser)
         else
             variables.parseVariableDeclaration(parser, .{}, null),
-        .function => if (body == .program)
-            functions.parseFunction(parser, .{ .eof_body_baseline = .{
+        .function => if (body == .program) recover: {
+            // Read only during this call; the pointer does not escape parseFunction.
+            const baseline: functions.EofBodyBaseline = .{
                 .diagnostics_len = parser.diagnostics.items.len,
                 .cover_init_names = parser.state.cover_init_names,
-            } }, null)
-        else
-            functions.parseFunction(parser, .{}, null),
+            };
+            break :recover functions.parseFunction(parser, .{ .eof_body_baseline = &baseline }, null);
+        } else functions.parseFunction(parser, .{}, null),
         .class => class.parseClass(parser, .{}, null),
         .type, .interface, .@"enum", .namespace, .module, .global, .declare, .abstract => {
             if (ts_decl.isStartOfTsDeclaration(parser)) return ts_decl.parseTsDeclaration(parser);
