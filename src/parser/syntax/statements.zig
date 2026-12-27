@@ -39,7 +39,7 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
         .async => parseAsyncFunctionOrExpression(parser),
         .@"var" => variables.parseVariableDeclaration(parser, .{}, null),
         .@"const" => if (parser.tree.isTs() and ts_decl.isConstEnumHead(parser.peekAhead()))
-            ts_decl.parseTsDeclaration(parser)
+            ts_decl.parseTsDeclaration(parser, body)
         else
             variables.parseVariableDeclaration(parser, .{}, null),
         .let => if (variables.isLetIdentifier(parser))
@@ -53,7 +53,7 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
         .function => functions.parseFunction(parser, .{}, null),
         .class => class.parseClass(parser, .{}, null),
         .type, .interface, .@"enum", .namespace, .module, .global, .declare, .abstract => {
-            if (ts_decl.isStartOfTsDeclaration(parser)) return ts_decl.parseTsDeclaration(parser);
+            if (ts_decl.isStartOfTsDeclaration(parser)) return ts_decl.parseTsDeclaration(parser, body);
             return parseExpressionOrLabeledStatementOrDirective(parser);
         },
         .@"export" => checkImportExportPosition(
