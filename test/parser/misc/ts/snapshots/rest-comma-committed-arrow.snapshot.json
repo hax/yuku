@@ -1,0 +1,213 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 355,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 68,
+        "end": 113,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 74,
+            "end": 112,
+            "id": {
+              "type": "Identifier",
+              "start": 74,
+              "end": 77,
+              "name": "yes",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "ArrowFunctionExpression",
+              "start": 80,
+              "end": 112,
+              "id": null,
+              "generator": false,
+              "async": false,
+              "params": [
+                {
+                  "type": "Identifier",
+                  "start": 81,
+                  "end": 90,
+                  "name": "a",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 82,
+                    "end": 90,
+                    "typeAnnotation": {
+                      "type": "TSNumberKeyword",
+                      "start": 84,
+                      "end": 90
+                    }
+                  },
+                  "optional": false
+                },
+                {
+                  "type": "RestElement",
+                  "start": 92,
+                  "end": 97,
+                  "argument": {
+                    "type": "Identifier",
+                    "start": 95,
+                    "end": 97,
+                    "name": "xs",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false,
+                  "value": null
+                }
+              ],
+              "body": {
+                "type": "MemberExpression",
+                "start": 103,
+                "end": 112,
+                "object": {
+                  "type": "Identifier",
+                  "start": 103,
+                  "end": 105,
+                  "name": "xs",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "property": {
+                  "type": "Identifier",
+                  "start": 106,
+                  "end": 112,
+                  "name": "length",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "computed": false,
+                "optional": false
+              },
+              "expression": true,
+              "typeParameters": null,
+              "returnType": null
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 292,
+        "end": 354,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 298,
+            "end": 353,
+            "id": {
+              "type": "Identifier",
+              "start": 298,
+              "end": 303,
+              "name": "outer",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "ArrowFunctionExpression",
+              "start": 306,
+              "end": 353,
+              "id": null,
+              "generator": false,
+              "async": false,
+              "params": [
+                {
+                  "type": "Identifier",
+                  "start": 307,
+                  "end": 308,
+                  "name": "a",
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false
+                }
+              ],
+              "body": {
+                "type": "BlockStatement",
+                "start": 313,
+                "end": 353,
+                "body": []
+              },
+              "expression": false,
+              "typeParameters": null,
+              "returnType": null
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " The non-async .yes head is committed before its expression body.",
+      "start": 0,
+      "end": 67
+    },
+    {
+      "type": "Line",
+      "value": " A .maybe head, an async head, and an arrow nested in a TS trial stay parent.",
+      "start": 115,
+      "end": 194
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "A rest parameter cannot have a trailing comma",
+      "path": null,
+      "start": 97,
+      "end": 98,
+      "labels": [],
+      "help": "Remove the trailing comma"
+    },
+    {
+      "severity": "error",
+      "message": "A rest parameter cannot have a trailing comma",
+      "path": null,
+      "start": 213,
+      "end": 220,
+      "labels": [],
+      "help": "Remove the trailing comma"
+    },
+    {
+      "severity": "error",
+      "message": "A rest parameter cannot have a trailing comma",
+      "path": null,
+      "start": 265,
+      "end": 273,
+      "labels": [],
+      "help": "Remove the trailing comma"
+    },
+    {
+      "severity": "error",
+      "message": "A rest parameter cannot have a trailing comma",
+      "path": null,
+      "start": 333,
+      "end": 341,
+      "labels": [],
+      "help": "Remove the trailing comma"
+    }
+  ]
+}

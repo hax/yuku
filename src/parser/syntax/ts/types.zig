@@ -368,6 +368,10 @@ fn parseInferConstraint(parser: *Parser) Error!ast.NodeIndex {
     const conditional_allowed = !parser.ts_context.disallow_conditional_types;
     if (conditional_allowed and speculation.isRejected(parser)) return .null;
 
+    const outer_speculation = parser.in_speculative_parse;
+    parser.in_speculative_parse = true;
+    defer parser.in_speculative_parse = outer_speculation;
+
     const cp = parser.checkpoint();
     try parser.advance() orelse return .null;
 
@@ -413,6 +417,10 @@ fn isFunctionTypeAhead(parser: *Parser) Error!bool {
 }
 
 fn isFunctionTypeAfterPattern(parser: *Parser) Error!bool {
+    const outer_speculation = parser.in_speculative_parse;
+    parser.in_speculative_parse = true;
+    defer parser.in_speculative_parse = outer_speculation;
+
     const cp = parser.checkpoint();
     defer parser.rewind(cp);
 
@@ -437,7 +445,7 @@ fn parseFunctionOrConstructorType(parser: *Parser) Error!?ast.NodeIndex {
     const is_constructor = try parser.eat(.new) orelse return null;
 
     const type_parameters = try parseTypeParameters(parser);
-    const params = try functions.parseFormalParameters(parser, .signature, false) orelse
+    const params = try functions.parseFormalParameters(parser, .signature, false, null) orelse
         return null;
 
     const arrow_start = parser.current_token.span.start;
@@ -1080,7 +1088,7 @@ fn parseCallOrConstructSignature(
     if (is_construct) _ = try parser.take(.new) orelse return null;
 
     const type_parameters = try parseTypeParameters(parser);
-    const params = try functions.parseFormalParameters(parser, .signature, false) orelse
+    const params = try functions.parseFormalParameters(parser, .signature, false, null) orelse
         return null;
     const return_type: ast.NodeIndex = if (parser.at(.colon))
         try parseReturnTypeAnnotation(parser) orelse return null
@@ -1180,7 +1188,7 @@ fn parsePropertyOrMethodSignature(
         );
 
         const type_parameters = try parseTypeParameters(parser);
-        const params = try functions.parseFormalParameters(parser, .signature, false) orelse
+        const params = try functions.parseFormalParameters(parser, .signature, false, null) orelse
             return null;
         const return_type: ast.NodeIndex = if (parser.at(.colon))
             try parseReturnTypeAnnotation(parser) orelse return null

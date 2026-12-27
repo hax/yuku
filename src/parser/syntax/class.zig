@@ -438,6 +438,7 @@ fn parseMethodDefinition(
         parser,
         .unique_formal_parameters,
         kind == .constructor,
+        null,
     ) orelse return null;
     _ = try functions.checkAccessorArity(parser, kind, params);
 
