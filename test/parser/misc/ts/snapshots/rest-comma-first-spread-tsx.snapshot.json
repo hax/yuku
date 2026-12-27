@@ -1,0 +1,29 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 154,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": []
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " TSX is TS grammar: the sole-first-rest arrow remains parent too.",
+      "start": 0,
+      "end": 67
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "A rest parameter cannot have a trailing comma",
+      "path": null,
+      "start": 82,
+      "end": 98,
+      "labels": [],
+      "help": "Remove the trailing comma"
+    }
+  ]
+}

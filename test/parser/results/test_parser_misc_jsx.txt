@@ -1,8 +1,8 @@
 test/parser/misc/jsx
 ====================
-Passed:       11/11 (100.00%)
+Passed:       12/12 (100.00%)
 Failed:       0
-AST mismatch: 0/11
+AST mismatch: 0/12
 
 ✓ test/parser/misc/jsx/closing-tag-name-spacing.jsx
 error: Expected corresponding JSX closing tag for '<a.b>', but found '</a.c>'
@@ -68,6 +68,17 @@ error: Expected corresponding JSX closing tag for '<a>', but found '</b>'
 11 | class E extends <a></b> {}
    |
    = help: Rename the closing tag to '</a>'
+
+
+✓ test/parser/misc/jsx/rest-comma-first-spread.jsx
+error: A rest parameter cannot have a trailing comma
+   |
+ 1 | // JSX expression bodies and embedded arrows use the JS sole-first-spread slice.
+ 2 | const view = (...xs,) => <X items={xs} />;
+   |                    ^
+ 3 | const attr = <Box render={(...xs,) => <Y/>} />;
+   |
+   = help: Remove the trailing comma
 
 
 ✓ test/parser/misc/jsx/self-closing-element-attribute-value.jsx

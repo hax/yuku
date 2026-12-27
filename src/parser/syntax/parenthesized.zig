@@ -6,6 +6,7 @@ const Precedence = @import("../token.zig").Precedence;
 const grammar = @import("../grammar.zig");
 const functions = @import("functions.zig");
 const expressions = @import("expressions.zig");
+const dialect = @import("../dialect.zig");
 
 const ParseExpressionOptions = expressions.ParseExpressionOptions;
 
@@ -98,11 +99,14 @@ pub fn coverToArrowFunction(
     cover: grammar.Bracketed,
     arrow_start: u32,
     options: ParseExpressionOptions,
+    first_rest: *const grammar.FirstRest,
 ) Error!?ast.NodeIndex {
     const items = parser.list();
     defer items.deinit();
 
+    const has_function_body_hook = comptime dialect.has(.function_body);
     var rest: ast.NodeIndex = .null;
+    var rest_comma_span: ?ast.Span = null;
     for (parser.tree.extra(cover.elements)) |element| {
         if (rest != .null) return parser.fail(
             parser.tree.span(rest),
@@ -117,11 +121,31 @@ pub fn coverToArrowFunction(
 
         try grammar.expressionToPattern(parser, element, .binding);
         rest = element;
-        if (cover.has_trailing_comma) return parser.fail(
-            parser.tree.span(element),
-            "A rest parameter cannot have a trailing comma",
-            .{ .help = "Remove the trailing comma" },
-        );
+        if (cover.has_trailing_comma) {
+            if (first_rest.comma_end != 0) {
+                const comma_end = first_rest.comma_end;
+                if (!parser.tree.isTs() and
+                    !parser.in_speculative_parse and
+                    !has_function_body_hook and
+                    parser.current_token.tag == .arrow and
+                    !parser.current_token.hasLineTerminatorBefore() and
+                    parser.peekAhead().tag != .left_brace and
+                    parser.diagnostics.items.len == first_rest.diagnostics_before and
+                    parser.state.cover_init_names == first_rest.cover_init_names_before)
+                {
+                    rest_comma_span = .{
+                        .start = comma_end - 1,
+                        .end = comma_end,
+                    };
+                    continue;
+                }
+            }
+            return parser.fail(
+                parser.tree.span(element),
+                "A rest parameter cannot have a trailing comma",
+                .{ .help = "Remove the trailing comma" },
+            );
+        }
     }
 
     const params = try parser.tree.addNode(.{ .formal_parameters = .{
@@ -129,6 +153,11 @@ pub fn coverToArrowFunction(
         .rest = rest,
         .kind = .arrow_formal_parameters,
     } }, cover.span());
+    if (rest_comma_span) |span| try parser.report(
+        span,
+        "A rest parameter cannot have a trailing comma",
+        .{ .help = "Remove the trailing comma" },
+    );
     return buildArrowFunction(parser, params, false, arrow_start, .null, .null, options);
 }
 

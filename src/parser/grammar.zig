@@ -18,6 +18,15 @@ pub const Bracketed = struct {
     }
 };
 
+/// Facts captured only when the first parenthesized element is a spread.
+/// `comma_end` is set only when that first spread is the sole element and is
+/// followed by a comma immediately before `)`.
+pub const FirstRest = struct {
+    diagnostics_before: usize,
+    cover_init_names_before: u32,
+    comma_end: u32 = 0,
+};
+
 const Bracket = struct {
     open: TokenTag,
     close: TokenTag,
@@ -66,6 +75,21 @@ const BracketKind = enum {
 /// https://tc39.es/ecma262/#sec-object-initializer
 /// https://tc39.es/ecma262/#prod-CoverParenthesizedExpressionAndArrowParameterList
 pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracketed {
+    return parseBracketedWithFirstRest(parser, kind, null);
+}
+
+pub fn parseBracketedCapturingFirstRest(
+    parser: *Parser,
+    first_rest: *FirstRest,
+) Error!?Bracketed {
+    return parseBracketedWithFirstRest(parser, .parenthesized, first_rest);
+}
+
+fn parseBracketedWithFirstRest(
+    parser: *Parser,
+    comptime kind: BracketKind,
+    first_rest: ?*FirstRest,
+) Error!?Bracketed {
     const bracket = comptime kind.bracket();
     const start = try parser.take(bracket.open) orelse return null;
 
@@ -82,6 +106,16 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
         }
 
         const is_spread = parser.at(.spread);
+        if (comptime kind == .parenthesized) {
+            if (is_spread and elements.items().len == 0) {
+                if (first_rest) |capture| {
+                    capture.* = .{
+                        .diagnostics_before = parser.diagnostics.items.len,
+                        .cover_init_names_before = parser.state.cover_init_names,
+                    };
+                }
+            }
+        }
         const element = if (kind == .object and !is_spread)
             try object.parseProperty(parser) orelse return null
         else
@@ -90,7 +124,15 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
         end = parser.tree.span(element).end;
 
         if (try parser.eat(.comma) orelse return null) {
-            if (kind == .parenthesized) has_trailing_comma = is_spread or parser.at(.right_paren);
+            if (kind == .parenthesized) {
+                const at_close = parser.at(.right_paren);
+                has_trailing_comma = is_spread or at_close;
+                if (is_spread and at_close and elements.items().len == 1) {
+                    if (first_rest) |capture| {
+                        capture.comma_end = parser.prev_token_end;
+                    }
+                }
+            }
         } else if (!parser.at(bracket.close) and !(kind == .parenthesized and is_spread)) {
             try parser.reportExpected(bracket.separator_message, .{
                 .help = bracket.separator_help,
