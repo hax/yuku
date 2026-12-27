@@ -1,0 +1,54 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 51,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 36,
+        "end": 50,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 42,
+            "end": 49,
+            "id": {
+              "type": "Identifier",
+              "start": 42,
+              "end": 47,
+              "name": "after",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 48,
+              "end": 49,
+              "value": 1,
+              "raw": "1"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Expected ';', ',', or a line break between type members, but found 'bogus'",
+      "path": null,
+      "start": 28,
+      "end": 33,
+      "labels": [],
+      "help": "Separate the members with ';', or close the type with '}'"
+    }
+  ]
+}

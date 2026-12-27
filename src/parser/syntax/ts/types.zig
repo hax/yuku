@@ -2,6 +2,7 @@ const std = @import("std");
 const ast = @import("../../ast.zig");
 const Parser = @import("../../parser.zig").Parser;
 const Error = @import("../../parser.zig").Error;
+const Token = @import("../../token.zig").Token;
 const TokenTag = @import("../../token.zig").TokenTag;
 
 const literals = @import("../literals.zig");
@@ -10,6 +11,19 @@ const functions = @import("../functions.zig");
 const patterns = @import("../patterns.zig");
 const object = @import("../object.zig");
 const Speculation = @import("expressions.zig").Speculation;
+
+pub fn isDeclarationName(token: Token) bool {
+    return token.tag.isIdentifierLike() and
+        !token.tag.isUnconditionallyReserved() and
+        !token.hasLineTerminatorBefore();
+}
+
+fn isInterfaceBoundary(parser: *Parser) bool {
+    if (!parser.in_statement_list or !parser.tree.isTs() or !parser.at(.interface)) return false;
+    var peek = parser.beginPeek();
+    defer peek.end();
+    return isDeclarationName(peek.next());
+}
 
 pub fn parseType(parser: *Parser) Error!?ast.NodeIndex {
     const saved = parser.ts_context.disallow_conditional_types;
@@ -889,6 +903,19 @@ pub fn parseObjectTypeMembers(
     const members = parser.list();
     defer members.deinit();
     while (!parser.at(.right_brace) and !parser.at(.eof)) {
+        if (comptime interface_owner) {
+            if (isInterfaceBoundary(parser)) {
+                // The next interface token is not a type member. Report the
+                // same missing brace the normal closing expect would report,
+                // without consuming the next declaration's token.
+                _ = try parser.expect(
+                    .right_brace,
+                    "Expected '}' to close the object type",
+                    "Check that every '{' in the type has a matching '}'",
+                );
+                return try members.finish();
+            }
+        }
         const member = try @call(.always_inline, parseTypeMember, .{ parser, interface_owner }) orelse
             return null;
         try members.append(member.node);

@@ -80,11 +80,7 @@ pub fn isConstEnumHead(after_const: Token) bool {
     return after_const.tag == .@"enum";
 }
 
-fn isDeclarationName(token: Token) bool {
-    return token.tag.isIdentifierLike() and
-        !token.tag.isUnconditionallyReserved() and
-        !token.hasLineTerminatorBefore();
-}
+const isDeclarationName = types.isDeclarationName;
 
 pub fn parseTsDeclaration(parser: *Parser) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
