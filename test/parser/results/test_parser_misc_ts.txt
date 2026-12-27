@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       146/146 (100.00%)
+Passed:       150/150 (100.00%)
 Failed:       0
-AST mismatch: 0/146
+AST mismatch: 0/150
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -445,6 +445,40 @@ error: An instantiation expression cannot be followed by a property access
  3 | 
    |
    = help: Wrap the instantiation expression in parentheses
+
+
+✓ test/parser/misc/ts/interface-body-boundary-comment.ts
+error: Expected ';', ',', or a line break between type members, but found 'Next'
+   |
+ 2 | // keep this comment
+ 3 | interface Next { y: number }
+   |           ^^^^
+ 4 | 
+   |
+   = help: Separate the members with ';', or close the type with '}'
+
+
+✓ test/parser/misc/ts/interface-body-boundary-extra-brace.ts
+error: Expected ';', ',', or a line break between type members, but found 'Next'
+   |
+ 1 | interface I { x: number
+ 2 | interface Next { y: number }
+   |           ^^^^
+ 3 | }
+   |
+   = help: Separate the members with ';', or close the type with '}'
+
+
+✓ test/parser/misc/ts/interface-body-boundary-legal-keywords.ts
+✓ test/parser/misc/ts/interface-body-boundary.ts
+error: Expected ';', ',', or a line break between type members, but found 'Next'
+   |
+ 1 | interface I { x: number
+ 2 | interface Next { y: number }
+   |           ^^^^
+ 3 | 
+   |
+   = help: Separate the members with ';', or close the type with '}'
 
 
 ✓ test/parser/misc/ts/interface-heritage-dangling-dot.ts

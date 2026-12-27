@@ -1,7 +1,9 @@
 const std = @import("std");
 const ast = @import("../../ast.zig");
 const Parser = @import("../../parser.zig").Parser;
+const Checkpoint = @import("../../parser.zig").Checkpoint;
 const Error = @import("../../parser.zig").Error;
+const Token = @import("../../token.zig").Token;
 const TokenTag = @import("../../token.zig").TokenTag;
 
 const literals = @import("../literals.zig");
@@ -10,6 +12,68 @@ const functions = @import("../functions.zig");
 const patterns = @import("../patterns.zig");
 const object = @import("../object.zig");
 const Speculation = @import("expressions.zig").Speculation;
+
+pub fn isStartOfTsDeclaration(parser: *Parser) bool {
+    if (!parser.tree.isTs()) return false;
+
+    var peek = parser.beginPeek();
+    defer peek.end();
+
+    var token = parser.current_token;
+    var has_declare = false;
+    var has_abstract = false;
+
+    if (token.tag == .declare) {
+        token = peek.next();
+        if (token.hasLineTerminatorBefore()) return false;
+        has_declare = true;
+    }
+
+    if (token.tag == .abstract) {
+        token = peek.next();
+        if (token.hasLineTerminatorBefore()) return false;
+        // `abstract declare class` as well as `declare abstract class`
+        if (token.tag == .declare and !has_declare) {
+            token = peek.next();
+            if (token.hasLineTerminatorBefore()) return false;
+            has_declare = true;
+        }
+        if (token.tag != .class) return false;
+        has_abstract = true;
+    }
+
+    switch (token.tag) {
+        .@"const" => return has_declare or peek.next().tag == .@"enum",
+        .@"enum" => return true,
+        .type, .interface, .namespace => return isDeclarationName(peek.next()),
+        .module => {
+            const name = peek.next();
+            return isDeclarationName(name) or
+                (name.tag == .string_literal and !name.hasLineTerminatorBefore());
+        },
+        .global => return peek.next().tag == .left_brace,
+        .class => return has_declare or has_abstract,
+        .function, .@"var", .let => return has_declare,
+        .async => {
+            if (!has_declare) return false;
+            const function = peek.next();
+            return function.tag == .function and !function.hasLineTerminatorBefore() and
+                isDeclarationName(peek.next());
+        },
+        .import => {
+            if (!has_declare or !isDeclarationName(peek.next())) return false;
+            const eq = peek.next();
+            return eq.tag == .assign and !eq.hasLineTerminatorBefore();
+        },
+        else => return false,
+    }
+}
+
+fn isDeclarationName(token: Token) bool {
+    return token.tag.isIdentifierLike() and
+        !token.tag.isUnconditionallyReserved() and
+        !token.hasLineTerminatorBefore();
+}
 
 pub fn parseType(parser: *Parser) Error!?ast.NodeIndex {
     const saved = parser.ts_context.disallow_conditional_types;
@@ -889,8 +953,20 @@ pub fn parseObjectTypeMembers(
     const members = parser.list();
     defer members.deinit();
     while (!parser.at(.right_brace) and !parser.at(.eof)) {
-        const member = try @call(.always_inline, parseTypeMember, .{ parser, interface_owner }) orelse
+        // An interface body can be the owner that forgot its closing brace.
+        // Only reconsider the already attempted member if that read failed
+        // and its first token was a complete TypeScript declaration head.
+        const interface_boundary: ?Checkpoint = if (interface_owner)
+            if (isStartOfTsDeclaration(parser)) parser.checkpoint() else null
+        else
+            null;
+        const members_before = members.items().len;
+        const member = try @call(.always_inline, parseTypeMember, .{ parser, interface_owner }) orelse {
+            if (interface_boundary) |cp| {
+                if (try rewindKeepingDiagnostics(parser, cp)) return try members.finish();
+            }
             return null;
+        };
         try members.append(member.node);
 
         switch (parser.current_token.tag) {
@@ -909,6 +985,12 @@ pub fn parseObjectTypeMembers(
                     "Expected ';', ',', or a line break between type members",
                     .{ .help = "Separate the members with ';', or close the type with '}'" },
                 );
+                if (interface_boundary) |cp| {
+                    if (try rewindKeepingDiagnostics(parser, cp)) {
+                        members.buffer.shrinkRetainingCapacity(members.start + members_before);
+                        return try members.finish();
+                    }
+                }
                 return null;
             },
         }
@@ -921,6 +1003,19 @@ pub fn parseObjectTypeMembers(
         "Check that every '{' in the type has a matching '}'",
     )) return null;
     return try members.finish();
+}
+
+/// Undo the failed member read, but keep the diagnostics that motivated
+/// choosing the interface-body boundary. Labels and messages are allocator-
+/// owned values independent of the rolled-back AST nodes.
+fn rewindKeepingDiagnostics(parser: *Parser, cp: Checkpoint) Error!bool {
+    const failed = parser.diagnostics.items[cp.diagnostics_len..];
+    if (failed.len == 0) return false;
+    const saved = try parser.allocator().dupe(ast.Diagnostic, failed);
+    defer parser.allocator().free(saved);
+    parser.rewind(cp);
+    try parser.diagnostics.appendSlice(parser.allocator(), saved);
+    return true;
 }
 
 fn reportInterfacePrivateMember(parser: *Parser, member: ast.NodeIndex) Error!void {

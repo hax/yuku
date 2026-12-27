@@ -1,0 +1,240 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 103,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 0,
+        "end": 102,
+        "id": {
+          "type": "Identifier",
+          "start": 10,
+          "end": 11,
+          "name": "I",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 12,
+          "end": 102,
+          "body": [
+            {
+              "type": "TSPropertySignature",
+              "start": 16,
+              "end": 26,
+              "key": {
+                "type": "Identifier",
+                "start": 16,
+                "end": 17,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 17,
+                "end": 25,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 19,
+                  "end": 25
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            },
+            {
+              "type": "TSPropertySignature",
+              "start": 29,
+              "end": 47,
+              "key": {
+                "type": "Identifier",
+                "start": 29,
+                "end": 38,
+                "name": "interface",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 38,
+                "end": 46,
+                "typeAnnotation": {
+                  "type": "TSStringKeyword",
+                  "start": 40,
+                  "end": 46
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            },
+            {
+              "type": "TSMethodSignature",
+              "start": 50,
+              "end": 72,
+              "key": {
+                "type": "Identifier",
+                "start": 50,
+                "end": 59,
+                "name": "interface",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "computed": false,
+              "optional": false,
+              "kind": "method",
+              "typeParameters": {
+                "type": "TSTypeParameterDeclaration",
+                "start": 59,
+                "end": 62,
+                "params": [
+                  {
+                    "type": "TSTypeParameter",
+                    "start": 60,
+                    "end": 61,
+                    "name": {
+                      "type": "Identifier",
+                      "start": 60,
+                      "end": 61,
+                      "name": "T",
+                      "decorators": [],
+                      "typeAnnotation": null,
+                      "optional": false
+                    },
+                    "constraint": null,
+                    "default": null,
+                    "in": false,
+                    "out": false,
+                    "const": false
+                  }
+                ]
+              },
+              "params": [
+                {
+                  "type": "Identifier",
+                  "start": 63,
+                  "end": 67,
+                  "name": "v",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 64,
+                    "end": 67,
+                    "typeAnnotation": {
+                      "type": "TSTypeReference",
+                      "start": 66,
+                      "end": 67,
+                      "typeName": {
+                        "type": "Identifier",
+                        "start": 66,
+                        "end": 67,
+                        "name": "T",
+                        "decorators": [],
+                        "optional": false,
+                        "typeAnnotation": null
+                      },
+                      "typeArguments": null
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "returnType": {
+                "type": "TSTypeAnnotation",
+                "start": 68,
+                "end": 71,
+                "typeAnnotation": {
+                  "type": "TSTypeReference",
+                  "start": 70,
+                  "end": 71,
+                  "typeName": {
+                    "type": "Identifier",
+                    "start": 70,
+                    "end": 71,
+                    "name": "T",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "typeArguments": null
+                }
+              },
+              "accessibility": null,
+              "readonly": false,
+              "static": false
+            },
+            {
+              "type": "TSPropertySignature",
+              "start": 75,
+              "end": 84,
+              "key": {
+                "type": "Identifier",
+                "start": 75,
+                "end": 84,
+                "name": "interface",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeAnnotation": null,
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            },
+            {
+              "type": "TSPropertySignature",
+              "start": 87,
+              "end": 100,
+              "key": {
+                "type": "Identifier",
+                "start": 87,
+                "end": 91,
+                "name": "Next",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 91,
+                "end": 99,
+                "typeAnnotation": {
+                  "type": "TSStringKeyword",
+                  "start": 93,
+                  "end": 99
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            }
+          ]
+        },
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": []
+}

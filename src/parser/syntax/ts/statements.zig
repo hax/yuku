@@ -20,70 +20,10 @@ pub const Modifiers = struct {
     is_const: bool = false,
 };
 
-pub fn isStartOfTsDeclaration(parser: *Parser) bool {
-    if (!parser.tree.isTs()) return false;
-
-    var peek = parser.beginPeek();
-    defer peek.end();
-
-    var token = parser.current_token;
-    var has_declare = false;
-    var has_abstract = false;
-
-    if (token.tag == .declare) {
-        token = peek.next();
-        if (token.hasLineTerminatorBefore()) return false;
-        has_declare = true;
-    }
-
-    if (token.tag == .abstract) {
-        token = peek.next();
-        if (token.hasLineTerminatorBefore()) return false;
-        // `abstract declare class` as well as `declare abstract class`
-        if (token.tag == .declare and !has_declare) {
-            token = peek.next();
-            if (token.hasLineTerminatorBefore()) return false;
-            has_declare = true;
-        }
-        if (token.tag != .class) return false;
-        has_abstract = true;
-    }
-
-    switch (token.tag) {
-        .@"const" => return has_declare or isConstEnumHead(peek.next()),
-        .@"enum" => return true,
-        .type, .interface, .namespace => return isDeclarationName(peek.next()),
-        .module => {
-            const name = peek.next();
-            return isDeclarationName(name) or
-                (name.tag == .string_literal and !name.hasLineTerminatorBefore());
-        },
-        .global => return peek.next().tag == .left_brace,
-        .class => return has_declare or has_abstract,
-        .function, .@"var", .let => return has_declare,
-        .async => {
-            if (!has_declare) return false;
-            const function = peek.next();
-            return function.tag == .function and !function.hasLineTerminatorBefore() and
-                isDeclarationName(peek.next());
-        },
-        .import => {
-            if (!has_declare or !isDeclarationName(peek.next())) return false;
-            const eq = peek.next();
-            return eq.tag == .assign and !eq.hasLineTerminatorBefore();
-        },
-        else => return false,
-    }
-}
+pub const isStartOfTsDeclaration = types.isStartOfTsDeclaration;
 
 pub fn isConstEnumHead(after_const: Token) bool {
     return after_const.tag == .@"enum";
-}
-
-fn isDeclarationName(token: Token) bool {
-    return token.tag.isIdentifierLike() and
-        !token.tag.isUnconditionallyReserved() and
-        !token.hasLineTerminatorBefore();
 }
 
 pub fn parseTsDeclaration(parser: *Parser) Error!?ast.NodeIndex {

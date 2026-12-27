@@ -390,6 +390,31 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
     }
   });
 
+  test("agrees with WebAssembly on interface body boundaries", () => {
+    const sources = [
+      `interface I { x:number\ninterface Next { y:number }`,
+      `function outer(){\ninterface I { x:number\ninterface Next { y:number }\n}`,
+      `namespace N {\ninterface I { x:number\ninterface Next { y:number }\n}`,
+      `interface I { x:number\n// hello\ninterface Next { y:number }`,
+      `interface I { x:number\ninterface Next { y:number }\n}`,
+      `interface I { x:number\ninterface: string; }`,
+      `interface I { x:number\ninterface<T>(v:T):T; }`,
+      `interface I { x:number\ninterface\nNext: string; }`,
+      `interface I { enum: string; type: number; namespace: boolean; interface(): void; }`,
+      `interface I { x:number\ntype T = number;`,
+      `interface I { x:number\ndeclare function f(): void;`,
+      `type T = { x:number\ninterface Next { y:number } }`,
+      `interface I extends Base { x:number\ninterface Next extends ns.Base<T> { y:number }`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+  });
+
   test("agrees with WebAssembly on missing default exports through reanalysis and print", () => {
     const sources = [
       `export default ;\nconst after = 1;`,
