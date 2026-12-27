@@ -2,6 +2,7 @@ const std = @import("std");
 const ast = @import("../../ast.zig");
 const Parser = @import("../../parser.zig").Parser;
 const Error = @import("../../parser.zig").Error;
+const Token = @import("../../token.zig").Token;
 const TokenTag = @import("../../token.zig").TokenTag;
 
 const literals = @import("../literals.zig");
@@ -10,6 +11,25 @@ const functions = @import("../functions.zig");
 const patterns = @import("../patterns.zig");
 const object = @import("../object.zig");
 const Speculation = @import("expressions.zig").Speculation;
+
+pub fn isDeclarationName(token: Token) bool {
+    return token.tag.isIdentifierLike() and
+        !token.tag.isUnconditionallyReserved() and
+        !token.hasLineTerminatorBefore();
+}
+
+pub const InterfaceBoundaryBaseline = struct {
+    diagnostics_len: usize,
+    cover_init_names: u32,
+};
+
+fn isInterfaceBoundary(parser: *Parser) bool {
+    if (!parser.tree.isTs()) return false;
+    if (!parser.at(.interface) or parser.current_token.isEscaped()) return false;
+    var peek = parser.beginPeek();
+    defer peek.end();
+    return isDeclarationName(peek.next());
+}
 
 pub fn parseType(parser: *Parser) Error!?ast.NodeIndex {
     const saved = parser.ts_context.disallow_conditional_types;
@@ -871,7 +891,7 @@ fn parseTypeParameter(parser: *Parser) Error!?ast.NodeIndex {
 
 fn parseTypeLiteral(parser: *Parser) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
-    const members = try parseObjectTypeMembers(parser, false) orelse return null;
+    const members = try parseObjectTypeMembers(parser, false, null) orelse return null;
     return try parser.finish(start, .{ .ts_type_literal = .{ .members = members } });
 }
 
@@ -883,12 +903,31 @@ const TypeMember = struct {
 pub fn parseObjectTypeMembers(
     parser: *Parser,
     comptime interface_owner: bool,
+    interface_boundary: ?InterfaceBoundaryBaseline,
 ) Error!?ast.IndexRange {
     _ = try parser.take(.left_brace) orelse return null;
 
     const members = parser.list();
     defer members.deinit();
     while (!parser.at(.right_brace) and !parser.at(.eof)) {
+        if (comptime interface_owner) {
+            if (interface_boundary) |baseline| {
+                if (parser.diagnostics.items.len == baseline.diagnostics_len and
+                    parser.state.cover_init_names == baseline.cover_init_names and
+                    isInterfaceBoundary(parser))
+                {
+                    // The next interface token is not a type member. Report the
+                    // same missing brace the normal closing expect would report,
+                    // without consuming the next declaration's token.
+                    _ = try parser.expect(
+                        .right_brace,
+                        "Expected '}' to close the object type",
+                        "Check that every '{' in the type has a matching '}'",
+                    );
+                    return try members.finish();
+                }
+            }
+        }
         const member = try @call(.always_inline, parseTypeMember, .{ parser, interface_owner }) orelse
             return null;
         try members.append(member.node);

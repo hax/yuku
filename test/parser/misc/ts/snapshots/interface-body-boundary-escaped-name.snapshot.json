@@ -1,0 +1,129 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 56,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 0,
+        "end": 22,
+        "id": {
+          "type": "Identifier",
+          "start": 10,
+          "end": 11,
+          "name": "I",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 12,
+          "end": 22,
+          "body": [
+            {
+              "type": "TSPropertySignature",
+              "start": 14,
+              "end": 22,
+              "key": {
+                "type": "Identifier",
+                "start": 14,
+                "end": 15,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 15,
+                "end": 22,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 16,
+                  "end": 22
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 23,
+        "end": 55,
+        "id": {
+          "type": "Identifier",
+          "start": 33,
+          "end": 42,
+          "name": "Next",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 43,
+          "end": 55,
+          "body": [
+            {
+              "type": "TSPropertySignature",
+              "start": 45,
+              "end": 53,
+              "key": {
+                "type": "Identifier",
+                "start": 45,
+                "end": 46,
+                "name": "y",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 46,
+                "end": 53,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 47,
+                  "end": 53
+                }
+              },
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            }
+          ]
+        },
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Expected '}' to close the object type, but found 'interface'",
+      "path": null,
+      "start": 23,
+      "end": 32,
+      "labels": [],
+      "help": "Check that every '{' in the type has a matching '}'"
+    }
+  ]
+}

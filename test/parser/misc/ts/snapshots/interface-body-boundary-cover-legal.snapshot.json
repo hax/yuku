@@ -1,0 +1,196 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 67,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 0,
+        "end": 48,
+        "id": {
+          "type": "Identifier",
+          "start": 10,
+          "end": 11,
+          "name": "I",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 12,
+          "end": 48,
+          "body": [
+            {
+              "type": "TSMethodSignature",
+              "start": 14,
+              "end": 48,
+              "key": {
+                "type": "Identifier",
+                "start": 14,
+                "end": 15,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "computed": false,
+              "optional": false,
+              "kind": "method",
+              "typeParameters": null,
+              "params": [
+                {
+                  "type": "ObjectPattern",
+                  "start": 16,
+                  "end": 41,
+                  "properties": [
+                    {
+                      "type": "Property",
+                      "start": 18,
+                      "end": 23,
+                      "kind": "init",
+                      "key": {
+                        "type": "Identifier",
+                        "start": 18,
+                        "end": 19,
+                        "name": "a",
+                        "decorators": [],
+                        "optional": false,
+                        "typeAnnotation": null
+                      },
+                      "value": {
+                        "type": "AssignmentPattern",
+                        "start": 18,
+                        "end": 23,
+                        "left": {
+                          "type": "Identifier",
+                          "start": 18,
+                          "end": 19,
+                          "name": "a",
+                          "decorators": [],
+                          "typeAnnotation": null,
+                          "optional": false
+                        },
+                        "right": {
+                          "type": "Literal",
+                          "start": 22,
+                          "end": 23,
+                          "value": 1,
+                          "raw": "1"
+                        },
+                        "decorators": [],
+                        "typeAnnotation": null,
+                        "optional": false
+                      },
+                      "method": false,
+                      "shorthand": true,
+                      "computed": false,
+                      "optional": false
+                    }
+                  ],
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 25,
+                    "end": 41,
+                    "typeAnnotation": {
+                      "type": "TSTypeLiteral",
+                      "start": 27,
+                      "end": 41,
+                      "members": [
+                        {
+                          "type": "TSPropertySignature",
+                          "start": 29,
+                          "end": 39,
+                          "key": {
+                            "type": "Identifier",
+                            "start": 29,
+                            "end": 30,
+                            "name": "a",
+                            "decorators": [],
+                            "optional": false,
+                            "typeAnnotation": null
+                          },
+                          "typeAnnotation": {
+                            "type": "TSTypeAnnotation",
+                            "start": 31,
+                            "end": 39,
+                            "typeAnnotation": {
+                              "type": "TSNumberKeyword",
+                              "start": 33,
+                              "end": 39
+                            }
+                          },
+                          "computed": false,
+                          "optional": true,
+                          "readonly": false,
+                          "accessibility": null,
+                          "static": false
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "returnType": {
+                "type": "TSTypeAnnotation",
+                "start": 42,
+                "end": 48,
+                "typeAnnotation": {
+                  "type": "TSVoidKeyword",
+                  "start": 44,
+                  "end": 48
+                }
+              },
+              "accessibility": null,
+              "readonly": false,
+              "static": false
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 49,
+        "end": 66,
+        "id": {
+          "type": "Identifier",
+          "start": 59,
+          "end": 63,
+          "name": "Next",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 64,
+          "end": 66,
+          "body": []
+        },
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Expected '}' to close the object type, but found 'interface'",
+      "path": null,
+      "start": 49,
+      "end": 58,
+      "labels": [],
+      "help": "Check that every '{' in the type has a matching '}'"
+    }
+  ]
+}

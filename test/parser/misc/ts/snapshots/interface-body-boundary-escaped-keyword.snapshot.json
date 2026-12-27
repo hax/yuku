@@ -1,0 +1,22 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 58,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": []
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Expected ';', ',', or a line break between type members, but found 'Next'",
+      "path": null,
+      "start": 38,
+      "end": 42,
+      "labels": [],
+      "help": "Separate the members with ';', or close the type with '}'"
+    }
+  ]
+}
