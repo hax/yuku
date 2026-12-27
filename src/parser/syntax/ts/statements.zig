@@ -82,7 +82,7 @@ pub fn isConstEnumHead(after_const: Token) bool {
 
 const isDeclarationName = types.isDeclarationName;
 
-pub fn parseTsDeclaration(parser: *Parser, body_kind: Parser.BodyKind) Error!?ast.NodeIndex {
+pub fn parseTsDeclaration(parser: *Parser) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
     var modifiers: Modifiers = .{};
     modifiers.declare = try parser.eat(.declare) orelse return null;
@@ -101,7 +101,7 @@ pub fn parseTsDeclaration(parser: *Parser, body_kind: Parser.BodyKind) Error!?as
 
     return switch (parser.current_token.tag) {
         .type => parseTypeAliasDeclaration(parser, modifiers, start),
-        .interface => parseInterfaceDeclaration(parser, modifiers, start, body_kind),
+        .interface => parseInterfaceDeclaration(parser, modifiers, start, null),
         .@"enum" => parseEnumDeclaration(parser, modifiers, start),
         .namespace, .module => parseModuleDeclaration(parser, modifiers, start),
         .global => parseGlobalDeclaration(parser, modifiers, start),
@@ -205,14 +205,14 @@ fn parseTypeAliasDeclaration(
     } }, .{ .start = start, .end = end });
 }
 
-pub fn parseInterfaceDeclaration(
+/// Direct, unmodified, unexported interface statements enter here. The
+/// generic parseTsDeclaration/export path keeps its parent ABI and passes a
+/// null boundary instead.
+pub fn parseDirectInterfaceDeclaration(
     parser: *Parser,
-    modifiers: Modifiers,
-    start: u32,
     body_kind: Parser.BodyKind,
 ) Error!?ast.NodeIndex {
-    // An escaped spelling is the parent's diagnostic/recovery entry, never
-    // permission for the new boundary path to close this interface.
+    const start = parser.current_token.span.start;
     const interface_keyword_escaped = parser.current_token.isEscaped();
     const diagnostics_at_keyword = parser.diagnostics.items.len;
     const cover_init_names_at_keyword = parser.state.cover_init_names;
@@ -221,15 +221,22 @@ pub fn parseInterfaceDeclaration(
         .other => false,
     };
     const interface_boundary: ?types.InterfaceBoundaryBaseline =
-        if (direct_statement_list and !interface_keyword_escaped and
-        !modifiers.declare and !modifiers.abstract and !modifiers.is_const)
+        if (direct_statement_list and !interface_keyword_escaped)
             .{
                 .diagnostics_len = diagnostics_at_keyword,
                 .cover_init_names = cover_init_names_at_keyword,
             }
         else
             null;
+    return parseInterfaceDeclaration(parser, .{}, start, interface_boundary);
+}
 
+pub fn parseInterfaceDeclaration(
+    parser: *Parser,
+    modifiers: Modifiers,
+    start: u32,
+    interface_boundary: ?types.InterfaceBoundaryBaseline,
+) Error!?ast.NodeIndex {
     _ = try parser.take(.interface) orelse return null;
     const id = try literals.parseBindingIdentifier(parser) orelse return null;
     const type_parameters = try types.parseTypeParameters(parser);

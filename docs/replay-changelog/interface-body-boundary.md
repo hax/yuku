@@ -7,8 +7,10 @@ back a member:
 
 - It is enabled only when a plain interface declaration is parsed directly
   from a program, function, or module/namespace statement list. The existing
-  caller's `Parser.BodyKind` is threaded to the interface parser for this
-  decision. Exported interfaces (`export interface`, `export default
+  caller's `Parser.BodyKind` reaches the interface parser only through a
+  dedicated direct `.interface` statement entry; the generic
+  `parseTsDeclaration`/export path keeps its original ABI and passes no
+  boundary. Exported interfaces (`export interface`, `export default
   interface`), declarations with modifiers (`declare interface`, etc.) and
   every `.other` context (blocks, static blocks, switch clauses, single-
   statement bodies, dialect-parsed statements) stay on the parent path in this

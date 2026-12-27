@@ -542,6 +542,51 @@ describe("interface body boundary at the next declaration", () => {
     }
   });
 
+  test("splitting the direct-interface arm preserves JS expressions and generic TS branches", () => {
+    const js = parse("interface = 1;\ninterface;\nconst x = interface;", {
+      ...options,
+      lang: "js",
+      path: "input.js",
+    });
+    expect(topTypes(js)).toEqual(["ExpressionStatement", "ExpressionStatement", "VariableDeclaration"]);
+    expect(js.diagnostics).toHaveLength(3);
+    expect(js.diagnostics.every((diagnostic) =>
+      diagnostic.message.startsWith("'interface' is a reserved word in strict mode")
+    )).toBe(true);
+
+    const arrow = parse("const f = interface => interface;\nf(1);", {
+      ...options,
+      lang: "js",
+      path: "input.js",
+    });
+    expect(topTypes(arrow)).toEqual(["VariableDeclaration", "ExpressionStatement"]);
+    expect(arrow.diagnostics).toHaveLength(2);
+
+    const qualified = parse(
+      "interface I<T extends A = B> extends ns.Base<T>, Other { x:number\ninterface Next<T> {}",
+      options,
+    );
+    expect(topTypes(qualified)).toEqual(["TSInterfaceDeclaration", "TSInterfaceDeclaration"]);
+    expect(messages(qualified)).toEqual([missingBrace]);
+    expect(bindings(qualified)).toEqual([
+      ["I", "module"],
+      ["T", "block"],
+      ["Next", "module"],
+      ["T", "block"],
+    ]);
+
+    const enums = parse(
+      "const enum E { A, B }\nconst enum F { X = 1 }\nexport const enum G { Z }",
+      options,
+    );
+    expect(topTypes(enums)).toEqual([
+      "TSEnumDeclaration",
+      "TSEnumDeclaration",
+      "ExportNamedDeclaration",
+    ]);
+    expect(enums.diagnostics).toEqual([]);
+  });
+
   test("a detached edit prints, reparses and analyzes as the repaired declaration", () => {
     const source =
       "interface I extends Base { x:number\ninterface Next extends ns.Base<T> { y:number }";

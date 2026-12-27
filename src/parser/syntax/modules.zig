@@ -374,7 +374,7 @@ fn parseExportDefaultDeclaration(parser: *Parser, start: u32) Error!?ast.NodeInd
                 }, declaration_start);
             }
             if (tag == .interface) {
-                break :blk ts.parseInterfaceDeclaration(parser, .{}, declaration_start, .other);
+                break :blk ts.parseInterfaceDeclaration(parser, .{}, declaration_start, null);
             }
         }
 
@@ -546,7 +546,7 @@ fn parseExportWithDeclaration(parser: *Parser, start: u32) Error!?ast.NodeIndex 
     const missing_declaration = "Expected a declaration after 'export'";
 
     if (is_ts and ts.isStartOfTsDeclaration(parser)) {
-        const declaration = try ts.parseTsDeclaration(parser, .other) orelse return null;
+        const declaration = try ts.parseTsDeclaration(parser) orelse return null;
         const export_kind = exportKindForDeclaration(parser, declaration);
         return try addExportNamedDeclaration(parser, start, declaration, export_kind);
     }
