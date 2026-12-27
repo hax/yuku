@@ -80,6 +80,10 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
 }
 
 pub fn parseSingleStatement(parser: *Parser) Error!?ast.NodeIndex {
+    const outer_in_statement_list = parser.in_statement_list;
+    parser.in_statement_list = false;
+    defer parser.in_statement_list = outer_in_statement_list;
+
     const statement = try parseStatement(parser, .other) orelse return null;
     const tree = &parser.tree;
     const span = tree.span(statement);
@@ -302,6 +306,10 @@ fn parseSwitchCase(parser: *Parser) Error!?ast.NodeIndex {
     else
         "Expected ':' after the 'case' expression";
     if (!try parser.expect(.colon, colon_message, null)) return null;
+
+    const outer_in_statement_list = parser.in_statement_list;
+    parser.in_statement_list = true;
+    defer parser.in_statement_list = outer_in_statement_list;
 
     const consequent = parser.list();
     defer consequent.deinit();

@@ -84,6 +84,11 @@ pub const Parser = struct {
     ts_context: TsContext = .{},
     state: ParserState = .{},
 
+    /// Whether the current statement is directly inside a statement list.
+    /// Single-statement bodies (if/while/with/labeled) temporarily clear it;
+    /// blocks, program, functions, namespaces and switch clauses set it again.
+    in_statement_list: bool = false,
+
     /// 当前箭头参数头试读的冲突槽。只在这次试读的形参头解析期间有效；嵌套函数
     /// 体、方法和另一层箭头试读要么清空、要么换自己的槽，不能写到外层。事实不在
     /// checkpoint 里，由拥有局部槽的调用方在回卷前自行读取。
@@ -163,6 +168,10 @@ pub const Parser = struct {
     pub fn parseBody(self: *Parser, terminator: ?TokenTag, kind: BodyKind) Error!ast.IndexRange {
         self.context.directive_prologue = kind != .other;
         defer self.context.directive_prologue = false;
+
+        const outer_in_statement_list = self.in_statement_list;
+        self.in_statement_list = true;
+        defer self.in_statement_list = outer_in_statement_list;
 
         const body = self.list();
         defer body.deinit();
