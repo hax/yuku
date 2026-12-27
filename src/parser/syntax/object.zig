@@ -253,6 +253,7 @@ fn parseMethod(
         parser,
         .unique_formal_parameters,
         false,
+        null,
     ) orelse return null;
     if (!try functions.checkAccessorArity(parser, kind, params)) return null;
     const return_type: ast.NodeIndex = if (is_ts and parser.at(.colon))

@@ -98,12 +98,16 @@ pub fn coverToArrowFunction(
     cover: grammar.Bracketed,
     arrow_start: u32,
     options: ParseExpressionOptions,
+    diagnostics_before: usize,
+    cover_init_names_before: u32,
 ) Error!?ast.NodeIndex {
     const items = parser.list();
     defer items.deinit();
 
+    const elements = parser.tree.extra(cover.elements);
     var rest: ast.NodeIndex = .null;
-    for (parser.tree.extra(cover.elements)) |element| {
+    var rest_comma_span: ?ast.Span = null;
+    for (elements, 0..) |element, i| {
         if (rest != .null) return parser.fail(
             parser.tree.span(rest),
             "A rest parameter must be last in a parameter list",
@@ -117,11 +121,30 @@ pub fn coverToArrowFunction(
 
         try grammar.expressionToPattern(parser, element, .binding);
         rest = element;
-        if (cover.has_trailing_comma) return parser.fail(
-            parser.tree.span(element),
-            "A rest parameter cannot have a trailing comma",
-            .{ .help = "Remove the trailing comma" },
-        );
+        if (cover.has_trailing_comma) {
+            // This is the already confirmed JS-cover arrow, not a speculative
+            // head. The outer diagnostics/cover-init baselines prove that the
+            // only header error is this final comma. The comma is reported
+            // before buildArrowFunction can add body diagnostics.
+            if (i + 1 == elements.len and cover.trailing_comma_end != 0 and
+                parser.current_token.tag == .arrow and
+                !parser.current_token.hasLineTerminatorBefore() and
+                parser.peekAhead().tag != .left_brace and
+                parser.diagnostics.items.len == diagnostics_before and
+                parser.state.cover_init_names == cover_init_names_before)
+            {
+                rest_comma_span = .{
+                    .start = cover.trailing_comma_end - 1,
+                    .end = cover.trailing_comma_end,
+                };
+                continue;
+            }
+            return parser.fail(
+                parser.tree.span(element),
+                "A rest parameter cannot have a trailing comma",
+                .{ .help = "Remove the trailing comma" },
+            );
+        }
     }
 
     const params = try parser.tree.addNode(.{ .formal_parameters = .{
@@ -129,6 +152,7 @@ pub fn coverToArrowFunction(
         .rest = rest,
         .kind = .arrow_formal_parameters,
     } }, cover.span());
+    if (rest_comma_span) |span| try functions.reportArrowRestComma(parser, .{ .comma_span = span });
     return buildArrowFunction(parser, params, false, arrow_start, .null, .null, options);
 }
 

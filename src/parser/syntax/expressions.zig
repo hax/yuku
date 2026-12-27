@@ -334,19 +334,29 @@ fn parseParenthesizedOrArrowFunction(
                 .{ .allow_in = options.allow_in },
                 false,
                 null,
+                true,
             ),
-            .maybe => if (try ts.tryParseArrow(parser, false, start, options, null)) |arrow| {
+            .maybe => if (try ts.tryParseArrow(parser, false, start, options, null, true)) |arrow| {
                 return arrow;
             },
             .no => {},
         }
     }
 
+    const diagnostics_before = parser.diagnostics.items.len;
+    const cover_init_names_before = parser.state.cover_init_names;
     const cover = try grammar.parseBracketed(parser, .parenthesized) orelse return null;
 
     // ts arrows all went through the tristate above, a stray `:` belongs to the outer context
     if (isArrowNext(parser, precedence)) {
-        return parenthesized.coverToArrowFunction(parser, cover, start, options);
+        return parenthesized.coverToArrowFunction(
+            parser,
+            cover,
+            start,
+            options,
+            diagnostics_before,
+            cover_init_names_before,
+        );
     }
     return parenthesized.coverToParenthesizedExpression(parser, cover);
 }
@@ -393,6 +403,7 @@ fn parseAsyncFunctionOrArrow(
                 start,
                 arrow_options,
                 &head_await_conflict,
+                !async_token.isEscaped(),
             )) |arrow| {
                 try parser.reportIfEscapedKeyword(async_token);
                 return arrow;
@@ -419,6 +430,7 @@ fn parseAsyncFunctionOrArrow(
                     .{ .allow_in = options.allow_in },
                     false,
                     null,
+                    !async_token.isEscaped(),
                 );
             }
             return null;
@@ -435,6 +447,7 @@ fn parseAsyncFunctionOrArrow(
                 .{ .allow_in = options.allow_in },
                 false,
                 null,
+                !async_token.isEscaped(),
             );
         }
 
@@ -477,6 +490,7 @@ fn parseAsyncFunctionOrArrow(
                     .{ .allow_in = options.allow_in },
                     false,
                     null,
+                    !async_token.isEscaped(),
                 );
             }
         }

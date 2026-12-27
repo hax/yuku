@@ -225,12 +225,14 @@ pub fn parseArrow(
     options: ParseExpressionOptions,
     speculative: bool,
     await_head_conflict: ?*bool,
+    allow_rest_comma_recovery: bool,
 ) Error!?ast.NodeIndex {
     const previous_conflict_sink = parser.await_head_conflict;
     parser.await_head_conflict = await_head_conflict;
     defer parser.await_head_conflict = previous_conflict_sink;
 
     const diagnostics_len = parser.diagnostics.items.len;
+    const cover_init_names_len = parser.state.cover_init_names;
     const saved_await = parser.context.await;
     const saved_await_operator = parser.context.await_operator;
     if (is_async) parser.context.await = true;
@@ -243,10 +245,23 @@ pub fn parseArrow(
     if (has_angle and type_parameters == .null) return null;
     if (!parser.at(.left_paren)) return null;
 
+    var arrow_rest_comma: ?functions.ArrowRestComma = null;
+    // Type-parameter arrows go through tryParseGenericArrow's checkpoint; its
+    // post-failure path continues as a type assertion, so an early comma report
+    // would be rewound. Leave that speculative path on the parent behavior.
+    const rest_comma_capture: ?functions.ArrowRestCommaCapture = if (has_angle or !allow_rest_comma_recovery)
+        null
+    else
+        .{
+            .result = &arrow_rest_comma,
+            .diagnostics_len = diagnostics_len,
+            .cover_init_names = cover_init_names_len,
+        };
     const params = try functions.parseFormalParameters(
         parser,
         .arrow_formal_parameters,
         false,
+        rest_comma_capture,
     ) orelse return null;
     const return_type: ast.NodeIndex = if (parser.tree.isTs() and parser.at(.colon))
         try types.parseReturnTypeAnnotation(parser) orelse return null
@@ -263,6 +278,7 @@ pub fn parseArrow(
         "Line terminator not permitted before arrow",
         .{ .help = "Move '=>' to the line of the parameters" },
     );
+    if (arrow_rest_comma) |recovery| try functions.reportArrowRestComma(parser, recovery);
     return parenthesized.buildArrowFunction(
         parser,
         params,
@@ -281,6 +297,7 @@ pub fn tryParseArrow(
     arrow_start: u32,
     options: ParseExpressionOptions,
     await_head_conflict: ?*bool,
+    allow_rest_comma_recovery: bool,
 ) Error!?ast.NodeIndex {
     if (await_head_conflict) |conflict| conflict.* = false;
     const speculation: Speculation = .at(parser, .arrow, options);
@@ -298,6 +315,7 @@ pub fn tryParseArrow(
         options,
         true,
         &failed_conflict,
+        allow_rest_comma_recovery,
     )) |arrow| {
         // the `:` after an annotated arrow may belong to an enclosing conditional
         const return_type = parser.tree.data(arrow).arrow_function_expression.return_type;
@@ -325,5 +343,5 @@ pub fn tryParseGenericArrow(
 ) Error!?ast.NodeIndex {
     std.debug.assert(parser.at(.less_than));
     if (!parser.peekAhead().tag.isIdentifierLike()) return null;
-    return tryParseArrow(parser, is_async, arrow_start, options, await_head_conflict);
+    return tryParseArrow(parser, is_async, arrow_start, options, await_head_conflict, false);
 }
