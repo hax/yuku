@@ -1,0 +1,266 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 428,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 76,
+        "end": 113,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 82,
+            "end": 112,
+            "id": {
+              "type": "Identifier",
+              "start": 82,
+              "end": 88,
+              "name": "direct"
+            },
+            "init": {
+              "type": "ArrowFunctionExpression",
+              "start": 91,
+              "end": 112,
+              "id": null,
+              "generator": false,
+              "async": false,
+              "params": [
+                {
+                  "type": "RestElement",
+                  "start": 92,
+                  "end": 97,
+                  "argument": {
+                    "type": "Identifier",
+                    "start": 95,
+                    "end": 97,
+                    "name": "xs"
+                  }
+                }
+              ],
+              "body": {
+                "type": "MemberExpression",
+                "start": 103,
+                "end": 112,
+                "object": {
+                  "type": "Identifier",
+                  "start": 103,
+                  "end": 105,
+                  "name": "xs"
+                },
+                "property": {
+                  "type": "Identifier",
+                  "start": 106,
+                  "end": 112,
+                  "name": "length"
+                },
+                "computed": false,
+                "optional": false
+              },
+              "expression": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 114,
+        "end": 148,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 120,
+            "end": 147,
+            "id": {
+              "type": "Identifier",
+              "start": 120,
+              "end": 129,
+              "name": "bodyError"
+            },
+            "init": {
+              "type": "ArrowFunctionExpression",
+              "start": 132,
+              "end": 147,
+              "id": null,
+              "generator": false,
+              "async": false,
+              "params": [
+                {
+                  "type": "RestElement",
+                  "start": 133,
+                  "end": 138,
+                  "argument": {
+                    "type": "Identifier",
+                    "start": 136,
+                    "end": 138,
+                    "name": "xs"
+                  }
+                }
+              ],
+              "body": {
+                "type": "MemberExpression",
+                "start": 144,
+                "end": 147,
+                "object": {
+                  "type": "Identifier",
+                  "start": 144,
+                  "end": 145,
+                  "name": "x"
+                },
+                "property": {
+                  "type": "Identifier",
+                  "start": 146,
+                  "end": 146,
+                  "name": ""
+                },
+                "computed": true,
+                "optional": false
+              },
+              "expression": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 228,
+        "end": 319,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 234,
+            "end": 318,
+            "id": {
+              "type": "Identifier",
+              "start": 234,
+              "end": 239,
+              "name": "outer"
+            },
+            "init": {
+              "type": "ArrowFunctionExpression",
+              "start": 242,
+              "end": 318,
+              "id": null,
+              "generator": false,
+              "async": true,
+              "params": [
+                {
+                  "type": "Identifier",
+                  "start": 249,
+                  "end": 250,
+                  "name": "a"
+                }
+              ],
+              "body": {
+                "type": "BlockStatement",
+                "start": 255,
+                "end": 318,
+                "body": [
+                  {
+                    "type": "ReturnStatement",
+                    "start": 299,
+                    "end": 316,
+                    "argument": {
+                      "type": "CallExpression",
+                      "start": 306,
+                      "end": 315,
+                      "callee": {
+                        "type": "Identifier",
+                        "start": 306,
+                        "end": 312,
+                        "name": "nested"
+                      },
+                      "arguments": [
+                        {
+                          "type": "Identifier",
+                          "start": 313,
+                          "end": 314,
+                          "name": "a"
+                        }
+                      ],
+                      "optional": false
+                    }
+                  }
+                ]
+              },
+              "expression": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " Only a committed non-async JS cover arrow recovers its final rest comma.",
+      "start": 0,
+      "end": 75
+    },
+    {
+      "type": "Line",
+      "value": " This nested arrow remains on the parent path inside the outer async trial.",
+      "start": 150,
+      "end": 227
+    },
+    {
+      "type": "Line",
+      "value": " An async call's arguments are also parsed under a rollback-capable cover.",
+      "start": 321,
+      "end": 397
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "A rest parameter cannot have a trailing comma",
+      "path": null,
+      "start": 97,
+      "end": 98,
+      "labels": [],
+      "help": "Remove the trailing comma"
+    },
+    {
+      "severity": "error",
+      "message": "A rest parameter cannot have a trailing comma",
+      "path": null,
+      "start": 138,
+      "end": 139,
+      "labels": [],
+      "help": "Remove the trailing comma"
+    },
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found ']'",
+      "path": null,
+      "start": 146,
+      "end": 147,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "A rest parameter cannot have a trailing comma",
+      "path": null,
+      "start": 275,
+      "end": 280,
+      "labels": [],
+      "help": "Remove the trailing comma"
+    },
+    {
+      "severity": "error",
+      "message": "A rest parameter cannot have a trailing comma",
+      "path": null,
+      "start": 408,
+      "end": 415,
+      "labels": [],
+      "help": "Remove the trailing comma"
+    }
+  ]
+}

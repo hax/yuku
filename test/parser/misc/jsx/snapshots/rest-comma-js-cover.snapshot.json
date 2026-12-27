@@ -1,0 +1,497 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 345,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 79,
+        "end": 124,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 85,
+            "end": 123,
+            "id": {
+              "type": "Identifier",
+              "start": 85,
+              "end": 92,
+              "name": "element"
+            },
+            "init": {
+              "type": "ArrowFunctionExpression",
+              "start": 95,
+              "end": 123,
+              "id": null,
+              "generator": false,
+              "async": false,
+              "params": [
+                {
+                  "type": "RestElement",
+                  "start": 96,
+                  "end": 101,
+                  "argument": {
+                    "type": "Identifier",
+                    "start": 99,
+                    "end": 101,
+                    "name": "xs"
+                  }
+                }
+              ],
+              "body": {
+                "type": "JSXElement",
+                "start": 107,
+                "end": 123,
+                "openingElement": {
+                  "type": "JSXOpeningElement",
+                  "start": 107,
+                  "end": 123,
+                  "name": {
+                    "type": "JSXIdentifier",
+                    "start": 108,
+                    "end": 109,
+                    "name": "X"
+                  },
+                  "attributes": [
+                    {
+                      "type": "JSXAttribute",
+                      "start": 110,
+                      "end": 120,
+                      "name": {
+                        "type": "JSXIdentifier",
+                        "start": 110,
+                        "end": 115,
+                        "name": "items"
+                      },
+                      "value": {
+                        "type": "JSXExpressionContainer",
+                        "start": 116,
+                        "end": 120,
+                        "expression": {
+                          "type": "Identifier",
+                          "start": 117,
+                          "end": 119,
+                          "name": "xs"
+                        }
+                      }
+                    }
+                  ],
+                  "selfClosing": true
+                },
+                "children": [],
+                "closingElement": null
+              },
+              "expression": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 125,
+        "end": 177,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 131,
+            "end": 176,
+            "id": {
+              "type": "Identifier",
+              "start": 131,
+              "end": 140,
+              "name": "attribute"
+            },
+            "init": {
+              "type": "JSXElement",
+              "start": 143,
+              "end": 176,
+              "openingElement": {
+                "type": "JSXOpeningElement",
+                "start": 143,
+                "end": 176,
+                "name": {
+                  "type": "JSXIdentifier",
+                  "start": 144,
+                  "end": 147,
+                  "name": "Box"
+                },
+                "attributes": [
+                  {
+                    "type": "JSXAttribute",
+                    "start": 148,
+                    "end": 173,
+                    "name": {
+                      "type": "JSXIdentifier",
+                      "start": 148,
+                      "end": 154,
+                      "name": "render"
+                    },
+                    "value": {
+                      "type": "JSXExpressionContainer",
+                      "start": 155,
+                      "end": 173,
+                      "expression": {
+                        "type": "ArrowFunctionExpression",
+                        "start": 156,
+                        "end": 172,
+                        "id": null,
+                        "generator": false,
+                        "async": false,
+                        "params": [
+                          {
+                            "type": "RestElement",
+                            "start": 157,
+                            "end": 162,
+                            "argument": {
+                              "type": "Identifier",
+                              "start": 160,
+                              "end": 162,
+                              "name": "xs"
+                            }
+                          }
+                        ],
+                        "body": {
+                          "type": "JSXElement",
+                          "start": 168,
+                          "end": 172,
+                          "openingElement": {
+                            "type": "JSXOpeningElement",
+                            "start": 168,
+                            "end": 172,
+                            "name": {
+                              "type": "JSXIdentifier",
+                              "start": 169,
+                              "end": 170,
+                              "name": "X"
+                            },
+                            "attributes": [],
+                            "selfClosing": true
+                          },
+                          "children": [],
+                          "closingElement": null
+                        },
+                        "expression": true
+                      }
+                    }
+                  }
+                ],
+                "selfClosing": true
+              },
+              "children": [],
+              "closingElement": null
+            }
+          }
+        ]
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 178,
+        "end": 222,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 184,
+            "end": 221,
+            "id": {
+              "type": "Identifier",
+              "start": 184,
+              "end": 189,
+              "name": "child"
+            },
+            "init": {
+              "type": "JSXElement",
+              "start": 192,
+              "end": 221,
+              "openingElement": {
+                "type": "JSXOpeningElement",
+                "start": 192,
+                "end": 197,
+                "name": {
+                  "type": "JSXIdentifier",
+                  "start": 193,
+                  "end": 196,
+                  "name": "div"
+                },
+                "attributes": [],
+                "selfClosing": false
+              },
+              "children": [
+                {
+                  "type": "JSXExpressionContainer",
+                  "start": 197,
+                  "end": 215,
+                  "expression": {
+                    "type": "ParenthesizedExpression",
+                    "start": 198,
+                    "end": 214,
+                    "expression": {
+                      "type": "ArrowFunctionExpression",
+                      "start": 199,
+                      "end": 213,
+                      "id": null,
+                      "generator": false,
+                      "async": false,
+                      "params": [
+                        {
+                          "type": "RestElement",
+                          "start": 200,
+                          "end": 205,
+                          "argument": {
+                            "type": "Identifier",
+                            "start": 203,
+                            "end": 205,
+                            "name": "xs"
+                          }
+                        }
+                      ],
+                      "body": {
+                        "type": "Identifier",
+                        "start": 211,
+                        "end": 213,
+                        "name": "xs"
+                      },
+                      "expression": true
+                    }
+                  }
+                }
+              ],
+              "closingElement": {
+                "type": "JSXClosingElement",
+                "start": 215,
+                "end": 221,
+                "name": {
+                  "type": "JSXIdentifier",
+                  "start": 217,
+                  "end": 220,
+                  "name": "div"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 223,
+        "end": 264,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 229,
+            "end": 263,
+            "id": {
+              "type": "Identifier",
+              "start": 229,
+              "end": 237,
+              "name": "fragment"
+            },
+            "init": {
+              "type": "JSXFragment",
+              "start": 240,
+              "end": 263,
+              "openingFragment": {
+                "type": "JSXOpeningFragment",
+                "start": 240,
+                "end": 242
+              },
+              "children": [
+                {
+                  "type": "JSXExpressionContainer",
+                  "start": 242,
+                  "end": 260,
+                  "expression": {
+                    "type": "ParenthesizedExpression",
+                    "start": 243,
+                    "end": 259,
+                    "expression": {
+                      "type": "ArrowFunctionExpression",
+                      "start": 244,
+                      "end": 258,
+                      "id": null,
+                      "generator": false,
+                      "async": false,
+                      "params": [
+                        {
+                          "type": "RestElement",
+                          "start": 245,
+                          "end": 250,
+                          "argument": {
+                            "type": "Identifier",
+                            "start": 248,
+                            "end": 250,
+                            "name": "xs"
+                          }
+                        }
+                      ],
+                      "body": {
+                        "type": "Identifier",
+                        "start": 256,
+                        "end": 258,
+                        "name": "xs"
+                      },
+                      "expression": true
+                    }
+                  }
+                }
+              ],
+              "closingFragment": {
+                "type": "JSXClosingFragment",
+                "start": 260,
+                "end": 263
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 266,
+        "end": 318,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 272,
+            "end": 317,
+            "id": {
+              "type": "Identifier",
+              "start": 272,
+              "end": 285,
+              "name": "asyncFallback"
+            },
+            "init": {
+              "type": "ArrowFunctionExpression",
+              "start": 288,
+              "end": 317,
+              "id": null,
+              "generator": false,
+              "async": true,
+              "params": [
+                {
+                  "type": "Identifier",
+                  "start": 295,
+                  "end": 296,
+                  "name": "a"
+                }
+              ],
+              "body": {
+                "type": "ArrowFunctionExpression",
+                "start": 301,
+                "end": 317,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [
+                  {
+                    "type": "RestElement",
+                    "start": 302,
+                    "end": 307,
+                    "argument": {
+                      "type": "Identifier",
+                      "start": 305,
+                      "end": 307,
+                      "name": "xs"
+                    }
+                  }
+                ],
+                "body": {
+                  "type": "JSXElement",
+                  "start": 313,
+                  "end": 317,
+                  "openingElement": {
+                    "type": "JSXOpeningElement",
+                    "start": 313,
+                    "end": 317,
+                    "name": {
+                      "type": "JSXIdentifier",
+                      "start": 314,
+                      "end": 315,
+                      "name": "Y"
+                    },
+                    "attributes": [],
+                    "selfClosing": true
+                  },
+                  "children": [],
+                  "closingElement": null
+                },
+                "expression": true
+              },
+              "expression": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " JSX expression containers and attributes participate in JS cover decisions.",
+      "start": 0,
+      "end": 78
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "A rest parameter cannot have a trailing comma",
+      "path": null,
+      "start": 101,
+      "end": 102,
+      "labels": [],
+      "help": "Remove the trailing comma"
+    },
+    {
+      "severity": "error",
+      "message": "A rest parameter cannot have a trailing comma",
+      "path": null,
+      "start": 162,
+      "end": 163,
+      "labels": [],
+      "help": "Remove the trailing comma"
+    },
+    {
+      "severity": "error",
+      "message": "A rest parameter cannot have a trailing comma",
+      "path": null,
+      "start": 205,
+      "end": 206,
+      "labels": [],
+      "help": "Remove the trailing comma"
+    },
+    {
+      "severity": "error",
+      "message": "A rest parameter cannot have a trailing comma",
+      "path": null,
+      "start": 250,
+      "end": 251,
+      "labels": [],
+      "help": "Remove the trailing comma"
+    },
+    {
+      "severity": "error",
+      "message": "A rest parameter cannot have a trailing comma",
+      "path": null,
+      "start": 307,
+      "end": 308,
+      "labels": [],
+      "help": "Remove the trailing comma"
+    },
+    {
+      "severity": "error",
+      "message": "A rest parameter cannot have a trailing comma",
+      "path": null,
+      "start": 329,
+      "end": 334,
+      "labels": [],
+      "help": "Remove the trailing comma"
+    }
+  ]
+}

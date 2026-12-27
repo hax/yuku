@@ -12,6 +12,9 @@ pub const Bracketed = struct {
     start: u32,
     end: u32,
     has_trailing_comma: bool,
+    /// End of the real comma immediately before ')' after a spread element;
+    /// zero when there was none. has_trailing_comma keeps its old meaning.
+    trailing_comma_end: u32,
 
     pub fn span(self: Bracketed) ast.Span {
         return .{ .start = self.start, .end = self.end };
@@ -73,6 +76,7 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
     defer elements.deinit();
     var end = start + 1;
     var has_trailing_comma = false;
+    var trailing_comma_end: u32 = 0;
 
     while (!parser.at(bracket.close) and !parser.at(.eof)) {
         if (kind == .array and parser.at(.comma)) {
@@ -90,7 +94,11 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
         end = parser.tree.span(element).end;
 
         if (try parser.eat(.comma) orelse return null) {
-            if (kind == .parenthesized) has_trailing_comma = is_spread or parser.at(.right_paren);
+            if (kind == .parenthesized) {
+                const at_close = parser.at(.right_paren);
+                has_trailing_comma = is_spread or at_close;
+                if (is_spread and at_close) trailing_comma_end = parser.prev_token_end;
+            }
         } else if (!parser.at(bracket.close) and !(kind == .parenthesized and is_spread)) {
             try parser.reportExpected(bracket.separator_message, .{
                 .help = bracket.separator_help,
@@ -113,6 +121,7 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
         .start = start,
         .end = parser.prev_token_end,
         .has_trailing_comma = has_trailing_comma,
+        .trailing_comma_end = trailing_comma_end,
     };
 }
 

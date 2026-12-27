@@ -1,0 +1,62 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 304,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": []
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " TS keeps the 650 parent path for every rest-comma arrow, including a",
+      "start": 0,
+      "end": 71
+    },
+    {
+      "type": "Line",
+      "value": " type-argument call whose option expression would recover the comma in JS.",
+      "start": 72,
+      "end": 148
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "A rest parameter cannot have a trailing comma",
+      "path": null,
+      "start": 174,
+      "end": 180,
+      "labels": [],
+      "help": "Remove the trailing comma"
+    },
+    {
+      "severity": "error",
+      "message": "A rest parameter cannot have a trailing comma",
+      "path": null,
+      "start": 208,
+      "end": 214,
+      "labels": [],
+      "help": "Remove the trailing comma"
+    },
+    {
+      "severity": "error",
+      "message": "A rest parameter cannot have a trailing comma",
+      "path": null,
+      "start": 248,
+      "end": 253,
+      "labels": [],
+      "help": "Remove the trailing comma"
+    },
+    {
+      "severity": "error",
+      "message": "A rest parameter cannot have a trailing comma",
+      "path": null,
+      "start": 289,
+      "end": 295,
+      "labels": [],
+      "help": "Remove the trailing comma"
+    }
+  ]
+}

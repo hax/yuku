@@ -433,6 +433,10 @@ fn startsContextualDeclaration(parser: *Parser) bool {
 /// 条声明；成员/await 等非裸表达式、已有 `;` 或有 ASI 的表达式都走正常路径。
 /// `;` 消费后 lexer advance 返回的 null 不是缺分隔符，不能 rewind。
 fn parseContextualDefaultValue(parser: *Parser, start: u32) Error!?ast.NodeIndex {
+    const outer_speculation = parser.in_speculative_parse;
+    parser.in_speculative_parse = true;
+    defer parser.in_speculative_parse = outer_speculation;
+
     const cp = parser.checkpoint();
     const token_start = parser.current_token.span.start;
     const token_end = parser.current_token.span.end;
