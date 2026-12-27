@@ -342,11 +342,20 @@ fn parseParenthesizedOrArrowFunction(
         }
     }
 
+    const diagnostics_before = parser.diagnostics.items.len;
+    const cover_init_names_before = parser.state.cover_init_names;
     const cover = try grammar.parseBracketed(parser, .parenthesized) orelse return null;
 
     // ts arrows all went through the tristate above, a stray `:` belongs to the outer context
     if (isArrowNext(parser, precedence)) {
-        return parenthesized.coverToArrowFunction(parser, cover, start, options);
+        return parenthesized.coverToArrowFunction(
+            parser,
+            cover,
+            start,
+            options,
+            diagnostics_before,
+            cover_init_names_before,
+        );
     }
     return parenthesized.coverToParenthesizedExpression(parser, cover);
 }

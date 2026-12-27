@@ -437,7 +437,7 @@ fn parseFunctionOrConstructorType(parser: *Parser) Error!?ast.NodeIndex {
     const is_constructor = try parser.eat(.new) orelse return null;
 
     const type_parameters = try parseTypeParameters(parser);
-    const params = try functions.parseFormalParameters(parser, .signature, false) orelse
+    const params = try functions.parseFormalParameters(parser, .signature, false, null) orelse
         return null;
 
     const arrow_start = parser.current_token.span.start;
@@ -1080,7 +1080,7 @@ fn parseCallOrConstructSignature(
     if (is_construct) _ = try parser.take(.new) orelse return null;
 
     const type_parameters = try parseTypeParameters(parser);
-    const params = try functions.parseFormalParameters(parser, .signature, false) orelse
+    const params = try functions.parseFormalParameters(parser, .signature, false, null) orelse
         return null;
     const return_type: ast.NodeIndex = if (parser.at(.colon))
         try parseReturnTypeAnnotation(parser) orelse return null
@@ -1180,7 +1180,7 @@ fn parsePropertyOrMethodSignature(
         );
 
         const type_parameters = try parseTypeParameters(parser);
-        const params = try functions.parseFormalParameters(parser, .signature, false) orelse
+        const params = try functions.parseFormalParameters(parser, .signature, false, null) orelse
             return null;
         const return_type: ast.NodeIndex = if (parser.at(.colon))
             try parseReturnTypeAnnotation(parser) orelse return null
