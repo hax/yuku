@@ -94,6 +94,25 @@ pub fn coverToParenthesizedExpression(
 }
 
 // async and TypeScript arrows go through `parseArrow` instead
+noinline fn recoverTrailingRestComma(
+    parser: *Parser,
+    cover: grammar.Bracketed,
+    diagnostics_before: usize,
+    cover_init_names_before: u32,
+) ?ast.Span {
+    const has_function_body_hook = comptime dialect.has(.function_body);
+    if (parser.tree.isTs() or parser.in_speculative_parse or has_function_body_hook) return null;
+    if (parser.current_token.tag != .arrow or
+        parser.current_token.hasLineTerminatorBefore()) return null;
+    if (parser.peekAhead().tag == .left_brace) return null;
+    if (parser.diagnostics.items.len != diagnostics_before) return null;
+    if (parser.state.cover_init_names != cover_init_names_before) return null;
+    return .{
+        .start = cover.trailing_comma_end - 1,
+        .end = cover.trailing_comma_end,
+    };
+}
+
 pub fn coverToArrowFunction(
     parser: *Parser,
     cover: grammar.Bracketed,
@@ -106,10 +125,6 @@ pub fn coverToArrowFunction(
     defer items.deinit();
 
     const elements = parser.tree.extra(cover.elements);
-    // A function_body hook may claim a non-{ body; do not guess its kind.
-    const has_function_body_hook = comptime dialect.has(.function_body);
-    const cover_recovery_allowed = !parser.tree.isTs() and
-        !parser.in_speculative_parse and !has_function_body_hook;
     var rest: ast.NodeIndex = .null;
     var rest_comma_span: ?ast.Span = null;
     for (elements, 0..) |element, i| {
@@ -130,19 +145,16 @@ pub fn coverToArrowFunction(
             // Only a committed JS-cover arrow outside every trial can recover.
             // The outer diagnostics/cover-init baselines prove that the only
             // header error is this final comma.
-            if (cover_recovery_allowed and i + 1 == elements.len and
-                cover.trailing_comma_end != 0 and
-                parser.current_token.tag == .arrow and
-                !parser.current_token.hasLineTerminatorBefore() and
-                parser.peekAhead().tag != .left_brace and
-                parser.diagnostics.items.len == diagnostics_before and
-                parser.state.cover_init_names == cover_init_names_before)
-            {
-                rest_comma_span = .{
-                    .start = cover.trailing_comma_end - 1,
-                    .end = cover.trailing_comma_end,
-                };
-                continue;
+            if (i + 1 == elements.len and cover.trailing_comma_end != 0) {
+                if (recoverTrailingRestComma(
+                    parser,
+                    cover,
+                    diagnostics_before,
+                    cover_init_names_before,
+                )) |span| {
+                    rest_comma_span = span;
+                    continue;
+                }
             }
             return parser.fail(
                 parser.tree.span(element),
