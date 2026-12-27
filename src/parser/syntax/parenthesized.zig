@@ -33,7 +33,7 @@ pub fn coverToParenthesizedExpression(
             span,
         );
     }
-    if (cover.has_trailing_comma) {
+    if (cover.hasTrailingComma()) {
         // `(...a,)` 的 spread 不是“缺逗号右侧”；与旧版一致，仍报这里的
         // trailing-comma 诊断（无尾逗号的 spread 才走下面原有的 rest 诊断）。
         for (elements) |element| {
@@ -126,12 +126,12 @@ pub fn coverToArrowFunction(
 
         try grammar.expressionToPattern(parser, element, .binding);
         rest = element;
-        if (cover.has_trailing_comma) {
+        if (cover.hasTrailingComma()) {
             // Only a committed JS-cover arrow outside every trial can recover.
             // The outer diagnostics/cover-init baselines prove that the only
             // header error is this final comma.
             if (cover_recovery_allowed and i + 1 == elements.len and
-                cover.trailing_comma_end != 0 and
+                cover.comma_state > 1 and
                 parser.current_token.tag == .arrow and
                 !parser.current_token.hasLineTerminatorBefore() and
                 parser.peekAhead().tag != .left_brace and
@@ -139,8 +139,8 @@ pub fn coverToArrowFunction(
                 parser.state.cover_init_names == cover_init_names_before)
             {
                 rest_comma_span = .{
-                    .start = cover.trailing_comma_end - 1,
-                    .end = cover.trailing_comma_end,
+                    .start = cover.comma_state - 1,
+                    .end = cover.comma_state,
                 };
                 continue;
             }

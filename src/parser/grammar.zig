@@ -11,13 +11,21 @@ pub const Bracketed = struct {
     elements: ast.IndexRange,
     start: u32,
     end: u32,
-    has_trailing_comma: bool,
-    /// End of the real comma immediately before ')' after a spread element;
-    /// zero when there was none. has_trailing_comma keeps its old meaning.
-    trailing_comma_end: u32,
+    /// Tagged trailing-comma state, one u32 so Bracketed keeps its old size:
+    /// 0 = no trailing-comma condition;
+    /// 1 = trailing-comma condition without a real spread-final comma end
+    ///     (ordinary `(a,)` and non-final spread commas such as `(...a, b)`);
+    /// >1 = the byte end of the real comma after a spread immediately before `)`.
+    /// A successful spread-final comma already spans at least "(" + "..." +
+    /// one-byte expression + "," (six bytes), so 1 cannot be a real end.
+    comma_state: u32,
 
     pub fn span(self: Bracketed) ast.Span {
         return .{ .start = self.start, .end = self.end };
+    }
+
+    pub fn hasTrailingComma(self: Bracketed) bool {
+        return self.comma_state != 0;
     }
 };
 
@@ -75,8 +83,7 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
     const elements = parser.list();
     defer elements.deinit();
     var end = start + 1;
-    var has_trailing_comma = false;
-    var trailing_comma_end: u32 = 0;
+    var comma_state: u32 = 0;
 
     while (!parser.at(bracket.close) and !parser.at(.eof)) {
         if (kind == .array and parser.at(.comma)) {
@@ -96,8 +103,12 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
         if (try parser.eat(.comma) orelse return null) {
             if (kind == .parenthesized) {
                 const at_close = parser.at(.right_paren);
-                has_trailing_comma = is_spread or at_close;
-                if (is_spread and at_close) trailing_comma_end = parser.prev_token_end;
+                comma_state = if (is_spread and at_close)
+                    parser.prev_token_end
+                else if (is_spread or at_close)
+                    1
+                else
+                    0;
             }
         } else if (!parser.at(bracket.close) and !(kind == .parenthesized and is_spread)) {
             try parser.reportExpected(bracket.separator_message, .{
@@ -120,8 +131,7 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
         .elements = try elements.finish(),
         .start = start,
         .end = parser.prev_token_end,
-        .has_trailing_comma = has_trailing_comma,
-        .trailing_comma_end = trailing_comma_end,
+        .comma_state = comma_state,
     };
 }
 
