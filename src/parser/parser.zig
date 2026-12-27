@@ -89,6 +89,13 @@ pub const Parser = struct {
     /// checkpoint 里，由拥有局部槽的调用方在回卷前自行读取。
     await_head_conflict: ?*bool = null,
 
+    /// True while a checkpoint owner is trying an expression that it may
+    /// rewind. Unlike await_head_conflict this must also be visible inside
+    /// nested function bodies: no recovery may make a trial accept new syntax
+    /// before the owning scope commits. Nested owners save and restore the
+    /// previous boolean value.
+    in_speculative_parse: bool = false,
+
     ts_rejected_speculations: std.AutoHashMapUnmanaged(Speculation, bool) = .empty,
 
     pub inline fn allocator(self: *Parser) std.mem.Allocator {
