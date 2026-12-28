@@ -1112,9 +1112,14 @@ pub fn parseIndexSignature(
     start: u32,
     modifiers: IndexSignatureModifiers,
 ) Error!?ast.NodeIndex {
+    const missing_value_colon = parser.index_signature_missing_value_colon;
+    if (missing_value_colon != null) parser.index_signature_missing_value_colon = null;
+
     _ = try parser.take(.left_bracket) orelse return null;
 
     const name = try literals.parseBindingIdentifier(parser) orelse return null;
+    const key_name = parser.tree.data(name).binding_identifier.name;
+    const key_span = parser.tree.span(name);
     if (!parser.at(.colon)) return parser.fail(
         parser.current_token.span,
         "An index signature parameter must have a type annotation",
@@ -1133,11 +1138,24 @@ pub fn parseIndexSignature(
         "Expected ']' to close the index signature parameter",
         "Write an index signature as '[key: KeyType]: ValueType'",
     )) return null;
-    if (!parser.at(.colon)) return parser.fail(
-        parser.current_token.span,
-        "An index signature must have a type annotation",
-        .{ .help = "Add a value type, such as '[key: string]: number'" },
-    );
+    if (!parser.at(.colon)) {
+        if (missing_value_colon) |signal| {
+            const annotation = parser.tree.data(param).binding_identifier.type_annotation;
+            if (annotation != .null) {
+                signal.* = .{
+                    .found = true,
+                    .name = key_name,
+                    .span = key_span,
+                    .colon_start = parser.tree.span(annotation).start,
+                };
+            }
+        }
+        return parser.fail(
+            parser.current_token.span,
+            "An index signature must have a type annotation",
+            .{ .help = "Add a value type, such as '[key: string]: number'" },
+        );
+    }
 
     const type_annotation = try parseTypeAnnotation(parser) orelse return null;
     return try parser.finishAt(start, type_annotation, .{ .ts_index_signature = .{
