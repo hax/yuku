@@ -64,9 +64,14 @@ const ParserState = struct {
 pub const Error = std.mem.Allocator.Error || error{NestedTooDeeply};
 
 pub const IndexSignatureMissingValueColon = struct {
+    /// The class element offset passed as this index signature's `start`.
+    /// Only a request for exactly this owner start may consume the failure.
+    owner_start: u32 = 0,
     found: bool = false,
-    name: ast.String = .empty,
+    /// The original key token span, peeked by the rare plain-generator caller;
+    /// unlike a late span read, it does not include the annotation.
     span: ast.Span = .{ .start = 0, .end = 0 },
+    name: ast.String = .empty,
     colon_start: u32 = 0,
 };
 
@@ -96,11 +101,11 @@ pub const Parser = struct {
     /// checkpoint 里，由拥有局部槽的调用方在回卷前自行读取。
     await_head_conflict: ?*bool = null,
 
-    /// One-shot namespace for the class generator recovery's exact failure fact.
-    /// `parseIndexSignature` takes and clears this before recursing, so a nested
-    /// type-literal index signature cannot set the owner's local flag. The
-    /// key name and span are the already-decoded binding values; no type-tree
-    /// scan is needed after the failure.
+    /// Scoped request from a rare plain-generator class caller. It stays set
+    /// for the whole index-signature parse (including nested type parsing) and
+    /// is restored by that caller; common callers never read it on success.
+    /// At the missing value-colon failure only, the owner `start` comparison
+    /// rejects nested type-literal signatures at other offsets.
     index_signature_missing_value_colon: ?*IndexSignatureMissingValueColon = null,
 
     ts_rejected_speculations: std.AutoHashMapUnmanaged(Speculation, bool) = .empty,

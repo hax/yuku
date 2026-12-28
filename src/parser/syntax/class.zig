@@ -235,7 +235,10 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
         const extras_before = parser.tree.extras.items.len;
         const state_before = parser.state;
         const diagnostics_before = parser.diagnostics.items.len;
-        var missing_value_colon: IndexSignatureMissingValueColon = .{};
+        var missing_value_colon: IndexSignatureMissingValueColon = .{
+            .owner_start = start,
+            .span = peekKeySpan(parser),
+        };
         const saved_signal = parser.index_signature_missing_value_colon;
         parser.index_signature_missing_value_colon = &missing_value_colon;
         defer parser.index_signature_missing_value_colon = saved_signal;
@@ -310,6 +313,13 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
         return parser.failExpected("Expected '(' to start the accessor parameters", .{});
     }
     return parsePropertyDefinition(parser, start, decorators, key, computed, modifiers);
+}
+
+/// Only the rare plain-generator request needs the next token's span.
+/// Keep the inline peek out of parseClassElement so its frame and legal
+/// computed-key paths are not enlarged.
+noinline fn peekKeySpan(parser: *Parser) ast.Span {
+    return parser.peekAhead().span;
 }
 
 fn isPlainGeneratorMethod(modifiers: Modifiers) bool {

@@ -21,9 +21,13 @@
   - 仅当 `parseIndexSignature` 在真实消费 `]` 后因缺 value-type colon
     失败、游标正在方法头 `(`/`<`、期间只多出上述两条诊断、`parser.state`
     未变时，才回退该次尝试产生的 nodes/extras/state，保留 lexer 位置、
-    comments、tokens 与诊断。该失败点局部回传已解析 `BindingIdentifier`
-    的解码 name、原标识符 span 和真实冒号位置（不扫 type 子树）；按这些值
-    创建真实 `IdentifierReference` key 后，在同一正常路径继续解析
+    comments、tokens 与诊断。plain-generator caller 在调通用 index parser 前
+    用 scoped local 请求记录 owner `start` 与一次 `peekAhead` 的原 key token
+    span（不重新解码）；只有真实 `]` 后缺冒号的失败分支才读这个请求，并先
+    比对 `parseIndexSignature` 原有 `start` 参数，再用现存 `param` 的解码
+    name 与 annotation colon。普通成功路径不读/清请求槽、不预载 key
+    name/span；nested type-literal index 的 `start` 位于其外 `[` 之后，不同
+    owner 不可能同偏移。按这些值创建真实 `IdentifierReference` key 后，在同一正常路径继续解析
     parameters/return type/body。
   - 其它失败（缺 `]`、缺类型、类型里多出诊断/lexical/cover 状态，或 key 在
     `BindingIdentifier` 位置就被上下文拒绝）都不恢复，原失败留在原处。
@@ -56,9 +60,10 @@
   generator、`this`/`super.x`/`x.y`/`x+y`/字面量 key 与 JS/JSX 都不走恢复。
   失败形态 `*[x: string(): ...`、`*[x: string[]() ...` 等保持父失败，不把
   内层 `]` 当外层；`*[x, y: T]` 等也不恢复。
-- **表示/接口**：不改公开 AST、wire schema、printer 或 binder。仅新增一个
-  Parser 内部一次性失败事实槽（缺值冒号时局部回传 name/span/colon），不改变
-  `parseIndexSignature` 的参数/返回 ABI。最终 key 是 `IdentifierReference`；
+- **表示/接口**：不改公开 AST、wire schema、printer 或 binder。失败事实仍放
+  Parser 内部 scoped 请求槽（owner-start 校验，失败点填 decoded name/colon，
+  caller 预放 key span），不改变 `parseIndexSignature` 的参数/返回 ABI。最终
+  key 是 `IdentifierReference`；
   `x` 不是新绑定，`yield x` 按方法体正常作用域解析。
 
 ## 验法
