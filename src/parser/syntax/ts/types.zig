@@ -1112,6 +1112,9 @@ pub fn parseIndexSignature(
     start: u32,
     modifiers: IndexSignatureModifiers,
 ) Error!?ast.NodeIndex {
+    const missing_value_colon = parser.index_signature_missing_value_colon;
+    if (missing_value_colon != null) parser.index_signature_missing_value_colon = null;
+
     _ = try parser.take(.left_bracket) orelse return null;
 
     const name = try literals.parseBindingIdentifier(parser) orelse return null;
@@ -1133,11 +1136,14 @@ pub fn parseIndexSignature(
         "Expected ']' to close the index signature parameter",
         "Write an index signature as '[key: KeyType]: ValueType'",
     )) return null;
-    if (!parser.at(.colon)) return parser.fail(
-        parser.current_token.span,
-        "An index signature must have a type annotation",
-        .{ .help = "Add a value type, such as '[key: string]: number'" },
-    );
+    if (!parser.at(.colon)) {
+        if (missing_value_colon) |signal| signal.* = true;
+        return parser.fail(
+            parser.current_token.span,
+            "An index signature must have a type annotation",
+            .{ .help = "Add a value type, such as '[key: string]: number'" },
+        );
+    }
 
     const type_annotation = try parseTypeAnnotation(parser) orelse return null;
     return try parser.finishAt(start, type_annotation, .{ .ts_index_signature = .{

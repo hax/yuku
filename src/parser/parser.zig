@@ -89,6 +89,11 @@ pub const Parser = struct {
     /// checkpoint 里，由拥有局部槽的调用方在回卷前自行读取。
     await_head_conflict: ?*bool = null,
 
+    /// One-shot namespace for the class generator recovery's exact failure fact.
+    /// `parseIndexSignature` takes and clears this before recursing, so a nested
+    /// type-literal index signature cannot set the owner's local flag.
+    index_signature_missing_value_colon: ?*bool = null,
+
     ts_rejected_speculations: std.AutoHashMapUnmanaged(Speculation, bool) = .empty,
 
     pub inline fn allocator(self: *Parser) std.mem.Allocator {

@@ -212,11 +212,72 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
 
     if (key == .null) modifiers.generator = try parser.eat(.star) orelse return null;
 
+    var computed = false;
     if (key == .null and is_ts and parser.at(.left_bracket) and ts.isIndexSignatureStart(parser)) {
-        return parseIndexSignatureElement(parser, start, decorators, modifiers);
+        if (decorators.len != 0 or !isPlainGeneratorMethod(modifiers))
+            return parseIndexSignatureElement(parser, start, decorators, modifiers);
+
+        // A plain `*[x: T](...)` is a computed generator method with an
+        // illegal type annotation on its name, not an index signature. Try
+        // the 650 index-signature path first so successful forms such as
+        // `*[x: T]: U;` keep their existing tree and diagnostics unchanged.
+        // Only the exact "closed ] then missing value colon" failure can
+        // salvage the method.
+        const nodes_before = parser.tree.nodes.len;
+        const extras_before = parser.tree.extras.items.len;
+        const state_before = parser.state;
+        const strings_before = parser.tree.strings.extra.items.len;
+        const diagnostics_before = parser.diagnostics.items.len;
+        const key_token = parser.peekAhead();
+        var missing_value_colon = false;
+        const saved_signal = parser.index_signature_missing_value_colon;
+        parser.index_signature_missing_value_colon = &missing_value_colon;
+        defer parser.index_signature_missing_value_colon = saved_signal;
+
+        if (try parseIndexSignatureElement(parser, start, decorators, modifiers)) |node| return node;
+
+        const at_method_head = parser.at(.left_paren) or ts.isAngleOpen(parser.current_token.tag);
+        // String decoding has a dedup map and is not part of the structural
+        // rollback below. Refuse recovery rather than leave an unused string
+        // in the serialized tree pool.
+        if (!missing_value_colon or !at_method_head or
+            parser.diagnostics.items.len != diagnostics_before + 2 or
+            parser.tree.strings.extra.items.len != strings_before or
+            !std.meta.eql(parser.state, state_before))
+        {
+            return null;
+        }
+
+        var parameter: ast.NodeIndex = .null;
+        for (nodes_before..parser.tree.nodes.len) |i| {
+            const candidate: ast.NodeIndex = @fromBackingInt(@intCast(i));
+            if (parser.tree.data(candidate) == .binding_identifier and
+                parser.tree.span(candidate).start == key_token.span.start)
+            {
+                parameter = candidate;
+                break;
+            }
+        }
+        if (parameter == .null) return null;
+        const annotation = parser.tree.data(parameter).binding_identifier.type_annotation;
+        if (annotation == .null) return null;
+        const colon_start = parser.tree.span(annotation).start;
+
+        // The key node and the complete annotation were temporary products
+        // of the failed index-signature attempt. Remove exactly those nodes,
+        // extras and state, but keep the lexer position (after `]`), comments,
+        // tokens and any diagnostics that would indicate another error.
+        parser.tree.nodes.shrinkRetainingCapacity(nodes_before);
+        parser.tree.extras.shrinkRetainingCapacity(extras_before);
+        parser.state = state_before;
+        parser.diagnostics.shrinkRetainingCapacity(diagnostics_before);
+
+        const key_name = try parser.identifierName(key_token);
+        key = try parser.tree.addNode(.{ .identifier_reference = .{ .name = key_name } }, key_token.span);
+        computed = true;
+        try parser.report(.{ .start = colon_start, .end = colon_start + 1 }, "A computed property name cannot have a type annotation", .{});
     }
 
-    var computed = false;
     if (key == .null) {
         const key_result = try object.parsePropertyKey(parser, .class) orelse return null;
         key = key_result.node;
@@ -263,6 +324,14 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
         return parser.failExpected("Expected '(' to start the accessor parameters", .{});
     }
     return parsePropertyDefinition(parser, start, decorators, key, computed, modifiers);
+}
+
+fn isPlainGeneratorMethod(modifiers: Modifiers) bool {
+    return modifiers.generator and modifiers.kind == .method and
+        !modifiers.static and !modifiers.async and !modifiers.accessor and
+        !modifiers.declare and !modifiers.abstract and !modifiers.override and
+        !modifiers.readonly and modifiers.accessibility == .none and
+        !modifiers.optional and !modifiers.definite;
 }
 
 fn parseIndexSignatureElement(
