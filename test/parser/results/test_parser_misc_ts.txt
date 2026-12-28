@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       146/146 (100.00%)
+Passed:       148/148 (100.00%)
 Failed:       0
-AST mismatch: 0/146
+AST mismatch: 0/148
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -351,6 +351,24 @@ error: The variable declaration of a 'for...in' statement cannot have an initial
 
 ✓ test/parser/misc/ts/function-overloads.ts
 ✓ test/parser/misc/ts/function-type-lookahead.ts
+✓ test/parser/misc/ts/generator-computed-key-tsx.tsx
+error: A computed property name cannot have a type annotation
+   |
+ 1 | let x = 1;
+ 2 | class C { *[x: string]() { yield <X />; } tail = 2; }
+   |              ^
+ 3 | let after = 3;
+   |
+
+✓ test/parser/misc/ts/generator-computed-key.ts
+error: A computed property name cannot have a type annotation
+   |
+ 2 | class C {
+ 3 |   *[x: string](a: number): Iterable<number> {
+   |      ^
+ 4 |     yield a;
+   |
+
 ✓ test/parser/misc/ts/generic-call-empty-type-arguments.ts
 error: Type argument list cannot be empty
    |

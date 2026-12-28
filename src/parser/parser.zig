@@ -63,6 +63,13 @@ const ParserState = struct {
 
 pub const Error = std.mem.Allocator.Error || error{NestedTooDeeply};
 
+pub const IndexSignatureMissingValueColon = struct {
+    found: bool = false,
+    name: ast.String = .empty,
+    span: ast.Span = .{ .start = 0, .end = 0 },
+    colon_start: u32 = 0,
+};
+
 pub const Parser = struct {
     tree: ast.Tree,
     source: []const u8,
@@ -88,6 +95,13 @@ pub const Parser = struct {
     /// 体、方法和另一层箭头试读要么清空、要么换自己的槽，不能写到外层。事实不在
     /// checkpoint 里，由拥有局部槽的调用方在回卷前自行读取。
     await_head_conflict: ?*bool = null,
+
+    /// One-shot namespace for the class generator recovery's exact failure fact.
+    /// `parseIndexSignature` takes and clears this before recursing, so a nested
+    /// type-literal index signature cannot set the owner's local flag. The
+    /// key name and span are the already-decoded binding values; no type-tree
+    /// scan is needed after the failure.
+    index_signature_missing_value_colon: ?*IndexSignatureMissingValueColon = null,
 
     ts_rejected_speculations: std.AutoHashMapUnmanaged(Speculation, bool) = .empty,
 
