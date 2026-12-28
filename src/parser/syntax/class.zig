@@ -222,7 +222,8 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
         // this syntax on the original index-signature path when one is built
         // in, even if the dialect is disabled at runtime.
         const hook_can_claim_key = comptime dialect.has(.expression) or dialect.has(.operator);
-        if (hook_can_claim_key or decorators.len != 0 or !isPlainGeneratorMethod(modifiers))
+        if (hook_can_claim_key or decorators.len != 0 or !modifiers.generator or
+            !isPlainGeneratorMethod(modifiers))
             return parseIndexSignatureElement(parser, start, decorators, modifiers);
 
         // A plain `*[x: T](...)` is a computed generator method with an
