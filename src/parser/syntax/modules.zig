@@ -336,7 +336,7 @@ fn parseExportDefaultDeclaration(parser: *Parser, start: u32) Error!?ast.NodeInd
     var is_expression = false;
     const declaration = try blk: {
         if (tag == .function) {
-            break :blk functions.parseFunction(parser, .{ .is_default_export = true }, null);
+            break :blk functions.parseFunction(parser, .{ .is_default_export = true }, null, false);
         }
 
         if (tag == .async and !parser.current_token.hasLineTerminatorBefore()) {
@@ -347,6 +347,7 @@ fn parseExportDefaultDeclaration(parser: *Parser, start: u32) Error!?ast.NodeInd
                     parser,
                     .{ .is_default_export = true, .is_async = true },
                     declaration_start,
+                    false,
                 );
             }
         }
@@ -553,10 +554,10 @@ fn parseExportWithDeclaration(parser: *Parser, start: u32) Error!?ast.NodeIndex 
 
     const declaration = try switch (parser.current_token.tag) {
         .@"var", .@"const", .let => variables.parseVariableDeclaration(parser, .{}, null),
-        .function => functions.parseFunction(parser, .{}, null),
+        .function => functions.parseFunction(parser, .{}, null, false),
         .async => blk: {
             const async_start = try parser.take(.async) orelse return null;
-            break :blk functions.parseFunction(parser, .{ .is_async = true }, async_start);
+            break :blk functions.parseFunction(parser, .{ .is_async = true }, async_start, false);
         },
         .class => class.parseClass(parser, .{}, null),
         .at => class.parseDecoratedClass(parser, .{}),

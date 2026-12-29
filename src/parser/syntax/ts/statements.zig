@@ -114,13 +114,14 @@ pub fn parseTsDeclaration(parser: *Parser) Error!?ast.NodeIndex {
             .{ .is_declare = modifiers.declare },
             start,
         ),
-        .function => functions.parseFunction(parser, .{ .is_declare = modifiers.declare }, start),
+        .function => functions.parseFunction(parser, .{ .is_declare = modifiers.declare }, start, false),
         .async => {
             try parser.advance() orelse return null;
             return functions.parseFunction(
                 parser,
                 .{ .is_declare = modifiers.declare, .is_async = true },
                 start,
+                false,
             );
         },
         .class => class.parseClass(

@@ -291,7 +291,7 @@ inline fn parsePrimaryExpression(parser: *Parser, precedence: u8) Error!?ast.Nod
             }
             break :blk async_id;
         },
-        .function => functions.parseFunction(parser, .{ .is_expression = true }, null),
+        .function => functions.parseFunction(parser, .{ .is_expression = true }, null, false),
         .class => class.parseClass(parser, .{ .is_expression = true }, null),
         .at => class.parseDecoratedClass(parser, .{ .is_expression = true }),
         else => {
@@ -360,6 +360,7 @@ fn parseAsyncFunctionExpression(parser: *Parser, async_token: *const Token) Erro
         parser,
         .{ .is_expression = true, .is_async = true },
         async_token.span.start,
+        false,
     );
 }
 
