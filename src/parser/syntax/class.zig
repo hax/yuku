@@ -493,7 +493,11 @@ fn parseModifiers(
 ) Error!ast.NodeIndex {
     while (isModifier(parser.current_token.tag, parser.tree.isTs())) {
         const token = parser.current_token;
-        const next = parser.peekAhead();
+        // Consume the word once. If it turns out to be the key, build the
+        // identifier from this token instead of peeking and lexing it again.
+        const start = token.span.start;
+        try parser.advanceWithoutEscapeCheck() orelse return .null;
+        const next = parser.current_token;
 
         // an accessor can never be a generator, so `get *` keeps `get` as a field key
         const accessor_before_star = next.tag == .star and
@@ -512,7 +516,7 @@ fn parseModifiers(
         // modifier. The old loop likewise stopped at every conflict.
         if (token.isEscaped() or !can_continue or accessor_before_star or !line_ok or
             (conflicts and next.hasLineTerminatorBefore()))
-            return try literals.parseIdentifierName(parser) orelse .null;
+            return try literals.addIdentifierName(parser, token);
 
         // A duplicate/conflicting modifier or a decorator after a modifier was
         // not consumed by the old loop. It used the token as the key and failed
@@ -521,8 +525,6 @@ fn parseModifiers(
         if (next_is_decorator or conflicts)
             try reportPrefixStop(parser, next, modifiers.*, prefix_error_reported);
 
-        const start = token.span.start;
-        try parser.advance() orelse return .null;
         modifiers.set(token.tag);
         const node = try parser.finish(start, .{
             .modifier = .{ .name = modifierName(token.tag) },
