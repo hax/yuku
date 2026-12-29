@@ -647,7 +647,14 @@
         "type": "ClassDeclaration",
         "start": 290,
         "end": 348,
-        "decoratorOrModifiers": [],
+        "decoratorOrModifiers": [
+          {
+            "type": "Modifier",
+            "start": 290,
+            "end": 297,
+            "name": "declare"
+          }
+        ],
         "id": {
           "type": "Identifier",
           "start": 304,
@@ -737,7 +744,14 @@
         "type": "ClassDeclaration",
         "start": 350,
         "end": 412,
-        "decoratorOrModifiers": [],
+        "decoratorOrModifiers": [
+          {
+            "type": "Modifier",
+            "start": 350,
+            "end": 358,
+            "name": "abstract"
+          }
+        ],
         "id": {
           "type": "Identifier",
           "start": 365,

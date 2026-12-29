@@ -1474,7 +1474,14 @@
         "type": "ClassDeclaration",
         "start": 800,
         "end": 818,
-        "decoratorOrModifiers": [],
+        "decoratorOrModifiers": [
+          {
+            "type": "Modifier",
+            "start": 800,
+            "end": 807,
+            "name": "declare"
+          }
+        ],
         "id": {
           "type": "Identifier",
           "start": 814,

@@ -94,7 +94,14 @@
         "type": "ClassDeclaration",
         "start": 53,
         "end": 72,
-        "decoratorOrModifiers": [],
+        "decoratorOrModifiers": [
+          {
+            "type": "Modifier",
+            "start": 53,
+            "end": 61,
+            "name": "abstract"
+          }
+        ],
         "id": {
           "type": "Identifier",
           "start": 68,

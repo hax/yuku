@@ -438,6 +438,14 @@ fn appendModifier(parser: *Parser, list: Parser.List, tag: TokenTag) Error!bool 
     return true;
 }
 
+/// Record a modifier word whose token has already been consumed by a caller.
+pub fn appendConsumedModifier(parser: *Parser, list: Parser.List, token: Token) Error!void {
+    const node = try parser.tree.addNode(.{
+        .modifier = .{ .name = modifierName(token.tag) },
+    }, token.span);
+    try list.append(node);
+}
+
 /// The old parser would have stopped recognizing a modifier at this token and
 /// used it as the key. Keep its first diagnostic when the ordered prefix now
 /// recognizes the token as a modifier.

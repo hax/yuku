@@ -140,7 +140,14 @@
         "type": "ClassDeclaration",
         "start": 202,
         "end": 221,
-        "decoratorOrModifiers": [],
+        "decoratorOrModifiers": [
+          {
+            "type": "Modifier",
+            "start": 202,
+            "end": 209,
+            "name": "declare"
+          }
+        ],
         "id": {
           "type": "Identifier",
           "start": 216,
@@ -258,7 +265,14 @@
         "type": "ClassDeclaration",
         "start": 336,
         "end": 355,
-        "decoratorOrModifiers": [],
+        "decoratorOrModifiers": [
+          {
+            "type": "Modifier",
+            "start": 336,
+            "end": 343,
+            "name": "declare"
+          }
+        ],
         "id": {
           "type": "Identifier",
           "start": 350,
@@ -286,7 +300,14 @@
         "type": "ClassDeclaration",
         "start": 356,
         "end": 375,
-        "decoratorOrModifiers": [],
+        "decoratorOrModifiers": [
+          {
+            "type": "Modifier",
+            "start": 356,
+            "end": 363,
+            "name": "declare"
+          }
+        ],
         "id": {
           "type": "Identifier",
           "start": 370,

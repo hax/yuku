@@ -349,7 +349,14 @@
                 "type": "ClassDeclaration",
                 "start": 446,
                 "end": 463,
-                "decoratorOrModifiers": [],
+                "decoratorOrModifiers": [
+                  {
+                    "type": "Modifier",
+                    "start": 446,
+                    "end": 454,
+                    "name": "abstract"
+                  }
+                ],
                 "id": null,
                 "superClass": null,
                 "body": {

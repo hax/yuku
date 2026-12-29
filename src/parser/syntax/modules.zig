@@ -367,11 +367,15 @@ fn parseExportDefaultDeclaration(parser: *Parser, start: u32) Error!?ast.NodeInd
 
         if (parser.tree.isTs()) {
             if (tag == .abstract and class.isAbstractClassNext(parser)) {
+                const abstract_token = parser.current_token;
                 try parser.advance() orelse return null;
-                break :blk class.parseClass(parser, .{
+                var decorator_or_modifiers = parser.list();
+                defer decorator_or_modifiers.deinit();
+                try class.appendConsumedModifier(parser, decorator_or_modifiers, abstract_token);
+                break :blk class.parseClassWithList(parser, .{
                     .is_default_export = true,
                     .is_abstract = true,
-                }, declaration_start);
+                }, declaration_start, decorator_or_modifiers);
             }
             if (tag == .interface) {
                 break :blk ts.parseInterfaceDeclaration(parser, .{}, declaration_start);

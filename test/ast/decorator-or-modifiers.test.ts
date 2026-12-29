@@ -114,6 +114,93 @@ describe("decoratorOrModifiers", () => {
     expect(print(file.program).code).toBe("class C {\n  readonly static public x: number;\n}");
   });
 
+  test("records class declaration modifiers consumed before the class keyword", () => {
+    const cases = [
+      ["abstract class C {}", "module", ["abstract"], true, false],
+      ["abstract class C {}", "script", ["abstract"], true, false],
+      ["declare class C {}", "module", ["declare"], false, true],
+      ["declare abstract class C {}", "module", ["declare", "abstract"], true, true],
+      ["abstract declare class C {}", "script", ["abstract", "declare"], true, true],
+      ["export abstract class C {}", "module", ["abstract"], true, false],
+      ["export default abstract class C {}", "module", ["abstract"], true, false],
+      ["@d abstract class C {}", "module", ["@d", "abstract"], true, false],
+    ] as const;
+    for (const [source, sourceType, expected, isAbstract, isDeclare] of cases) {
+      const { file, cls } = classOf(source, sourceType);
+      expect(file.diagnostics).toEqual([]);
+      expect(labels(cls)).toEqual([...expected]);
+      expect(cls.abstract ?? false).toBe(isAbstract);
+      expect(cls.declare ?? false).toBe(isDeclare);
+      for (const item of cls.decoratorOrModifiers) {
+        if (item.type !== "Modifier") continue;
+        const start = source.indexOf(item.name);
+        expect([item.start, item.end]).toEqual([start, start + item.name.length]);
+      }
+    }
+  });
+
+  test("does not attach TS declaration modifiers to non-class declarations or after a line break", () => {
+    for (const source of [
+      "declare function f(): void;",
+      "declare interface I {}",
+      "declare const x: number;",
+      "abstract\nclass C {}",
+      "declare\nclass C {}",
+    ]) {
+      const file = parse(source, { lang: "ts" });
+      let modifiers = 0;
+      walk(file.program, {
+        enter(node) {
+          if (node.type === "Modifier") modifiers++;
+        },
+      });
+      expect(modifiers).toBe(0);
+    }
+  });
+
+  test("keeps class modifier spans through comments, escapes and source order", () => {
+    const commented = classOf("declare /*c*/ abstract class C {}", "module");
+    expect(commented.file.diagnostics).toEqual([]);
+    expect(labels(commented.cls)).toEqual(["declare", "abstract"]);
+    expect(commented.cls.decoratorOrModifiers.map((item) => [item.start, item.end])).toEqual([
+      [0, 7],
+      [14, 22],
+    ]);
+    expect(commented.file.comments).toHaveLength(1);
+
+    const escaped = classOf("decl\\u0061re class C {}", "module");
+    expect(escaped.file.diagnostics.map((d) => d.message)).toEqual([
+      "Keywords cannot contain escape characters",
+    ]);
+    expect(labels(escaped.cls)).toEqual(["declare"]);
+    expect(escaped.cls.decoratorOrModifiers.map((item) => [item.start, item.end])).toEqual([[0, 12]]);
+  });
+
+  test("keeps class prefix order editable and the old boolean flags authoritative", () => {
+    const { file, cls } = classOf("abstract declare class C {}");
+    expect(labels(cls)).toEqual(["abstract", "declare"]);
+    expect(print(file.program).code).toBe("abstract declare class C {}");
+
+    const reordered = structuredClone(file.program) as typeof file.program;
+    const reorderedClass = reordered.body[0] as ClassDeclaration;
+    const [first, second] = reorderedClass.decoratorOrModifiers;
+    reorderedClass.decoratorOrModifiers[0] = second!;
+    reorderedClass.decoratorOrModifiers[1] = first!;
+    expect(print(reordered).code).toBe("declare abstract class C {}");
+
+    const noAbstract = structuredClone(file.program) as typeof file.program;
+    (noAbstract.body[0] as ClassDeclaration).abstract = false;
+    expect(print(noAbstract).code).toBe("declare class C {}");
+
+    const noDeclare = structuredClone(file.program) as typeof file.program;
+    (noDeclare.body[0] as ClassDeclaration).declare = false;
+    expect(print(noDeclare).code).toBe("abstract class C {}");
+
+    const exported = classOf("export declare class C {}", "module");
+    expect((exported.file.program.body[0] as ExportNamedDeclaration).exportKind).toBe("type");
+    expect(exported.cls.declare).toBe(true);
+  });
+
   test("decorators is a live leading-prefix view and becomes a snapshot after structuredClone", () => {
     const { file, cls } = classOf("class C { @a static @b x; }");
     const member = cls.body.body[0] as PropertyDefinition;

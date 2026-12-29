@@ -336,7 +336,14 @@
           "type": "ClassDeclaration",
           "start": 286,
           "end": 337,
-          "decoratorOrModifiers": [],
+          "decoratorOrModifiers": [
+            {
+              "type": "Modifier",
+              "start": 286,
+              "end": 293,
+              "name": "declare"
+            }
+          ],
           "id": {
             "type": "Identifier",
             "start": 300,

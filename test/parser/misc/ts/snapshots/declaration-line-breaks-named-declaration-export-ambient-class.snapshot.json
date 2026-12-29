@@ -14,7 +14,14 @@
           "type": "ClassDeclaration",
           "start": 64,
           "end": 108,
-          "decoratorOrModifiers": [],
+          "decoratorOrModifiers": [
+            {
+              "type": "Modifier",
+              "start": 64,
+              "end": 71,
+              "name": "declare"
+            }
+          ],
           "id": {
             "type": "Identifier",
             "start": 102,

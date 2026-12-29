@@ -10,7 +10,14 @@
         "type": "ClassDeclaration",
         "start": 0,
         "end": 185,
-        "decoratorOrModifiers": [],
+        "decoratorOrModifiers": [
+          {
+            "type": "Modifier",
+            "start": 0,
+            "end": 8,
+            "name": "abstract"
+          }
+        ],
         "id": {
           "type": "Identifier",
           "start": 15,
@@ -307,7 +314,14 @@
         "type": "ClassDeclaration",
         "start": 187,
         "end": 367,
-        "decoratorOrModifiers": [],
+        "decoratorOrModifiers": [
+          {
+            "type": "Modifier",
+            "start": 187,
+            "end": 195,
+            "name": "abstract"
+          }
+        ],
         "id": {
           "type": "Identifier",
           "start": 202,
@@ -604,7 +618,14 @@
         "type": "ClassDeclaration",
         "start": 369,
         "end": 433,
-        "decoratorOrModifiers": [],
+        "decoratorOrModifiers": [
+          {
+            "type": "Modifier",
+            "start": 369,
+            "end": 377,
+            "name": "abstract"
+          }
+        ],
         "id": {
           "type": "Identifier",
           "start": 384,
@@ -676,7 +697,14 @@
         "type": "ClassDeclaration",
         "start": 435,
         "end": 509,
-        "decoratorOrModifiers": [],
+        "decoratorOrModifiers": [
+          {
+            "type": "Modifier",
+            "start": 435,
+            "end": 443,
+            "name": "abstract"
+          }
+        ],
         "id": {
           "type": "Identifier",
           "start": 450,
@@ -753,7 +781,14 @@
         "type": "ClassDeclaration",
         "start": 511,
         "end": 634,
-        "decoratorOrModifiers": [],
+        "decoratorOrModifiers": [
+          {
+            "type": "Modifier",
+            "start": 511,
+            "end": 519,
+            "name": "abstract"
+          }
+        ],
         "id": {
           "type": "Identifier",
           "start": 526,
@@ -914,7 +949,14 @@
         "type": "ClassDeclaration",
         "start": 636,
         "end": 713,
-        "decoratorOrModifiers": [],
+        "decoratorOrModifiers": [
+          {
+            "type": "Modifier",
+            "start": 636,
+            "end": 644,
+            "name": "abstract"
+          }
+        ],
         "id": {
           "type": "Identifier",
           "start": 651,
