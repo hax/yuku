@@ -430,7 +430,7 @@
           "type": "ClassDeclaration",
           "start": 327,
           "end": 349,
-          "decorators": [],
+          "decoratorOrModifiers": [],
           "id": {
             "type": "Identifier",
             "start": 333,
@@ -447,7 +447,7 @@
                 "type": "MethodDefinition",
                 "start": 337,
                 "end": 347,
-                "decorators": [],
+                "decoratorOrModifiers": [],
                 "key": {
                   "type": "Identifier",
                   "start": 337,
@@ -484,10 +484,12 @@
                 },
                 "kind": "method",
                 "computed": false,
-                "static": false
+                "static": false,
+                "decorators": []
               }
             ]
-          }
+          },
+          "decorators": []
         },
         "alternate": null
       },

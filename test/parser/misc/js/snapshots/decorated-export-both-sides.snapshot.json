@@ -14,7 +14,7 @@
           "type": "ClassDeclaration",
           "start": 13,
           "end": 23,
-          "decorators": [
+          "decoratorOrModifiers": [
             {
               "type": "Decorator",
               "start": 0,
@@ -25,6 +25,11 @@
                 "end": 2,
                 "name": "a"
               }
+            },
+            {
+              "type": "ExportMarker",
+              "start": 3,
+              "end": 9
             },
             {
               "type": "Decorator",
@@ -50,7 +55,20 @@
             "start": 21,
             "end": 23,
             "body": []
-          }
+          },
+          "decorators": [
+            {
+              "type": "Decorator",
+              "start": 0,
+              "end": 2,
+              "expression": {
+                "type": "Identifier",
+                "start": 1,
+                "end": 2,
+                "name": "a"
+              }
+            }
+          ]
         },
         "specifiers": [],
         "source": null,
@@ -64,7 +82,7 @@
           "type": "ClassDeclaration",
           "start": 45,
           "end": 55,
-          "decorators": [
+          "decoratorOrModifiers": [
             {
               "type": "Decorator",
               "start": 24,
@@ -75,6 +93,11 @@
                 "end": 26,
                 "name": "c"
               }
+            },
+            {
+              "type": "ExportMarker",
+              "start": 27,
+              "end": 41
             },
             {
               "type": "Decorator",
@@ -100,7 +123,20 @@
             "start": 53,
             "end": 55,
             "body": []
-          }
+          },
+          "decorators": [
+            {
+              "type": "Decorator",
+              "start": 24,
+              "end": 26,
+              "expression": {
+                "type": "Identifier",
+                "start": 25,
+                "end": 26,
+                "name": "c"
+              }
+            }
+          ]
         }
       }
     ]

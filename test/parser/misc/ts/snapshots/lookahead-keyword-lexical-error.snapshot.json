@@ -94,7 +94,7 @@
         "type": "ClassDeclaration",
         "start": 53,
         "end": 72,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 68,
@@ -115,13 +115,14 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": true,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 73,
         "end": 103,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 79,
@@ -141,7 +142,14 @@
               "type": "PropertyDefinition",
               "start": 83,
               "end": 101,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 83,
+                  "end": 91,
+                  "name": "readonly"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 92,
@@ -169,7 +177,8 @@
               "optional": false,
               "definite": false,
               "readonly": true,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -177,7 +186,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       }
     ]
   },

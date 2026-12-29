@@ -10,7 +10,7 @@
         "type": "ClassDeclaration",
         "start": 57,
         "end": 146,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 72,
@@ -30,7 +30,26 @@
               "type": "TSAbstractPropertyDefinition",
               "start": 78,
               "end": 118,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 78,
+                  "end": 87,
+                  "name": "protected"
+                },
+                {
+                  "type": "Modifier",
+                  "start": 88,
+                  "end": 96,
+                  "name": "abstract"
+                },
+                {
+                  "type": "Modifier",
+                  "start": 97,
+                  "end": 105,
+                  "name": "readonly"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 106,
@@ -58,13 +77,27 @@
               "optional": false,
               "definite": false,
               "readonly": true,
-              "accessibility": "protected"
+              "accessibility": "protected",
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 119,
               "end": 144,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 119,
+                  "end": 125,
+                  "name": "public"
+                },
+                {
+                  "type": "Modifier",
+                  "start": 126,
+                  "end": 132,
+                  "name": "static"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 133,
@@ -98,7 +131,8 @@
               "static": true,
               "override": false,
               "optional": false,
-              "accessibility": "public"
+              "accessibility": "public",
+              "decorators": []
             }
           ]
         },
@@ -106,7 +140,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": true,
-        "declare": false
+        "declare": false,
+        "decorators": []
       }
     ]
   },

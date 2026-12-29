@@ -1,0 +1,998 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 354,
+    "sourceType": "module",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 3,
+        "end": 134,
+        "declaration": {
+          "type": "ClassDeclaration",
+          "start": 10,
+          "end": 134,
+          "decoratorOrModifiers": [
+            {
+              "type": "Decorator",
+              "start": 0,
+              "end": 2,
+              "expression": {
+                "type": "Identifier",
+                "start": 1,
+                "end": 2,
+                "name": "a",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              }
+            },
+            {
+              "type": "ExportMarker",
+              "start": 3,
+              "end": 9
+            }
+          ],
+          "id": {
+            "type": "Identifier",
+            "start": 16,
+            "end": 21,
+            "name": "Legal",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "superClass": null,
+          "body": {
+            "type": "ClassBody",
+            "start": 22,
+            "end": 134,
+            "body": [
+              {
+                "type": "PropertyDefinition",
+                "start": 26,
+                "end": 66,
+                "decoratorOrModifiers": [
+                  {
+                    "type": "Decorator",
+                    "start": 26,
+                    "end": 28,
+                    "expression": {
+                      "type": "Identifier",
+                      "start": 27,
+                      "end": 28,
+                      "name": "b",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    }
+                  },
+                  {
+                    "type": "Modifier",
+                    "start": 29,
+                    "end": 35,
+                    "name": "public"
+                  },
+                  {
+                    "type": "Modifier",
+                    "start": 36,
+                    "end": 42,
+                    "name": "static"
+                  },
+                  {
+                    "type": "Modifier",
+                    "start": 43,
+                    "end": 51,
+                    "name": "readonly"
+                  }
+                ],
+                "key": {
+                  "type": "Identifier",
+                  "start": 52,
+                  "end": 53,
+                  "name": "x",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "value": {
+                  "type": "Literal",
+                  "start": 64,
+                  "end": 65,
+                  "value": 1,
+                  "raw": "1"
+                },
+                "computed": false,
+                "static": true,
+                "typeAnnotation": {
+                  "type": "TSTypeAnnotation",
+                  "start": 53,
+                  "end": 61,
+                  "typeAnnotation": {
+                    "type": "TSNumberKeyword",
+                    "start": 55,
+                    "end": 61
+                  }
+                },
+                "declare": false,
+                "override": false,
+                "optional": false,
+                "definite": false,
+                "readonly": true,
+                "accessibility": "public",
+                "decorators": [
+                  {
+                    "type": "Decorator",
+                    "start": 26,
+                    "end": 28,
+                    "expression": {
+                      "type": "Identifier",
+                      "start": 27,
+                      "end": 28,
+                      "name": "b",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "MethodDefinition",
+                "start": 69,
+                "end": 84,
+                "decoratorOrModifiers": [
+                  {
+                    "type": "Decorator",
+                    "start": 69,
+                    "end": 71,
+                    "expression": {
+                      "type": "Identifier",
+                      "start": 70,
+                      "end": 71,
+                      "name": "c",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    }
+                  },
+                  {
+                    "type": "Modifier",
+                    "start": 72,
+                    "end": 77,
+                    "name": "async"
+                  }
+                ],
+                "key": {
+                  "type": "Identifier",
+                  "start": 78,
+                  "end": 79,
+                  "name": "m",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "value": {
+                  "type": "FunctionExpression",
+                  "start": 79,
+                  "end": 84,
+                  "id": null,
+                  "generator": false,
+                  "async": true,
+                  "params": [],
+                  "body": {
+                    "type": "BlockStatement",
+                    "start": 82,
+                    "end": 84,
+                    "body": []
+                  },
+                  "expression": false,
+                  "typeParameters": null,
+                  "returnType": null,
+                  "declare": false
+                },
+                "kind": "method",
+                "computed": false,
+                "static": false,
+                "override": false,
+                "optional": false,
+                "accessibility": null,
+                "decorators": [
+                  {
+                    "type": "Decorator",
+                    "start": 69,
+                    "end": 71,
+                    "expression": {
+                      "type": "Identifier",
+                      "start": 70,
+                      "end": 71,
+                      "name": "c",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "MethodDefinition",
+                "start": 87,
+                "end": 111,
+                "decoratorOrModifiers": [
+                  {
+                    "type": "Decorator",
+                    "start": 87,
+                    "end": 89,
+                    "expression": {
+                      "type": "Identifier",
+                      "start": 88,
+                      "end": 89,
+                      "name": "d",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    }
+                  },
+                  {
+                    "type": "Modifier",
+                    "start": 90,
+                    "end": 93,
+                    "name": "get"
+                  }
+                ],
+                "key": {
+                  "type": "Identifier",
+                  "start": 94,
+                  "end": 95,
+                  "name": "g",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "value": {
+                  "type": "FunctionExpression",
+                  "start": 95,
+                  "end": 111,
+                  "id": null,
+                  "generator": false,
+                  "async": false,
+                  "params": [],
+                  "body": {
+                    "type": "BlockStatement",
+                    "start": 98,
+                    "end": 111,
+                    "body": [
+                      {
+                        "type": "ReturnStatement",
+                        "start": 100,
+                        "end": 109,
+                        "argument": {
+                          "type": "Literal",
+                          "start": 107,
+                          "end": 108,
+                          "value": 1,
+                          "raw": "1"
+                        }
+                      }
+                    ]
+                  },
+                  "expression": false,
+                  "typeParameters": null,
+                  "returnType": null,
+                  "declare": false
+                },
+                "kind": "get",
+                "computed": false,
+                "static": false,
+                "override": false,
+                "optional": false,
+                "accessibility": null,
+                "decorators": [
+                  {
+                    "type": "Decorator",
+                    "start": 87,
+                    "end": 89,
+                    "expression": {
+                      "type": "Identifier",
+                      "start": 88,
+                      "end": 89,
+                      "name": "d",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "AccessorProperty",
+                "start": 114,
+                "end": 132,
+                "decoratorOrModifiers": [
+                  {
+                    "type": "Decorator",
+                    "start": 114,
+                    "end": 116,
+                    "expression": {
+                      "type": "Identifier",
+                      "start": 115,
+                      "end": 116,
+                      "name": "e",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    }
+                  },
+                  {
+                    "type": "Modifier",
+                    "start": 117,
+                    "end": 125,
+                    "name": "accessor"
+                  }
+                ],
+                "key": {
+                  "type": "Identifier",
+                  "start": 126,
+                  "end": 127,
+                  "name": "p",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "value": {
+                  "type": "Literal",
+                  "start": 130,
+                  "end": 131,
+                  "value": 0,
+                  "raw": "0"
+                },
+                "computed": false,
+                "static": false,
+                "typeAnnotation": null,
+                "declare": false,
+                "override": false,
+                "optional": false,
+                "definite": false,
+                "readonly": false,
+                "accessibility": null,
+                "decorators": [
+                  {
+                    "type": "Decorator",
+                    "start": 114,
+                    "end": 116,
+                    "expression": {
+                      "type": "Identifier",
+                      "start": 115,
+                      "end": 116,
+                      "name": "e",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "typeParameters": null,
+          "superTypeArguments": null,
+          "implements": [],
+          "abstract": false,
+          "declare": false,
+          "decorators": [
+            {
+              "type": "Decorator",
+              "start": 0,
+              "end": 2,
+              "expression": {
+                "type": "Identifier",
+                "start": 1,
+                "end": 2,
+                "name": "a",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              }
+            }
+          ]
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 136,
+        "end": 168,
+        "declaration": {
+          "type": "ClassDeclaration",
+          "start": 143,
+          "end": 168,
+          "decoratorOrModifiers": [
+            {
+              "type": "Decorator",
+              "start": 143,
+              "end": 145,
+              "expression": {
+                "type": "Identifier",
+                "start": 144,
+                "end": 145,
+                "name": "f",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              }
+            }
+          ],
+          "id": {
+            "type": "Identifier",
+            "start": 152,
+            "end": 165,
+            "name": "ExportedAfter",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "superClass": null,
+          "body": {
+            "type": "ClassBody",
+            "start": 166,
+            "end": 168,
+            "body": []
+          },
+          "typeParameters": null,
+          "superTypeArguments": null,
+          "implements": [],
+          "abstract": false,
+          "declare": false,
+          "decorators": [
+            {
+              "type": "Decorator",
+              "start": 143,
+              "end": 145,
+              "expression": {
+                "type": "Identifier",
+                "start": 144,
+                "end": 145,
+                "name": "f",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              }
+            }
+          ]
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      },
+      {
+        "type": "ExportDefaultDeclaration",
+        "start": 170,
+        "end": 206,
+        "declaration": {
+          "type": "ClassDeclaration",
+          "start": 185,
+          "end": 206,
+          "decoratorOrModifiers": [
+            {
+              "type": "Decorator",
+              "start": 185,
+              "end": 187,
+              "expression": {
+                "type": "Identifier",
+                "start": 186,
+                "end": 187,
+                "name": "g",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              }
+            }
+          ],
+          "id": {
+            "type": "Identifier",
+            "start": 194,
+            "end": 203,
+            "name": "Defaulted",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "superClass": null,
+          "body": {
+            "type": "ClassBody",
+            "start": 204,
+            "end": 206,
+            "body": []
+          },
+          "typeParameters": null,
+          "superTypeArguments": null,
+          "implements": [],
+          "abstract": false,
+          "declare": false,
+          "decorators": [
+            {
+              "type": "Decorator",
+              "start": 185,
+              "end": 187,
+              "expression": {
+                "type": "Identifier",
+                "start": 186,
+                "end": 187,
+                "name": "g",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              }
+            }
+          ]
+        },
+        "exportKind": "value"
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 209,
+        "end": 353,
+        "decoratorOrModifiers": [],
+        "id": {
+          "type": "Identifier",
+          "start": 215,
+          "end": 225,
+          "name": "Boundaries",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 226,
+          "end": 353,
+          "body": [
+            {
+              "type": "PropertyDefinition",
+              "start": 230,
+              "end": 236,
+              "decoratorOrModifiers": [],
+              "key": {
+                "type": "Identifier",
+                "start": 230,
+                "end": 236,
+                "name": "static",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": null,
+              "computed": false,
+              "static": false,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null,
+              "decorators": []
+            },
+            {
+              "type": "MethodDefinition",
+              "start": 239,
+              "end": 248,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Decorator",
+                  "start": 239,
+                  "end": 241,
+                  "expression": {
+                    "type": "Identifier",
+                    "start": 240,
+                    "end": 241,
+                    "name": "j",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  }
+                }
+              ],
+              "key": {
+                "type": "Identifier",
+                "start": 242,
+                "end": 243,
+                "name": "m",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 243,
+                "end": 248,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 246,
+                  "end": 248,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null,
+              "decorators": [
+                {
+                  "type": "Decorator",
+                  "start": 239,
+                  "end": 241,
+                  "expression": {
+                    "type": "Identifier",
+                    "start": 240,
+                    "end": 241,
+                    "name": "j",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  }
+                }
+              ]
+            },
+            {
+              "type": "PropertyDefinition",
+              "start": 251,
+              "end": 257,
+              "decoratorOrModifiers": [],
+              "key": {
+                "type": "Identifier",
+                "start": 251,
+                "end": 257,
+                "name": "static",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": null,
+              "computed": false,
+              "static": false,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null,
+              "decorators": []
+            },
+            {
+              "type": "MethodDefinition",
+              "start": 268,
+              "end": 277,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Decorator",
+                  "start": 268,
+                  "end": 270,
+                  "expression": {
+                    "type": "Identifier",
+                    "start": 269,
+                    "end": 270,
+                    "name": "k",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  }
+                }
+              ],
+              "key": {
+                "type": "Identifier",
+                "start": 271,
+                "end": 272,
+                "name": "n",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 272,
+                "end": 277,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 275,
+                  "end": 277,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null,
+              "decorators": [
+                {
+                  "type": "Decorator",
+                  "start": 268,
+                  "end": 270,
+                  "expression": {
+                    "type": "Identifier",
+                    "start": 269,
+                    "end": 270,
+                    "name": "k",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  }
+                }
+              ]
+            },
+            {
+              "type": "PropertyDefinition",
+              "start": 280,
+              "end": 288,
+              "decoratorOrModifiers": [],
+              "key": {
+                "type": "Identifier",
+                "start": 280,
+                "end": 288,
+                "name": "readonly",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": null,
+              "computed": false,
+              "static": false,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null,
+              "decorators": []
+            },
+            {
+              "type": "PropertyDefinition",
+              "start": 291,
+              "end": 293,
+              "decoratorOrModifiers": [],
+              "key": {
+                "type": "Identifier",
+                "start": 291,
+                "end": 292,
+                "name": "q",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": null,
+              "computed": false,
+              "static": false,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null,
+              "decorators": []
+            },
+            {
+              "type": "PropertyDefinition",
+              "start": 296,
+              "end": 299,
+              "decoratorOrModifiers": [],
+              "key": {
+                "type": "Identifier",
+                "start": 296,
+                "end": 299,
+                "name": "get",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": null,
+              "computed": false,
+              "static": false,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null,
+              "decorators": []
+            },
+            {
+              "type": "MethodDefinition",
+              "start": 302,
+              "end": 321,
+              "decoratorOrModifiers": [],
+              "key": {
+                "type": "Identifier",
+                "start": 303,
+                "end": 306,
+                "name": "gen",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 306,
+                "end": 321,
+                "id": null,
+                "generator": true,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 309,
+                  "end": 321,
+                  "body": [
+                    {
+                      "type": "ExpressionStatement",
+                      "start": 311,
+                      "end": 319,
+                      "expression": {
+                        "type": "YieldExpression",
+                        "start": 311,
+                        "end": 318,
+                        "argument": {
+                          "type": "Literal",
+                          "start": 317,
+                          "end": 318,
+                          "value": 1,
+                          "raw": "1"
+                        },
+                        "delegate": false
+                      },
+                      "directive": null
+                    }
+                  ]
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null,
+              "decorators": []
+            },
+            {
+              "type": "StaticBlock",
+              "start": 324,
+              "end": 335,
+              "body": []
+            },
+            {
+              "type": "PropertyDefinition",
+              "start": 338,
+              "end": 343,
+              "decoratorOrModifiers": [],
+              "key": {
+                "type": "Identifier",
+                "start": 338,
+                "end": 343,
+                "name": "async",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": null,
+              "computed": false,
+              "static": false,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null,
+              "decorators": []
+            },
+            {
+              "type": "PropertyDefinition",
+              "start": 346,
+              "end": 351,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Decorator",
+                  "start": 346,
+                  "end": 348,
+                  "expression": {
+                    "type": "Identifier",
+                    "start": 347,
+                    "end": 348,
+                    "name": "l",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  }
+                }
+              ],
+              "key": {
+                "type": "Identifier",
+                "start": 349,
+                "end": 350,
+                "name": "z",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": null,
+              "computed": false,
+              "static": false,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null,
+              "decorators": [
+                {
+                  "type": "Decorator",
+                  "start": 346,
+                  "end": 348,
+                  "expression": {
+                    "type": "Identifier",
+                    "start": 347,
+                    "end": 348,
+                    "name": "l",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false,
+        "decorators": []
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Block",
+      "value": " x\n  ",
+      "start": 258,
+      "end": 267
+    }
+  ],
+  "diagnostics": []
+}

@@ -10,7 +10,7 @@
         "type": "ClassDeclaration",
         "start": 0,
         "end": 38,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 6,
@@ -27,7 +27,7 @@
               "type": "PropertyDefinition",
               "start": 30,
               "end": 36,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 30,
@@ -43,6 +43,7 @@
               },
               "computed": false,
               "static": false,
+              "decorators": [],
               "comments": [
                 {
                   "type": "Line",
@@ -55,7 +56,8 @@
               ]
             }
           ]
-        }
+        },
+        "decorators": []
       }
     ]
   },

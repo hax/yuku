@@ -10,6 +10,77 @@
         "type": "ClassDeclaration",
         "start": 0,
         "end": 30,
+        "decoratorOrModifiers": [
+          {
+            "type": "Decorator",
+            "start": 0,
+            "end": 11,
+            "expression": {
+              "type": "CallExpression",
+              "start": 1,
+              "end": 11,
+              "callee": {
+                "type": "Identifier",
+                "start": 1,
+                "end": 2,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "arguments": [
+                {
+                  "type": "ArrowFunctionExpression",
+                  "start": 3,
+                  "end": 10,
+                  "id": null,
+                  "generator": false,
+                  "async": false,
+                  "params": [],
+                  "body": {
+                    "type": "Literal",
+                    "start": 9,
+                    "end": 10,
+                    "value": 0,
+                    "raw": "0"
+                  },
+                  "expression": true,
+                  "typeParameters": null,
+                  "returnType": null
+                }
+              ],
+              "optional": false,
+              "typeArguments": null
+            }
+          },
+          {
+            "type": "Modifier",
+            "start": 12,
+            "end": 19,
+            "name": "declare"
+          }
+        ],
+        "id": {
+          "type": "Identifier",
+          "start": 26,
+          "end": 27,
+          "name": "A",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 28,
+          "end": 30,
+          "body": []
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": true,
         "decorators": [
           {
             "type": "Decorator",
@@ -53,12 +124,73 @@
               "typeArguments": null
             }
           }
+        ]
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 32,
+        "end": 71,
+        "decoratorOrModifiers": [
+          {
+            "type": "Decorator",
+            "start": 32,
+            "end": 43,
+            "expression": {
+              "type": "CallExpression",
+              "start": 33,
+              "end": 43,
+              "callee": {
+                "type": "Identifier",
+                "start": 33,
+                "end": 34,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "arguments": [
+                {
+                  "type": "ArrowFunctionExpression",
+                  "start": 35,
+                  "end": 42,
+                  "id": null,
+                  "generator": false,
+                  "async": false,
+                  "params": [],
+                  "body": {
+                    "type": "Literal",
+                    "start": 41,
+                    "end": 42,
+                    "value": 0,
+                    "raw": "0"
+                  },
+                  "expression": true,
+                  "typeParameters": null,
+                  "returnType": null
+                }
+              ],
+              "optional": false,
+              "typeArguments": null
+            }
+          },
+          {
+            "type": "Modifier",
+            "start": 44,
+            "end": 51,
+            "name": "declare"
+          },
+          {
+            "type": "Modifier",
+            "start": 52,
+            "end": 60,
+            "name": "abstract"
+          }
         ],
         "id": {
           "type": "Identifier",
-          "start": 26,
-          "end": 27,
-          "name": "A",
+          "start": 67,
+          "end": 68,
+          "name": "B",
           "decorators": [],
           "typeAnnotation": null,
           "optional": false
@@ -66,20 +198,15 @@
         "superClass": null,
         "body": {
           "type": "ClassBody",
-          "start": 28,
-          "end": 30,
+          "start": 69,
+          "end": 71,
           "body": []
         },
         "typeParameters": null,
         "superTypeArguments": null,
         "implements": [],
-        "abstract": false,
-        "declare": true
-      },
-      {
-        "type": "ClassDeclaration",
-        "start": 32,
-        "end": 71,
+        "abstract": true,
+        "declare": true,
         "decorators": [
           {
             "type": "Decorator",
@@ -123,12 +250,73 @@
               "typeArguments": null
             }
           }
+        ]
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 73,
+        "end": 112,
+        "decoratorOrModifiers": [
+          {
+            "type": "Decorator",
+            "start": 73,
+            "end": 84,
+            "expression": {
+              "type": "CallExpression",
+              "start": 74,
+              "end": 84,
+              "callee": {
+                "type": "Identifier",
+                "start": 74,
+                "end": 75,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "arguments": [
+                {
+                  "type": "ArrowFunctionExpression",
+                  "start": 76,
+                  "end": 83,
+                  "id": null,
+                  "generator": false,
+                  "async": false,
+                  "params": [],
+                  "body": {
+                    "type": "Literal",
+                    "start": 82,
+                    "end": 83,
+                    "value": 0,
+                    "raw": "0"
+                  },
+                  "expression": true,
+                  "typeParameters": null,
+                  "returnType": null
+                }
+              ],
+              "optional": false,
+              "typeArguments": null
+            }
+          },
+          {
+            "type": "Modifier",
+            "start": 85,
+            "end": 93,
+            "name": "abstract"
+          },
+          {
+            "type": "Modifier",
+            "start": 94,
+            "end": 101,
+            "name": "declare"
+          }
         ],
         "id": {
           "type": "Identifier",
-          "start": 67,
-          "end": 68,
-          "name": "B",
+          "start": 108,
+          "end": 109,
+          "name": "C",
           "decorators": [],
           "typeAnnotation": null,
           "optional": false
@@ -136,20 +324,15 @@
         "superClass": null,
         "body": {
           "type": "ClassBody",
-          "start": 69,
-          "end": 71,
+          "start": 110,
+          "end": 112,
           "body": []
         },
         "typeParameters": null,
         "superTypeArguments": null,
         "implements": [],
         "abstract": true,
-        "declare": true
-      },
-      {
-        "type": "ClassDeclaration",
-        "start": 73,
-        "end": 112,
+        "declare": true,
         "decorators": [
           {
             "type": "Decorator",
@@ -193,28 +376,7 @@
               "typeArguments": null
             }
           }
-        ],
-        "id": {
-          "type": "Identifier",
-          "start": 108,
-          "end": 109,
-          "name": "C",
-          "decorators": [],
-          "typeAnnotation": null,
-          "optional": false
-        },
-        "superClass": null,
-        "body": {
-          "type": "ClassBody",
-          "start": 110,
-          "end": 112,
-          "body": []
-        },
-        "typeParameters": null,
-        "superTypeArguments": null,
-        "implements": [],
-        "abstract": true,
-        "declare": true
+        ]
       }
     ]
   },

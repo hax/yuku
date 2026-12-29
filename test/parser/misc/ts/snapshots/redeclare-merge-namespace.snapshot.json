@@ -138,7 +138,7 @@
         "type": "ClassDeclaration",
         "start": 193,
         "end": 218,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 199,
@@ -158,7 +158,7 @@
               "type": "PropertyDefinition",
               "start": 206,
               "end": 216,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 206,
@@ -186,7 +186,8 @@
               "optional": false,
               "definite": false,
               "readonly": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -194,7 +195,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "TSModuleDeclaration",

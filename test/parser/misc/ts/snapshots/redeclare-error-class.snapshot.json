@@ -10,7 +10,7 @@
         "type": "ClassDeclaration",
         "start": 55,
         "end": 66,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 61,
@@ -31,13 +31,14 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 67,
         "end": 78,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 73,
@@ -58,13 +59,14 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 95,
         "end": 106,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 101,
@@ -85,7 +87,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "VariableDeclaration",
@@ -153,7 +156,7 @@
         "type": "ClassDeclaration",
         "start": 147,
         "end": 158,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 153,
@@ -174,13 +177,14 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 282,
         "end": 293,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 288,
@@ -201,7 +205,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "FunctionDeclaration",
@@ -234,7 +239,7 @@
         "type": "ClassDeclaration",
         "start": 353,
         "end": 364,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 359,
@@ -255,7 +260,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "TSEnumDeclaration",

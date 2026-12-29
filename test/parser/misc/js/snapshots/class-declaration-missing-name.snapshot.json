@@ -10,7 +10,7 @@
         "type": "ClassDeclaration",
         "start": 261,
         "end": 277,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": null,
         "superClass": null,
         "body": {
@@ -22,7 +22,7 @@
               "type": "MethodDefinition",
               "start": 269,
               "end": 275,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 269,
@@ -47,10 +47,12 @@
               },
               "kind": "method",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             }
           ]
-        }
+        },
+        "decorators": []
       },
       {
         "type": "VariableDeclaration",
@@ -82,7 +84,7 @@
         "type": "ClassDeclaration",
         "start": 296,
         "end": 322,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": null,
         "superClass": {
           "type": "Identifier",
@@ -99,7 +101,7 @@
               "type": "MethodDefinition",
               "start": 314,
               "end": 320,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 314,
@@ -124,10 +126,12 @@
               },
               "kind": "method",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             }
           ]
-        }
+        },
+        "decorators": []
       },
       {
         "type": "FunctionDeclaration",
@@ -151,7 +155,7 @@
               "type": "ClassDeclaration",
               "start": 341,
               "end": 357,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "id": null,
               "superClass": null,
               "body": {
@@ -163,7 +167,7 @@
                     "type": "MethodDefinition",
                     "start": 349,
                     "end": 355,
-                    "decorators": [],
+                    "decoratorOrModifiers": [],
                     "key": {
                       "type": "Identifier",
                       "start": 349,
@@ -188,10 +192,12 @@
                     },
                     "kind": "method",
                     "computed": false,
-                    "static": false
+                    "static": false,
+                    "decorators": []
                   }
                 ]
-              }
+              },
+              "decorators": []
             },
             {
               "type": "ReturnStatement",

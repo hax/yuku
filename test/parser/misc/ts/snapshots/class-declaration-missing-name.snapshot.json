@@ -10,7 +10,7 @@
         "type": "ClassDeclaration",
         "start": 109,
         "end": 138,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": null,
         "superClass": null,
         "body": {
@@ -22,7 +22,7 @@
               "type": "MethodDefinition",
               "start": 130,
               "end": 136,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 130,
@@ -56,7 +56,8 @@
               "static": false,
               "override": false,
               "optional": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -80,13 +81,14 @@
           }
         ],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 139,
         "end": 159,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": null,
         "superClass": null,
         "body": {
@@ -98,7 +100,7 @@
               "type": "MethodDefinition",
               "start": 151,
               "end": 157,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 151,
@@ -132,7 +134,8 @@
               "static": false,
               "override": false,
               "optional": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -165,13 +168,14 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 192,
         "end": 219,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 198,
@@ -191,7 +195,7 @@
               "type": "MethodDefinition",
               "start": 211,
               "end": 217,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 211,
@@ -225,7 +229,8 @@
               "static": false,
               "override": false,
               "optional": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -233,7 +238,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       }
     ]
   },

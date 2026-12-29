@@ -383,7 +383,7 @@
         "type": "ClassDeclaration",
         "start": 227,
         "end": 288,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 233,
@@ -403,7 +403,7 @@
               "type": "PropertyDefinition",
               "start": 269,
               "end": 286,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 269,
@@ -441,7 +441,8 @@
               "optional": false,
               "definite": false,
               "readonly": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -465,7 +466,8 @@
           }
         ],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "FunctionDeclaration",

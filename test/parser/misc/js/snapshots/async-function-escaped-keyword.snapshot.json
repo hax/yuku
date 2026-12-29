@@ -37,7 +37,7 @@
         "type": "ClassDeclaration",
         "start": 29,
         "end": 71,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 35,
@@ -65,7 +65,8 @@
           "start": 69,
           "end": 71,
           "body": []
-        }
+        },
+        "decorators": []
       },
       {
         "type": "ExpressionStatement",

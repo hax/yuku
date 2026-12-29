@@ -10,7 +10,7 @@
         "type": "ClassDeclaration",
         "start": 19,
         "end": 69,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 34,
@@ -30,7 +30,14 @@
               "type": "TSAbstractMethodDefinition",
               "start": 42,
               "end": 67,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 42,
+                  "end": 50,
+                  "name": "abstract"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 51,
@@ -64,7 +71,8 @@
               "static": false,
               "override": false,
               "optional": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -72,7 +80,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": true,
-        "declare": false
+        "declare": false,
+        "decorators": []
       }
     ]
   },

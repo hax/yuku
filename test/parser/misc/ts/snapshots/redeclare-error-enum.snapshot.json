@@ -205,7 +205,7 @@
         "type": "ClassDeclaration",
         "start": 279,
         "end": 290,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 285,
@@ -226,7 +226,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "TSEnumDeclaration",

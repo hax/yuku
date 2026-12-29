@@ -410,7 +410,7 @@
             "type": "ClassExpression",
             "start": 183,
             "end": 211,
-            "decorators": [],
+            "decoratorOrModifiers": [],
             "id": null,
             "superClass": null,
             "body": {
@@ -422,7 +422,7 @@
                   "type": "PropertyDefinition",
                   "start": 191,
                   "end": 209,
-                  "decorators": [],
+                  "decoratorOrModifiers": [],
                   "key": {
                     "type": "Identifier",
                     "start": 191,
@@ -465,10 +465,12 @@
                     }
                   },
                   "computed": false,
-                  "static": false
+                  "static": false,
+                  "decorators": []
                 }
               ]
-            }
+            },
+            "decorators": []
           },
           "operator": "="
         },

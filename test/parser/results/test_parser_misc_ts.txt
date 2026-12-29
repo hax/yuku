@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       146/146 (100.00%)
+Passed:       149/149 (100.00%)
 Failed:       0
-AST mismatch: 0/146
+AST mismatch: 0/149
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -101,6 +101,26 @@ error: 'declare' modifier can only appear on a property declaration
    = help: Remove 'declare'
 
 
+✓ test/parser/misc/ts/class-decorator-or-modifiers-both-sides.module.ts
+error: Decorators may not appear after 'export' or 'export default' if they also appear before 'export'
+   |
+ 1 | @a export @b class BothNamed {}
+   |           ^^
+ 2 | 
+   |
+   = help: Keep the decorators on one side of 'export'
+
+
+✓ test/parser/misc/ts/class-decorator-or-modifiers-recovery.ts
+error: Expected '(' to start the method parameters, but found ';'
+   |
+ 1 | class Recovery {
+ 2 |   async x;
+   |          ^
+ 3 |   @a async y;
+   |
+
+✓ test/parser/misc/ts/class-decorator-or-modifiers.module.ts
 ✓ test/parser/misc/ts/class-readonly-modifier.ts
 error: 'readonly' modifier can only appear on a property declaration or index signature
    |

@@ -10,6 +10,77 @@
         "type": "ClassDeclaration",
         "start": 0,
         "end": 34,
+        "decoratorOrModifiers": [
+          {
+            "type": "Decorator",
+            "start": 0,
+            "end": 11,
+            "expression": {
+              "type": "CallExpression",
+              "start": 1,
+              "end": 11,
+              "callee": {
+                "type": "Identifier",
+                "start": 1,
+                "end": 2,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "arguments": [
+                {
+                  "type": "ArrowFunctionExpression",
+                  "start": 3,
+                  "end": 10,
+                  "id": null,
+                  "generator": false,
+                  "async": false,
+                  "params": [],
+                  "body": {
+                    "type": "Literal",
+                    "start": 9,
+                    "end": 10,
+                    "value": 0,
+                    "raw": "0"
+                  },
+                  "expression": true,
+                  "typeParameters": null,
+                  "returnType": null
+                }
+              ],
+              "optional": false,
+              "typeArguments": null
+            }
+          },
+          {
+            "type": "Modifier",
+            "start": 12,
+            "end": 20,
+            "name": "abstract"
+          }
+        ],
+        "id": {
+          "type": "Identifier",
+          "start": 27,
+          "end": 31,
+          "name": "Name",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 32,
+          "end": 34,
+          "body": []
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": true,
+        "declare": false,
         "decorators": [
           {
             "type": "Decorator",
@@ -53,28 +124,7 @@
               "typeArguments": null
             }
           }
-        ],
-        "id": {
-          "type": "Identifier",
-          "start": 27,
-          "end": 31,
-          "name": "Name",
-          "decorators": [],
-          "typeAnnotation": null,
-          "optional": false
-        },
-        "superClass": null,
-        "body": {
-          "type": "ClassBody",
-          "start": 32,
-          "end": 34,
-          "body": []
-        },
-        "typeParameters": null,
-        "superTypeArguments": null,
-        "implements": [],
-        "abstract": true,
-        "declare": false
+        ]
       }
     ]
   },

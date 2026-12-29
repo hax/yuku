@@ -10,7 +10,7 @@
         "type": "ClassDeclaration",
         "start": 71,
         "end": 90,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 77,
@@ -30,7 +30,7 @@
               "type": "PropertyDefinition",
               "start": 85,
               "end": 88,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 85,
@@ -49,7 +49,8 @@
               "optional": false,
               "definite": true,
               "readonly": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -57,7 +58,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       }
     ]
   },

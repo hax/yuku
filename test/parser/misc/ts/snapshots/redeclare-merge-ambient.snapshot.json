@@ -10,7 +10,7 @@
         "type": "ClassDeclaration",
         "start": 72,
         "end": 91,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 86,
@@ -31,7 +31,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": true
+        "declare": true,
+        "decorators": []
       },
       {
         "type": "FunctionDeclaration",
@@ -91,7 +92,7 @@
         "type": "ClassDeclaration",
         "start": 155,
         "end": 174,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 169,
@@ -112,13 +113,14 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": true
+        "declare": true,
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 212,
         "end": 231,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 226,
@@ -139,7 +141,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": true
+        "declare": true,
+        "decorators": []
       },
       {
         "type": "TSDeclareFunction",
@@ -244,7 +247,7 @@
         "type": "ClassDeclaration",
         "start": 353,
         "end": 372,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 367,
@@ -265,7 +268,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": true
+        "declare": true,
+        "decorators": []
       },
       {
         "type": "TSInterfaceDeclaration",

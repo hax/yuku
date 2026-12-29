@@ -10,7 +10,7 @@
         "type": "ClassDeclaration",
         "start": 137,
         "end": 167,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 143,
@@ -27,7 +27,7 @@
               "type": "PropertyDefinition",
               "start": 149,
               "end": 154,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 149,
@@ -36,13 +36,14 @@
               },
               "value": null,
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 157,
               "end": 165,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 157,
@@ -67,16 +68,18 @@
               },
               "kind": "method",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             }
           ]
-        }
+        },
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 169,
         "end": 200,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 175,
@@ -93,7 +96,7 @@
               "type": "PropertyDefinition",
               "start": 181,
               "end": 186,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 181,
@@ -102,13 +105,14 @@
               },
               "value": null,
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 189,
               "end": 198,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 190,
@@ -133,16 +137,18 @@
               },
               "kind": "method",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             }
           ]
-        }
+        },
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 202,
         "end": 305,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 208,
@@ -159,7 +165,14 @@
               "type": "MethodDefinition",
               "start": 214,
               "end": 228,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 214,
+                  "end": 219,
+                  "name": "async"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 220,
@@ -184,13 +197,21 @@
               },
               "kind": "method",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 231,
               "end": 248,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 231,
+                  "end": 237,
+                  "name": "static"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 240,
@@ -215,13 +236,21 @@
               },
               "kind": "method",
               "computed": false,
-              "static": true
+              "static": true,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 251,
               "end": 281,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 251,
+                  "end": 254,
+                  "name": "get"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 257,
@@ -259,13 +288,21 @@
               },
               "kind": "get",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 284,
               "end": 303,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 284,
+                  "end": 287,
+                  "name": "set"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 290,
@@ -297,16 +334,18 @@
               },
               "kind": "set",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             }
           ]
-        }
+        },
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 395,
         "end": 474,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 401,
@@ -323,7 +362,7 @@
               "type": "PropertyDefinition",
               "start": 407,
               "end": 418,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 407,
@@ -332,13 +371,14 @@
               },
               "value": null,
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 421,
               "end": 429,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 421,
@@ -363,13 +403,14 @@
               },
               "kind": "method",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "PropertyDefinition",
               "start": 432,
               "end": 440,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 432,
@@ -378,13 +419,14 @@
               },
               "value": null,
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 443,
               "end": 451,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 443,
@@ -409,13 +451,14 @@
               },
               "kind": "method",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "PropertyDefinition",
               "start": 454,
               "end": 462,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 454,
@@ -424,13 +467,14 @@
               },
               "value": null,
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "PropertyDefinition",
               "start": 465,
               "end": 472,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 465,
@@ -445,10 +489,12 @@
                 "raw": "1"
               },
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             }
           ]
-        }
+        },
+        "decorators": []
       }
     ]
   },

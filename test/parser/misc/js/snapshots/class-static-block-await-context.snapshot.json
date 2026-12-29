@@ -10,7 +10,7 @@
         "type": "ClassDeclaration",
         "start": 0,
         "end": 43,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 6,
@@ -54,7 +54,8 @@
               ]
             }
           ]
-        }
+        },
+        "decorators": []
       }
     ]
   },

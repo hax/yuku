@@ -199,7 +199,10 @@ const Walk = struct {
     }
 
     inline fn hosts(self: *const Walk, node: ast.NodeIndex) bool {
-        return self.data[@backingInt(node)] != .formal_parameters;
+        return switch (self.data[@backingInt(node)]) {
+            .formal_parameters, .modifier, .export_marker => false,
+            else => true,
+        };
     }
 
     fn collectChildren(self: *Walk, node: ast.NodeIndex) Error!void {
@@ -232,6 +235,9 @@ const Walk = struct {
     inline fn pushChild(self: *Walk, child: ast.NodeIndex) Error!void {
         const node = switch (self.data[@backingInt(child)]) {
             .formal_parameter => |param| param.pattern,
+            // Preserve the pre-existing comment owners for legal class prefixes:
+            // these are new recording nodes, not comment-hosting syntax.
+            .modifier, .export_marker => return,
             else => child,
         };
         const span = self.spans[@backingInt(node)];

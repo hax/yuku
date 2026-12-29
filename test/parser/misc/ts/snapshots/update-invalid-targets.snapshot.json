@@ -387,7 +387,7 @@
               "type": "ClassExpression",
               "start": 114,
               "end": 122,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "id": null,
               "superClass": null,
               "body": {
@@ -400,7 +400,8 @@
               "superTypeArguments": null,
               "implements": [],
               "abstract": false,
-              "declare": false
+              "declare": false,
+              "decorators": []
             }
           },
           "operator": "++",

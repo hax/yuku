@@ -10,7 +10,7 @@
         "type": "ClassDeclaration",
         "start": 0,
         "end": 10,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 6,
@@ -23,7 +23,8 @@
           "start": 8,
           "end": 10,
           "body": []
-        }
+        },
+        "decorators": []
       },
       {
         "type": "FunctionDeclaration",
@@ -71,7 +72,7 @@
         "type": "ClassDeclaration",
         "start": 44,
         "end": 54,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 50,
@@ -84,7 +85,8 @@
           "start": 52,
           "end": 54,
           "body": []
-        }
+        },
+        "decorators": []
       }
     ]
   },

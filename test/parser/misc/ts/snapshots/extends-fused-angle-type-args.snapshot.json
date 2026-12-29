@@ -44,7 +44,7 @@
         "type": "ClassDeclaration",
         "start": 23,
         "end": 59,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 29,
@@ -160,7 +160,8 @@
         },
         "implements": [],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       }
     ]
   },

@@ -221,7 +221,7 @@
         "type": "ClassDeclaration",
         "start": 340,
         "end": 351,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 346,
@@ -242,7 +242,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       }
     ]
   },

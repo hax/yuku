@@ -10,7 +10,7 @@
         "type": "ClassDeclaration",
         "start": 0,
         "end": 37,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 6,
@@ -38,13 +38,14 @@
           "start": 35,
           "end": 37,
           "body": []
-        }
+        },
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 38,
         "end": 87,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 44,
@@ -85,13 +86,14 @@
           "start": 85,
           "end": 87,
           "body": []
-        }
+        },
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 88,
         "end": 126,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 94,
@@ -119,13 +121,14 @@
           "start": 124,
           "end": 126,
           "body": []
-        }
+        },
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 127,
         "end": 177,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 133,
@@ -166,13 +169,14 @@
           "start": 175,
           "end": 177,
           "body": []
-        }
+        },
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 178,
         "end": 229,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 184,
@@ -200,13 +204,14 @@
           "start": 227,
           "end": 229,
           "body": []
-        }
+        },
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 230,
         "end": 256,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 236,
@@ -231,7 +236,8 @@
           "start": 254,
           "end": 256,
           "body": []
-        }
+        },
+        "decorators": []
       }
     ]
   },

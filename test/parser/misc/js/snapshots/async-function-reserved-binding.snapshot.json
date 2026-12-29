@@ -78,7 +78,7 @@
         "type": "ClassDeclaration",
         "start": 60,
         "end": 103,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 66,
@@ -111,7 +111,8 @@
           "start": 101,
           "end": 103,
           "body": []
-        }
+        },
+        "decorators": []
       }
     ]
   },

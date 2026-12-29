@@ -10,7 +10,7 @@
         "type": "ClassDeclaration",
         "start": 108,
         "end": 159,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 114,
@@ -30,7 +30,7 @@
               "type": "MethodDefinition",
               "start": 124,
               "end": 157,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 124,
@@ -152,7 +152,8 @@
               "static": false,
               "override": false,
               "optional": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -185,7 +186,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "FunctionDeclaration",
@@ -511,7 +513,7 @@
         "type": "ClassDeclaration",
         "start": 472,
         "end": 483,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 478,
@@ -532,7 +534,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "FunctionDeclaration",

@@ -10,7 +10,7 @@
         "type": "ClassDeclaration",
         "start": 0,
         "end": 94,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 14,
@@ -30,7 +30,7 @@
               "type": "MethodDefinition",
               "start": 26,
               "end": 57,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 26,
@@ -78,13 +78,14 @@
               "static": false,
               "override": false,
               "optional": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 60,
               "end": 92,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 60,
@@ -141,7 +142,8 @@
               "static": false,
               "override": false,
               "optional": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -149,7 +151,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": true
+        "declare": true,
+        "decorators": []
       },
       {
         "type": "TSDeclareFunction",

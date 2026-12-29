@@ -389,6 +389,34 @@ pub const ThisExpression = struct {};
 /// A `debugger;` statement.
 pub const DebuggerStatement = struct {};
 
+/// A class or class-member modifier word. The ordered source prefix lives in
+/// `decorator_or_modifiers`; the existing modifier flags remain its semantic view.
+pub const ModifierName = enum {
+    static,
+    async,
+    get,
+    set,
+    accessor,
+    declare,
+    public,
+    private,
+    protected,
+    override,
+    readonly,
+    abstract,
+};
+
+/// One written class/member modifier token. Its span and comments live on the
+/// node; it has no expression or semantic meaning of its own.
+pub const Modifier = struct {
+    name: ModifierName,
+};
+
+/// Marks an `export` keyword that occurred after a leading decorator. It is a
+/// print-position boundary inside a class `decorator_or_modifiers` list, not a second
+/// export declaration or a semantic modifier.
+pub const ExportMarker = struct {};
+
 /// A standalone `;` statement.
 pub const EmptyStatement = struct {};
 
@@ -409,8 +437,9 @@ pub const ClassType = enum {
 /// A class declaration or expression.
 pub const Class = struct {
     type: ClassType,
-    /// `decorator`.
-    decorators: IndexRange,
+    /// Ordered decorators and class modifier words, including a possible
+    /// export-boundary marker.
+    decorator_or_modifiers: IndexRange,
     /// `binding_identifier`. `.null` when anonymous.
     id: NodeIndex,
     /// `ts_type_parameter_declaration`. `.null` when absent.
@@ -464,8 +493,8 @@ pub const Accessibility = enum {
 
 /// A method, getter, setter, or constructor in a class body.
 pub const MethodDefinition = struct {
-    /// `decorator`.
-    decorators: IndexRange,
+    /// Ordered decorators and modifier words before the key.
+    decorator_or_modifiers: IndexRange,
     /// An identifier name, literal, or `private_identifier`, or any expression when `computed`.
     key: NodeIndex,
     /// `function`.
@@ -481,8 +510,8 @@ pub const MethodDefinition = struct {
 
 /// A class field, or an auto-accessor declared with `accessor`.
 pub const PropertyDefinition = struct {
-    /// `decorator`.
-    decorators: IndexRange,
+    /// Ordered decorators and modifier words before the key.
+    decorator_or_modifiers: IndexRange,
     /// An identifier name, literal, or `private_identifier`, or any expression when `computed`.
     key: NodeIndex,
     /// `ts_type_annotation`. `.null` when absent.
@@ -2329,6 +2358,8 @@ pub const NodeData = union(enum) {
     jsx_spread_child: JSXSpreadChild,
 
     dialect: Dialect,
+    modifier: Modifier,
+    export_marker: ExportMarker,
 
     /// Whether the node is an expression, counting only expression forms of `function` and `class`.
     pub fn isExpression(self: NodeData) bool {

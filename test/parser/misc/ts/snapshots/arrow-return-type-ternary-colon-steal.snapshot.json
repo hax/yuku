@@ -951,7 +951,7 @@
                     "type": "ClassExpression",
                     "start": 592,
                     "end": 620,
-                    "decorators": [],
+                    "decoratorOrModifiers": [],
                     "id": null,
                     "superClass": null,
                     "body": {
@@ -963,7 +963,7 @@
                           "type": "PropertyDefinition",
                           "start": 600,
                           "end": 618,
-                          "decorators": [],
+                          "decoratorOrModifiers": [],
                           "key": {
                             "type": "ArrowFunctionExpression",
                             "start": 601,
@@ -1029,7 +1029,8 @@
                           "optional": false,
                           "definite": false,
                           "readonly": false,
-                          "accessibility": null
+                          "accessibility": null,
+                          "decorators": []
                         }
                       ]
                     },
@@ -1037,7 +1038,8 @@
                     "superTypeArguments": null,
                     "implements": [],
                     "abstract": false,
-                    "declare": false
+                    "declare": false,
+                    "decorators": []
                   },
                   "operator": "="
                 }
@@ -2783,7 +2785,7 @@
                     "type": "ClassExpression",
                     "start": 1446,
                     "end": 1472,
-                    "decorators": [],
+                    "decoratorOrModifiers": [],
                     "id": null,
                     "superClass": null,
                     "body": {
@@ -2795,7 +2797,7 @@
                           "type": "PropertyDefinition",
                           "start": 1454,
                           "end": 1470,
-                          "decorators": [],
+                          "decoratorOrModifiers": [],
                           "key": {
                             "type": "Identifier",
                             "start": 1454,
@@ -2863,7 +2865,8 @@
                           "optional": false,
                           "definite": false,
                           "readonly": false,
-                          "accessibility": null
+                          "accessibility": null,
+                          "decorators": []
                         }
                       ]
                     },
@@ -2871,7 +2874,8 @@
                     "superTypeArguments": null,
                     "implements": [],
                     "abstract": false,
-                    "declare": false
+                    "declare": false,
+                    "decorators": []
                   },
                   "operator": "="
                 }

@@ -140,7 +140,7 @@
         "type": "ClassDeclaration",
         "start": 202,
         "end": 221,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 216,
@@ -161,13 +161,14 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": true
+        "declare": true,
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 222,
         "end": 233,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 228,
@@ -188,7 +189,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "TSDeclareFunction",
@@ -256,7 +258,7 @@
         "type": "ClassDeclaration",
         "start": 336,
         "end": 355,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 350,
@@ -277,13 +279,14 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": true
+        "declare": true,
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 356,
         "end": 375,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 370,
@@ -304,7 +307,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": true
+        "declare": true,
+        "decorators": []
       },
       {
         "type": "TSEnumDeclaration",
@@ -383,7 +387,7 @@
         "type": "ClassDeclaration",
         "start": 532,
         "end": 543,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 538,
@@ -404,7 +408,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "TSDeclareFunction",

@@ -1111,7 +1111,7 @@
         "type": "ClassDeclaration",
         "start": 721,
         "end": 769,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 727,
@@ -1131,7 +1131,7 @@
               "type": "MethodDefinition",
               "start": 761,
               "end": 767,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 761,
@@ -1165,7 +1165,8 @@
               "static": false,
               "override": false,
               "optional": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -1191,7 +1192,8 @@
           }
         ],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "TSInterfaceDeclaration",

@@ -552,7 +552,7 @@
             "type": "ClassDeclaration",
             "start": 395,
             "end": 405,
-            "decorators": [],
+            "decoratorOrModifiers": [],
             "id": {
               "type": "Identifier",
               "start": 401,
@@ -565,7 +565,8 @@
               "start": 403,
               "end": 405,
               "body": []
-            }
+            },
+            "decorators": []
           }
         ]
       },

@@ -75,7 +75,7 @@ const DEFAULTS: Partial<Record<string, object>> = {
   ForStatement: { init: null, test: null, update: null },
   ForOfStatement: { await: false },
   FunctionDeclaration: FUNCTION,
-  ClassDeclaration: { decorators: [], id: null, superClass: null },
+  ClassDeclaration: { decoratorOrModifiers: [], decorators: [], id: null, superClass: null },
   VariableDeclaration: { declarations: [] },
   TSDeclareFunction: BODILESS_FUNCTION,
   TSTypeAliasDeclaration: { declare: false, typeParameters: null },
@@ -92,7 +92,7 @@ const DEFAULTS: Partial<Record<string, object>> = {
     id: null,
     params: [],
   },
-  ClassExpression: { decorators: [], id: null, superClass: null },
+  ClassExpression: { decoratorOrModifiers: [], decorators: [], id: null, superClass: null },
   TemplateLiteral: { expressions: [], quasis: [] },
   MemberExpression: { optional: false },
   CallExpression: { arguments: [], optional: false },
@@ -115,12 +115,12 @@ const DEFAULTS: Partial<Record<string, object>> = {
   ArrayPattern: { elements: [] },
   ObjectPattern: { properties: [] },
   ClassBody: { body: [] },
-  MethodDefinition: { computed: false, decorators: [], static: false },
-  TSAbstractMethodDefinition: { computed: false, decorators: [], static: false },
-  PropertyDefinition: { computed: false, decorators: [], static: false, value: null },
-  TSAbstractPropertyDefinition: { computed: false, decorators: [], static: false, value: null },
-  AccessorProperty: { computed: false, decorators: [], static: false, value: null },
-  TSAbstractAccessorProperty: { computed: false, decorators: [], static: false, value: null },
+  MethodDefinition: { computed: false, decoratorOrModifiers: [], decorators: [], static: false },
+  TSAbstractMethodDefinition: { computed: false, decoratorOrModifiers: [], decorators: [], static: false },
+  PropertyDefinition: { computed: false, decoratorOrModifiers: [], decorators: [], static: false, value: null },
+  TSAbstractPropertyDefinition: { computed: false, decoratorOrModifiers: [], decorators: [], static: false, value: null },
+  AccessorProperty: { computed: false, decoratorOrModifiers: [], decorators: [], static: false, value: null },
+  TSAbstractAccessorProperty: { computed: false, decoratorOrModifiers: [], decorators: [], static: false, value: null },
   StaticBlock: { body: [] },
   TSEmptyBodyFunctionExpression: BODILESS_FUNCTION,
   JSXOpeningElement: { attributes: [], selfClosing: false },
@@ -198,7 +198,27 @@ export const b = Object.fromEntries(
     const build = (fields: object): object => {
       const node: Record<string, unknown> = { type, start: 0, end: 0 };
       for (const [key, value] of defaults) node[key] = Array.isArray(value) ? [] : value;
-      return Object.assign(node, fields);
+      Object.assign(node, fields);
+      if (!("decoratorOrModifiers" in node)) return node;
+      // Old callers may supply only the former decorators array. It remains a
+      // complete source prefix when no decoratorOrModifiers was explicitly requested.
+      if (
+        !Object.prototype.hasOwnProperty.call(fields, "decoratorOrModifiers") &&
+        Array.isArray(node.decorators) &&
+        node.decorators.length > 0
+      ) node.decoratorOrModifiers = [...node.decorators];
+      // The built node has the same read-only decorators view as a parsed one.
+      Object.defineProperty(node, "decorators", {
+        enumerable: true,
+        configurable: true,
+        get() {
+          const items = node.decoratorOrModifiers as { type?: string }[];
+          let n = 0;
+          while (n < items.length && items[n]?.type === "Decorator") n++;
+          return items.slice(0, n);
+        },
+      });
+      return node;
     };
     return [type, build];
   }),

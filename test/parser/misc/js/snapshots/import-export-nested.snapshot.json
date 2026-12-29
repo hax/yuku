@@ -188,7 +188,7 @@
               "type": "ClassDeclaration",
               "start": 168,
               "end": 178,
-              "decorators": [
+              "decoratorOrModifiers": [
                 {
                   "type": "Decorator",
                   "start": 156,
@@ -199,6 +199,11 @@
                     "end": 160,
                     "name": "dec"
                   }
+                },
+                {
+                  "type": "ExportMarker",
+                  "start": 161,
+                  "end": 167
                 }
               ],
               "id": {
@@ -213,7 +218,20 @@
                 "start": 176,
                 "end": 178,
                 "body": []
-              }
+              },
+              "decorators": [
+                {
+                  "type": "Decorator",
+                  "start": 156,
+                  "end": 160,
+                  "expression": {
+                    "type": "Identifier",
+                    "start": 157,
+                    "end": 160,
+                    "name": "dec"
+                  }
+                }
+              ]
             },
             "specifiers": [],
             "source": null,

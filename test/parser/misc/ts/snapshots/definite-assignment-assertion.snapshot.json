@@ -230,7 +230,7 @@
         "type": "ClassDeclaration",
         "start": 181,
         "end": 388,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 187,
@@ -250,7 +250,7 @@
               "type": "PropertyDefinition",
               "start": 198,
               "end": 217,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 198,
@@ -278,13 +278,21 @@
               "optional": false,
               "definite": true,
               "readonly": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             },
             {
               "type": "AccessorProperty",
               "start": 220,
               "end": 252,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 220,
+                  "end": 228,
+                  "name": "accessor"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 229,
@@ -312,13 +320,14 @@
               "optional": false,
               "definite": true,
               "readonly": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             },
             {
               "type": "PropertyDefinition",
               "start": 256,
               "end": 262,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 256,
@@ -337,13 +346,14 @@
               "optional": false,
               "definite": true,
               "readonly": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             },
             {
               "type": "PropertyDefinition",
               "start": 265,
               "end": 286,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 265,
@@ -368,13 +378,14 @@
               "optional": false,
               "definite": true,
               "readonly": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             },
             {
               "type": "PropertyDefinition",
               "start": 289,
               "end": 327,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 289,
@@ -408,13 +419,21 @@
               "optional": false,
               "definite": true,
               "readonly": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             },
             {
               "type": "AccessorProperty",
               "start": 330,
               "end": 349,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 330,
+                  "end": 338,
+                  "name": "accessor"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 339,
@@ -433,13 +452,21 @@
               "optional": false,
               "definite": true,
               "readonly": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             },
             {
               "type": "AccessorProperty",
               "start": 352,
               "end": 386,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 352,
+                  "end": 360,
+                  "name": "accessor"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 361,
@@ -464,7 +491,8 @@
               "optional": false,
               "definite": true,
               "readonly": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -472,7 +500,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       }
     ]
   },

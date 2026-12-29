@@ -29,15 +29,15 @@ export const CHILD_KEYS: Record<string, string[]> = {
   YieldExpression: ["argument"],
   MetaProperty: ["meta", "property"],
   Decorator: ["expression"],
-  ClassDeclaration: ["decorators", "id", "typeParameters", "superClass", "superTypeArguments", "implements", "body"],
-  ClassExpression: ["decorators", "id", "typeParameters", "superClass", "superTypeArguments", "implements", "body"],
+  ClassDeclaration: ["decoratorOrModifiers", "id", "typeParameters", "superClass", "superTypeArguments", "implements", "body"],
+  ClassExpression: ["decoratorOrModifiers", "id", "typeParameters", "superClass", "superTypeArguments", "implements", "body"],
   ClassBody: ["body"],
-  MethodDefinition: ["decorators", "key", "value"],
-  TSAbstractMethodDefinition: ["decorators", "key", "value"],
-  PropertyDefinition: ["decorators", "key", "typeAnnotation", "value"],
-  AccessorProperty: ["decorators", "key", "typeAnnotation", "value"],
-  TSAbstractPropertyDefinition: ["decorators", "key", "typeAnnotation", "value"],
-  TSAbstractAccessorProperty: ["decorators", "key", "typeAnnotation", "value"],
+  MethodDefinition: ["decoratorOrModifiers", "key", "value"],
+  TSAbstractMethodDefinition: ["decoratorOrModifiers", "key", "value"],
+  PropertyDefinition: ["decoratorOrModifiers", "key", "typeAnnotation", "value"],
+  AccessorProperty: ["decoratorOrModifiers", "key", "typeAnnotation", "value"],
+  TSAbstractPropertyDefinition: ["decoratorOrModifiers", "key", "typeAnnotation", "value"],
+  TSAbstractAccessorProperty: ["decoratorOrModifiers", "key", "typeAnnotation", "value"],
   StaticBlock: ["body"],
   Super: [],
   Literal: [],
@@ -166,6 +166,8 @@ export const CHILD_KEYS: Record<string, string[]> = {
   JSXEmptyExpression: [],
   JSXText: [],
   JSXSpreadChild: ["expression"],
+  Modifier: [],
+  ExportMarker: [],
   Hashbang: [],
 };
 
@@ -175,53 +177,53 @@ export const CHILD_VISITORS: Record<string, ChildVisitor> = {
   ParenthesizedExpression: (n, v, s) =>
     v(s, n.expression, "expression"),
   ArrowFunctionExpression: (n, v, s) =>
-    v(s, n.typeParameters, "typeParameters") &&
-    v(s, n.params, "params") &&
-    v(s, n.returnType, "returnType") &&
-    v(s, n.body, "body"),
+    v(s, n.typeParameters, "typeParameters")
+    && v(s, n.params, "params")
+    && v(s, n.returnType, "returnType")
+    && v(s, n.body, "body"),
   FunctionDeclaration: (n, v, s) =>
-    v(s, n.id, "id") &&
-    v(s, n.typeParameters, "typeParameters") &&
-    v(s, n.params, "params") &&
-    v(s, n.returnType, "returnType") &&
-    v(s, n.body, "body"),
+    v(s, n.id, "id")
+    && v(s, n.typeParameters, "typeParameters")
+    && v(s, n.params, "params")
+    && v(s, n.returnType, "returnType")
+    && v(s, n.body, "body"),
   FunctionExpression: (n, v, s) =>
-    v(s, n.id, "id") &&
-    v(s, n.typeParameters, "typeParameters") &&
-    v(s, n.params, "params") &&
-    v(s, n.returnType, "returnType") &&
-    v(s, n.body, "body"),
+    v(s, n.id, "id")
+    && v(s, n.typeParameters, "typeParameters")
+    && v(s, n.params, "params")
+    && v(s, n.returnType, "returnType")
+    && v(s, n.body, "body"),
   TSDeclareFunction: (n, v, s) =>
-    v(s, n.id, "id") &&
-    v(s, n.typeParameters, "typeParameters") &&
-    v(s, n.params, "params") &&
-    v(s, n.returnType, "returnType") &&
-    v(s, n.body, "body"),
+    v(s, n.id, "id")
+    && v(s, n.typeParameters, "typeParameters")
+    && v(s, n.params, "params")
+    && v(s, n.returnType, "returnType")
+    && v(s, n.body, "body"),
   TSEmptyBodyFunctionExpression: (n, v, s) =>
-    v(s, n.id, "id") &&
-    v(s, n.typeParameters, "typeParameters") &&
-    v(s, n.params, "params") &&
-    v(s, n.returnType, "returnType") &&
-    v(s, n.body, "body"),
+    v(s, n.id, "id")
+    && v(s, n.typeParameters, "typeParameters")
+    && v(s, n.params, "params")
+    && v(s, n.returnType, "returnType")
+    && v(s, n.body, "body"),
   BlockStatement: (n, v, s) =>
     v(s, n.body, "body"),
   BinaryExpression: (n, v, s) =>
-    v(s, n.left, "left") &&
-    v(s, n.right, "right"),
+    v(s, n.left, "left")
+    && v(s, n.right, "right"),
   LogicalExpression: (n, v, s) =>
-    v(s, n.left, "left") &&
-    v(s, n.right, "right"),
+    v(s, n.left, "left")
+    && v(s, n.right, "right"),
   ConditionalExpression: (n, v, s) =>
-    v(s, n.test, "test") &&
-    v(s, n.consequent, "consequent") &&
-    v(s, n.alternate, "alternate"),
+    v(s, n.test, "test")
+    && v(s, n.consequent, "consequent")
+    && v(s, n.alternate, "alternate"),
   UnaryExpression: (n, v, s) =>
     v(s, n.argument, "argument"),
   UpdateExpression: (n, v, s) =>
     v(s, n.argument, "argument"),
   AssignmentExpression: (n, v, s) =>
-    v(s, n.left, "left") &&
-    v(s, n.right, "right"),
+    v(s, n.left, "left")
+    && v(s, n.right, "right"),
   ArrayExpression: (n, v, s) =>
     v(s, n.elements, "elements"),
   ObjectExpression: (n, v, s) =>
@@ -229,216 +231,216 @@ export const CHILD_VISITORS: Record<string, ChildVisitor> = {
   SpreadElement: (n, v, s) =>
     v(s, n.argument, "argument"),
   Property: (n, v, s) =>
-    v(s, n.key, "key") &&
-    v(s, n.value, "value"),
+    v(s, n.key, "key")
+    && v(s, n.value, "value"),
   MemberExpression: (n, v, s) =>
-    v(s, n.object, "object") &&
-    v(s, n.property, "property"),
+    v(s, n.object, "object")
+    && v(s, n.property, "property"),
   CallExpression: (n, v, s) =>
-    v(s, n.callee, "callee") &&
-    v(s, n.typeArguments, "typeArguments") &&
-    v(s, n.arguments, "arguments"),
+    v(s, n.callee, "callee")
+    && v(s, n.typeArguments, "typeArguments")
+    && v(s, n.arguments, "arguments"),
   ChainExpression: (n, v, s) =>
     v(s, n.expression, "expression"),
   TaggedTemplateExpression: (n, v, s) =>
-    v(s, n.tag, "tag") &&
-    v(s, n.typeArguments, "typeArguments") &&
-    v(s, n.quasi, "quasi"),
+    v(s, n.tag, "tag")
+    && v(s, n.typeArguments, "typeArguments")
+    && v(s, n.quasi, "quasi"),
   NewExpression: (n, v, s) =>
-    v(s, n.callee, "callee") &&
-    v(s, n.typeArguments, "typeArguments") &&
-    v(s, n.arguments, "arguments"),
+    v(s, n.callee, "callee")
+    && v(s, n.typeArguments, "typeArguments")
+    && v(s, n.arguments, "arguments"),
   AwaitExpression: (n, v, s) =>
     v(s, n.argument, "argument"),
   YieldExpression: (n, v, s) =>
     v(s, n.argument, "argument"),
   MetaProperty: (n, v, s) =>
-    v(s, n.meta, "meta") &&
-    v(s, n.property, "property"),
+    v(s, n.meta, "meta")
+    && v(s, n.property, "property"),
   Decorator: (n, v, s) =>
     v(s, n.expression, "expression"),
   ClassDeclaration: (n, v, s) =>
-    v(s, n.decorators, "decorators") &&
-    v(s, n.id, "id") &&
-    v(s, n.typeParameters, "typeParameters") &&
-    v(s, n.superClass, "superClass") &&
-    v(s, n.superTypeArguments, "superTypeArguments") &&
-    v(s, n.implements, "implements") &&
-    v(s, n.body, "body"),
+    v(s, n.decoratorOrModifiers ?? n.decorators, "decoratorOrModifiers")
+    && v(s, n.id, "id")
+    && v(s, n.typeParameters, "typeParameters")
+    && v(s, n.superClass, "superClass")
+    && v(s, n.superTypeArguments, "superTypeArguments")
+    && v(s, n.implements, "implements")
+    && v(s, n.body, "body"),
   ClassExpression: (n, v, s) =>
-    v(s, n.decorators, "decorators") &&
-    v(s, n.id, "id") &&
-    v(s, n.typeParameters, "typeParameters") &&
-    v(s, n.superClass, "superClass") &&
-    v(s, n.superTypeArguments, "superTypeArguments") &&
-    v(s, n.implements, "implements") &&
-    v(s, n.body, "body"),
+    v(s, n.decoratorOrModifiers ?? n.decorators, "decoratorOrModifiers")
+    && v(s, n.id, "id")
+    && v(s, n.typeParameters, "typeParameters")
+    && v(s, n.superClass, "superClass")
+    && v(s, n.superTypeArguments, "superTypeArguments")
+    && v(s, n.implements, "implements")
+    && v(s, n.body, "body"),
   ClassBody: (n, v, s) =>
     v(s, n.body, "body"),
   MethodDefinition: (n, v, s) =>
-    v(s, n.decorators, "decorators") &&
-    v(s, n.key, "key") &&
-    v(s, n.value, "value"),
+    v(s, n.decoratorOrModifiers ?? n.decorators, "decoratorOrModifiers")
+    && v(s, n.key, "key")
+    && v(s, n.value, "value"),
   TSAbstractMethodDefinition: (n, v, s) =>
-    v(s, n.decorators, "decorators") &&
-    v(s, n.key, "key") &&
-    v(s, n.value, "value"),
+    v(s, n.decoratorOrModifiers ?? n.decorators, "decoratorOrModifiers")
+    && v(s, n.key, "key")
+    && v(s, n.value, "value"),
   PropertyDefinition: (n, v, s) =>
-    v(s, n.decorators, "decorators") &&
-    v(s, n.key, "key") &&
-    v(s, n.typeAnnotation, "typeAnnotation") &&
-    v(s, n.value, "value"),
+    v(s, n.decoratorOrModifiers ?? n.decorators, "decoratorOrModifiers")
+    && v(s, n.key, "key")
+    && v(s, n.typeAnnotation, "typeAnnotation")
+    && v(s, n.value, "value"),
   AccessorProperty: (n, v, s) =>
-    v(s, n.decorators, "decorators") &&
-    v(s, n.key, "key") &&
-    v(s, n.typeAnnotation, "typeAnnotation") &&
-    v(s, n.value, "value"),
+    v(s, n.decoratorOrModifiers ?? n.decorators, "decoratorOrModifiers")
+    && v(s, n.key, "key")
+    && v(s, n.typeAnnotation, "typeAnnotation")
+    && v(s, n.value, "value"),
   TSAbstractPropertyDefinition: (n, v, s) =>
-    v(s, n.decorators, "decorators") &&
-    v(s, n.key, "key") &&
-    v(s, n.typeAnnotation, "typeAnnotation") &&
-    v(s, n.value, "value"),
+    v(s, n.decoratorOrModifiers ?? n.decorators, "decoratorOrModifiers")
+    && v(s, n.key, "key")
+    && v(s, n.typeAnnotation, "typeAnnotation")
+    && v(s, n.value, "value"),
   TSAbstractAccessorProperty: (n, v, s) =>
-    v(s, n.decorators, "decorators") &&
-    v(s, n.key, "key") &&
-    v(s, n.typeAnnotation, "typeAnnotation") &&
-    v(s, n.value, "value"),
+    v(s, n.decoratorOrModifiers ?? n.decorators, "decoratorOrModifiers")
+    && v(s, n.key, "key")
+    && v(s, n.typeAnnotation, "typeAnnotation")
+    && v(s, n.value, "value"),
   StaticBlock: (n, v, s) =>
     v(s, n.body, "body"),
   TemplateLiteral: (n, v, s) =>
-    v(s, n.quasis, "quasis") &&
-    v(s, n.expressions, "expressions"),
+    v(s, n.quasis, "quasis")
+    && v(s, n.expressions, "expressions"),
   Identifier: (n, v, s) =>
-    v(s, n.decorators, "decorators") &&
-    v(s, n.typeAnnotation, "typeAnnotation"),
+    v(s, n.decorators, "decorators")
+    && v(s, n.typeAnnotation, "typeAnnotation"),
   ExpressionStatement: (n, v, s) =>
     v(s, n.expression, "expression"),
   IfStatement: (n, v, s) =>
-    v(s, n.test, "test") &&
-    v(s, n.consequent, "consequent") &&
-    v(s, n.alternate, "alternate"),
+    v(s, n.test, "test")
+    && v(s, n.consequent, "consequent")
+    && v(s, n.alternate, "alternate"),
   SwitchStatement: (n, v, s) =>
-    v(s, n.discriminant, "discriminant") &&
-    v(s, n.cases, "cases"),
+    v(s, n.discriminant, "discriminant")
+    && v(s, n.cases, "cases"),
   SwitchCase: (n, v, s) =>
-    v(s, n.test, "test") &&
-    v(s, n.consequent, "consequent"),
+    v(s, n.test, "test")
+    && v(s, n.consequent, "consequent"),
   ForStatement: (n, v, s) =>
-    v(s, n.init, "init") &&
-    v(s, n.test, "test") &&
-    v(s, n.update, "update") &&
-    v(s, n.body, "body"),
+    v(s, n.init, "init")
+    && v(s, n.test, "test")
+    && v(s, n.update, "update")
+    && v(s, n.body, "body"),
   ForInStatement: (n, v, s) =>
-    v(s, n.left, "left") &&
-    v(s, n.right, "right") &&
-    v(s, n.body, "body"),
+    v(s, n.left, "left")
+    && v(s, n.right, "right")
+    && v(s, n.body, "body"),
   ForOfStatement: (n, v, s) =>
-    v(s, n.left, "left") &&
-    v(s, n.right, "right") &&
-    v(s, n.body, "body"),
+    v(s, n.left, "left")
+    && v(s, n.right, "right")
+    && v(s, n.body, "body"),
   WhileStatement: (n, v, s) =>
-    v(s, n.test, "test") &&
-    v(s, n.body, "body"),
+    v(s, n.test, "test")
+    && v(s, n.body, "body"),
   DoWhileStatement: (n, v, s) =>
-    v(s, n.body, "body") &&
-    v(s, n.test, "test"),
+    v(s, n.body, "body")
+    && v(s, n.test, "test"),
   BreakStatement: (n, v, s) =>
     v(s, n.label, "label"),
   ContinueStatement: (n, v, s) =>
     v(s, n.label, "label"),
   LabeledStatement: (n, v, s) =>
-    v(s, n.label, "label") &&
-    v(s, n.body, "body"),
+    v(s, n.label, "label")
+    && v(s, n.body, "body"),
   WithStatement: (n, v, s) =>
-    v(s, n.object, "object") &&
-    v(s, n.body, "body"),
+    v(s, n.object, "object")
+    && v(s, n.body, "body"),
   ReturnStatement: (n, v, s) =>
     v(s, n.argument, "argument"),
   ThrowStatement: (n, v, s) =>
     v(s, n.argument, "argument"),
   TryStatement: (n, v, s) =>
-    v(s, n.block, "block") &&
-    v(s, n.handler, "handler") &&
-    v(s, n.finalizer, "finalizer"),
+    v(s, n.block, "block")
+    && v(s, n.handler, "handler")
+    && v(s, n.finalizer, "finalizer"),
   CatchClause: (n, v, s) =>
-    v(s, n.param, "param") &&
-    v(s, n.body, "body"),
+    v(s, n.param, "param")
+    && v(s, n.body, "body"),
   VariableDeclaration: (n, v, s) =>
     v(s, n.declarations, "declarations"),
   VariableDeclarator: (n, v, s) =>
-    v(s, n.id, "id") &&
-    v(s, n.init, "init"),
+    v(s, n.id, "id")
+    && v(s, n.init, "init"),
   AssignmentPattern: (n, v, s) =>
-    v(s, n.decorators, "decorators") &&
-    v(s, n.left, "left") &&
-    v(s, n.typeAnnotation, "typeAnnotation") &&
-    v(s, n.right, "right"),
+    v(s, n.decorators, "decorators")
+    && v(s, n.left, "left")
+    && v(s, n.typeAnnotation, "typeAnnotation")
+    && v(s, n.right, "right"),
   RestElement: (n, v, s) =>
-    v(s, n.decorators, "decorators") &&
-    v(s, n.argument, "argument") &&
-    v(s, n.typeAnnotation, "typeAnnotation"),
+    v(s, n.decorators, "decorators")
+    && v(s, n.argument, "argument")
+    && v(s, n.typeAnnotation, "typeAnnotation"),
   ArrayPattern: (n, v, s) =>
-    v(s, n.decorators, "decorators") &&
-    v(s, n.elements, "elements") &&
-    v(s, n.typeAnnotation, "typeAnnotation"),
+    v(s, n.decorators, "decorators")
+    && v(s, n.elements, "elements")
+    && v(s, n.typeAnnotation, "typeAnnotation"),
   ObjectPattern: (n, v, s) =>
-    v(s, n.decorators, "decorators") &&
-    v(s, n.properties, "properties") &&
-    v(s, n.typeAnnotation, "typeAnnotation"),
+    v(s, n.decorators, "decorators")
+    && v(s, n.properties, "properties")
+    && v(s, n.typeAnnotation, "typeAnnotation"),
   Program: (n, v, s) =>
-    v(s, n.hashbang, "hashbang") &&
-    v(s, n.body, "body"),
+    v(s, n.hashbang, "hashbang")
+    && v(s, n.body, "body"),
   ImportExpression: (n, v, s) =>
-    v(s, n.source, "source") &&
-    v(s, n.options, "options"),
+    v(s, n.source, "source")
+    && v(s, n.options, "options"),
   ImportDeclaration: (n, v, s) =>
-    v(s, n.specifiers, "specifiers") &&
-    v(s, n.source, "source") &&
-    v(s, n.attributes, "attributes"),
+    v(s, n.specifiers, "specifiers")
+    && v(s, n.source, "source")
+    && v(s, n.attributes, "attributes"),
   ImportSpecifier: (n, v, s) =>
-    v(s, n.imported, "imported") &&
-    v(s, n.local, "local"),
+    v(s, n.imported, "imported")
+    && v(s, n.local, "local"),
   ImportDefaultSpecifier: (n, v, s) =>
     v(s, n.local, "local"),
   ImportNamespaceSpecifier: (n, v, s) =>
     v(s, n.local, "local"),
   ImportAttribute: (n, v, s) =>
-    v(s, n.key, "key") &&
-    v(s, n.value, "value"),
+    v(s, n.key, "key")
+    && v(s, n.value, "value"),
   ExportNamedDeclaration: (n, v, s) =>
-    v(s, n.declaration, "declaration") &&
-    v(s, n.specifiers, "specifiers") &&
-    v(s, n.source, "source") &&
-    v(s, n.attributes, "attributes"),
+    v(s, n.declaration, "declaration")
+    && v(s, n.specifiers, "specifiers")
+    && v(s, n.source, "source")
+    && v(s, n.attributes, "attributes"),
   ExportDefaultDeclaration: (n, v, s) =>
     v(s, n.declaration, "declaration"),
   ExportAllDeclaration: (n, v, s) =>
-    v(s, n.exported, "exported") &&
-    v(s, n.source, "source") &&
-    v(s, n.attributes, "attributes"),
+    v(s, n.exported, "exported")
+    && v(s, n.source, "source")
+    && v(s, n.attributes, "attributes"),
   ExportSpecifier: (n, v, s) =>
-    v(s, n.local, "local") &&
-    v(s, n.exported, "exported"),
+    v(s, n.local, "local")
+    && v(s, n.exported, "exported"),
   TSTypeAnnotation: (n, v, s) =>
     v(s, n.typeAnnotation, "typeAnnotation"),
   TSTypeReference: (n, v, s) =>
-    v(s, n.typeName, "typeName") &&
-    v(s, n.typeArguments, "typeArguments"),
+    v(s, n.typeName, "typeName")
+    && v(s, n.typeArguments, "typeArguments"),
   TSQualifiedName: (n, v, s) =>
-    v(s, n.left, "left") &&
-    v(s, n.right, "right"),
+    v(s, n.left, "left")
+    && v(s, n.right, "right"),
   TSTypeQuery: (n, v, s) =>
-    v(s, n.exprName, "exprName") &&
-    v(s, n.typeArguments, "typeArguments"),
+    v(s, n.exprName, "exprName")
+    && v(s, n.typeArguments, "typeArguments"),
   TSImportType: (n, v, s) =>
-    v(s, n.source, "source") &&
-    v(s, n.options, "options") &&
-    v(s, n.qualifier, "qualifier") &&
-    v(s, n.typeArguments, "typeArguments"),
+    v(s, n.source, "source")
+    && v(s, n.options, "options")
+    && v(s, n.qualifier, "qualifier")
+    && v(s, n.typeArguments, "typeArguments"),
   TSTypeParameter: (n, v, s) =>
-    v(s, n.name, "name") &&
-    v(s, n.constraint, "constraint") &&
-    v(s, n.default, "default"),
+    v(s, n.name, "name")
+    && v(s, n.constraint, "constraint")
+    && v(s, n.default, "default"),
   TSTypeParameterDeclaration: (n, v, s) =>
     v(s, n.params, "params"),
   TSTypeParameterInstantiation: (n, v, s) =>
@@ -446,18 +448,18 @@ export const CHILD_VISITORS: Record<string, ChildVisitor> = {
   TSLiteralType: (n, v, s) =>
     v(s, n.literal, "literal"),
   TSTemplateLiteralType: (n, v, s) =>
-    v(s, n.quasis, "quasis") &&
-    v(s, n.types, "types"),
+    v(s, n.quasis, "quasis")
+    && v(s, n.types, "types"),
   TSArrayType: (n, v, s) =>
     v(s, n.elementType, "elementType"),
   TSIndexedAccessType: (n, v, s) =>
-    v(s, n.objectType, "objectType") &&
-    v(s, n.indexType, "indexType"),
+    v(s, n.objectType, "objectType")
+    && v(s, n.indexType, "indexType"),
   TSTupleType: (n, v, s) =>
     v(s, n.elementTypes, "elementTypes"),
   TSNamedTupleMember: (n, v, s) =>
-    v(s, n.label, "label") &&
-    v(s, n.elementType, "elementType"),
+    v(s, n.label, "label")
+    && v(s, n.elementType, "elementType"),
   TSOptionalType: (n, v, s) =>
     v(s, n.typeAnnotation, "typeAnnotation"),
   TSRestType: (n, v, s) =>
@@ -471,10 +473,10 @@ export const CHILD_VISITORS: Record<string, ChildVisitor> = {
   TSIntersectionType: (n, v, s) =>
     v(s, n.types, "types"),
   TSConditionalType: (n, v, s) =>
-    v(s, n.checkType, "checkType") &&
-    v(s, n.extendsType, "extendsType") &&
-    v(s, n.trueType, "trueType") &&
-    v(s, n.falseType, "falseType"),
+    v(s, n.checkType, "checkType")
+    && v(s, n.extendsType, "extendsType")
+    && v(s, n.trueType, "trueType")
+    && v(s, n.falseType, "falseType"),
   TSInferType: (n, v, s) =>
     v(s, n.typeParameter, "typeParameter"),
   TSTypeOperator: (n, v, s) =>
@@ -482,122 +484,122 @@ export const CHILD_VISITORS: Record<string, ChildVisitor> = {
   TSParenthesizedType: (n, v, s) =>
     v(s, n.typeAnnotation, "typeAnnotation"),
   TSFunctionType: (n, v, s) =>
-    v(s, n.typeParameters, "typeParameters") &&
-    v(s, n.params, "params") &&
-    v(s, n.returnType, "returnType"),
+    v(s, n.typeParameters, "typeParameters")
+    && v(s, n.params, "params")
+    && v(s, n.returnType, "returnType"),
   TSConstructorType: (n, v, s) =>
-    v(s, n.typeParameters, "typeParameters") &&
-    v(s, n.params, "params") &&
-    v(s, n.returnType, "returnType"),
+    v(s, n.typeParameters, "typeParameters")
+    && v(s, n.params, "params")
+    && v(s, n.returnType, "returnType"),
   TSTypePredicate: (n, v, s) =>
-    v(s, n.parameterName, "parameterName") &&
-    v(s, n.typeAnnotation, "typeAnnotation"),
+    v(s, n.parameterName, "parameterName")
+    && v(s, n.typeAnnotation, "typeAnnotation"),
   TSTypeLiteral: (n, v, s) =>
     v(s, n.members, "members"),
   TSMappedType: (n, v, s) =>
-    v(s, n.key, "key") &&
-    v(s, n.constraint, "constraint") &&
-    v(s, n.nameType, "nameType") &&
-    v(s, n.typeAnnotation, "typeAnnotation"),
+    v(s, n.key, "key")
+    && v(s, n.constraint, "constraint")
+    && v(s, n.nameType, "nameType")
+    && v(s, n.typeAnnotation, "typeAnnotation"),
   TSPropertySignature: (n, v, s) =>
-    v(s, n.key, "key") &&
-    v(s, n.typeAnnotation, "typeAnnotation"),
+    v(s, n.key, "key")
+    && v(s, n.typeAnnotation, "typeAnnotation"),
   TSMethodSignature: (n, v, s) =>
-    v(s, n.key, "key") &&
-    v(s, n.typeParameters, "typeParameters") &&
-    v(s, n.params, "params") &&
-    v(s, n.returnType, "returnType"),
+    v(s, n.key, "key")
+    && v(s, n.typeParameters, "typeParameters")
+    && v(s, n.params, "params")
+    && v(s, n.returnType, "returnType"),
   TSCallSignatureDeclaration: (n, v, s) =>
-    v(s, n.typeParameters, "typeParameters") &&
-    v(s, n.params, "params") &&
-    v(s, n.returnType, "returnType"),
+    v(s, n.typeParameters, "typeParameters")
+    && v(s, n.params, "params")
+    && v(s, n.returnType, "returnType"),
   TSConstructSignatureDeclaration: (n, v, s) =>
-    v(s, n.typeParameters, "typeParameters") &&
-    v(s, n.params, "params") &&
-    v(s, n.returnType, "returnType"),
+    v(s, n.typeParameters, "typeParameters")
+    && v(s, n.params, "params")
+    && v(s, n.returnType, "returnType"),
   TSIndexSignature: (n, v, s) =>
-    v(s, n.parameters, "parameters") &&
-    v(s, n.typeAnnotation, "typeAnnotation"),
+    v(s, n.parameters, "parameters")
+    && v(s, n.typeAnnotation, "typeAnnotation"),
   TSTypeAliasDeclaration: (n, v, s) =>
-    v(s, n.id, "id") &&
-    v(s, n.typeParameters, "typeParameters") &&
-    v(s, n.typeAnnotation, "typeAnnotation"),
+    v(s, n.id, "id")
+    && v(s, n.typeParameters, "typeParameters")
+    && v(s, n.typeAnnotation, "typeAnnotation"),
   TSInterfaceDeclaration: (n, v, s) =>
-    v(s, n.id, "id") &&
-    v(s, n.typeParameters, "typeParameters") &&
-    v(s, n.extends, "extends") &&
-    v(s, n.body, "body"),
+    v(s, n.id, "id")
+    && v(s, n.typeParameters, "typeParameters")
+    && v(s, n.extends, "extends")
+    && v(s, n.body, "body"),
   TSInterfaceBody: (n, v, s) =>
     v(s, n.body, "body"),
   TSInterfaceHeritage: (n, v, s) =>
-    v(s, n.expression, "expression") &&
-    v(s, n.typeArguments, "typeArguments"),
+    v(s, n.expression, "expression")
+    && v(s, n.typeArguments, "typeArguments"),
   TSClassImplements: (n, v, s) =>
-    v(s, n.expression, "expression") &&
-    v(s, n.typeArguments, "typeArguments"),
+    v(s, n.expression, "expression")
+    && v(s, n.typeArguments, "typeArguments"),
   TSEnumDeclaration: (n, v, s) =>
-    v(s, n.id, "id") &&
-    v(s, n.body, "body"),
+    v(s, n.id, "id")
+    && v(s, n.body, "body"),
   TSEnumBody: (n, v, s) =>
     v(s, n.members, "members"),
   TSEnumMember: (n, v, s) =>
-    v(s, n.id, "id") &&
-    v(s, n.initializer, "initializer"),
+    v(s, n.id, "id")
+    && v(s, n.initializer, "initializer"),
   TSModuleDeclaration: (n, v, s) =>
-    v(s, n.id, "id") &&
-    v(s, n.attributes, "attributes") &&
-    v(s, n.body, "body"),
+    v(s, n.id, "id")
+    && v(s, n.attributes, "attributes")
+    && v(s, n.body, "body"),
   TSModuleBlock: (n, v, s) =>
     v(s, n.body, "body"),
   TSParameterProperty: (n, v, s) =>
-    v(s, n.decorators, "decorators") &&
-    v(s, n.parameter, "parameter"),
+    v(s, n.decorators, "decorators")
+    && v(s, n.parameter, "parameter"),
   TSAsExpression: (n, v, s) =>
-    v(s, n.expression, "expression") &&
-    v(s, n.typeAnnotation, "typeAnnotation"),
+    v(s, n.expression, "expression")
+    && v(s, n.typeAnnotation, "typeAnnotation"),
   TSSatisfiesExpression: (n, v, s) =>
-    v(s, n.expression, "expression") &&
-    v(s, n.typeAnnotation, "typeAnnotation"),
+    v(s, n.expression, "expression")
+    && v(s, n.typeAnnotation, "typeAnnotation"),
   TSTypeAssertion: (n, v, s) =>
-    v(s, n.typeAnnotation, "typeAnnotation") &&
-    v(s, n.expression, "expression"),
+    v(s, n.typeAnnotation, "typeAnnotation")
+    && v(s, n.expression, "expression"),
   TSNonNullExpression: (n, v, s) =>
     v(s, n.expression, "expression"),
   TSInstantiationExpression: (n, v, s) =>
-    v(s, n.expression, "expression") &&
-    v(s, n.typeArguments, "typeArguments"),
+    v(s, n.expression, "expression")
+    && v(s, n.typeArguments, "typeArguments"),
   TSExportAssignment: (n, v, s) =>
     v(s, n.expression, "expression"),
   TSNamespaceExportDeclaration: (n, v, s) =>
     v(s, n.id, "id"),
   TSImportEqualsDeclaration: (n, v, s) =>
-    v(s, n.id, "id") &&
-    v(s, n.moduleReference, "moduleReference"),
+    v(s, n.id, "id")
+    && v(s, n.moduleReference, "moduleReference"),
   TSExternalModuleReference: (n, v, s) =>
     v(s, n.expression, "expression"),
   JSXElement: (n, v, s) =>
-    v(s, n.openingElement, "openingElement") &&
-    v(s, n.children, "children") &&
-    v(s, n.closingElement, "closingElement"),
+    v(s, n.openingElement, "openingElement")
+    && v(s, n.children, "children")
+    && v(s, n.closingElement, "closingElement"),
   JSXOpeningElement: (n, v, s) =>
-    v(s, n.name, "name") &&
-    v(s, n.typeArguments, "typeArguments") &&
-    v(s, n.attributes, "attributes"),
+    v(s, n.name, "name")
+    && v(s, n.typeArguments, "typeArguments")
+    && v(s, n.attributes, "attributes"),
   JSXClosingElement: (n, v, s) =>
     v(s, n.name, "name"),
   JSXFragment: (n, v, s) =>
-    v(s, n.openingFragment, "openingFragment") &&
-    v(s, n.children, "children") &&
-    v(s, n.closingFragment, "closingFragment"),
+    v(s, n.openingFragment, "openingFragment")
+    && v(s, n.children, "children")
+    && v(s, n.closingFragment, "closingFragment"),
   JSXNamespacedName: (n, v, s) =>
-    v(s, n.namespace, "namespace") &&
-    v(s, n.name, "name"),
+    v(s, n.namespace, "namespace")
+    && v(s, n.name, "name"),
   JSXMemberExpression: (n, v, s) =>
-    v(s, n.object, "object") &&
-    v(s, n.property, "property"),
+    v(s, n.object, "object")
+    && v(s, n.property, "property"),
   JSXAttribute: (n, v, s) =>
-    v(s, n.name, "name") &&
-    v(s, n.value, "value"),
+    v(s, n.name, "name")
+    && v(s, n.value, "value"),
   JSXSpreadAttribute: (n, v, s) =>
     v(s, n.argument, "argument"),
   JSXExpressionContainer: (n, v, s) =>
@@ -784,6 +786,8 @@ const TYPES = [
   "JSXEmptyExpression",
   "JSXText",
   "JSXSpreadChild",
+  "Modifier",
+  "ExportMarker",
   "Hashbang",
 ] as const;
 

@@ -41,7 +41,7 @@
         "type": "ClassDeclaration",
         "start": 12,
         "end": 35,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 18,
@@ -73,7 +73,8 @@
           "start": 33,
           "end": 35,
           "body": []
-        }
+        },
+        "decorators": []
       },
       {
         "type": "ExpressionStatement",
@@ -106,7 +107,7 @@
         "type": "ClassDeclaration",
         "start": 49,
         "end": 73,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 55,
@@ -134,7 +135,8 @@
           "start": 71,
           "end": 73,
           "body": []
-        }
+        },
+        "decorators": []
       },
       {
         "type": "ExpressionStatement",
@@ -176,7 +178,7 @@
         "type": "ClassDeclaration",
         "start": 89,
         "end": 114,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 95,
@@ -213,7 +215,8 @@
           "start": 112,
           "end": 114,
           "body": []
-        }
+        },
+        "decorators": []
       },
       {
         "type": "ExpressionStatement",
@@ -271,7 +274,7 @@
         "type": "ClassDeclaration",
         "start": 140,
         "end": 175,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 146,
@@ -316,7 +319,8 @@
           "start": 173,
           "end": 175,
           "body": []
-        }
+        },
+        "decorators": []
       },
       {
         "type": "ExpressionStatement",
@@ -363,7 +367,7 @@
         "type": "ClassDeclaration",
         "start": 191,
         "end": 217,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 197,
@@ -405,7 +409,8 @@
           "start": 215,
           "end": 217,
           "body": []
-        }
+        },
+        "decorators": []
       },
       {
         "type": "VariableDeclaration",

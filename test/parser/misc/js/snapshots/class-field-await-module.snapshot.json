@@ -14,7 +14,7 @@
           "type": "ClassDeclaration",
           "start": 15,
           "end": 43,
-          "decorators": [],
+          "decoratorOrModifiers": [],
           "id": {
             "type": "Identifier",
             "start": 21,
@@ -31,7 +31,7 @@
                 "type": "PropertyDefinition",
                 "start": 27,
                 "end": 41,
-                "decorators": [],
+                "decoratorOrModifiers": [],
                 "key": {
                   "type": "Identifier",
                   "start": 27,
@@ -58,10 +58,12 @@
                   "operator": "+"
                 },
                 "computed": false,
-                "static": false
+                "static": false,
+                "decorators": []
               }
             ]
-          }
+          },
+          "decorators": []
         }
       }
     ]

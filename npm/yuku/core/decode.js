@@ -54,6 +54,7 @@ const CLASS_TYPES = ["ClassDeclaration", "ClassExpression"];
 const SEVERITY = ["error", "warning", "hint", "info"];
 const IMPORT_EXPORT_KINDS = ["value", "type"];
 const ACCESSIBILITY = [null, "public", "private", "protected"];
+const MODIFIER_NAMES = ["static", "async", "get", "set", "accessor", "declare", "public", "private", "protected", "override", "readonly", "abstract"];
 const TS_TYPE_OPERATORS = ["keyof", "unique", "readonly"];
 const TS_METHOD_SIGNATURE_KINDS = ["method", "get", "set"];
 const TS_MODULE_KINDS = ["namespace", "module"];
@@ -488,6 +489,8 @@ const CHILD_SLOTS = [
   [],
   [0, 1],
   [1, 1],
+  [],
+  [],
 ];
 const IS_NODE = [
   true,
@@ -498,6 +501,8 @@ const IS_NODE = [
   true,
   false,
   false,
+  true,
+  true,
   true,
   true,
   true,
@@ -692,32 +697,53 @@ function _decodeAwaitExpression(decoder, i, b, flags, start, end) { const { _u32
 function _decodeYieldExpression(decoder, i, b, flags, start, end) { const { _u32, node } = decoder; const f1 = _u32[b + 1]; return { type: "YieldExpression", start, end, argument: f1 !== NULL ? node(f1) : null, delegate: !!(flags & 1) }; }
 function _decodeMetaProperty(decoder, i, b, flags, start, end) { const { _u32, node } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2]; return { type: "MetaProperty", start, end, meta: f1 !== NULL ? node(f1) : null, property: f2 !== NULL ? node(f2) : null }; }
 function _decodeDecorator(decoder, i, b, flags, start, end) { const { _u32, node } = decoder; const f1 = _u32[b + 1]; return { type: "Decorator", start, end, expression: f1 !== NULL ? node(f1) : null }; }
-function _decodeClass(decoder, i, b, flags, start, end) { const { _isTs, _u32, node, nodeArr } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2], f3 = _u32[b + 3], f4 = _u32[b + 4], f5 = _u32[b + 5], f6 = _u32[b + 6], f7 = _u32[b + 7], f8 = _u32[b + 8], f9 = _u32[b + 9]; return _isTs
-  ? { type: CLASS_TYPES[flags & 1], start, end, decorators: nodeArr(f1, f2), id: f3 !== NULL ? node(f3) : null,
+function _decodeClass(decoder, i, b, flags, start, end) { const { _isTs, _u32, node, nodeArr } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2], f3 = _u32[b + 3], f4 = _u32[b + 4], f5 = _u32[b + 5], f6 = _u32[b + 6], f7 = _u32[b + 7], f8 = _u32[b + 8], f9 = _u32[b + 9]; const r = _isTs
+  ? { type: CLASS_TYPES[flags & 1], start, end, decoratorOrModifiers: nodeArr(f1, f2), id: f3 !== NULL ? node(f3) : null,
       superClass: f5 !== NULL ? node(f5) : null, body: node(f9), typeParameters: f4 !== NULL ? node(f4) : null,
       superTypeArguments: f6 !== NULL ? node(f6) : null, implements: nodeArr(f7, f8),
       abstract: !!(flags & 2), declare: !!(flags & 4) }
-  : { type: CLASS_TYPES[flags & 1], start, end, decorators: nodeArr(f1, f2), id: f3 !== NULL ? node(f3) : null,
-      superClass: f5 !== NULL ? node(f5) : null, body: node(f9) }; }
+  : { type: CLASS_TYPES[flags & 1], start, end, decoratorOrModifiers: nodeArr(f1, f2), id: f3 !== NULL ? node(f3) : null,
+      superClass: f5 !== NULL ? node(f5) : null, body: node(f9) };
+Object.defineProperty(r, "decorators", { enumerable: true, configurable: true, get() {
+  const a = this.decoratorOrModifiers;
+  let n = 0;
+  while (n < a.length && a[n].type === "Decorator") n++;
+  return a.slice(0, n);
+}});
+return r; }
 function _decodeClassBody(decoder, i, b, flags, start, end) { const { _u32, nodeArr } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2]; return { type: "ClassBody", start, end, body: nodeArr(f1, f2) }; }
-function _decodeMethodDefinition(decoder, i, b, flags, start, end) { const { _isTs, _u32, node, nodeArr } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2], f3 = _u32[b + 3], f4 = _u32[b + 4]; return _isTs
+function _decodeMethodDefinition(decoder, i, b, flags, start, end) { const { _isTs, _u32, node, nodeArr } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2], f3 = _u32[b + 3], f4 = _u32[b + 4]; const r = _isTs
   ? { type: !!(flags & 64) ? "TSAbstractMethodDefinition" : "MethodDefinition", start, end,
-      decorators: nodeArr(f1, f2), key: node(f3), value: node(f4), kind: METHOD_KINDS[flags & 3],
+      decoratorOrModifiers: nodeArr(f1, f2), key: node(f3), value: node(f4), kind: METHOD_KINDS[flags & 3],
       computed: !!(flags & 4), static: !!(flags & 8), override: !!(flags & 16), optional: !!(flags & 32),
       accessibility: ACCESSIBILITY[(flags >> 7) & 3] }
-  : { type: "MethodDefinition", start, end, decorators: nodeArr(f1, f2), key: node(f3),
-      value: node(f4), kind: METHOD_KINDS[flags & 3], computed: !!(flags & 4), static: !!(flags & 8) }; }
+  : { type: "MethodDefinition", start, end, decoratorOrModifiers: nodeArr(f1, f2), key: node(f3),
+      value: node(f4), kind: METHOD_KINDS[flags & 3], computed: !!(flags & 4), static: !!(flags & 8) };
+Object.defineProperty(r, "decorators", { enumerable: true, configurable: true, get() {
+  const a = this.decoratorOrModifiers;
+  let n = 0;
+  while (n < a.length && a[n].type === "Decorator") n++;
+  return a.slice(0, n);
+}});
+return r; }
 function _decodePropertyDefinition(decoder, i, b, flags, start, end) { const { _isTs, _u32, node, nodeArr } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2], f3 = _u32[b + 3], f4 = _u32[b + 4], f5 = _u32[b + 5]; const acc = !!(flags & 4);
 const type = acc ? "AccessorProperty" : "PropertyDefinition";
 const abstract = acc ? "TSAbstractAccessorProperty" : "TSAbstractPropertyDefinition";
-return _isTs
-  ? { type: !!(flags & 256) ? abstract : type, start, end, decorators: nodeArr(f1, f2),
+const r = _isTs
+  ? { type: !!(flags & 256) ? abstract : type, start, end, decoratorOrModifiers: nodeArr(f1, f2),
       key: node(f3), value: f5 !== NULL ? node(f5) : null, computed: !!(flags & 1), static: !!(flags & 2),
       typeAnnotation: f4 !== NULL ? node(f4) : null, declare: !!(flags & 8), override: !!(flags & 16),
       optional: !!(flags & 32), definite: !!(flags & 64), readonly: !!(flags & 128),
       accessibility: ACCESSIBILITY[(flags >> 9) & 3] }
-  : { type, start, end, decorators: nodeArr(f1, f2), key: node(f3), value: f5 !== NULL ? node(f5) : null,
-      computed: !!(flags & 1), static: !!(flags & 2) }; }
+  : { type, start, end, decoratorOrModifiers: nodeArr(f1, f2), key: node(f3), value: f5 !== NULL ? node(f5) : null,
+      computed: !!(flags & 1), static: !!(flags & 2) };
+Object.defineProperty(r, "decorators", { enumerable: true, configurable: true, get() {
+  const a = this.decoratorOrModifiers;
+  let n = 0;
+  while (n < a.length && a[n].type === "Decorator") n++;
+  return a.slice(0, n);
+}});
+return r; }
 function _decodeStaticBlock(decoder, i, b, flags, start, end) { const { _u32, nodeArr } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2]; return { type: "StaticBlock", start, end, body: nodeArr(f1, f2) }; }
 function _decodeSuper(decoder, i, b, flags, start, end) { return { type: "Super", start, end }; }
 function _decodeBigintLiteral(decoder, i, b, flags, start, end) { const { _src, _u32, str } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2]; const v = BigInt(str(f1, f2).replace(/_/g, ""));
@@ -890,6 +916,8 @@ markBindings(f1, children);
 const r = _shaped(shape, start, end, children);
 if (shape.keyed) dialect.nodes.set(r, flags);
 return r; }
+function _decodeModifier(decoder, i, b, flags, start, end) { return { type: "Modifier", start, end, name: MODIFIER_NAMES[flags & 15] }; }
+function _decodeExportMarker(decoder, i, b, flags, start, end) { return { type: "ExportMarker", start, end }; }
 const KIND_DECODERS = [
   _decodeSequenceExpression,
   _decodeParenthesizedExpression,
@@ -1063,6 +1091,8 @@ const KIND_DECODERS = [
   null,
   _decodeJSXSpreadChild,
   _decodeDialect,
+  _decodeModifier,
+  _decodeExportMarker,
 ];
 function decode(buffer, source, path, encoded, dialect) {
   const _u8 = new Uint8Array(buffer);

@@ -336,7 +336,7 @@
           "type": "ClassDeclaration",
           "start": 286,
           "end": 337,
-          "decorators": [],
+          "decoratorOrModifiers": [],
           "id": {
             "type": "Identifier",
             "start": 300,
@@ -356,7 +356,7 @@
                 "type": "MethodDefinition",
                 "start": 308,
                 "end": 335,
-                "decorators": [],
+                "decoratorOrModifiers": [],
                 "key": {
                   "type": "Identifier",
                   "start": 308,
@@ -427,7 +427,8 @@
                 "static": false,
                 "override": false,
                 "optional": false,
-                "accessibility": null
+                "accessibility": null,
+                "decorators": []
               }
             ]
           },
@@ -435,7 +436,8 @@
           "superTypeArguments": null,
           "implements": [],
           "abstract": false,
-          "declare": true
+          "declare": true,
+          "decorators": []
         },
         "specifiers": [],
         "source": null,

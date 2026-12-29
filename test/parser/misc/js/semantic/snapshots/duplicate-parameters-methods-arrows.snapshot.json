@@ -322,7 +322,7 @@
         "type": "ClassDeclaration",
         "start": 170,
         "end": 328,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 176,
@@ -339,7 +339,7 @@
               "type": "MethodDefinition",
               "start": 184,
               "end": 204,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 184,
@@ -377,13 +377,14 @@
               },
               "kind": "constructor",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 209,
               "end": 224,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 209,
@@ -421,13 +422,14 @@
               },
               "kind": "method",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 229,
               "end": 254,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 230,
@@ -465,13 +467,21 @@
               },
               "kind": "method",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 259,
               "end": 285,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 259,
+                  "end": 264,
+                  "name": "async"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 265,
@@ -509,13 +519,21 @@
               },
               "kind": "method",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 290,
               "end": 326,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 290,
+                  "end": 295,
+                  "name": "async"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 297,
@@ -553,10 +571,12 @@
               },
               "kind": "method",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             }
           ]
-        }
+        },
+        "decorators": []
       }
     ]
   },

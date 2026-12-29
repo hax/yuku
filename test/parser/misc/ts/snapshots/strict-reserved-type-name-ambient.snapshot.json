@@ -124,7 +124,7 @@
         "type": "ClassDeclaration",
         "start": 79,
         "end": 178,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 93,
@@ -152,7 +152,7 @@
               "type": "PropertyDefinition",
               "start": 138,
               "end": 155,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 138,
@@ -190,13 +190,14 @@
               "optional": false,
               "definite": false,
               "readonly": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 158,
               "end": 176,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 158,
@@ -244,7 +245,8 @@
               "static": false,
               "override": false,
               "optional": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -268,7 +270,8 @@
           }
         ],
         "abstract": false,
-        "declare": true
+        "declare": true,
+        "decorators": []
       },
       {
         "type": "TSModuleDeclaration",

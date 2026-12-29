@@ -10,7 +10,7 @@
         "type": "ClassDeclaration",
         "start": 0,
         "end": 52,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 6,
@@ -27,7 +27,7 @@
               "type": "PropertyDefinition",
               "start": 12,
               "end": 18,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 12,
@@ -43,6 +43,7 @@
               },
               "computed": false,
               "static": false,
+              "decorators": [],
               "comments": [
                 {
                   "type": "Line",
@@ -58,7 +59,7 @@
               "type": "PropertyDefinition",
               "start": 44,
               "end": 50,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 44,
@@ -74,6 +75,7 @@
               },
               "computed": false,
               "static": false,
+              "decorators": [],
               "comments": [
                 {
                   "type": "Line",
@@ -86,7 +88,8 @@
               ]
             }
           ]
-        }
+        },
+        "decorators": []
       }
     ]
   },

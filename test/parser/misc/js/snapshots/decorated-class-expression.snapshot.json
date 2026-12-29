@@ -10,7 +10,7 @@
         "type": "ClassDeclaration",
         "start": 68,
         "end": 111,
-        "decorators": [
+        "decoratorOrModifiers": [
           {
             "type": "Decorator",
             "start": 68,
@@ -33,7 +33,7 @@
           "type": "ClassExpression",
           "start": 91,
           "end": 108,
-          "decorators": [
+          "decoratorOrModifiers": [
             {
               "type": "Decorator",
               "start": 91,
@@ -58,14 +58,40 @@
             "start": 106,
             "end": 108,
             "body": []
-          }
+          },
+          "decorators": [
+            {
+              "type": "Decorator",
+              "start": 91,
+              "end": 95,
+              "expression": {
+                "type": "Identifier",
+                "start": 92,
+                "end": 95,
+                "name": "foo"
+              }
+            }
+          ]
         },
         "body": {
           "type": "ClassBody",
           "start": 109,
           "end": 111,
           "body": []
-        }
+        },
+        "decorators": [
+          {
+            "type": "Decorator",
+            "start": 68,
+            "end": 72,
+            "expression": {
+              "type": "Identifier",
+              "start": 69,
+              "end": 72,
+              "name": "bar"
+            }
+          }
+        ]
       },
       {
         "type": "ExpressionStatement",
@@ -85,7 +111,7 @@
             "type": "ClassExpression",
             "start": 117,
             "end": 130,
-            "decorators": [
+            "decoratorOrModifiers": [
               {
                 "type": "Decorator",
                 "start": 117,
@@ -105,7 +131,20 @@
               "start": 128,
               "end": 130,
               "body": []
-            }
+            },
+            "decorators": [
+              {
+                "type": "Decorator",
+                "start": 117,
+                "end": 121,
+                "expression": {
+                  "type": "Identifier",
+                  "start": 118,
+                  "end": 121,
+                  "name": "dec"
+                }
+              }
+            ]
           },
           "operator": "="
         }
@@ -129,7 +168,7 @@
               "type": "ClassExpression",
               "start": 134,
               "end": 160,
-              "decorators": [
+              "decoratorOrModifiers": [
                 {
                   "type": "Decorator",
                   "start": 134,
@@ -154,7 +193,20 @@
                 "start": 158,
                 "end": 160,
                 "body": []
-              }
+              },
+              "decorators": [
+                {
+                  "type": "Decorator",
+                  "start": 134,
+                  "end": 138,
+                  "expression": {
+                    "type": "Identifier",
+                    "start": 135,
+                    "end": 138,
+                    "name": "dec"
+                  }
+                }
+              ]
             }
           ],
           "optional": false

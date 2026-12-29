@@ -10,7 +10,7 @@
         "type": "ClassDeclaration",
         "start": 79,
         "end": 104,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 85,
@@ -30,7 +30,7 @@
               "type": "PropertyDefinition",
               "start": 92,
               "end": 102,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 92,
@@ -58,7 +58,8 @@
               "optional": false,
               "definite": false,
               "readonly": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -66,7 +67,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "TSInterfaceDeclaration",
@@ -178,7 +180,7 @@
         "type": "ClassDeclaration",
         "start": 195,
         "end": 220,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 201,
@@ -198,7 +200,7 @@
               "type": "PropertyDefinition",
               "start": 208,
               "end": 218,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 208,
@@ -226,7 +228,8 @@
               "optional": false,
               "definite": false,
               "readonly": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -234,7 +237,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       }
     ]
   },

@@ -173,7 +173,7 @@ noinline fn parseDecoratedStatement(parser: *Parser) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
     const decorators = try class.parseDecorators(parser, .empty) orelse return null;
     if (parser.at(.@"export")) return modules.parseExportDecorated(parser, decorators);
-    return class.parseClass(parser, .{ .decorators = decorators }, start);
+    return class.parseClass(parser, .{ .decorator_or_modifiers = decorators }, start);
 }
 
 fn parseExpressionOrLabeledStatementOrDirective(parser: *Parser) Error!?ast.NodeIndex {

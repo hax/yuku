@@ -10,7 +10,7 @@
         "type": "ClassDeclaration",
         "start": 0,
         "end": 75,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 6,
@@ -27,7 +27,7 @@
               "type": "PropertyDefinition",
               "start": 19,
               "end": 48,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Literal",
                 "start": 19,
@@ -72,13 +72,21 @@
                 "operator": "="
               },
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 52,
               "end": 73,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 52,
+                  "end": 58,
+                  "name": "static"
+                }
+              ],
               "key": {
                 "type": "Literal",
                 "start": 59,
@@ -105,10 +113,12 @@
               },
               "kind": "method",
               "computed": false,
-              "static": true
+              "static": true,
+              "decorators": []
             }
           ]
-        }
+        },
+        "decorators": []
       }
     ]
   },

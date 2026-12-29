@@ -10,7 +10,7 @@
         "type": "ClassDeclaration",
         "start": 0,
         "end": 10,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 6,
@@ -23,13 +23,14 @@
           "start": 8,
           "end": 10,
           "body": []
-        }
+        },
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 12,
         "end": 171,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 18,
@@ -51,7 +52,7 @@
               "type": "MethodDefinition",
               "start": 34,
               "end": 169,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 34,
@@ -75,7 +76,7 @@
                       "type": "ClassDeclaration",
                       "start": 54,
                       "end": 165,
-                      "decorators": [],
+                      "decoratorOrModifiers": [],
                       "id": {
                         "type": "Identifier",
                         "start": 60,
@@ -92,7 +93,7 @@
                             "type": "PropertyDefinition",
                             "start": 70,
                             "end": 80,
-                            "decorators": [],
+                            "decoratorOrModifiers": [],
                             "key": {
                               "type": "CallExpression",
                               "start": 71,
@@ -107,13 +108,21 @@
                             },
                             "value": null,
                             "computed": true,
-                            "static": false
+                            "static": false,
+                            "decorators": []
                           },
                           {
                             "type": "PropertyDefinition",
                             "start": 87,
                             "end": 108,
-                            "decorators": [],
+                            "decoratorOrModifiers": [
+                              {
+                                "type": "Modifier",
+                                "start": 87,
+                                "end": 93,
+                                "name": "static"
+                              }
+                            ],
                             "key": {
                               "type": "CallExpression",
                               "start": 95,
@@ -134,13 +143,21 @@
                               "raw": "1"
                             },
                             "computed": true,
-                            "static": true
+                            "static": true,
+                            "decorators": []
                           },
                           {
                             "type": "AccessorProperty",
                             "start": 115,
                             "end": 138,
-                            "decorators": [],
+                            "decoratorOrModifiers": [
+                              {
+                                "type": "Modifier",
+                                "start": 115,
+                                "end": 123,
+                                "name": "accessor"
+                              }
+                            ],
                             "key": {
                               "type": "CallExpression",
                               "start": 125,
@@ -161,13 +178,14 @@
                               "raw": "1"
                             },
                             "computed": true,
-                            "static": false
+                            "static": false,
+                            "decorators": []
                           },
                           {
                             "type": "PropertyDefinition",
                             "start": 145,
                             "end": 159,
-                            "decorators": [],
+                            "decoratorOrModifiers": [],
                             "key": {
                               "type": "MemberExpression",
                               "start": 146,
@@ -194,10 +212,12 @@
                               "raw": "1"
                             },
                             "computed": true,
-                            "static": false
+                            "static": false,
+                            "decorators": []
                           }
                         ]
-                      }
+                      },
+                      "decorators": []
                     }
                   ]
                 },
@@ -205,10 +225,12 @@
               },
               "kind": "constructor",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             }
           ]
-        }
+        },
+        "decorators": []
       },
       {
         "type": "FunctionDeclaration",
@@ -232,7 +254,7 @@
               "type": "ClassDeclaration",
               "start": 190,
               "end": 218,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "id": {
                 "type": "Identifier",
                 "start": 196,
@@ -249,7 +271,7 @@
                     "type": "PropertyDefinition",
                     "start": 204,
                     "end": 214,
-                    "decorators": [],
+                    "decoratorOrModifiers": [],
                     "key": {
                       "type": "MemberExpression",
                       "start": 205,
@@ -270,10 +292,12 @@
                     },
                     "value": null,
                     "computed": true,
-                    "static": false
+                    "static": false,
+                    "decorators": []
                   }
                 ]
-              }
+              },
+              "decorators": []
             }
           ]
         },
@@ -283,7 +307,7 @@
         "type": "ClassDeclaration",
         "start": 222,
         "end": 271,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 228,
@@ -305,7 +329,7 @@
               "type": "PropertyDefinition",
               "start": 244,
               "end": 256,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 244,
@@ -325,13 +349,14 @@
                 "optional": false
               },
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "PropertyDefinition",
               "start": 259,
               "end": 269,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "MemberExpression",
                 "start": 260,
@@ -352,10 +377,12 @@
               },
               "value": null,
               "computed": true,
-              "static": false
+              "static": false,
+              "decorators": []
             }
           ]
-        }
+        },
+        "decorators": []
       }
     ]
   },

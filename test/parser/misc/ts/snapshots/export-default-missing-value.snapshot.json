@@ -349,7 +349,7 @@
                 "type": "ClassDeclaration",
                 "start": 446,
                 "end": 463,
-                "decorators": [],
+                "decoratorOrModifiers": [],
                 "id": null,
                 "superClass": null,
                 "body": {
@@ -362,7 +362,8 @@
                 "superTypeArguments": null,
                 "implements": [],
                 "abstract": true,
-                "declare": false
+                "declare": false,
+                "decorators": []
               },
               "exportKind": "value"
             }

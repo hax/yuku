@@ -2,6 +2,7 @@ const std = @import("std");
 const ast = @import("../ast.zig");
 const Parser = @import("../parser.zig").Parser;
 const Error = @import("../parser.zig").Error;
+const Token = @import("../token.zig").Token;
 const TokenTag = @import("../token.zig").TokenTag;
 
 const literals = @import("literals.zig");
@@ -17,7 +18,7 @@ pub const ParseClassOptions = struct {
     is_default_export: bool = false,
     is_declare: bool = false,
     is_abstract: bool = false,
-    decorators: ast.IndexRange = .empty,
+    decorator_or_modifiers: ast.IndexRange = .empty,
 };
 
 pub fn parseDecorators(parser: *Parser, leading: ast.IndexRange) Error!?ast.IndexRange {
@@ -40,7 +41,7 @@ pub fn parseDecoratedClass(parser: *Parser, options: ParseClassOptions) Error!?a
     std.debug.assert(parser.at(.at));
     const start = parser.current_token.span.start;
     var decorated = options;
-    decorated.decorators = try parseDecorators(parser, .empty) orelse return null;
+    decorated.decorator_or_modifiers = try parseDecorators(parser, .empty) orelse return null;
     return parseClass(parser, decorated, start);
 }
 
@@ -55,13 +56,18 @@ pub fn parseClass(
     const start = start_from_param orelse parser.current_token.span.start;
     const is_ts = parser.tree.isTs();
 
+    var decorator_or_modifiers = parser.list();
+    defer decorator_or_modifiers.deinit();
+    for (parser.tree.extra(options.decorator_or_modifiers)) |item| try decorator_or_modifiers.append(item);
+
     var is_abstract = options.is_abstract;
     var is_declare = options.is_declare;
     if (is_ts and !options.is_expression and isClassModifiersNext(parser)) {
         while (!parser.at(.class)) {
             std.debug.assert(parser.at(.abstract) or parser.at(.declare));
             if (parser.at(.abstract)) is_abstract = true else is_declare = true;
-            try parser.advance() orelse return null;
+            const tag = parser.current_token.tag;
+            if (!try appendModifier(parser, decorator_or_modifiers, tag)) return null;
         }
     }
     const saved_ambient = parser.ts_context.ambient;
@@ -126,10 +132,14 @@ pub fn parseClass(
         .empty;
 
     const body = try parseClassBody(parser) orelse return null;
+    const prefix: ast.IndexRange = if (decorator_or_modifiers.items().len == 0)
+        .empty
+    else
+        try decorator_or_modifiers.finish();
 
     return try parser.finish(start, .{ .class = .{
         .type = class_type,
-        .decorators = options.decorators,
+        .decorator_or_modifiers = prefix,
         .id = id,
         .super_class = super_class,
         .body = body,
@@ -200,20 +210,31 @@ fn parseClassBody(parser: *Parser) Error!?ast.NodeIndex {
 fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
     const is_ts = parser.tree.isTs();
     const start = parser.current_token.span.start;
-    const decorators: ast.IndexRange = if (parser.at(.at))
+    const initial_decorators: ast.IndexRange = if (parser.at(.at))
         try parseDecorators(parser, .empty) orelse return null
     else
         .empty;
 
-    if (try tryStaticBlock(parser, decorators)) |block| return block;
+    if (try tryStaticBlock(parser, initial_decorators)) |block| return block;
+
+    var decorator_or_modifiers = parser.list();
+    defer decorator_or_modifiers.deinit();
+    for (parser.tree.extra(initial_decorators)) |decorator| try decorator_or_modifiers.append(decorator);
 
     var modifiers: Modifiers = .{};
-    var key = try parseModifiers(parser, &modifiers);
+    var prefix_error_reported = false;
+    var key: ast.NodeIndex = .null;
+    while (true) {
+        key = try parseModifiers(parser, &modifiers, decorator_or_modifiers, &prefix_error_reported);
+        if (key != .null or !parser.at(.at)) break;
+        const extra_decorators = try parseDecorators(parser, .empty) orelse return null;
+        for (parser.tree.extra(extra_decorators)) |decorator| try decorator_or_modifiers.append(decorator);
+    }
 
     if (key == .null) modifiers.generator = try parser.eat(.star) orelse return null;
 
     if (key == .null and is_ts and parser.at(.left_bracket) and ts.isIndexSignatureStart(parser)) {
-        return parseIndexSignatureElement(parser, start, decorators, modifiers);
+        return parseIndexSignatureElement(parser, start, initial_decorators, modifiers);
     }
 
     var computed = false;
@@ -237,6 +258,11 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
 
     if (!computed) try detectConstructor(parser, key, &modifiers);
 
+    const prefix: ast.IndexRange = if (decorator_or_modifiers.items().len == 0)
+        .empty
+    else
+        try decorator_or_modifiers.finish();
+
     if (parser.at(.left_paren) or (is_ts and parser.at(.less_than))) {
         if (modifiers.accessor) return parser.fail(
             parser.current_token.span,
@@ -248,11 +274,17 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
             "A method cannot have a definite assignment assertion",
             .{ .help = "Remove the '!'" },
         );
-        return parseMethodDefinition(parser, start, decorators, key, computed, modifiers);
+        return parseMethodDefinition(parser, start, prefix, key, computed, modifiers);
     }
 
-    if (modifiers.async or modifiers.generator) {
+    if (modifiers.generator) {
         return parser.failExpected("Expected '(' to start the method parameters", .{});
+    }
+    if (modifiers.async) {
+        if (!prefix_error_reported) {
+            try parser.reportExpected("Expected '(' to start the method parameters", .{});
+            prefix_error_reported = true;
+        }
     }
     if (modifiers.kind == .constructor) return parser.fail(
         parser.tree.span(key),
@@ -262,7 +294,7 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
     if (modifiers.kind != .method) {
         return parser.failExpected("Expected '(' to start the accessor parameters", .{});
     }
-    return parsePropertyDefinition(parser, start, decorators, key, computed, modifiers);
+    return parsePropertyDefinition(parser, start, prefix, key, computed, modifiers);
 }
 
 fn parseIndexSignatureElement(
@@ -342,7 +374,77 @@ const Modifiers = struct {
     }
 };
 
-fn parseModifiers(parser: *Parser, modifiers: *Modifiers) Error!ast.NodeIndex {
+fn modifierName(tag: TokenTag) ast.ModifierName {
+    return switch (tag) {
+        .static => .static,
+        .async => .async,
+        .get => .get,
+        .set => .set,
+        .accessor => .accessor,
+        .declare => .declare,
+        .public => .public,
+        .private => .private,
+        .protected => .protected,
+        .override => .override,
+        .readonly => .readonly,
+        .abstract => .abstract,
+        else => unreachable,
+    };
+}
+
+fn appendModifier(parser: *Parser, list: Parser.List, tag: TokenTag) Error!bool {
+    const start = parser.current_token.span.start;
+    try parser.advance() orelse return false;
+    const node = try parser.finish(start, .{ .modifier = .{ .name = modifierName(tag) } });
+    try list.append(node);
+    return true;
+}
+
+/// The old parser would have stopped recognizing a modifier at this token and
+/// used it as the key. Keep its first diagnostic when the ordered prefix now
+/// recognizes the token as a modifier.
+fn reportPrefixStop(
+    parser: *Parser,
+    token: Token,
+    modifiers: Modifiers,
+    reported: *bool,
+) Error!void {
+    if (reported.*) return;
+    reported.* = true;
+    const found = try parser.describeToken(token);
+    if (modifiers.async or modifiers.generator) {
+        try parser.report(
+            token.span,
+            try parser.fmt(
+                "Expected '(' to start the method parameters, but found {s}",
+                .{found},
+            ),
+            .{},
+        );
+    } else if (modifiers.kind != .method) {
+        try parser.report(
+            token.span,
+            try parser.fmt(
+                "Expected '(' to start the accessor parameters, but found {s}",
+                .{found},
+            ),
+            .{},
+        );
+    } else {
+        try parser.report(
+            token.span,
+            try parser.fmt("Expected ';' after the class field, but found {s}", .{found}),
+            .{},
+        );
+    }
+}
+
+fn parseModifiers(
+    parser: *Parser,
+    modifiers: *Modifiers,
+    decorator_or_modifiers: Parser.List,
+    prefix_error_reported: *bool,
+) Error!ast.NodeIndex {
     while (isModifier(parser.current_token.tag, parser.tree.isTs())) {
         const token = parser.current_token;
         const next = parser.peekAhead();
@@ -351,17 +453,30 @@ fn parseModifiers(parser: *Parser, modifiers: *Modifiers) Error!ast.NodeIndex {
         const accessor_before_star = next.tag == .star and
             (token.tag == .get or token.tag == .set);
         const may_break_line = token.tag == .static or token.tag == .get or token.tag == .set;
+        const next_is_decorator = next.tag == .at;
+        const line_ok = if (next_is_decorator)
+            !next.hasLineTerminatorBefore()
+        else
+            may_break_line or !next.hasLineTerminatorBefore();
+        const can_continue = canStartElementKey(next.tag) or next_is_decorator;
 
-        const is_modifier =
-            !token.isEscaped() and
-            canStartElementKey(next.tag) and
-            !accessor_before_star and
-            (may_break_line or !next.hasLineTerminatorBefore()) and
-            !modifiers.conflicts(token.tag);
-        if (!is_modifier) return try literals.parseIdentifierName(parser) orelse .null;
+        if (token.isEscaped() or !can_continue or accessor_before_star or !line_ok)
+            return try literals.parseIdentifierName(parser) orelse .null;
 
+        // A duplicate/conflicting modifier or a decorator after a modifier was
+        // not consumed by the old loop. It used the token as the key and failed
+        // at the following token. Report that same first failure, but retain
+        // the token as a prefix event and continue parsing the real member.
+        if (next_is_decorator or modifiers.conflicts(token.tag))
+            try reportPrefixStop(parser, next, modifiers.*, prefix_error_reported);
+
+        const start = token.span.start;
         try parser.advance() orelse return .null;
         modifiers.set(token.tag);
+        const node = try parser.finish(start, .{
+            .modifier = .{ .name = modifierName(token.tag) },
+        });
+        try decorator_or_modifiers.append(node);
     }
     return .null;
 }
@@ -412,7 +527,7 @@ inline fn canStartElementKey(tag: TokenTag) bool {
 fn parseMethodDefinition(
     parser: *Parser,
     start: u32,
-    decorators: ast.IndexRange,
+    decorator_or_modifiers: ast.IndexRange,
     key: ast.NodeIndex,
     computed: bool,
     modifiers: Modifiers,
@@ -481,7 +596,7 @@ fn parseMethodDefinition(
     } }, .{ .start = function_start, .end = end });
 
     return try parser.tree.addNode(.{ .method_definition = .{
-        .decorators = decorators,
+        .decorator_or_modifiers = decorator_or_modifiers,
         .key = key,
         .value = function,
         .kind = kind,
@@ -497,7 +612,7 @@ fn parseMethodDefinition(
 fn parsePropertyDefinition(
     parser: *Parser,
     start: u32,
-    decorators: ast.IndexRange,
+    decorator_or_modifiers: ast.IndexRange,
     key: ast.NodeIndex,
     computed: bool,
     modifiers: Modifiers,
@@ -547,7 +662,7 @@ fn parsePropertyDefinition(
     }
 
     return try parser.tree.addNode(.{ .property_definition = .{
-        .decorators = decorators,
+        .decorator_or_modifiers = decorator_or_modifiers,
         .key = key,
         .value = value,
         .computed = computed,

@@ -460,6 +460,24 @@ test("decorators print on the side of `export` they were written on", () => {
   );
 });
 
+test("class prefixes print the modifier order they were written in", () => {
+  expect(
+    gen("class C { readonly static public x: number; @a static @b static m() {} }"),
+  ).toMatchInlineSnapshot(`
+    "class C {
+      readonly static public x: number;
+      @a
+      static @b
+      static m() {}
+    }"
+  `);
+  expect(gen("@a export @b class C {}")).toMatchInlineSnapshot(`
+    "@a
+    export @b
+    class C {}"
+  `);
+});
+
 test("a parameter's decorators stay on its line", () => {
   const source = [
     "class A {",

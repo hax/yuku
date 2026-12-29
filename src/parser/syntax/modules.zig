@@ -609,11 +609,18 @@ pub fn parseExportDecorated(parser: *Parser, decorators: ast.IndexRange) Error!?
     const start = try parser.take(.@"export") orelse return null;
     const is_default = try parser.eat(.default) orelse return null;
 
-    var class_decorators = decorators;
+    var decorator_or_modifiers = parser.list();
+    defer decorator_or_modifiers.deinit();
+    for (parser.tree.extra(decorators)) |decorator| try decorator_or_modifiers.append(decorator);
+    // The wrapper still owns the export declaration. This marker only keeps
+    // the keyword's position inside a class prefix that had leading decorators.
+    try decorator_or_modifiers.append(try parser.finish(start, .{ .export_marker = .{} }));
+
     if (parser.at(.at)) {
-        class_decorators = try class.parseDecorators(parser, decorators) orelse return null;
+        const after_export = try class.parseDecorators(parser, .empty) orelse return null;
+        for (parser.tree.extra(after_export)) |decorator| try decorator_or_modifiers.append(decorator);
         try parser.report(
-            parser.tree.span(parser.tree.extra(class_decorators)[decorators.len]),
+            parser.tree.span(parser.tree.extra(after_export)[0]),
             "Decorators may not appear after 'export' or 'export default' if they " ++
                 "also appear before 'export'",
             .{ .help = "Keep the decorators on one side of 'export'" },
@@ -626,7 +633,7 @@ pub fn parseExportDecorated(parser: *Parser, decorators: ast.IndexRange) Error!?
 
     const declaration = try class.parseClass(
         parser,
-        .{ .is_default_export = is_default, .decorators = class_decorators },
+        .{ .is_default_export = is_default, .decorator_or_modifiers = try decorator_or_modifiers.finish() },
         null,
     ) orelse return null;
 

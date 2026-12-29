@@ -67,7 +67,7 @@
         "type": "ClassDeclaration",
         "start": 26,
         "end": 52,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 32,
@@ -87,7 +87,7 @@
               "type": "PropertyDefinition",
               "start": 38,
               "end": 50,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 39,
@@ -112,7 +112,8 @@
               "optional": false,
               "definite": false,
               "readonly": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -120,7 +121,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": false,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "VariableDeclaration",

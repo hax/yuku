@@ -10,7 +10,7 @@
         "type": "ClassDeclaration",
         "start": 0,
         "end": 185,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 15,
@@ -30,7 +30,14 @@
               "type": "TSAbstractMethodDefinition",
               "start": 25,
               "end": 49,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 25,
+                  "end": 33,
+                  "name": "abstract"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 34,
@@ -68,13 +75,27 @@
               "static": false,
               "override": false,
               "optional": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             },
             {
               "type": "TSAbstractMethodDefinition",
               "start": 52,
               "end": 82,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 52,
+                  "end": 60,
+                  "name": "abstract"
+                },
+                {
+                  "type": "Modifier",
+                  "start": 61,
+                  "end": 64,
+                  "name": "get"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 65,
@@ -112,13 +133,27 @@
               "static": false,
               "override": false,
               "optional": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             },
             {
               "type": "TSAbstractMethodDefinition",
               "start": 85,
               "end": 120,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 85,
+                  "end": 93,
+                  "name": "abstract"
+                },
+                {
+                  "type": "Modifier",
+                  "start": 94,
+                  "end": 97,
+                  "name": "set"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 98,
@@ -166,13 +201,21 @@
               "static": false,
               "override": false,
               "optional": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             },
             {
               "type": "TSAbstractPropertyDefinition",
               "start": 123,
               "end": 149,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 123,
+                  "end": 131,
+                  "name": "abstract"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 132,
@@ -200,13 +243,27 @@
               "optional": false,
               "definite": false,
               "readonly": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             },
             {
               "type": "TSAbstractAccessorProperty",
               "start": 152,
               "end": 183,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 152,
+                  "end": 160,
+                  "name": "abstract"
+                },
+                {
+                  "type": "Modifier",
+                  "start": 161,
+                  "end": 169,
+                  "name": "accessor"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 170,
@@ -234,7 +291,8 @@
               "optional": false,
               "definite": false,
               "readonly": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -242,13 +300,14 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": true,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 187,
         "end": 367,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 202,
@@ -268,7 +327,14 @@
               "type": "TSAbstractMethodDefinition",
               "start": 225,
               "end": 245,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 225,
+                  "end": 233,
+                  "name": "abstract"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 234,
@@ -302,13 +368,27 @@
               "static": false,
               "override": false,
               "optional": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             },
             {
               "type": "TSAbstractMethodDefinition",
               "start": 248,
               "end": 272,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 248,
+                  "end": 256,
+                  "name": "abstract"
+                },
+                {
+                  "type": "Modifier",
+                  "start": 257,
+                  "end": 260,
+                  "name": "get"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 261,
@@ -342,13 +422,27 @@
               "static": false,
               "override": false,
               "optional": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             },
             {
               "type": "TSAbstractMethodDefinition",
               "start": 275,
               "end": 304,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 275,
+                  "end": 283,
+                  "name": "abstract"
+                },
+                {
+                  "type": "Modifier",
+                  "start": 284,
+                  "end": 287,
+                  "name": "set"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 288,
@@ -392,13 +486,21 @@
               "static": false,
               "override": false,
               "optional": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             },
             {
               "type": "TSAbstractMethodDefinition",
               "start": 307,
               "end": 331,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 307,
+                  "end": 315,
+                  "name": "abstract"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 317,
@@ -432,13 +534,27 @@
               "static": false,
               "override": false,
               "optional": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             },
             {
               "type": "TSAbstractMethodDefinition",
               "start": 334,
               "end": 365,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 334,
+                  "end": 342,
+                  "name": "abstract"
+                },
+                {
+                  "type": "Modifier",
+                  "start": 343,
+                  "end": 348,
+                  "name": "async"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 349,
@@ -472,7 +588,8 @@
               "static": false,
               "override": false,
               "optional": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -480,13 +597,14 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": true,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 369,
         "end": 433,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 384,
@@ -506,7 +624,14 @@
               "type": "TSAbstractMethodDefinition",
               "start": 408,
               "end": 431,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 408,
+                  "end": 416,
+                  "name": "abstract"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 417,
@@ -535,7 +660,8 @@
               "static": false,
               "override": false,
               "optional": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -543,13 +669,14 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": true,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 435,
         "end": 509,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 450,
@@ -569,7 +696,14 @@
               "type": "TSAbstractMethodDefinition",
               "start": 482,
               "end": 507,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 482,
+                  "end": 490,
+                  "name": "abstract"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 491,
@@ -603,7 +737,8 @@
               "static": false,
               "override": false,
               "optional": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -611,13 +746,14 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": true,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 511,
         "end": 634,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 526,
@@ -637,7 +773,14 @@
               "type": "TSAbstractPropertyDefinition",
               "start": 546,
               "end": 568,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 546,
+                  "end": 554,
+                  "name": "abstract"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 555,
@@ -662,13 +805,21 @@
               "optional": false,
               "definite": false,
               "readonly": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             },
             {
               "type": "TSAbstractPropertyDefinition",
               "start": 571,
               "end": 602,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 571,
+                  "end": 579,
+                  "name": "abstract"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 580,
@@ -702,13 +853,27 @@
               "optional": false,
               "definite": false,
               "readonly": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             },
             {
               "type": "TSAbstractAccessorProperty",
               "start": 605,
               "end": 632,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 605,
+                  "end": 613,
+                  "name": "abstract"
+                },
+                {
+                  "type": "Modifier",
+                  "start": 614,
+                  "end": 622,
+                  "name": "accessor"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 623,
@@ -733,7 +898,8 @@
               "optional": false,
               "definite": false,
               "readonly": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -741,13 +907,14 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": true,
-        "declare": false
+        "declare": false,
+        "decorators": []
       },
       {
         "type": "ClassDeclaration",
         "start": 636,
         "end": 713,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 651,
@@ -767,7 +934,14 @@
               "type": "TSAbstractMethodDefinition",
               "start": 679,
               "end": 711,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 679,
+                  "end": 687,
+                  "name": "abstract"
+                }
+              ],
               "key": {
                 "type": "Literal",
                 "start": 688,
@@ -803,7 +977,8 @@
               "static": false,
               "override": false,
               "optional": true,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -811,7 +986,8 @@
         "superTypeArguments": null,
         "implements": [],
         "abstract": true,
-        "declare": false
+        "declare": false,
+        "decorators": []
       }
     ]
   },

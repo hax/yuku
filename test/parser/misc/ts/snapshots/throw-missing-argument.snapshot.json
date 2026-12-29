@@ -409,7 +409,7 @@
               "type": "ClassDeclaration",
               "start": 707,
               "end": 730,
-              "decorators": [
+              "decoratorOrModifiers": [
                 {
                   "type": "Decorator",
                   "start": 707,
@@ -445,7 +445,23 @@
               "superTypeArguments": null,
               "implements": [],
               "abstract": false,
-              "declare": false
+              "declare": false,
+              "decorators": [
+                {
+                  "type": "Decorator",
+                  "start": 707,
+                  "end": 711,
+                  "expression": {
+                    "type": "Identifier",
+                    "start": 708,
+                    "end": 711,
+                    "name": "dec",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  }
+                }
+              ]
             },
             {
               "type": "ExpressionStatement",

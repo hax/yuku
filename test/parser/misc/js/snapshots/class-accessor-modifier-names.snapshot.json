@@ -10,7 +10,7 @@
         "type": "ClassDeclaration",
         "start": 0,
         "end": 280,
-        "decorators": [],
+        "decoratorOrModifiers": [],
         "id": {
           "type": "Identifier",
           "start": 6,
@@ -27,7 +27,14 @@
               "type": "MethodDefinition",
               "start": 12,
               "end": 37,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 12,
+                  "end": 15,
+                  "name": "get"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 16,
@@ -65,13 +72,21 @@
               },
               "kind": "get",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 40,
               "end": 53,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 40,
+                  "end": 43,
+                  "name": "set"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 44,
@@ -103,13 +118,21 @@
               },
               "kind": "set",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 56,
               "end": 81,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 56,
+                  "end": 61,
+                  "name": "async"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 62,
@@ -147,13 +170,21 @@
               },
               "kind": "method",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 84,
               "end": 107,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 84,
+                  "end": 87,
+                  "name": "get"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 88,
@@ -191,13 +222,21 @@
               },
               "kind": "get",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 110,
               "end": 125,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 110,
+                  "end": 113,
+                  "name": "set"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 114,
@@ -229,13 +268,21 @@
               },
               "kind": "set",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 128,
               "end": 153,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 128,
+                  "end": 133,
+                  "name": "async"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 134,
@@ -273,13 +320,21 @@
               },
               "kind": "method",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 156,
               "end": 179,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 156,
+                  "end": 159,
+                  "name": "get"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 160,
@@ -317,13 +372,21 @@
               },
               "kind": "get",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 182,
               "end": 195,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 182,
+                  "end": 185,
+                  "name": "set"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 186,
@@ -355,13 +418,14 @@
               },
               "kind": "set",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 198,
               "end": 219,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 198,
@@ -399,13 +463,14 @@
               },
               "kind": "method",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 222,
               "end": 241,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 222,
@@ -443,13 +508,14 @@
               },
               "kind": "method",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 244,
               "end": 253,
-              "decorators": [],
+              "decoratorOrModifiers": [],
               "key": {
                 "type": "Identifier",
                 "start": 244,
@@ -481,13 +547,27 @@
               },
               "kind": "method",
               "computed": false,
-              "static": false
+              "static": false,
+              "decorators": []
             },
             {
               "type": "MethodDefinition",
               "start": 256,
               "end": 278,
-              "decorators": [],
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 256,
+                  "end": 262,
+                  "name": "static"
+                },
+                {
+                  "type": "Modifier",
+                  "start": 263,
+                  "end": 268,
+                  "name": "async"
+                }
+              ],
               "key": {
                 "type": "Identifier",
                 "start": 270,
@@ -512,10 +592,12 @@
               },
               "kind": "method",
               "computed": false,
-              "static": true
+              "static": true,
+              "decorators": []
             }
           ]
-        }
+        },
+        "decorators": []
       }
     ]
   },
