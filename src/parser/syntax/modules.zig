@@ -604,23 +604,23 @@ fn addExportNamedDeclaration(
     } });
 }
 
-pub fn parseExportDecorated(parser: *Parser, decorators: ast.IndexRange) Error!?ast.NodeIndex {
-    std.debug.assert(decorators.len > 0);
+pub fn parseExportDecorated(
+    parser: *Parser,
+    decorator_or_modifiers: Parser.List,
+) Error!?ast.NodeIndex {
+    std.debug.assert(decorator_or_modifiers.items().len > 0);
     const start = try parser.take(.@"export") orelse return null;
     const is_default = try parser.eat(.default) orelse return null;
 
-    var decorator_or_modifiers = parser.list();
-    defer decorator_or_modifiers.deinit();
-    for (parser.tree.extra(decorators)) |decorator| try decorator_or_modifiers.append(decorator);
     // The wrapper still owns the export declaration. This marker only keeps
     // the keyword's position inside a class prefix that had leading decorators.
     try decorator_or_modifiers.append(try parser.finish(start, .{ .export_marker = .{} }));
 
     if (parser.at(.at)) {
-        const after_export = try class.parseDecorators(parser, .empty) orelse return null;
-        for (parser.tree.extra(after_export)) |decorator| try decorator_or_modifiers.append(decorator);
+        const after_export_start = decorator_or_modifiers.items().len;
+        if (!try class.parseDecoratorsInto(parser, decorator_or_modifiers, .empty)) return null;
         try parser.report(
-            parser.tree.span(parser.tree.extra(after_export)[0]),
+            parser.tree.span(decorator_or_modifiers.items()[after_export_start]),
             "Decorators may not appear after 'export' or 'export default' if they " ++
                 "also appear before 'export'",
             .{ .help = "Keep the decorators on one side of 'export'" },
@@ -631,10 +631,11 @@ pub fn parseExportDecorated(parser: *Parser, decorators: ast.IndexRange) Error!?
         return parser.failExpected("Expected 'class' after the decorators", .{});
     }
 
-    const declaration = try class.parseClass(
+    const declaration = try class.parseClassWithList(
         parser,
-        .{ .is_default_export = is_default, .decorator_or_modifiers = try decorator_or_modifiers.finish() },
+        .{ .is_default_export = is_default },
         null,
+        decorator_or_modifiers,
     ) orelse return null;
 
     if (!is_default) return try addExportNamedDeclaration(parser, start, declaration, .value);
