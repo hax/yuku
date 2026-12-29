@@ -160,6 +160,7 @@ pub fn serializeInto(
     std.debug.assert(@backingInt(tree.root) + 1 == tree.nodes.len);
     if (sections.nodes and builtin.optimize.runtimeSafety()) assertPostOrder(tree);
     const local = offsets.*;
+    const ascii = local.ascii_len == local.bytes_len;
 
     const pool = tree.strings.extra.items;
     var flags: u32 = 0;
@@ -183,7 +184,10 @@ pub fn serializeInto(
     if (sections.nodes) {
         const nodes: [*]PackedNode = @ptrCast(@alignCast(buf.ptr + pos));
         for (tree.nodes.items(.data), tree.nodes.items(.span), nodes) |*data, span, *out| {
-            packNode(out, data, span, &local);
+            packNode(out, data, span);
+        }
+        if (!ascii) {
+            convertNodeOffsets(tree, nodes[0..tree.nodes.len], &local);
         }
         pos += tree.nodes.len * @sizeOf(PackedNode);
         writeBytes(buf, &pos, std.mem.sliceAsBytes(tree.extras.items));
@@ -197,24 +201,24 @@ pub fn serializeInto(
     if (sections.nodes) {
         const comments: [*]PackedComment = @ptrCast(@alignCast(buf.ptr + pos));
         for (tree.comments, comments) |comment, *out| {
-            const value = stringIn(&local, comment.value);
             out.* = .{
                 .flags = @as(u8, @backingInt(comment.type)) << COMMENT_TYPE_BIT |
                     @as(u8, @backingInt(comment.position)) << COMMENT_POSITION_SHIFT |
                     @as(u8, @intFromBool(comment.same_line)) << COMMENT_SAME_LINE_BIT,
                 .node = @backingInt(ast.NodeIndex.null),
-                .value_start = value.start,
-                .value_end = value.end,
-                .span_start = local.at(comment.span.start),
-                .span_end = local.at(comment.span.end),
+                .value_start = comment.value.start,
+                .value_end = comment.value.end,
+                .span_start = comment.span.start,
+                .span_end = comment.span.end,
             };
         }
+        if (!ascii) convertCommentOffsets(tree, comments[0..tree.comments.len], &local);
         writeCommentNodes(tree, comments[0..tree.comments.len]);
         pos += tree.comments.len * @sizeOf(PackedComment);
 
         const tokens: [*]ast.Token = @ptrCast(@alignCast(buf.ptr + pos));
         writeBytes(buf, &pos, std.mem.sliceAsBytes(tree.tokens));
-        if (local.ascii_len != local.bytes_len) {
+        if (!ascii) {
             for (tokens[0..tree.tokens.len]) |*token| {
                 token.span = .{
                     .start = local.at(token.span.start),
@@ -223,10 +227,47 @@ pub fn serializeInto(
             }
         }
     }
-    pos = writeDiagnostics(buf, pos, tree.diagnostics.items, offsets);
+    pos = writeDiagnostics(buf, pos, tree.diagnostics.items, if (ascii) null else offsets);
 
     std.debug.assert(pos == bufferSize(tree, sections));
     return pos;
+}
+
+fn convertNodeOffsets(
+    tree: *const ast.Tree,
+    out: []PackedNode,
+    offsets: *const utf16.Offsets,
+) void {
+    for (tree.nodes.items(.span), out) |span, *node| {
+        node.span_start = offsets.at(span.start);
+        node.span_end = offsets.at(span.end);
+
+        var mask = string_slot_masks[node.tag];
+        while (mask != 0) {
+            const slot: usize = @intCast(@ctz(mask));
+            mask &= mask - 1;
+            const string = stringIn(offsets, .{
+                .start = node.slots[slot],
+                .end = node.slots[slot + 1],
+            });
+            node.slots[slot] = string.start;
+            node.slots[slot + 1] = string.end;
+        }
+    }
+}
+
+fn convertCommentOffsets(
+    tree: *const ast.Tree,
+    out: []PackedComment,
+    offsets: *const utf16.Offsets,
+) void {
+    for (tree.comments, out) |comment, *node| {
+        const value = stringIn(offsets, comment.value);
+        node.value_start = value.start;
+        node.value_end = value.end;
+        node.span_start = offsets.at(comment.span.start);
+        node.span_end = offsets.at(comment.span.end);
+    }
 }
 
 fn writeCommentNodes(tree: *const ast.Tree, out: []PackedComment) void {
@@ -351,23 +392,22 @@ fn packNode(
     n: *PackedNode,
     data: *const ast.NodeData,
     span: ast.Span,
-    offsets: *const utf16.Offsets,
 ) void {
     std.debug.assert(span.start <= span.end);
     n.* = .{
         .tag = @backingInt(std.meta.activeTag(data.*)),
         .flags = 0,
         .slots = @splat(0),
-        .span_start = offsets.at(span.start),
-        .span_end = offsets.at(span.end),
+        .span_start = span.start,
+        .span_end = span.end,
     };
     // by pointer, so no node copies the whole union
     switch (data.*) {
-        inline else => |*payload| packPayload(n, payload, offsets),
+        inline else => |*payload| packPayload(n, payload),
     }
 }
 
-fn packPayload(n: *PackedNode, payload: anytype, offsets: *const utf16.Offsets) void {
+fn packPayload(n: *PackedNode, payload: anytype) void {
     const T = @TypeOf(payload.*);
     const info = @typeInfo(T).@"struct";
     inline for (info.field_names, info.field_types, 0..) |name, Field, i| {
@@ -382,23 +422,41 @@ fn packPayload(n: *PackedNode, payload: anytype, offsets: *const utf16.Offsets) 
             slots[0] = value.start;
             slots[1] = value.len;
         } else if (Field == ast.String) {
-            const string = stringIn(offsets, value);
-            slots[0] = string.start;
-            slots[1] = string.end;
+            slots[0] = value.start;
+            slots[1] = value.end;
         } else if (Field == ?ast.ImportPhase) {
             if (value) |phase| n.flags |= (1 | @as(u16, @backingInt(phase)) << 1) << at.bit;
         } else if (Field == ?ast.Hashbang) {
             if (value) |hashbang| {
-                const string = stringIn(offsets, hashbang.value);
                 n.flags |= 1 << at.bit;
-                slots[0] = string.start;
-                slots[1] = string.end;
+                slots[0] = hashbang.value.start;
+                slots[1] = hashbang.value.end;
             }
         } else {
             n.flags |= @as(u16, @backingInt(value)) << at.bit;
         }
     }
 }
+
+// The slot offsets of every node's offset-valued string fields. `packPayload`
+// writes both source slices and pool strings as raw String values; in a
+// non-ASCII tree convertNodeOffsets translates only the slots flagged here.
+const string_slot_masks: [@typeInfo(ast.NodeTag).@"enum".field_names.len]u16 = blk: {
+    for (@typeInfo(ast.NodeTag).@"enum".field_values, 0..) |value, i| {
+        std.debug.assert(value == i);
+    }
+    var masks: [@typeInfo(ast.NodeTag).@"enum".field_names.len]u16 = @splat(0);
+    for (@typeInfo(ast.NodeData).@"union".field_types, 0..) |T, tag_index| {
+        const info = @typeInfo(T).@"struct";
+        for (info.field_types, 0..) |Field, i| {
+            if (Field == ast.String or Field == ?ast.Hashbang) {
+                const at = layout(T, i);
+                masks[tag_index] |= @as(u16, 1) << @intCast(at.slot);
+            }
+        }
+    }
+    break :blk masks;
+};
 
 pub const Encoded = struct {
     nodes: []const PackedNode,
