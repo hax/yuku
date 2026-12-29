@@ -505,16 +505,51 @@ fn writeDecode(w: *Writer) !void {
         \\  const _isTs = !!(_flags & #FLAG_TS);
         \\  const _attached = !!(_flags & #FLAG_ATTACHED_COMMENTS);
         \\  const _hasSemantic = !!(_flags & #FLAG_SEMANTIC);
-        \\  const _nodesOff = #header_size;
-        \\  const eOff = _nodesOff + nodeCount * #node_size;
+        \\  const _compact = encoded === undefined && (_flags & #FLAG_COMPACT_MODIFIERS) !== 0;
+        \\  function _pop8(v) {
+        \\    v = v - ((v >>> 1) & 0x55);
+        \\    v = (v & 0x33) + ((v >>> 2) & 0x33);
+        \\    return (v + (v >>> 4)) & 15;
+        \\  }
+        \\  const _bitmapBytes = _compact ? ((((nodeCount + 7) >>> 3) + 3) & ~3) : 0;
+        \\  let _modCount = 0, _modBytePrefix = null;
+        \\  if (_compact) {
+        \\    const bitmapLen = (nodeCount + 7) >>> 3;
+        \\    if (#header_size + bitmapLen > _u8.length)
+        \\      throw new RangeError("yuku: truncated compact modifier bitmap");
+        \\    _modBytePrefix = new Uint32Array(bitmapLen + 1);
+        \\    for (let i = 0; i < bitmapLen; i++) {
+        \\      _modBytePrefix[i] = _modCount;
+        \\      _modCount += _pop8(_u8[#header_size + i]);
+        \\    }
+        \\    _modBytePrefix[bitmapLen] = _modCount;
+        \\  }
+        \\  const _recordsOff = #header_size + _bitmapBytes;
+        \\  const _nodesOff = _recordsOff + _modCount * #modifier_size;
+        \\  if (_compact && (_modCount > nodeCount || _nodesOff > _u8.length))
+        \\    throw new RangeError("yuku: invalid compact modifier section");
+        \\  const eOff = _nodesOff + (nodeCount - _modCount) * #node_size;
         \\  const _extraBase = eOff >> 2;
         \\  const _spOff = eOff + extraCount * 4;
         \\  const _cOff = _spOff + ((spLen + 3) & ~3);
         \\  const _tOff = _cOff + commentCount * #comment_size;
         \\  const dOff = _tOff + tokenCount * #token_size;
+        \\  function _isModifierNode(i) {
+        \\    return _compact && (_u8[#header_size + (i >>> 3)] & (1 << (i & 7))) !== 0;
+        \\  }
+        \\  function _modsBefore(i) {
+        \\    const byte = i >>> 3;
+        \\    return _modBytePrefix[byte] +
+        \\      _pop8(_u8[#header_size + byte] & ((1 << (i & 7)) - 1));
+        \\  }
+        \\  function _nodeBase(i) {
+        \\    return _compact
+        \\      ? (_nodesOff >> 2) + (i - _modsBefore(i)) * #PackedNode
+        \\      : i * #PackedNode + #Header;
+        \\  }
         \\  // the string pool and the diagnostics are bytes, the other sections 32-bit words
         \\  if (BIG_ENDIAN) {
-        \\    _hostOrder(_u32, _nodesOff >> 2, _spOff >> 2);
+        \\    _hostOrder(_u32, _compact ? _recordsOff >> 2 : _nodesOff >> 2, _spOff >> 2);
         \\    _hostOrder(_u32, _cOff >> 2, dOff >> 2);
         \\  }
         \\  function _poolDecode(s, e) {
@@ -566,7 +601,7 @@ fn writeDecode(w: *Writer) !void {
         \\    return r;
         \\  }
         \\  function fnParams(idx) {
-        \\    const pb = idx * #PackedNode + #Header;
+        \\    const pb = _nodeBase(idx);
         \\    const len = _u32[pb + #items_len];
         \\    const iStart = _u32[pb + #items], rest = _u32[pb + #rest];
         \\    const p = new Array(rest !== NULL ? len + 1 : len);
@@ -593,7 +628,11 @@ fn writeDecode(w: *Writer) !void {
         \\    }
         \\  }
         \\  function _decode(i) {
-        \\    const b = i * #PackedNode + #Header;
+        \\    if (_compact && _isModifierNode(i)) {
+        \\      const r = (_recordsOff >> 2) + _modsBefore(i) * #CompactModifier;
+        \\      return { type: "Modifier", start: _u32[r + #CompactModifier.span_start], end: _u32[r + #CompactModifier.span_end], name: MODIFIER_NAMES[_u32[r + #CompactModifier.name] & 15] };
+        \\    }
+        \\    const b = _nodeBase(i);
         \\    const h0 = _u32[b];
         \\    const tag = h0 & 255;
         \\    const flags = h0 >>> 16;
@@ -603,6 +642,7 @@ fn writeDecode(w: *Writer) !void {
     , .{
         .header_size = @sizeOf(rt.Header),
         .node_size = @sizeOf(rt.PackedNode),
+        .modifier_size = @sizeOf(rt.CompactModifier),
         .comment_size = @sizeOf(rt.PackedComment),
         .token_size = @sizeOf(ast.Token),
         .items = items,
@@ -704,7 +744,8 @@ fn writeDecode(w: *Writer) !void {
         \\      const k = pending.pop();
         \\      if (_n[k] !== undefined) continue;
         \\      found.push(k);
-        \\      const b = (_nodesOff >> 2) + k * #PackedNode;
+        \\      if (_compact && _isModifierNode(k)) continue;
+        \\      const b = _nodeBase(k);
         \\      const ops = CHILD_SLOTS[_u32[b] & 255];
         \\      for (let q = 0; q < ops.length; q += 2) {
         \\        const slot = ops[q + 1];
@@ -731,7 +772,8 @@ fn writeDecode(w: *Writer) !void {
         \\    p[progIdx] = -1;
         \\    for (let i = progIdx; i >= 0; i--) {
         \\      if (p[i] === -2) { p[i] = -1; continue; }
-        \\      const b = _nb + i * #PackedNode;
+        \\      if (_compact && _isModifierNode(i)) continue;
+        \\      const b = _compact ? _nodeBase(i) : _nb + i * #PackedNode;
         \\      const tag = _nw[b] & 255;
         \\      const parent = IS_NODE[tag] ? i : p[i];
         \\      if (!IS_NODE[tag]) p[i] = -1;
@@ -870,7 +912,8 @@ fn writeDecode(w: *Writer) !void {
         \\  }
         \\  function _binds(x) {
         \\    if (x === NULL) return false;
-        \\    const b = x * #PackedNode + #Header, tag = _u32[b] & 255, ops = CHILD_SLOTS[tag];
+        \\    if (_compact && _isModifierNode(x)) return false;
+        \\    const b = _nodeBase(x), tag = _u32[b] & 255, ops = CHILD_SLOTS[tag];
         \\    if (tag === #binding) return true;
         \\    if (#not_pattern) return false;
         \\    for (let q = 0; q < ops.length; q += 2) {

@@ -5,6 +5,10 @@
 //
 //   header             one Header
 //   nodes              node_count PackedNode
+//                       or, when FLAG_COMPACT_MODIFIERS is set:
+//                         bitmap: ceil(node_count / 8) bytes, padded to 4
+//                         one CompactModifier per set bit, in node index order
+//                         one PackedNode per unset bit, in node index order
 //   extra              extra_count u32, the array backing IndexRange
 //   strings            string_pool_len bytes of UTF-8, zero-padded to a 4-byte boundary
 //   comments           comment_count PackedComment in source order
@@ -59,6 +63,15 @@ pub const PackedNode = extern struct {
     span_end: u32,
 };
 
+/// A `.modifier` node stored outside the dense PackedNode array when
+/// `FLAG_COMPACT_MODIFIERS` is set. Records are in ascending NodeIndex order,
+/// selected by the preceding node-index bitmap.
+pub const CompactModifier = extern struct {
+    name: u32,
+    span_start: u32,
+    span_end: u32,
+};
+
 // `node` is the node a comment is attached to, 0xFFFFFFFF for none, and `flags` packs
 //   bit 0     type       (0 line, 1 block)
 //   bits 1-2  position   (0 before, 1 after, 2 inside)
@@ -81,6 +94,7 @@ pub const FLAG_TS: u32 = 1 << 0;
 pub const FLAG_ATTACHED_COMMENTS: u32 = 1 << 1;
 pub const FLAG_COMMENTS: u32 = 1 << 2;
 pub const FLAG_SEMANTIC: u32 = 1 << 3;
+pub const FLAG_COMPACT_MODIFIERS: u32 = 1 << 4;
 
 pub const Layout = struct { bit: u8, slot: u8 };
 
@@ -131,6 +145,16 @@ pub fn fieldSize(comptime Field: type) Layout {
 
 pub const Sections = struct { nodes: bool };
 
+fn compactBitmapBytes(node_count: usize) usize {
+    return std.mem.alignForward(usize, (node_count + 7) / 8, 4);
+}
+
+fn useCompactModifiers(tree: *const ast.Tree) bool {
+    const count: usize = tree.modifier_count;
+    return count != 0 and
+        count * (@sizeOf(PackedNode) - @sizeOf(CompactModifier)) > compactBitmapBytes(tree.nodes.len);
+}
+
 pub fn bufferSize(tree: *const ast.Tree, sections: Sections) usize {
     std.debug.assert(tree.nodes.len <= std.math.maxInt(u32));
     std.debug.assert(tree.extras.items.len <= std.math.maxInt(u32));
@@ -139,8 +163,16 @@ pub fn bufferSize(tree: *const ast.Tree, sections: Sections) usize {
         std.mem.alignForward(usize, tree.strings.extra.items.len, 4) +
         diagnosticsSize(tree.diagnostics.items);
     if (sections.nodes) {
-        size += tree.nodes.len * @sizeOf(PackedNode) +
-            tree.extras.items.len * 4 +
+        const modifiers: usize = if (useCompactModifiers(tree)) tree.modifier_count else 0;
+        std.debug.assert(modifiers <= tree.nodes.len);
+        if (modifiers == 0) {
+            size += tree.nodes.len * @sizeOf(PackedNode);
+        } else {
+            size += compactBitmapBytes(tree.nodes.len) +
+                modifiers * @sizeOf(CompactModifier) +
+                (tree.nodes.len - modifiers) * @sizeOf(PackedNode);
+        }
+        size += tree.extras.items.len * 4 +
             tree.comments.len * @sizeOf(PackedComment) +
             tree.tokens.len * @sizeOf(ast.Token);
     }
@@ -161,11 +193,14 @@ pub fn serializeInto(
     if (sections.nodes and builtin.optimize.runtimeSafety()) assertPostOrder(tree);
     const local = offsets.*;
 
+    const modifiers: usize = if (sections.nodes and useCompactModifiers(tree)) tree.modifier_count else 0;
+    std.debug.assert(modifiers <= tree.nodes.len);
     const pool = tree.strings.extra.items;
     var flags: u32 = 0;
     if (tree.isTs()) flags |= FLAG_TS;
     if (tree.comment_index.chains.count() != 0) flags |= FLAG_ATTACHED_COMMENTS;
     if (tree.comments.len != 0) flags |= FLAG_COMMENTS;
+    if (modifiers != 0) flags |= FLAG_COMPACT_MODIFIERS;
     const header: Header = .{
         .node_count = if (sections.nodes) @intCast(tree.nodes.len) else 0,
         .extra_count = if (sections.nodes) @intCast(tree.extras.items.len) else 0,
@@ -181,11 +216,48 @@ pub fn serializeInto(
     writeBytes(buf, &pos, std.mem.asBytes(&header));
 
     if (sections.nodes) {
-        const nodes: [*]PackedNode = @ptrCast(@alignCast(buf.ptr + pos));
-        for (tree.nodes.items(.data), tree.nodes.items(.span), nodes) |*data, span, *out| {
-            packNode(out, data, span, &local);
+        if (modifiers == 0) {
+            const nodes: [*]PackedNode = @ptrCast(@alignCast(buf.ptr + pos));
+            for (tree.nodes.items(.data), tree.nodes.items(.span), nodes) |*data, span, *out| {
+                packNode(out, data, span, &local);
+            }
+            pos += tree.nodes.len * @sizeOf(PackedNode);
+        } else {
+            // Keep node indexes stable: a bitmap marks which of the node_count
+            // logical rows are Modifier leaves stored in the compact list.
+            const bitmap_start = pos;
+            const bitmap_bytes = compactBitmapBytes(tree.nodes.len);
+            @memset(buf[pos .. pos + bitmap_bytes], 0);
+            pos += bitmap_bytes;
+            const records_start = pos;
+            pos += modifiers * @sizeOf(CompactModifier);
+            const nodes_start = pos;
+            var record_count: usize = 0;
+            var row_count: usize = 0;
+            for (tree.nodes.items(.data), tree.nodes.items(.span), 0..) |*data, span, node_index| {
+                if (data.* == .modifier) {
+                    buf[bitmap_start + (node_index >> 3)] |= @as(u8, 1) << @intCast(node_index & 7);
+                    const record: *CompactModifier = @ptrCast(@alignCast(
+                        buf.ptr + records_start + record_count * @sizeOf(CompactModifier),
+                    ));
+                    record.* = .{
+                        .name = @intCast(@backingInt(data.modifier.name)),
+                        .span_start = local.at(span.start),
+                        .span_end = local.at(span.end),
+                    };
+                    record_count += 1;
+                } else {
+                    const out: *PackedNode = @ptrCast(@alignCast(
+                        buf.ptr + nodes_start + row_count * @sizeOf(PackedNode),
+                    ));
+                    packNode(out, data, span, &local);
+                    row_count += 1;
+                }
+            }
+            std.debug.assert(record_count == modifiers);
+            std.debug.assert(row_count == tree.nodes.len - modifiers);
+            pos = nodes_start + row_count * @sizeOf(PackedNode);
         }
-        pos += tree.nodes.len * @sizeOf(PackedNode);
         writeBytes(buf, &pos, std.mem.sliceAsBytes(tree.extras.items));
     }
 
@@ -433,8 +505,10 @@ pub fn unpack(gpa: std.mem.Allocator, tree: *ast.Tree, encoded: Encoded) Error!v
         .strings_base = @intCast(tree.source.len),
     };
     for (encoded.nodes, 0..) |*n, index| {
+        const data = try reader.node(n, @intCast(index));
+        if (data == .modifier) tree.modifier_count += 1;
         tree.nodes.appendAssumeCapacity(.{
-            .data = try reader.node(n, @intCast(index)),
+            .data = data,
             .span = reader.span(n.span_start, n.span_end),
         });
     }

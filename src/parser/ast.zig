@@ -133,6 +133,9 @@ pub const Tree = struct {
     /// The `program` node.
     root: NodeIndex = .null,
     nodes: NodeList = .empty,
+    /// Number of `.modifier` nodes in `nodes`; maintained by node updates and
+    /// restored by parser rollback. The native transfer reads this without a scan.
+    modifier_count: u32 = 0,
     /// Child lists of all nodes, read with `extra()`.
     extras: std.ArrayList(NodeIndex) = .empty,
     diagnostics: std.ArrayList(Diagnostic) = .empty,
@@ -223,7 +226,11 @@ pub const Tree = struct {
 
     /// Replaces an existing node's data in place.
     pub inline fn setData(self: *Tree, index: NodeIndex, new_data: NodeData) void {
-        self.nodes.items(.data)[@backingInt(index)] = new_data;
+        const rows = self.nodes.items(.data);
+        const old_data = rows[@backingInt(index)];
+        rows[@backingInt(index)] = new_data;
+        if (old_data == .modifier and new_data != .modifier) self.modifier_count -= 1;
+        if (old_data != .modifier and new_data == .modifier) self.modifier_count += 1;
     }
 
     /// Replaces an existing node's span in place.
@@ -266,6 +273,7 @@ pub const Tree = struct {
         } else {
             try self.growNodes(entry);
         }
+        if (node_data == .modifier) self.modifier_count += 1;
         return index;
     }
 

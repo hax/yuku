@@ -1123,16 +1123,51 @@ function decode(buffer, source, path, encoded, dialect) {
   const _isTs = !!(_flags & 1);
   const _attached = !!(_flags & 2);
   const _hasSemantic = !!(_flags & 8);
-  const _nodesOff = 36;
-  const eOff = _nodesOff + nodeCount * 48;
+  const _compact = encoded === undefined && (_flags & 16) !== 0;
+  function _pop8(v) {
+    v = v - ((v >>> 1) & 0x55);
+    v = (v & 0x33) + ((v >>> 2) & 0x33);
+    return (v + (v >>> 4)) & 15;
+  }
+  const _bitmapBytes = _compact ? ((((nodeCount + 7) >>> 3) + 3) & ~3) : 0;
+  let _modCount = 0, _modBytePrefix = null;
+  if (_compact) {
+    const bitmapLen = (nodeCount + 7) >>> 3;
+    if (36 + bitmapLen > _u8.length)
+      throw new RangeError("yuku: truncated compact modifier bitmap");
+    _modBytePrefix = new Uint32Array(bitmapLen + 1);
+    for (let i = 0; i < bitmapLen; i++) {
+      _modBytePrefix[i] = _modCount;
+      _modCount += _pop8(_u8[36 + i]);
+    }
+    _modBytePrefix[bitmapLen] = _modCount;
+  }
+  const _recordsOff = 36 + _bitmapBytes;
+  const _nodesOff = _recordsOff + _modCount * 12;
+  if (_compact && (_modCount > nodeCount || _nodesOff > _u8.length))
+    throw new RangeError("yuku: invalid compact modifier section");
+  const eOff = _nodesOff + (nodeCount - _modCount) * 48;
   const _extraBase = eOff >> 2;
   const _spOff = eOff + extraCount * 4;
   const _cOff = _spOff + ((spLen + 3) & ~3);
   const _tOff = _cOff + commentCount * 24;
   const dOff = _tOff + tokenCount * 16;
+  function _isModifierNode(i) {
+    return _compact && (_u8[36 + (i >>> 3)] & (1 << (i & 7))) !== 0;
+  }
+  function _modsBefore(i) {
+    const byte = i >>> 3;
+    return _modBytePrefix[byte] +
+      _pop8(_u8[36 + byte] & ((1 << (i & 7)) - 1));
+  }
+  function _nodeBase(i) {
+    return _compact
+      ? (_nodesOff >> 2) + (i - _modsBefore(i)) * 12
+      : i * 12 + 9;
+  }
   // the string pool and the diagnostics are bytes, the other sections 32-bit words
   if (BIG_ENDIAN) {
-    _hostOrder(_u32, _nodesOff >> 2, _spOff >> 2);
+    _hostOrder(_u32, _compact ? _recordsOff >> 2 : _nodesOff >> 2, _spOff >> 2);
     _hostOrder(_u32, _cOff >> 2, dOff >> 2);
   }
   function _poolDecode(s, e) {
@@ -1184,7 +1219,7 @@ function decode(buffer, source, path, encoded, dialect) {
     return r;
   }
   function fnParams(idx) {
-    const pb = idx * 12 + 9;
+    const pb = _nodeBase(idx);
     const len = _u32[pb + 2];
     const iStart = _u32[pb + 1], rest = _u32[pb + 3];
     const p = new Array(rest !== NULL ? len + 1 : len);
@@ -1211,7 +1246,11 @@ function decode(buffer, source, path, encoded, dialect) {
     }
   }
   function _decode(i) {
-    const b = i * 12 + 9;
+    if (_compact && _isModifierNode(i)) {
+      const r = (_recordsOff >> 2) + _modsBefore(i) * 3;
+      return { type: "Modifier", start: _u32[r + 1], end: _u32[r + 2], name: MODIFIER_NAMES[_u32[r + 0] & 15] };
+    }
+    const b = _nodeBase(i);
     const h0 = _u32[b];
     const tag = h0 & 255;
     const flags = h0 >>> 16;
@@ -1338,7 +1377,8 @@ return { type: "JSXText", start, end, value: f1 === f3 ? raw : str(f1, f2), raw 
       const k = pending.pop();
       if (_n[k] !== undefined) continue;
       found.push(k);
-      const b = (_nodesOff >> 2) + k * 12;
+      if (_compact && _isModifierNode(k)) continue;
+      const b = _nodeBase(k);
       const ops = CHILD_SLOTS[_u32[b] & 255];
       for (let q = 0; q < ops.length; q += 2) {
         const slot = ops[q + 1];
@@ -1365,7 +1405,8 @@ return { type: "JSXText", start, end, value: f1 === f3 ? raw : str(f1, f2), raw 
     p[progIdx] = -1;
     for (let i = progIdx; i >= 0; i--) {
       if (p[i] === -2) { p[i] = -1; continue; }
-      const b = _nb + i * 12;
+      if (_compact && _isModifierNode(i)) continue;
+      const b = _compact ? _nodeBase(i) : _nb + i * 12;
       const tag = _nw[b] & 255;
       const parent = IS_NODE[tag] ? i : p[i];
       if (!IS_NODE[tag]) p[i] = -1;
@@ -1504,7 +1545,8 @@ return { type: "JSXText", start, end, value: f1 === f3 ? raw : str(f1, f2), raw 
   }
   function _binds(x) {
     if (x === NULL) return false;
-    const b = x * 12 + 9, tag = _u32[b] & 255, ops = CHILD_SLOTS[tag];
+    if (_compact && _isModifierNode(x)) return false;
+    const b = _nodeBase(x), tag = _u32[b] & 255, ops = CHILD_SLOTS[tag];
     if (tag === 44) return true;
     if (tag !== 69 && tag !== 70 && tag !== 71 && tag !== 72 && tag !== 73) return false;
     for (let q = 0; q < ops.length; q += 2) {

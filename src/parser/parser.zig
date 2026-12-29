@@ -444,6 +444,7 @@ pub const Parser = struct {
             .current_token = self.current_token,
             .prev_token_end = self.prev_token_end,
             .nodes_len = self.tree.nodes.len,
+            .modifier_count = self.tree.modifier_count,
             .extras_len = self.tree.extras.items.len,
             .diagnostics_len = self.diagnostics.items.len,
             .tokens_len = self.tokens.items.len,
@@ -461,6 +462,7 @@ pub const Parser = struct {
         self.current_token = cp.current_token;
         self.prev_token_end = cp.prev_token_end;
         self.tree.nodes.shrinkRetainingCapacity(cp.nodes_len);
+        self.tree.modifier_count = cp.modifier_count;
         self.tree.extras.shrinkRetainingCapacity(cp.extras_len);
         self.diagnostics.shrinkRetainingCapacity(cp.diagnostics_len);
         self.tokens.shrinkRetainingCapacity(cp.tokens_len);
@@ -763,6 +765,7 @@ pub const Checkpoint = struct {
     prev_token_end: u32,
 
     nodes_len: usize,
+    modifier_count: u32,
     extras_len: usize,
     diagnostics_len: usize,
     tokens_len: usize,
