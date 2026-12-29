@@ -27,6 +27,7 @@ const pattern = .{ .type_annotation = annotation };
 
 const by_name = .{
     .decorators = .{.decorator},
+    .decorator_or_modifiers = .{ .decorator, .modifier, .export_marker },
     .type_parameters = .{ .null, .ts_type_parameter_declaration },
     .type_arguments = instantiation,
     .return_type = annotation,
@@ -42,6 +43,8 @@ const structural: std.EnumSet(Tag) = .initMany(&.{
     .property_definition,
     .static_block,
     .decorator,
+    .modifier,
+    .export_marker,
     .template_element,
     .switch_case,
     .catch_clause,

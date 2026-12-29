@@ -87,8 +87,16 @@ pub fn generateWalkTables(w: *Writer) Writer.Error!void {
             const names = keysOf(estree_type);
             keys = keys ++ "\n  " ++ estree_type ++ ": [" ++ each(names, "\"{s}\"", ", ") ++ "],";
             if (names.len == 0) continue;
-            visitors = visitors ++ "\n  " ++ estree_type ++ ": (n, v, s) =>" ++
-                each(names, "\n    v(s, n.{0s}, \"{0s}\")", " &&") ++ ",";
+            visitors = visitors ++ "\n  " ++ estree_type ++ ": (n, v, s) =>";
+            for (names, 0..) |name, i| {
+                const expr = if (eql(name, "decoratorOrModifiers"))
+                    "n.decoratorOrModifiers ?? n.decorators"
+                else
+                    "n." ++ name;
+                visitors = visitors ++ "\n    " ++ (if (i == 0) "" else "&& ") ++
+                    "v(s, " ++ expr ++ ", \"" ++ name ++ "\")";
+            }
+            visitors = visitors ++ ",";
         }
         var types: []const u8 = "";
         for (tags) |tag| types = types ++ each(typesOf(tag), "\n  \"{s}\",", "");
@@ -172,6 +180,7 @@ pub const tables = .{
     .{ "SEVERITY", ast.Severity },
     .{ "IMPORT_EXPORT_KINDS", ast.ImportOrExportKind },
     .{ "ACCESSIBILITY", ast.Accessibility },
+    .{ "MODIFIER_NAMES", ast.ModifierName },
     .{ "TS_TYPE_OPERATORS", ast.TSTypeOperatorKind },
     .{ "TS_METHOD_SIGNATURE_KINDS", ast.TSMethodSignatureKind },
     .{ "TS_MODULE_KINDS", ast.TSModuleDeclarationKind },
@@ -1027,27 +1036,44 @@ const specials = [_]Special{
         .after = "if (_ts) _templateSpan(u, b, n.tail === true);",
     } },
     .{ .tag = "class", .types = typeNames(ast.ClassType), .body =
-    \\return _isTs
-    \\  ? { type: @type, start, end, decorators: @decorators, id: @id,
+    \\const r = _isTs
+    \\  ? { type: @type, start, end, decoratorOrModifiers: @decorator_or_modifiers, id: @id,
     \\      superClass: @super_class, body: node($body), typeParameters: @type_parameters,
     \\      superTypeArguments: @super_type_arguments, implements: @implements,
     \\      abstract: @abstract, declare: @declare }
-    \\  : { type: @type, start, end, decorators: @decorators, id: @id,
+    \\  : { type: @type, start, end, decoratorOrModifiers: @decorator_or_modifiers, id: @id,
     \\      superClass: @super_class, body: node($body) };
-    },
+    \\Object.defineProperty(r, "decorators", { enumerable: true, configurable: true, get() {
+    \\  const a = this.decoratorOrModifiers;
+    \\  let n = 0;
+    \\  while (n < a.length && a[n].type === "Decorator") n++;
+    \\  return a.slice(0, n);
+    \\}});
+    \\return r;
+    , .encode = .{ .fields = &.{
+        .{ .field = "decorator_or_modifiers", .value = "n.decoratorOrModifiers ?? n.decorators" },
+    } } },
     .{ .tag = "method_definition", .types = &.{
         "MethodDefinition",
         "TSAbstractMethodDefinition",
     }, .body =
-    \\return _isTs
+    \\const r = _isTs
     \\  ? { type: @abstract ? "TSAbstractMethodDefinition" : "MethodDefinition", start, end,
-    \\      decorators: @decorators, key: node($key), value: node($value), kind: @kind,
+    \\      decoratorOrModifiers: @decorator_or_modifiers, key: node($key), value: node($value), kind: @kind,
     \\      computed: @computed, static: @static, override: @override, optional: @optional,
     \\      accessibility: @accessibility }
-    \\  : { type: "MethodDefinition", start, end, decorators: @decorators, key: node($key),
+    \\  : { type: "MethodDefinition", start, end, decoratorOrModifiers: @decorator_or_modifiers, key: node($key),
     \\      value: node($value), kind: @kind, computed: @computed, static: @static };
+    \\Object.defineProperty(r, "decorators", { enumerable: true, configurable: true, get() {
+    \\  const a = this.decoratorOrModifiers;
+    \\  let n = 0;
+    \\  while (n < a.length && a[n].type === "Decorator") n++;
+    \\  return a.slice(0, n);
+    \\}});
+    \\return r;
     , .encode = .{ .fields = &.{
         .{ .field = "abstract", .value = "n.type === \"TSAbstractMethodDefinition\"" },
+        .{ .field = "decorator_or_modifiers", .value = "n.decoratorOrModifiers ?? n.decorators" },
     } } },
     .{ .tag = "property_definition", .types = &.{
         "PropertyDefinition",           "AccessorProperty",
@@ -1056,14 +1082,21 @@ const specials = [_]Special{
     \\const acc = @accessor;
     \\const type = acc ? "AccessorProperty" : "PropertyDefinition";
     \\const abstract = acc ? "TSAbstractAccessorProperty" : "TSAbstractPropertyDefinition";
-    \\return _isTs
-    \\  ? { type: @abstract ? abstract : type, start, end, decorators: @decorators,
+    \\const r = _isTs
+    \\  ? { type: @abstract ? abstract : type, start, end, decoratorOrModifiers: @decorator_or_modifiers,
     \\      key: node($key), value: @value, computed: @computed, static: @static,
     \\      typeAnnotation: @type_annotation, declare: @declare, override: @override,
     \\      optional: @optional, definite: @definite, readonly: @readonly,
     \\      accessibility: @accessibility }
-    \\  : { type, start, end, decorators: @decorators, key: node($key), value: @value,
+    \\  : { type, start, end, decoratorOrModifiers: @decorator_or_modifiers, key: node($key), value: @value,
     \\      computed: @computed, static: @static };
+    \\Object.defineProperty(r, "decorators", { enumerable: true, configurable: true, get() {
+    \\  const a = this.decoratorOrModifiers;
+    \\  let n = 0;
+    \\  while (n < a.length && a[n].type === "Decorator") n++;
+    \\  return a.slice(0, n);
+    \\}});
+    \\return r;
     , .encode = .{ .fields = &.{
         .{
             .field = "accessor",
@@ -1074,7 +1107,23 @@ const specials = [_]Special{
             .value = "n.type === \"TSAbstractPropertyDefinition\" || " ++
                 "n.type === \"TSAbstractAccessorProperty\"",
         },
+        .{ .field = "decorator_or_modifiers", .value = "n.decoratorOrModifiers ?? n.decorators" },
     } } },
+    .{ .tag = "ts_index_signature", .body =
+    \\const r = _isTs
+    \\  ? { type: "TSIndexSignature", start, end, decoratorOrModifiers: @decorator_or_modifiers,
+    \\      parameters: @parameters, typeAnnotation: @type_annotation, readonly: @readonly,
+    \\      static: @static, accessibility: null }
+    \\  : { type: "TSIndexSignature", start, end, decoratorOrModifiers: @decorator_or_modifiers,
+    \\      parameters: @parameters, typeAnnotation: @type_annotation, readonly: @readonly };
+    \\Object.defineProperty(r, "decorators", { enumerable: true, configurable: true, get() {
+    \\  const a = this.decoratorOrModifiers;
+    \\  let n = 0;
+    \\  while (n < a.length && a[n].type === "Decorator") n++;
+    \\  return a.slice(0, n);
+    \\}});
+    \\return r;
+    },
     .{ .tag = "unary_expression", .body =
     \\return { type: "UnaryExpression", start, end, operator: @operator, prefix: true,
     \\  argument: @argument };

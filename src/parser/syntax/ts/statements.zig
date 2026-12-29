@@ -89,10 +89,27 @@ fn isDeclarationName(token: Token) bool {
 pub fn parseTsDeclaration(parser: *Parser) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
     var modifiers: Modifiers = .{};
+    var class_modifier_tokens: [2]Token = undefined;
+    var class_modifier_count: usize = 0;
+    const first_declare_token = parser.current_token;
     modifiers.declare = try parser.eat(.declare) orelse return null;
+    if (modifiers.declare) {
+        class_modifier_tokens[class_modifier_count] = first_declare_token;
+        class_modifier_count += 1;
+    }
+    const first_abstract_token = parser.current_token;
     modifiers.abstract = try parser.eat(.abstract) orelse return null;
+    if (modifiers.abstract) {
+        class_modifier_tokens[class_modifier_count] = first_abstract_token;
+        class_modifier_count += 1;
+    }
     if (modifiers.abstract and !modifiers.declare) {
+        const second_declare_token = parser.current_token;
         modifiers.declare = try parser.eat(.declare) orelse return null;
+        if (modifiers.declare) {
+            class_modifier_tokens[class_modifier_count] = second_declare_token;
+            class_modifier_count += 1;
+        }
     }
     if (parser.at(.@"const") and isConstEnumHead(parser.peekAhead())) {
         modifiers.is_const = true;
@@ -123,11 +140,19 @@ pub fn parseTsDeclaration(parser: *Parser) Error!?ast.NodeIndex {
                 start,
             );
         },
-        .class => class.parseClass(
-            parser,
-            .{ .is_declare = modifiers.declare, .is_abstract = modifiers.abstract },
-            start,
-        ),
+        .class => blk: {
+            var decorator_or_modifiers = parser.list();
+            defer decorator_or_modifiers.deinit();
+            for (class_modifier_tokens[0..class_modifier_count]) |token| {
+                try class.appendConsumedModifier(parser, decorator_or_modifiers, token);
+            }
+            break :blk class.parseClassWithList(
+                parser,
+                .{ .is_declare = modifiers.declare, .is_abstract = modifiers.abstract },
+                start,
+                decorator_or_modifiers,
+            );
+        },
         .import => {
             try parser.advance() orelse return null;
             return parseImportEqualsBody(parser, start, .value);

@@ -2,6 +2,7 @@ const std = @import("std");
 const ast = @import("../../ast.zig");
 const Parser = @import("../../parser.zig").Parser;
 const Error = @import("../../parser.zig").Error;
+const Token = @import("../../token.zig").Token;
 const TokenTag = @import("../../token.zig").TokenTag;
 
 const literals = @import("../literals.zig");
@@ -1032,16 +1033,33 @@ fn parseTypeMember(parser: *Parser, comptime interface_owner: bool) Error!?TypeM
 
     // `readonly` alone is a property name
     var is_readonly = false;
+    var readonly_token: ?Token = null;
     if (tag == .readonly) {
         const next = parser.peekAhead();
         if (!next.hasLineTerminatorBefore() and canFollowReadonlyModifier(next.tag)) {
+            const token = parser.current_token;
             try parser.advance() orelse return null;
             is_readonly = true;
+            readonly_token = token;
         }
     }
     if (parser.at(.left_bracket) and isIndexSignatureStart(parser)) {
-        const node = try parseIndexSignature(parser, start, .{ .readonly = is_readonly }) orelse
-            return null;
+        var decorator_or_modifiers = parser.list();
+        defer decorator_or_modifiers.deinit();
+        if (readonly_token) |token| {
+            const modifier = try parser.tree.addNode(.{
+                .modifier = .{ .name = .readonly },
+            }, token.span);
+            try decorator_or_modifiers.append(modifier);
+        }
+        const prefix: ast.IndexRange = if (decorator_or_modifiers.items().len == 0)
+            .empty
+        else
+            try decorator_or_modifiers.finish();
+        const node = try parseIndexSignature(parser, start, .{
+            .decorator_or_modifiers = prefix,
+            .readonly = is_readonly,
+        }) orelse return null;
         return .{ .node = node };
     }
     return parsePropertyOrMethodSignature(parser, start, is_readonly, interface_owner);
@@ -1103,6 +1121,7 @@ fn parseCallOrConstructSignature(
 }
 
 pub const IndexSignatureModifiers = struct {
+    decorator_or_modifiers: ast.IndexRange = .empty,
     readonly: bool = false,
     static: bool = false,
 };
@@ -1141,6 +1160,7 @@ pub fn parseIndexSignature(
 
     const type_annotation = try parseTypeAnnotation(parser) orelse return null;
     return try parser.finishAt(start, type_annotation, .{ .ts_index_signature = .{
+        .decorator_or_modifiers = modifiers.decorator_or_modifiers,
         .parameters = parameters,
         .type_annotation = type_annotation,
         .readonly = modifiers.readonly,

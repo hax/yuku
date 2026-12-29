@@ -120,6 +120,85 @@ const Ctx = packed struct(u32) {
     }
 };
 
+const PrefixKind = enum { class, method, property, index_signature };
+const PrefixSlot = enum {
+    declare,
+    accessibility,
+    static,
+    abstract,
+    override,
+    readonly,
+    accessor,
+    kind,
+    async,
+};
+const prefix_slot_count = std.enums.values(PrefixSlot).len;
+
+const PrefixState = struct {
+    declare: bool = false,
+    accessibility: ast.Accessibility = .none,
+    static: bool = false,
+    abstract: bool = false,
+    override: bool = false,
+    readonly: bool = false,
+    accessor: bool = false,
+    method_kind: ast.MethodDefinitionKind = .method,
+    async: bool = false,
+};
+
+inline fn slotOfModifier(name: ast.ModifierName) PrefixSlot {
+    return switch (name) {
+        .declare => .declare,
+        .public, .private, .protected => .accessibility,
+        .static => .static,
+        .abstract => .abstract,
+        .override => .override,
+        .readonly => .readonly,
+        .accessor => .accessor,
+        .get, .set => .kind,
+        .async => .async,
+    };
+}
+
+inline fn slotAllowed(kind: PrefixKind, slot: PrefixSlot) bool {
+    return switch (kind) {
+        .class => slot == .declare or slot == .abstract,
+        .method => switch (slot) {
+            .accessibility, .static, .abstract, .override, .kind, .async => true,
+            else => false,
+        },
+        .property => switch (slot) {
+            .declare, .accessibility, .static, .abstract, .override, .readonly, .accessor => true,
+            else => false,
+        },
+        .index_signature => switch (slot) {
+            .accessibility, .static, .readonly => true,
+            else => false,
+        },
+    };
+}
+
+inline fn slotActiveName(state: PrefixState, slot: PrefixSlot) ?[]const u8 {
+    return switch (slot) {
+        .declare => if (state.declare) "declare" else null,
+        .accessibility => if (state.accessibility != .none)
+            state.accessibility.toString()
+        else
+            null,
+        .static => if (state.static) "static" else null,
+        .abstract => if (state.abstract) "abstract" else null,
+        .override => if (state.override) "override" else null,
+        .readonly => if (state.readonly) "readonly" else null,
+        .accessor => if (state.accessor) "accessor" else null,
+        .kind => switch (state.method_kind) {
+            .get => "get",
+            .set => "set",
+            else => null,
+        },
+        .async => if (state.async) "async" else null,
+    };
+}
+
 const TPrec = struct {
     const trailing: u8 = 1;
     const @"union": u8 = 2;
@@ -1016,7 +1095,22 @@ const Printer = struct {
                 self.printSignature(idx, n, .null);
             },
             .ts_index_signature => {
-                self.print(.{ .{ n.static, "static " }, .{ n.readonly, "readonly " } });
+                const items = self.tree.extra(n.decorator_or_modifiers);
+                const decorators = self.printLeadingDecorators(items);
+                var state: PrefixState = .{ .static = n.static, .readonly = n.readonly };
+                // TSIndexSignature has no accessibility flag, but its parser
+                // accepts an accessibility word. The ordered prefix remains the
+                // source of that word while static/readonly still follow flags.
+                for (items) |item| switch (self.nodeData(item)) {
+                    .modifier => |m| switch (m.name) {
+                        .public => state.accessibility = .public,
+                        .private => state.accessibility = .private,
+                        .protected => state.accessibility = .protected,
+                        else => {},
+                    },
+                    else => {},
+                };
+                self.printDecoratorOrModifiersTail(.index_signature, state, items, decorators);
                 self.print(.{ "[", n.parameters, "]", n.type_annotation, semi });
             },
             .ts_interface_declaration => {
@@ -1596,36 +1690,63 @@ const Printer = struct {
 
     fn emit_class(self: *Self, c: *const ast.Class, ctx: Ctx) void {
         const heritage: Ctx = .{ .prec = Precedence.Call, .no_instantiation = true };
-        if (!ctx.no_decorators) self.printDecorators(c.decorators, .own_line);
-        self.print(.{ .{ c.declare, "declare " }, .{ c.abstract, "abstract " }, "class" });
+        const items = self.tree.extra(c.decorator_or_modifiers);
+        var start: usize = 0;
+        // The export wrapper printed everything through its marker before
+        // calling us. Skip that exact prefix and continue after the marker.
+        if (ctx.no_decorators) {
+            for (items, 0..) |item, i| {
+                if (self.nodeData(item) == .export_marker) {
+                    start = i + 1;
+                    break;
+                }
+            }
+        }
+        const state: PrefixState = .{ .declare = c.declare, .abstract = c.abstract };
+        const leading = self.printLeadingDecorators(items[start..]);
+        self.printDecoratorOrModifiersTail(.class, state, items[start..], leading);
+        self.out.writeStr("class");
         self.print(.{ .{ " ", c.id }, c.type_parameters });
         self.print(.{.{ " extends ", at(c.super_class, heritage), c.super_type_arguments }});
         self.print(.{ .{ " implements ", c.implements }, sp, c.body });
     }
 
     fn emit_method_definition(self: *Self, m: *const ast.MethodDefinition) void {
-        const access = m.accessibility;
         const function = self.nodeData(m.value).function;
-        self.printDecorators(m.decorators, .own_line);
+        const items = self.tree.extra(m.decorator_or_modifiers);
+        const decorators = self.printLeadingDecorators(items);
         self.hoistKeyComments(m.key);
         defer self.skip_leading_of = .null;
-        self.print(.{ .{ access != .none, access.toString(), " " }, .{ m.static, "static " } });
-        self.print(.{ .{ m.abstract, "abstract " }, .{ m.override, "override " } });
-        self.printMethodKind(m.kind, function);
+        const state: PrefixState = .{
+            .static = m.static,
+            .abstract = m.abstract,
+            .override = m.override,
+            .accessibility = m.accessibility,
+            .method_kind = m.kind,
+            .async = function.async,
+        };
+        self.printDecoratorOrModifiersTail(.method, state, items, decorators);
+        if (function.generator) self.out.writeByte('*');
         self.printKey(m.key, m.computed, if (m.static) &.{"prototype"} else &.{"constructor"});
         self.print(.{.{ m.optional, "?" }});
         self.emitMethodValue(m.value);
     }
 
     fn emit_property_definition(self: *Self, p: *const ast.PropertyDefinition) void {
-        const access = p.accessibility;
-        self.printDecorators(p.decorators, .own_line);
+        const items = self.tree.extra(p.decorator_or_modifiers);
+        const decorators = self.printLeadingDecorators(items);
         self.hoistKeyComments(p.key);
         defer self.skip_leading_of = .null;
-        self.print(.{ .{ p.declare, "declare " }, .{ access != .none, access.toString(), " " } });
-        self.print(.{ .{ p.static, "static " }, .{ p.abstract, "abstract " } });
-        self.print(.{ .{ p.override, "override " }, .{ p.readonly, "readonly " } });
-        self.print(.{.{ p.accessor, "accessor " }});
+        const state: PrefixState = .{
+            .declare = p.declare,
+            .accessibility = p.accessibility,
+            .static = p.static,
+            .abstract = p.abstract,
+            .override = p.override,
+            .readonly = p.readonly,
+            .accessor = p.accessor,
+        };
+        self.printDecoratorOrModifiersTail(.property, state, items, decorators);
         if (p.definite) self.defer_trailing_of = p.key;
         const special: []const []const u8 = &.{ "constructor", "prototype" };
         self.printKey(p.key, p.computed, if (p.static) special else special[0..1]);
@@ -1634,6 +1755,12 @@ const Printer = struct {
         self.emitOwedComments();
         self.print(.{ p.type_annotation, .{ sp, "=", sp, value(p.value) }, semi });
     }
+
+    fn emit_modifier(self: *Self, m: *const ast.Modifier) void {
+        self.out.writeStr(@tagName(m.name));
+    }
+
+    fn emit_export_marker(_: *Self, _: *const ast.ExportMarker) void {}
 
     fn emit_decorator(self: *Self, d: *const ast.Decorator) void {
         const simple = self.decoratorIsSimple(d.expression);
@@ -1678,6 +1805,95 @@ const Printer = struct {
             }
         }
         self.out.map_start = carry;
+    }
+
+    fn printLeadingDecorators(self: *Self, items: []const NodeIndex) usize {
+        var count: usize = 0;
+        while (count < items.len and self.nodeData(items[count]) == .decorator) : (count += 1) {}
+        if (count > 0) self.printDecoratorList(items[0..count], .own_line);
+        return count;
+    }
+
+    /// Prints decorators and modifier words in written order. A leading run of
+    /// decorators keeps the existing list spacing; later decorators in an
+    /// erroneous mixed prefix still cannot fuse with the following token.
+    fn printDecoratorOrModifiersPrefix(self: *Self, items: []const NodeIndex) void {
+        var i = self.printLeadingDecorators(items);
+        while (i < items.len) : (i += 1) {
+            switch (self.nodeData(items[i])) {
+                .decorator => self.printDecoratorList(items[i..][0..1], .own_line),
+                .modifier => |m| self.print(.{ @tagName(m.name), " " }),
+                .export_marker => {},
+                else => unreachable,
+            }
+        }
+    }
+
+    fn modifierPrefixIsValid(self: *const Self, kind: PrefixKind, items: []const NodeIndex) bool {
+        var seen: [prefix_slot_count]bool = @splat(false);
+        for (items) |item| switch (self.nodeData(item)) {
+            .decorator => {},
+            .export_marker => if (kind != .class) return false,
+            .modifier => |m| {
+                const slot = slotOfModifier(m.name);
+                if (!slotAllowed(kind, slot)) return false;
+                const i = @backingInt(slot);
+                if (seen[i]) return false;
+                seen[i] = true;
+            },
+            else => return false,
+        };
+        return true;
+    }
+
+    fn printMissingModifiers(
+        self: *Self,
+        state: PrefixState,
+        present: *[prefix_slot_count]bool,
+        before: ?PrefixSlot,
+    ) void {
+        for (std.enums.values(PrefixSlot)) |slot| {
+            if (before) |limit| if (@backingInt(slot) >= @backingInt(limit)) break;
+            const i = @backingInt(slot);
+            if (present[i]) continue;
+            if (slotActiveName(state, slot)) |name| {
+                self.print(.{ name, " " });
+                present[i] = true;
+            }
+        }
+    }
+
+    /// For a valid prefix, existing modifier flags/enums decide which of the
+    /// allowed modifier occurrences are present and decoratorOrModifiers decides where.
+    /// A duplicate/unsupported prefix is printed verbatim as written.
+    fn printDecoratorOrModifiersTail(
+        self: *Self,
+        kind: PrefixKind,
+        state: PrefixState,
+        items: []const NodeIndex,
+        start: usize,
+    ) void {
+        const tail = items[start..];
+        if (!self.modifierPrefixIsValid(kind, items)) {
+            self.printDecoratorOrModifiersPrefix(tail);
+            return;
+        }
+        var present: [prefix_slot_count]bool = @splat(false);
+        for (tail) |item| switch (self.nodeData(item)) {
+            .modifier => |m| present[@backingInt(slotOfModifier(m.name))] = true,
+            else => {},
+        };
+        for (tail) |item| switch (self.nodeData(item)) {
+            .decorator => self.printDecoratorList(&.{item}, .own_line),
+            .modifier => |m| {
+                const slot = slotOfModifier(m.name);
+                self.printMissingModifiers(state, &present, slot);
+                if (slotActiveName(state, slot)) |name| self.print(.{ name, " " });
+            },
+            .export_marker => {},
+            else => unreachable,
+        };
+        self.printMissingModifiers(state, &present, null);
     }
 
     fn emit_import_declaration(self: *Self, d: *const ast.ImportDeclaration) void {
@@ -1726,12 +1942,16 @@ const Printer = struct {
         idx: NodeIndex,
         d: *const ast.ExportNamedDeclaration,
     ) void {
-        const hoisted = self.hoistedDecorators(d.declaration);
-        self.printDecorators(hoisted, .own_line);
+        if (self.exportMarker(d.declaration)) |marker| {
+            self.printExportClassPrefix(d.declaration, marker);
+            self.out.writeStr("export");
+            self.out.writeByte(' ');
+            return self.emitExpr(d.declaration, .{ .no_decorators = true });
+        }
         self.out.writeStr("export");
         if (d.declaration != .null) {
             self.out.writeByte(' ');
-            return self.emitExpr(d.declaration, .{ .no_decorators = hoisted.len > 0 });
+            return self.emitExpr(d.declaration, .{});
         }
         self.print(.{ .{ d.export_kind == .type, " type" }, sp, "{", inside(idx) });
         self.printBraced(self.tree.extra(d.specifiers), .null);
@@ -1741,20 +1961,36 @@ const Printer = struct {
 
     fn emit_export_default_declaration(self: *Self, d: *const ast.ExportDefaultDeclaration) void {
         const declares = self.nodeData(d.declaration).isDeclaration();
-        const hoisted: IndexRange = if (declares) self.hoistedDecorators(d.declaration) else .empty;
-        self.printDecorators(hoisted, .own_line);
+        if (declares) {
+            if (self.exportMarker(d.declaration)) |marker| {
+                self.printExportClassPrefix(d.declaration, marker);
+                self.out.writeStr("export default ");
+                return self.emitExpr(d.declaration, .{ .no_decorators = true });
+            }
+        }
         self.out.writeStr("export default ");
-        if (declares) return self.emitExpr(d.declaration, .{ .no_decorators = hoisted.len > 0 });
+        if (declares) return self.emitExpr(d.declaration, .{});
         self.out.lead = .export_default;
         self.print(.{ value(d.declaration), semi });
     }
 
-    fn hoistedDecorators(self: *const Self, declaration: NodeIndex) IndexRange {
-        if (declaration == .null or self.nodeData(declaration) != .class) return .empty;
-        const decorators = self.nodeData(declaration).class.decorators;
-        if (decorators.len == 0) return .empty;
-        const first = self.tree.span(self.tree.extra(decorators)[0]);
-        return if (first.start < self.tree.span(declaration).start) decorators else .empty;
+    fn exportMarker(self: *const Self, declaration: NodeIndex) ?usize {
+        if (declaration == .null) return null;
+        return switch (self.nodeData(declaration)) {
+            .class => |c| blk: {
+                const items = self.tree.extra(c.decorator_or_modifiers);
+                for (items, 0..) |item, i| {
+                    if (self.nodeData(item) == .export_marker) break :blk i;
+                }
+                break :blk null;
+            },
+            else => null,
+        };
+    }
+
+    fn printExportClassPrefix(self: *Self, declaration: NodeIndex, marker: usize) void {
+        const items = self.tree.extra(self.nodeData(declaration).class.decorator_or_modifiers);
+        self.printDecoratorOrModifiersPrefix(items[0..marker]);
     }
 
     fn printSpecifier(self: *Self, type_only: bool, name: NodeIndex, alias: NodeIndex) void {
@@ -2087,6 +2323,8 @@ fn isLeaf(comptime tag: NodeTag) bool {
         .template_element,
         .empty_statement,
         .jsx_text,
+        .modifier,
+        .export_marker,
         => true,
         else => false,
     };

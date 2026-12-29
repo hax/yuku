@@ -707,7 +707,19 @@ export interface ArrowFunctionExpression extends BaseNode {
 }
 
 interface ClassBase extends BaseNode {
-  decorators: Decorator[];
+  /**
+   * Every decorator and modifier word in source order. Legal modifier flags
+   * decide presence and their position comes from this array; an invalid
+   * prefix is printed as written. Reorder decorators by editing this array.
+   */
+  decoratorOrModifiers: DecoratorOrModifier[];
+  /**
+   * Leading contiguous decorators, derived from `decoratorOrModifiers`. The property and
+   * its container are read-only: use `decoratorOrModifiers` to add, remove, or reorder
+   * decorators. The decorator objects themselves are not frozen. A
+   * structuredClone materializes this view as an array snapshot.
+   */
+  readonly decorators: readonly Decorator[];
   id: BindingIdentifier | null;
   superClass: Expression | null;
   body: ClassBody;
@@ -734,7 +746,19 @@ export interface ClassBody extends BaseNode {
 }
 
 interface MethodDefinitionBase extends BaseNode {
-  decorators: Decorator[];
+  /**
+   * Every decorator and modifier word in source order. Legal modifier flags
+   * decide presence and their position comes from this array; an invalid
+   * prefix is printed as written. Reorder decorators by editing this array.
+   */
+  decoratorOrModifiers: DecoratorOrModifier[];
+  /**
+   * Leading contiguous decorators, derived from `decoratorOrModifiers`. The property and
+   * its container are read-only: use `decoratorOrModifiers` to add, remove, or reorder
+   * decorators. The decorator objects themselves are not frozen. A
+   * structuredClone materializes this view as an array snapshot.
+   */
+  readonly decorators: readonly Decorator[];
   key: PropertyKey;
   value: FunctionExpression | TSEmptyBodyFunctionExpression;
   kind: MethodDefinitionKind;
@@ -754,7 +778,19 @@ export interface TSAbstractMethodDefinition extends MethodDefinitionBase {
 }
 
 interface PropertyDefinitionBase extends BaseNode {
-  decorators: Decorator[];
+  /**
+   * Every decorator and modifier word in source order. Legal modifier flags
+   * decide presence and their position comes from this array; an invalid
+   * prefix is printed as written. Reorder decorators by editing this array.
+   */
+  decoratorOrModifiers: DecoratorOrModifier[];
+  /**
+   * Leading contiguous decorators, derived from `decoratorOrModifiers`. The property and
+   * its container are read-only: use `decoratorOrModifiers` to add, remove, or reorder
+   * decorators. The decorator objects themselves are not frozen. A
+   * structuredClone materializes this view as an array snapshot.
+   */
+  readonly decorators: readonly Decorator[];
   key: PropertyKey;
   value: Expression | null;
   computed: boolean;
@@ -788,6 +824,38 @@ export interface StaticBlock extends BaseNode {
   type: "StaticBlock";
   body: Statement[];
 }
+
+export type ModifierName =
+  | "static"
+  | "async"
+  | "get"
+  | "set"
+  | "accessor"
+  | "declare"
+  | "public"
+  | "private"
+  | "protected"
+  | "override"
+  | "readonly"
+  | "abstract";
+
+/** One modifier word written on a class or class member. */
+export interface Modifier extends BaseNode {
+  type: "Modifier";
+  name: ModifierName;
+}
+
+/** Marks where an `export` keyword appeared inside a leading class prefix. */
+export interface ExportMarker extends BaseNode {
+  type: "ExportMarker";
+}
+
+/**
+ * One entry of a class, class-member, or index-signature
+ * `decoratorOrModifiers` prefix. A class prefix also includes `ExportMarker`
+ * where `export` followed a leading decorator.
+ */
+export type DecoratorOrModifier = Decorator | Modifier | ExportMarker;
 
 export interface Decorator extends BaseNode {
   type: "Decorator";
@@ -1266,6 +1334,19 @@ export interface TSConstructSignatureDeclaration extends TSFunctionSignatureBase
 
 export interface TSIndexSignature extends BaseNode {
   type: "TSIndexSignature";
+  /**
+   * Every decorator and modifier word in source order. The existing `readonly`
+   * and `static` flags decide presence for a legal prefix; a malformed prefix
+   * is printed as written. Decorators are recorded here but remain a diagnostic
+   * on index signatures.
+   */
+  decoratorOrModifiers: DecoratorOrModifier[];
+  /**
+   * Leading contiguous decorators, derived from `decoratorOrModifiers`. The
+   * property and its container are read-only; use `decoratorOrModifiers` to
+   * change decorators. A structuredClone materializes this view as a snapshot.
+   */
+  readonly decorators: readonly Decorator[];
   parameters: BindingIdentifier[];
   typeAnnotation: TSTypeAnnotation;
   readonly: boolean;
@@ -1572,6 +1653,8 @@ export type Node =
   | TSAbstractAccessorProperty
   | StaticBlock
   | Decorator
+  | Modifier
+  | ExportMarker
   | TSEmptyBodyFunctionExpression
   | ImportSpecifier
   | ImportDefaultSpecifier
