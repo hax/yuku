@@ -491,11 +491,11 @@ fn parseModifiers(
     decorator_or_modifiers: Parser.List,
     prefix_error_reported: *bool,
 ) Error!ast.NodeIndex {
+    _ = decorator_or_modifiers;
     while (isModifier(parser.current_token.tag, parser.tree.isTs())) {
         const token = parser.current_token;
         // Consume the word once. If it turns out to be the key, build the
         // identifier from this token instead of peeking and lexing it again.
-        const start = token.span.start;
         try parser.advanceWithoutEscapeCheck() orelse return .null;
         const next = parser.current_token;
 
@@ -526,10 +526,6 @@ fn parseModifiers(
             try reportPrefixStop(parser, next, modifiers.*, prefix_error_reported);
 
         modifiers.set(token.tag);
-        const node = try parser.finish(start, .{
-            .modifier = .{ .name = modifierName(token.tag) },
-        });
-        try decorator_or_modifiers.append(node);
     }
     return .null;
 }
