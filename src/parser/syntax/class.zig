@@ -238,15 +238,40 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
     if (parser.at(.at) and
         !try parseDecoratorsInto(parser, decorator_or_modifiers, .empty)) return null;
 
-    if (try tryStaticBlock(parser, decorator_or_modifiers.items())) |block| return block;
-
     var modifiers: Modifiers = .{};
     var prefix_error_reported = false;
     var key: ast.NodeIndex = .null;
-    while (true) {
+
+    if (parser.at(.static)) {
+        const static_token = parser.current_token;
+        if ((try parser.advanceWithoutEscapeCheck()) != null) {
+            if (parser.at(.left_brace)) {
+                if (try parseStaticBlock(parser, static_token, decorator_or_modifiers.items())) |block|
+                    return block;
+                // The old tryStaticBlock returned null and parsing continued
+                // with the ordinary modifier loop.
+                key = try parseModifiers(
+                    parser,
+                    &modifiers,
+                    decorator_or_modifiers,
+                    &prefix_error_reported,
+                );
+            } else {
+                key = try parseModifiersAfterConsumed(
+                    parser,
+                    &modifiers,
+                    decorator_or_modifiers,
+                    &prefix_error_reported,
+                    static_token,
+                );
+            }
+        }
+    } else {
         key = try parseModifiers(parser, &modifiers, decorator_or_modifiers, &prefix_error_reported);
-        if (key != .null or !parser.at(.at)) break;
+    }
+    while (key == .null and parser.at(.at)) {
         if (!try parseDecoratorsInto(parser, decorator_or_modifiers, .empty)) return null;
+        key = try parseModifiers(parser, &modifiers, decorator_or_modifiers, &prefix_error_reported);
     }
 
     // A recovered prefix cannot turn a block-like continuation into another
@@ -495,55 +520,94 @@ fn parseModifiers(
         const token = parser.current_token;
         // Consume the word once. If it turns out to be the key, build the
         // identifier from this token instead of peeking and lexing it again.
-        const start = token.span.start;
         try parser.advanceWithoutEscapeCheck() orelse return .null;
-        const next = parser.current_token;
-
-        // an accessor can never be a generator, so `get *` keeps `get` as a field key
-        const accessor_before_star = next.tag == .star and
-            (token.tag == .get or token.tag == .set);
-        const may_break_line = token.tag == .static or token.tag == .get or token.tag == .set;
-        const next_is_decorator = next.tag == .at;
-        const conflicts = modifiers.conflicts(token.tag);
-        const line_ok = if (next_is_decorator)
-            !next.hasLineTerminatorBefore()
-        else
-            may_break_line or !next.hasLineTerminatorBefore();
-        const can_continue = canStartElementKey(next.tag) or next_is_decorator;
-
-        // A conflicting word followed by trivia with a line break is the old
-        // legal key + ASI member form (`static static\n...`), not a repeated
-        // modifier. The old loop likewise stopped at every conflict.
-        if (token.isEscaped() or !can_continue or accessor_before_star or !line_ok or
-            (conflicts and next.hasLineTerminatorBefore()))
-            return try literals.addIdentifierName(parser, token);
-
-        // A duplicate/conflicting modifier or a decorator after a modifier was
-        // not consumed by the old loop. It used the token as the key and failed
-        // at the following token. Report that same first failure, but retain
-        // the token as a prefix event and continue parsing the real member.
-        if (next_is_decorator or conflicts)
-            try reportPrefixStop(parser, next, modifiers.*, prefix_error_reported);
-
-        modifiers.set(token.tag);
-        const node = try parser.finish(start, .{
-            .modifier = .{ .name = modifierName(token.tag) },
-        });
-        try decorator_or_modifiers.append(node);
+        const key = try parseModifierAfterConsume(
+            parser,
+            modifiers,
+            decorator_or_modifiers,
+            prefix_error_reported,
+            token,
+        );
+        if (key != .null) return key;
     }
     return .null;
 }
 
-// runs before modifiers so a decorated static block still parses
-fn tryStaticBlock(parser: *Parser, decorators: []const ast.NodeIndex) Error!?ast.NodeIndex {
-    if (!parser.at(.static) or parser.peekAhead().tag != .left_brace) return null;
+inline fn parseModifierAfterConsume(
+    parser: *Parser,
+    modifiers: *Modifiers,
+    decorator_or_modifiers: Parser.List,
+    prefix_error_reported: *bool,
+    token: Token,
+) Error!ast.NodeIndex {
+    const next = parser.current_token;
 
+    // an accessor can never be a generator, so `get *` keeps `get` as a field key
+    const accessor_before_star = next.tag == .star and
+        (token.tag == .get or token.tag == .set);
+    const may_break_line = token.tag == .static or token.tag == .get or token.tag == .set;
+    const next_is_decorator = next.tag == .at;
+    const conflicts = modifiers.conflicts(token.tag);
+    const line_ok = if (next_is_decorator)
+        !next.hasLineTerminatorBefore()
+    else
+        may_break_line or !next.hasLineTerminatorBefore();
+    const can_continue = canStartElementKey(next.tag) or next_is_decorator;
+
+    // A conflicting word followed by trivia with a line break is the old
+    // legal key + ASI member form (`static static\n...`), not a repeated
+    // modifier. The old loop likewise stopped at every conflict.
+    if (token.isEscaped() or !can_continue or accessor_before_star or !line_ok or
+        (conflicts and next.hasLineTerminatorBefore()))
+        return try literals.addIdentifierName(parser, token);
+
+    // A duplicate/conflicting modifier or a decorator after a modifier was
+    // not consumed by the old loop. It used the token as the key and failed
+    // at the following token. Report that same first failure, but retain
+    // the token as a prefix event and continue parsing the real member.
+    if (next_is_decorator or conflicts)
+        try reportPrefixStop(parser, next, modifiers.*, prefix_error_reported);
+
+    modifiers.set(token.tag);
+    const node = try parser.finish(token.span.start, .{
+        .modifier = .{ .name = modifierName(token.tag) },
+    });
+    try decorator_or_modifiers.append(node);
+    return .null;
+}
+
+inline fn parseModifiersAfterConsumed(
+    parser: *Parser,
+    modifiers: *Modifiers,
+    decorator_or_modifiers: Parser.List,
+    prefix_error_reported: *bool,
+    token: Token,
+) Error!ast.NodeIndex {
+    const key = try parseModifierAfterConsume(
+        parser,
+        modifiers,
+        decorator_or_modifiers,
+        prefix_error_reported,
+        token,
+    );
+    if (key != .null) return key;
+    return parseModifiers(parser, modifiers, decorator_or_modifiers, prefix_error_reported);
+}
+
+// The caller consumed the leading `static` and verified that `{` follows.
+// Keep the old diagnostic order: decorator report, then the escaped keyword
+// report that `take(.static)` used to produce before reading `{`.
+fn parseStaticBlock(
+    parser: *Parser,
+    static_token: Token,
+    decorators: []const ast.NodeIndex,
+) Error!?ast.NodeIndex {
     if (decorators.len != 0) try parser.report(
         parser.tree.span(decorators[0]),
         "Decorators cannot be applied to static blocks",
         .{ .help = "Remove the decorator, or apply it to a method or field instead" },
     );
-    const start = try parser.take(.static) orelse return null;
+    try parser.reportIfEscapedKeyword(static_token);
     if (!try parser.expect(.left_brace, "Expected '{' to start the static block", null)) {
         return null;
     }
@@ -557,7 +621,7 @@ fn tryStaticBlock(parser: *Parser, decorators: []const ast.NodeIndex) Error!?ast
     if (!try parser.expect(.right_brace, "Expected '}' to close the static block", null)) {
         return null;
     }
-    return try parser.finish(start, .{ .static_block = .{ .body = body } });
+    return try parser.finish(static_token.span.start, .{ .static_block = .{ .body = body } });
 }
 
 inline fn isModifier(tag: TokenTag, is_ts: bool) bool {

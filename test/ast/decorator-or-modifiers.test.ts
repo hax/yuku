@@ -561,6 +561,15 @@ describe("decoratorOrModifiers", () => {
     expect(block.type).toBe("StaticBlock");
     expect("decoratorOrModifiers" in block).toBe(false);
 
+    const escapedBlock = parse("class C{@a st\\u0061tic {}}", { lang: "ts" });
+    expect(escapedBlock.diagnostics.map((d) => [d.message, d.start, d.end])).toEqual([
+      ["Decorators cannot be applied to static blocks", 8, 10],
+      ["Keywords cannot contain escape characters", 11, 22],
+    ]);
+    const escaped = (escapedBlock.program.body[0] as ClassDeclaration).body.body[0]!;
+    expect(escaped.type).toBe("StaticBlock");
+    expect("decoratorOrModifiers" in escaped).toBe(false);
+
     for (const source of [
       "class C{static @a {}}",
       "class C{static @a static {}}",
