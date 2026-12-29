@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       149/149 (100.00%)
+Passed:       150/150 (100.00%)
 Failed:       0
-AST mismatch: 0/149
+AST mismatch: 0/150
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -110,6 +110,15 @@ error: Decorators may not appear after 'export' or 'export default' if they also
    |
    = help: Keep the decorators on one side of 'export'
 
+
+✓ test/parser/misc/ts/class-decorator-or-modifiers-conflicts.ts
+error: Expected ';' after the class field, but found '@'
+   |
+31 | class UnsupportedIndex {
+32 |   static @a [x: string]: number;
+   |          ^
+33 | }
+   |
 
 ✓ test/parser/misc/ts/class-decorator-or-modifiers-recovery.ts
 error: Expected '(' to start the method parameters, but found ';'

@@ -1,0 +1,774 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 656,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ClassDeclaration",
+        "start": 0,
+        "end": 52,
+        "decoratorOrModifiers": [],
+        "id": {
+          "type": "Identifier",
+          "start": 6,
+          "end": 23,
+          "name": "StaticStaticField",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 24,
+          "end": 52,
+          "body": [
+            {
+              "type": "PropertyDefinition",
+              "start": 28,
+              "end": 41,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 28,
+                  "end": 34,
+                  "name": "static"
+                }
+              ],
+              "key": {
+                "type": "Identifier",
+                "start": 35,
+                "end": 41,
+                "name": "static",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": null,
+              "computed": false,
+              "static": true,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null,
+              "decorators": []
+            },
+            {
+              "type": "PropertyDefinition",
+              "start": 44,
+              "end": 50,
+              "decoratorOrModifiers": [],
+              "key": {
+                "type": "Identifier",
+                "start": 44,
+                "end": 45,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "Literal",
+                "start": 48,
+                "end": 49,
+                "value": 1,
+                "raw": "1"
+              },
+              "computed": false,
+              "static": false,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null,
+              "decorators": []
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false,
+        "decorators": []
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 54,
+        "end": 116,
+        "decoratorOrModifiers": [],
+        "id": {
+          "type": "Identifier",
+          "start": 60,
+          "end": 78,
+          "name": "StaticStaticMethod",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 79,
+          "end": 116,
+          "body": [
+            {
+              "type": "PropertyDefinition",
+              "start": 83,
+              "end": 96,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 83,
+                  "end": 89,
+                  "name": "static"
+                }
+              ],
+              "key": {
+                "type": "Identifier",
+                "start": 90,
+                "end": 96,
+                "name": "static",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": null,
+              "computed": false,
+              "static": true,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null,
+              "decorators": []
+            },
+            {
+              "type": "MethodDefinition",
+              "start": 105,
+              "end": 114,
+              "decoratorOrModifiers": [],
+              "key": {
+                "type": "Identifier",
+                "start": 105,
+                "end": 109,
+                "name": "work",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 109,
+                "end": 114,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 112,
+                  "end": 114,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null,
+              "decorators": []
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false,
+        "decorators": []
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 118,
+        "end": 184,
+        "decoratorOrModifiers": [],
+        "id": {
+          "type": "Identifier",
+          "start": 124,
+          "end": 141,
+          "name": "StaticStaticIndex",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 142,
+          "end": 184,
+          "body": [
+            {
+              "type": "PropertyDefinition",
+              "start": 146,
+              "end": 159,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 146,
+                  "end": 152,
+                  "name": "static"
+                }
+              ],
+              "key": {
+                "type": "Identifier",
+                "start": 153,
+                "end": 159,
+                "name": "static",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": null,
+              "computed": false,
+              "static": true,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null,
+              "decorators": []
+            },
+            {
+              "type": "TSIndexSignature",
+              "start": 162,
+              "end": 182,
+              "parameters": [
+                {
+                  "type": "Identifier",
+                  "start": 163,
+                  "end": 172,
+                  "name": "x",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 164,
+                    "end": 172,
+                    "typeAnnotation": {
+                      "type": "TSStringKeyword",
+                      "start": 166,
+                      "end": 172
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 173,
+                "end": 181,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 175,
+                  "end": 181
+                }
+              },
+              "readonly": false,
+              "static": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false,
+        "decorators": []
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 186,
+        "end": 243,
+        "decoratorOrModifiers": [],
+        "id": {
+          "type": "Identifier",
+          "start": 192,
+          "end": 212,
+          "name": "StaticStaticComputed",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 213,
+          "end": 243,
+          "body": [
+            {
+              "type": "PropertyDefinition",
+              "start": 217,
+              "end": 230,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 217,
+                  "end": 223,
+                  "name": "static"
+                }
+              ],
+              "key": {
+                "type": "Identifier",
+                "start": 224,
+                "end": 230,
+                "name": "static",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": null,
+              "computed": false,
+              "static": true,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null,
+              "decorators": []
+            },
+            {
+              "type": "MethodDefinition",
+              "start": 233,
+              "end": 241,
+              "decoratorOrModifiers": [],
+              "key": {
+                "type": "Identifier",
+                "start": 234,
+                "end": 235,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 236,
+                "end": 241,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 239,
+                  "end": 241,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": true,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null,
+              "decorators": []
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false,
+        "decorators": []
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 245,
+        "end": 304,
+        "decoratorOrModifiers": [],
+        "id": {
+          "type": "Identifier",
+          "start": 251,
+          "end": 273,
+          "name": "AccessorStaticConflict",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 274,
+          "end": 304,
+          "body": [
+            {
+              "type": "AccessorProperty",
+              "start": 278,
+              "end": 293,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 278,
+                  "end": 286,
+                  "name": "accessor"
+                }
+              ],
+              "key": {
+                "type": "Identifier",
+                "start": 287,
+                "end": 293,
+                "name": "static",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": null,
+              "computed": false,
+              "static": false,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null,
+              "decorators": []
+            },
+            {
+              "type": "PropertyDefinition",
+              "start": 296,
+              "end": 302,
+              "decoratorOrModifiers": [],
+              "key": {
+                "type": "Identifier",
+                "start": 296,
+                "end": 297,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "Literal",
+                "start": 300,
+                "end": 301,
+                "value": 1,
+                "raw": "1"
+              },
+              "computed": false,
+              "static": false,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null,
+              "decorators": []
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false,
+        "decorators": []
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 306,
+        "end": 362,
+        "decoratorOrModifiers": [],
+        "id": {
+          "type": "Identifier",
+          "start": 312,
+          "end": 331,
+          "name": "AccessorGetConflict",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 332,
+          "end": 362,
+          "body": [
+            {
+              "type": "AccessorProperty",
+              "start": 336,
+              "end": 348,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 336,
+                  "end": 344,
+                  "name": "accessor"
+                }
+              ],
+              "key": {
+                "type": "Identifier",
+                "start": 345,
+                "end": 348,
+                "name": "get",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": null,
+              "computed": false,
+              "static": false,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null,
+              "decorators": []
+            },
+            {
+              "type": "MethodDefinition",
+              "start": 351,
+              "end": 360,
+              "decoratorOrModifiers": [],
+              "key": {
+                "type": "Identifier",
+                "start": 351,
+                "end": 355,
+                "name": "work",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 355,
+                "end": 360,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 358,
+                  "end": 360,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null,
+              "decorators": []
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false,
+        "decorators": []
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 468,
+        "end": 525,
+        "decoratorOrModifiers": [],
+        "id": {
+          "type": "Identifier",
+          "start": 474,
+          "end": 488,
+          "name": "DecorableIndex",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 489,
+          "end": 525,
+          "body": [
+            {
+              "type": "TSIndexSignature",
+              "start": 493,
+              "end": 523,
+              "parameters": [
+                {
+                  "type": "Identifier",
+                  "start": 504,
+                  "end": 513,
+                  "name": "x",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 505,
+                    "end": 513,
+                    "typeAnnotation": {
+                      "type": "TSStringKeyword",
+                      "start": 507,
+                      "end": 513
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 514,
+                "end": 522,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 516,
+                  "end": 522
+                }
+              },
+              "readonly": false,
+              "static": true,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false,
+        "decorators": []
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 527,
+        "end": 566,
+        "decoratorOrModifiers": [],
+        "id": {
+          "type": "Identifier",
+          "start": 533,
+          "end": 547,
+          "name": "DecorableBlock",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 548,
+          "end": 566,
+          "body": [
+            {
+              "type": "StaticBlock",
+              "start": 555,
+              "end": 564,
+              "body": []
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false,
+        "decorators": []
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Block",
+      "value": "\n  ",
+      "start": 97,
+      "end": 104
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Expected ';' after the class field, but found '@'",
+      "path": null,
+      "start": 398,
+      "end": 399,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the class field, but found '@'",
+      "path": null,
+      "start": 459,
+      "end": 460,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Decorators cannot be applied to index signatures",
+      "path": null,
+      "start": 493,
+      "end": 495,
+      "labels": [],
+      "help": "Remove the decorator"
+    },
+    {
+      "severity": "error",
+      "message": "Decorators cannot be applied to static blocks",
+      "path": null,
+      "start": 552,
+      "end": 554,
+      "labels": [],
+      "help": "Remove the decorator, or apply it to a method or field instead"
+    },
+    {
+      "severity": "error",
+      "message": "Expected '(' to start the method parameters, but found '{'",
+      "path": null,
+      "start": 601,
+      "end": 602,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected '(' to start the method parameters, but found '{'",
+      "path": null,
+      "start": 651,
+      "end": 652,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

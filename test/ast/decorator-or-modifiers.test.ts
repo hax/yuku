@@ -228,6 +228,109 @@ describe("decoratorOrModifiers", () => {
     expect(labels(body[9]!)).toEqual([]);
   });
 
+  test("keeps the old key-and-ASI members when a conflicting modifier word is followed by a line break", () => {
+    const cases = [
+      {
+        source: "class C{static static\nx=1;}",
+        firstType: "PropertyDefinition",
+        firstLabels: ["static"],
+        firstStatic: true,
+        secondType: "PropertyDefinition",
+      },
+      {
+        source: "class C{static static /*\n*/ work(){}}",
+        firstType: "PropertyDefinition",
+        firstLabels: ["static"],
+        firstStatic: true,
+        secondType: "MethodDefinition",
+      },
+      {
+        source: "class C{static static\n[x:string]:number}",
+        firstType: "PropertyDefinition",
+        firstLabels: ["static"],
+        firstStatic: true,
+        secondType: "TSIndexSignature",
+      },
+      {
+        source: "class C{static static\n[x](){}}",
+        firstType: "PropertyDefinition",
+        firstLabels: ["static"],
+        firstStatic: true,
+        secondType: "MethodDefinition",
+      },
+      {
+        source: "class C{accessor static\nx=1;}",
+        firstType: "AccessorProperty",
+        firstLabels: ["accessor"],
+        firstStatic: false,
+        secondType: "PropertyDefinition",
+      },
+      {
+        source: "class C{accessor get\nwork(){}}",
+        firstType: "AccessorProperty",
+        firstLabels: ["accessor"],
+        firstStatic: false,
+        secondType: "MethodDefinition",
+      },
+    ] as const;
+    for (const item of cases) {
+      const file = parse(item.source, { lang: "ts" });
+      expect(file.diagnostics).toEqual([]);
+      const cls = file.program.body[0] as ClassDeclaration;
+      const body = cls.body.body;
+      expect(body.map((m) => m.type)).toEqual([item.firstType, item.secondType]);
+      expect(labels(body[0]!)).toEqual([...item.firstLabels]);
+      expect(labels(body[1]!)).toEqual([]);
+      expect((body[0] as { static?: boolean }).static).toBe(item.firstStatic);
+      expect((body[1] as { static?: boolean }).static ?? false).toBe(false);
+    }
+  });
+
+  test("withholds new prefix recovery from index signatures and static blocks", () => {
+    const cases = [
+      ["class C{static @a [x:string]:number}", "Expected ';' after the class field, but found '@'", 15],
+      ["class C{readonly @a [x:string]:number}", "Expected ';' after the class field, but found '@'", 17],
+      ["class C{static @a {}}", "Expected ';' after the class field, but found '@'", 15],
+      ["class C{static @a static {}}", "Expected ';' after the class field, but found '@'", 15],
+      ["class C{static @a static [x:string]:number}", "Expected ';' after the class field, but found '@'", 15],
+      ["class C{static static [x:string]:number}", "Expected ';' after the class field, but found '['", 22],
+    ] as const;
+    for (const [source, message, start] of cases) {
+      const file = parse(source, { lang: "ts" });
+      expect(file.diagnostics.map((d) => [d.message, d.start])).toEqual([[message, start]]);
+      expect(file.program.body).toEqual([]);
+    }
+
+    const decoratedIndex = parse("class C{@a static [x:string]:number}", { lang: "ts" });
+    expect(decoratedIndex.diagnostics.map((d) => d.message)).toEqual([
+      "Decorators cannot be applied to index signatures",
+    ]);
+    expect((decoratedIndex.program.body[0] as ClassDeclaration).body.body[0]!.type).toBe(
+      "TSIndexSignature",
+    );
+    const decoratedBlock = parse("class C{@a static {}}", { lang: "ts" });
+    expect(decoratedBlock.diagnostics.map((d) => d.message)).toEqual([
+      "Decorators cannot be applied to static blocks",
+    ]);
+    expect((decoratedBlock.program.body[0] as ClassDeclaration).body.body[0]!.type).toBe(
+      "StaticBlock",
+    );
+  });
+
+  test("keeps the old async failure when the next token opens a block-like context", () => {
+    const cases = [
+      ["class C{async static {}}", 21],
+      ["class C{async x {}}", 16],
+    ] as const;
+    for (const [source, start] of cases) {
+      const file = parse(source, { lang: "ts" });
+      expect(file.diagnostics.map((d) => [d.message, d.start, d.end])).toEqual([
+        ["Expected '(' to start the method parameters, but found '{'", start, start + 1],
+      ]);
+      expect(file.program.body).toEqual([]);
+    }
+  });
+
   test("describes a decorated export inside the class list while the outer wrapper prints it once", () => {
     const source = "@a @c export /*x*/ default @b @d class {}";
     const file = parse(source, { lang: "ts", sourceType: "module", attachComments: true });
@@ -385,6 +488,10 @@ describe("decoratorOrModifiers", () => {
       "class C { async async x; }",
       "class C { static static x; }",
       "class C { @a x; static\n@b m() {} readonly\nq; get\n*gen() { yield 1; } }",
+      "class C{static static\nx=1;}",
+      "class C{static static /*\n*/ work(){}}",
+      "class C{static static\n[x:string]:number}",
+      "class C{accessor static\nx=1;}",
       "class Outer { x = class Inner { @a static m() {} }; m() { class Local { @b x; } } }",
       "@a export @b class C {}",
       "@a @c export default @b @d class {}",

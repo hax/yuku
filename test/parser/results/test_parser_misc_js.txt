@@ -1,8 +1,8 @@
 test/parser/misc/js
 ===================
-Passed:       92/92 (100.00%)
+Passed:       93/93 (100.00%)
 Failed:       0
-AST mismatch: 0/92
+AST mismatch: 0/93
 
 ✓ test/parser/misc/js/accessor-line-terminator.js
 ✓ test/parser/misc/js/arrow-parameter-parenthesized-with-computed-key.js
@@ -130,6 +130,7 @@ error: A class declaration without the 'default' modifier must have a name
    = help: Add a name after 'class'
 
 
+✓ test/parser/misc/js/class-decorator-or-modifiers-conflicts.js
 ✓ test/parser/misc/js/class-extends-async-arrow-function-1.js
 error: Expected '{' to start the class body, but found '=>'
    |
