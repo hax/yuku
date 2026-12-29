@@ -1,0 +1,692 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 428,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ClassDeclaration",
+        "start": 0,
+        "end": 192,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 6,
+          "end": 16,
+          "name": "Boundaries",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 17,
+          "end": 192,
+          "body": [
+            {
+              "type": "PropertyDefinition",
+              "start": 21,
+              "end": 50,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 36,
+                "end": 44,
+                "name": "computed",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "Literal",
+                "start": 48,
+                "end": 49,
+                "value": 1,
+                "raw": "1"
+              },
+              "computed": true,
+              "static": true,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": "public"
+            },
+            {
+              "type": "MethodDefinition",
+              "start": 53,
+              "end": 75,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 61,
+                "end": 69,
+                "name": "computed",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 70,
+                "end": 75,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 73,
+                  "end": 75,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": true,
+              "static": true,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            },
+            {
+              "type": "MethodDefinition",
+              "start": 78,
+              "end": 108,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 83,
+                "end": 91,
+                "name": "computed",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 92,
+                "end": 108,
+                "id": null,
+                "generator": false,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 95,
+                  "end": 108,
+                  "body": [
+                    {
+                      "type": "ReturnStatement",
+                      "start": 97,
+                      "end": 106,
+                      "argument": {
+                        "type": "Literal",
+                        "start": 104,
+                        "end": 105,
+                        "value": 1,
+                        "raw": "1"
+                      }
+                    }
+                  ]
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "get",
+              "computed": true,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            },
+            {
+              "type": "StaticBlock",
+              "start": 111,
+              "end": 120,
+              "body": []
+            },
+            {
+              "type": "StaticBlock",
+              "start": 123,
+              "end": 151,
+              "body": []
+            },
+            {
+              "type": "PropertyDefinition",
+              "start": 154,
+              "end": 172,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 163,
+                "end": 171,
+                "name": "nextLine",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": null,
+              "computed": false,
+              "static": true,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null
+            },
+            {
+              "type": "PropertyDefinition",
+              "start": 175,
+              "end": 178,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 175,
+                "end": 178,
+                "name": "get",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": null,
+              "computed": false,
+              "static": false,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null
+            },
+            {
+              "type": "MethodDefinition",
+              "start": 181,
+              "end": 190,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 182,
+                "end": 185,
+                "name": "gen",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 185,
+                "end": 190,
+                "id": null,
+                "generator": true,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 188,
+                  "end": 190,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": false,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 241,
+        "end": 247,
+        "expression": {
+          "type": "Identifier",
+          "start": 241,
+          "end": 247,
+          "name": "public",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 248,
+        "end": 255,
+        "expression": {
+          "type": "Identifier",
+          "start": 248,
+          "end": 255,
+          "name": "private",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 256,
+        "end": 262,
+        "expression": {
+          "type": "Identifier",
+          "start": 256,
+          "end": 261,
+          "name": "field",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 265,
+        "end": 273,
+        "expression": {
+          "type": "Identifier",
+          "start": 265,
+          "end": 273,
+          "name": "accessor",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 274,
+        "end": 280,
+        "expression": {
+          "type": "Identifier",
+          "start": 274,
+          "end": 280,
+          "name": "static",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 281,
+        "end": 287,
+        "expression": {
+          "type": "Identifier",
+          "start": 281,
+          "end": 286,
+          "name": "field",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 290,
+        "end": 300,
+        "expression": {
+          "type": "BinaryExpression",
+          "start": 290,
+          "end": 300,
+          "left": {
+            "type": "Identifier",
+            "start": 290,
+            "end": 293,
+            "name": "get",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "right": {
+            "type": "CallExpression",
+            "start": 295,
+            "end": 300,
+            "callee": {
+              "type": "Identifier",
+              "start": 295,
+              "end": 298,
+              "name": "gen",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "arguments": [],
+            "optional": false,
+            "typeArguments": null
+          },
+          "operator": "*"
+        },
+        "directive": null
+      },
+      {
+        "type": "BlockStatement",
+        "start": 301,
+        "end": 303,
+        "body": []
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 306,
+        "end": 321,
+        "expression": {
+          "type": "BinaryExpression",
+          "start": 306,
+          "end": 321,
+          "left": {
+            "type": "Identifier",
+            "start": 306,
+            "end": 309,
+            "name": "set",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "right": {
+            "type": "CallExpression",
+            "start": 311,
+            "end": 321,
+            "callee": {
+              "type": "Identifier",
+              "start": 311,
+              "end": 314,
+              "name": "gen",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "arguments": [
+              {
+                "type": "Identifier",
+                "start": 315,
+                "end": 320,
+                "name": "value",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              }
+            ],
+            "optional": false,
+            "typeArguments": null
+          },
+          "operator": "*"
+        },
+        "directive": null
+      },
+      {
+        "type": "BlockStatement",
+        "start": 322,
+        "end": 324,
+        "body": []
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 327,
+        "end": 338,
+        "expression": {
+          "type": "Identifier",
+          "start": 327,
+          "end": 338,
+          "name": "static",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 339,
+        "end": 351,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 339,
+          "end": 350,
+          "left": {
+            "type": "Identifier",
+            "start": 339,
+            "end": 346,
+            "name": "escaped",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "right": {
+            "type": "Literal",
+            "start": 349,
+            "end": 350,
+            "value": 1,
+            "raw": "1"
+          },
+          "operator": "="
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 354,
+        "end": 360,
+        "expression": {
+          "type": "Identifier",
+          "start": 354,
+          "end": 360,
+          "name": "public",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "directive": null
+      },
+      {
+        "type": "ExpressionStatement",
+        "start": 363,
+        "end": 377,
+        "expression": {
+          "type": "AssignmentExpression",
+          "start": 363,
+          "end": 376,
+          "left": {
+            "type": "Identifier",
+            "start": 363,
+            "end": 372,
+            "name": "lineBreak",
+            "decorators": [],
+            "optional": false,
+            "typeAnnotation": null
+          },
+          "right": {
+            "type": "Literal",
+            "start": 375,
+            "end": 376,
+            "value": 2,
+            "raw": "2"
+          },
+          "operator": "="
+        },
+        "directive": null
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 381,
+        "end": 427,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 387,
+          "end": 399,
+          "name": "LexicalError",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 400,
+          "end": 427,
+          "body": [
+            {
+              "type": "PropertyDefinition",
+              "start": 404,
+              "end": 410,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 404,
+                "end": 410,
+                "name": "static",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": null,
+              "computed": false,
+              "static": false,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Block",
+      "value": " before block ",
+      "start": 130,
+      "end": 148
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Expected ';' after the class field, but found 'field'",
+      "path": null,
+      "start": 232,
+      "end": 237,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'private'",
+      "path": null,
+      "start": 248,
+      "end": 255,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'field'",
+      "path": null,
+      "start": 256,
+      "end": 261,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'static'",
+      "path": null,
+      "start": 274,
+      "end": 280,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'field'",
+      "path": null,
+      "start": 281,
+      "end": 286,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found '{'",
+      "path": null,
+      "start": 301,
+      "end": 302,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found '{'",
+      "path": null,
+      "start": 322,
+      "end": 323,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the statement, but found 'escaped'",
+      "path": null,
+      "start": 339,
+      "end": 346,
+      "labels": [],
+      "help": "Add ';' or a line break before it"
+    },
+    {
+      "severity": "error",
+      "message": "Expected an expression, but found '}'",
+      "path": null,
+      "start": 378,
+      "end": 379,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Unterminated string literal",
+      "path": null,
+      "start": 425,
+      "end": 426,
+      "labels": [],
+      "help": "Add a closing quote to end the string"
+    }
+  ]
+}

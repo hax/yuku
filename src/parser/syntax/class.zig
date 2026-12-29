@@ -345,7 +345,10 @@ const Modifiers = struct {
 fn parseModifiers(parser: *Parser, modifiers: *Modifiers) Error!ast.NodeIndex {
     while (isModifier(parser.current_token.tag, parser.tree.isTs())) {
         const token = parser.current_token;
-        const next = parser.peekAhead();
+        // Consume the word once. If it turns out to be the key, build the
+        // identifier from this token instead of peeking and lexing it again.
+        try parser.advanceWithoutEscapeCheck() orelse return .null;
+        const next = parser.current_token;
 
         // an accessor can never be a generator, so `get *` keeps `get` as a field key
         const accessor_before_star = next.tag == .star and
@@ -358,9 +361,8 @@ fn parseModifiers(parser: *Parser, modifiers: *Modifiers) Error!ast.NodeIndex {
             !accessor_before_star and
             (may_break_line or !next.hasLineTerminatorBefore()) and
             !modifiers.conflicts(token.tag);
-        if (!is_modifier) return try literals.parseIdentifierName(parser) orelse .null;
+        if (!is_modifier) return try literals.addIdentifierName(parser, token);
 
-        try parser.advance() orelse return .null;
         modifiers.set(token.tag);
     }
     return .null;

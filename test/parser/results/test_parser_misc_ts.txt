@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       146/146 (100.00%)
+Passed:       147/147 (100.00%)
 Failed:       0
-AST mismatch: 0/146
+AST mismatch: 0/147
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -100,6 +100,15 @@ error: 'declare' modifier can only appear on a property declaration
    |
    = help: Remove 'declare'
 
+
+✓ test/parser/misc/ts/class-modifier-key-boundaries.ts
+error: Expected ';' after the class field, but found 'field'
+   |
+13 | class KeyBoundaries {
+14 |   static static field;
+   |                 ^^^^^
+15 |   public private field;
+   |
 
 ✓ test/parser/misc/ts/class-readonly-modifier.ts
 error: 'readonly' modifier can only appear on a property declaration or index signature
