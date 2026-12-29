@@ -44,14 +44,14 @@ pub fn parseFunction(
     parser: *Parser,
     options: ParseFunctionOptions,
     start_from_param: ?u32,
-    direct_program: bool,
+    comptime direct_program: bool,
 ) Error!?ast.NodeIndex {
     std.debug.assert(start_from_param != null or parser.at(.function));
 
-    const eof_body_baseline: ?EofBodyBaseline = if (direct_program) .{
+    const eof_body_baseline: EofBodyBaseline = if (comptime direct_program) .{
         .diagnostics_len = parser.diagnostics.items.len,
         .cover_init_names = parser.state.cover_init_names,
-    } else null;
+    } else undefined;
 
     const start = start_from_param orelse parser.current_token.span.start;
     if (!try parser.expect(.function, "Expected 'function'", null)) return null;
@@ -111,10 +111,11 @@ pub fn parseFunction(
     const presence: BodyPresence = if (!is_ts or is_function_expression) .required else .optional;
     var body: ast.NodeIndex = .null;
     if (!is_ambient_declaration) {
-        body = if (eof_body_baseline) |baseline|
-            try parseDirectFunctionBody(parser, presence, baseline) orelse .null
-        else
-            try parseFunctionBody(parser, presence) orelse .null;
+        if (comptime direct_program) {
+            body = try parseDirectFunctionBody(parser, presence, eof_body_baseline) orelse .null;
+        } else {
+            body = try parseFunctionBody(parser, presence) orelse .null;
+        }
     }
 
     const end = if (body != .null)
