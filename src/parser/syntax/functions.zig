@@ -16,6 +16,22 @@ const ParseFunctionOptions = struct {
     is_declare: bool = false,
     // `export default function` may omit the name yet stays a declaration
     is_default_export: bool = false,
+    direct_program: bool = false,
+};
+
+const EofBodyBaseline = struct {
+    diagnostics_len: usize,
+    cover_init_names: u32,
+};
+
+const FunctionBodyOutcome = union(enum) {
+    closed: ast.NodeIndex,
+    missing_closing_brace: struct {
+        body: ast.IndexRange,
+        start: u32,
+        end: u32,
+    },
+    failed,
 };
 
 pub fn parseFunction(
@@ -24,6 +40,11 @@ pub fn parseFunction(
     start_from_param: ?u32,
 ) Error!?ast.NodeIndex {
     std.debug.assert(start_from_param != null or parser.at(.function));
+
+    const eof_body_baseline: ?EofBodyBaseline = if (options.direct_program) .{
+        .diagnostics_len = parser.diagnostics.items.len,
+        .cover_init_names = parser.state.cover_init_names,
+    } else null;
 
     const start = start_from_param orelse parser.current_token.span.start;
     if (!try parser.expect(.function, "Expected 'function'", null)) return null;
@@ -81,10 +102,26 @@ pub fn parseFunction(
     }
 
     const presence: BodyPresence = if (!is_ts or is_function_expression) .required else .optional;
-    const body: ast.NodeIndex = if (is_ambient_declaration)
-        .null
-    else
-        try parseFunctionBody(parser, presence) orelse .null;
+    var body: ast.NodeIndex = .null;
+    if (!is_ambient_declaration) {
+        switch (try parseFunctionBodyOutcome(parser, presence)) {
+            .closed => |body_index| body = body_index,
+            .missing_closing_brace => |partial| {
+                if (eof_body_baseline) |baseline| {
+                    if (parser.at(.eof) and
+                        parser.diagnostics.items.len == baseline.diagnostics_len + 1 and
+                        parser.state.cover_init_names == baseline.cover_init_names)
+                    {
+                        body = try parser.tree.addNode(
+                            .{ .function_body = .{ .body = partial.body } },
+                            .{ .start = partial.start, .end = partial.end },
+                        );
+                    }
+                }
+            },
+            .failed => {},
+        }
+    }
 
     const end = if (body != .null)
         parser.tree.span(body).end
@@ -115,17 +152,24 @@ pub const BodyPresence = enum { required, optional };
 
 // `.null` when an optional body is absent
 pub inline fn parseFunctionBody(parser: *Parser, presence: BodyPresence) Error!?ast.NodeIndex {
+    return switch (try parseFunctionBodyOutcome(parser, presence)) {
+        .closed => |body| body,
+        else => null,
+    };
+}
+
+inline fn parseFunctionBodyOutcome(parser: *Parser, presence: BodyPresence) Error!FunctionBodyOutcome {
     if (comptime dialect.has(.function_body)) {
-        if (try parseDialectFunctionBody(parser)) |body| return body;
+        if (try parseDialectFunctionBody(parser)) |body| return .{ .closed = body };
     }
-    if (presence == .optional and !parser.at(.left_brace)) return .null;
+    if (presence == .optional and !parser.at(.left_brace)) return .failed;
     return parseBlockFunctionBody(parser);
 }
 
-fn parseBlockFunctionBody(parser: *Parser) Error!?ast.NodeIndex {
+fn parseBlockFunctionBody(parser: *Parser) Error!FunctionBodyOutcome {
     const start = parser.current_token.span.start;
     if (!try parser.expect(.left_brace, "Expected '{' to start the function body", null)) {
-        return null;
+        return .failed;
     }
 
     const saved_return = parser.context.@"return";
@@ -137,8 +181,15 @@ fn parseBlockFunctionBody(parser: *Parser) Error!?ast.NodeIndex {
         .right_brace,
         "Expected '}' to close the function body",
         "Check that every '{' in the function has a matching '}'",
-    )) return null;
-    return try parser.finish(start, .{ .function_body = .{ .body = body } });
+    )) {
+        if (parser.at(.eof)) return .{ .missing_closing_brace = .{
+            .body = body,
+            .start = start,
+            .end = parser.prev_token_end,
+        } };
+        return .failed;
+    }
+    return .{ .closed = try parser.finish(start, .{ .function_body = .{ .body = body } }) };
 }
 
 pub fn parseFormalParameters(

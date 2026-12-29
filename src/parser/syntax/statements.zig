@@ -50,7 +50,7 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
             parseExpressionStatement(parser)
         else
             variables.parseVariableDeclaration(parser, .{}, null),
-        .function => functions.parseFunction(parser, .{}, null),
+        .function => functions.parseFunction(parser, .{ .direct_program = body == .program }, null),
         .class => class.parseClass(parser, .{}, null),
         .type, .interface, .@"enum", .namespace, .module, .global, .declare, .abstract => {
             if (ts_decl.isStartOfTsDeclaration(parser)) return ts_decl.parseTsDeclaration(parser);
