@@ -77,6 +77,12 @@ pub const Ctx = struct {
             self.node_scopes[@backingInt(index)] = self.scope.current;
             self.node_parents[@backingInt(index)] = parent;
         }
+        // A decorator on an index signature is still a value expression. Its
+        // enclosing signature only marks the parameter and result type as type
+        // context; the signature retains its own type context for those fields.
+        const index_signature_decorator = tag == .decorator and parent != .null and
+            self.tree.data(parent) == .ts_index_signature;
+        if (index_signature_decorator) self.type_position_depth -= 1;
         if (data.isTypeContext()) self.type_position_depth += 1;
 
         const path = self.path.items[0..self.path.len];
@@ -111,9 +117,13 @@ pub const Ctx = struct {
         index: ast.NodeIndex,
         data: ast.NodeData,
     ) void {
+        const parent = self.path.parent() orelse .null;
+        const index_signature_decorator = tag == .decorator and parent != .null and
+            self.tree.data(parent) == .ts_index_signature;
         self.symbols.exit(tag);
         self.scope.exit(tag, index);
         if (data.isTypeContext()) self.type_position_depth -= 1;
+        if (index_signature_decorator) self.type_position_depth += 1;
         self.path.pop();
     }
 };

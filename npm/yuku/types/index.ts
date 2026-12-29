@@ -851,8 +851,9 @@ export interface ExportMarker extends BaseNode {
 }
 
 /**
- * One entry of a class or class-member `decoratorOrModifiers` prefix. A class
- * prefix also includes `ExportMarker` where `export` followed a leading decorator.
+ * One entry of a class, class-member, or index-signature
+ * `decoratorOrModifiers` prefix. A class prefix also includes `ExportMarker`
+ * where `export` followed a leading decorator.
  */
 export type DecoratorOrModifier = Decorator | Modifier | ExportMarker;
 
@@ -1333,6 +1334,19 @@ export interface TSConstructSignatureDeclaration extends TSFunctionSignatureBase
 
 export interface TSIndexSignature extends BaseNode {
   type: "TSIndexSignature";
+  /**
+   * Every decorator and modifier word in source order. The existing `readonly`
+   * and `static` flags decide presence for a legal prefix; a malformed prefix
+   * is printed as written. Decorators are recorded here but remain a diagnostic
+   * on index signatures.
+   */
+  decoratorOrModifiers: DecoratorOrModifier[];
+  /**
+   * Leading contiguous decorators, derived from `decoratorOrModifiers`. The
+   * property and its container are read-only; use `decoratorOrModifiers` to
+   * change decorators. A structuredClone materializes this view as a snapshot.
+   */
+  readonly decorators: readonly Decorator[];
   parameters: BindingIdentifier[];
   typeAnnotation: TSTypeAnnotation;
   readonly: boolean;

@@ -450,7 +450,7 @@ const CHILD_SLOTS = [
   [0, 1, 0, 2, 0, 3, 0, 4],
   [0, 1, 0, 2, 0, 3],
   [0, 1, 0, 2, 0, 3],
-  [1, 1, 0, 3],
+  [1, 1, 1, 3, 0, 5],
   [0, 1, 0, 2, 0, 3],
   [0, 1, 0, 2, 1, 3, 0, 5],
   [1, 1],
@@ -872,7 +872,19 @@ function _decodeTSMethodSignature(decoder, i, b, flags, start, end) { const { _u
   returnType: f4 !== NULL ? node(f4) : null, accessibility: null, readonly: false, static: false }; }
 function _decodeTSCallSignatureDeclaration(decoder, i, b, flags, start, end) { const { _u32, fnParams, node } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2], f3 = _u32[b + 3]; return { type: "TSCallSignatureDeclaration", start, end, typeParameters: f1 !== NULL ? node(f1) : null, params: f2 !== NULL ? fnParams(f2) : [], returnType: f3 !== NULL ? node(f3) : null }; }
 function _decodeTSConstructSignatureDeclaration(decoder, i, b, flags, start, end) { const { _u32, fnParams, node } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2], f3 = _u32[b + 3]; return { type: "TSConstructSignatureDeclaration", start, end, typeParameters: f1 !== NULL ? node(f1) : null, params: f2 !== NULL ? fnParams(f2) : [], returnType: f3 !== NULL ? node(f3) : null }; }
-function _decodeTSIndexSignature(decoder, i, b, flags, start, end) { const { _isTs, _u32, node, nodeArr } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2], f3 = _u32[b + 3]; return _isTs ? { type: "TSIndexSignature", start, end, parameters: nodeArr(f1, f2), typeAnnotation: f3 !== NULL ? node(f3) : null, readonly: !!(flags & 1), static: !!(flags & 2), accessibility: null } : { type: "TSIndexSignature", start, end, parameters: nodeArr(f1, f2), typeAnnotation: f3 !== NULL ? node(f3) : null, readonly: !!(flags & 1) }; }
+function _decodeTSIndexSignature(decoder, i, b, flags, start, end) { const { _isTs, _u32, node, nodeArr } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2], f3 = _u32[b + 3], f4 = _u32[b + 4], f5 = _u32[b + 5]; const r = _isTs
+  ? { type: "TSIndexSignature", start, end, decoratorOrModifiers: nodeArr(f1, f2),
+      parameters: nodeArr(f3, f4), typeAnnotation: f5 !== NULL ? node(f5) : null, readonly: !!(flags & 1),
+      static: !!(flags & 2), accessibility: null }
+  : { type: "TSIndexSignature", start, end, decoratorOrModifiers: nodeArr(f1, f2),
+      parameters: nodeArr(f3, f4), typeAnnotation: f5 !== NULL ? node(f5) : null, readonly: !!(flags & 1) };
+Object.defineProperty(r, "decorators", { enumerable: true, configurable: true, get() {
+  const a = this.decoratorOrModifiers;
+  let n = 0;
+  while (n < a.length && a[n].type === "Decorator") n++;
+  return a.slice(0, n);
+}});
+return r; }
 function _decodeTSTypeAliasDeclaration(decoder, i, b, flags, start, end) { const { _u32, node } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2], f3 = _u32[b + 3]; return { type: "TSTypeAliasDeclaration", start, end, id: f1 !== NULL ? node(f1) : null, typeParameters: f2 !== NULL ? node(f2) : null, typeAnnotation: f3 !== NULL ? node(f3) : null, declare: !!(flags & 1) }; }
 function _decodeTSInterfaceDeclaration(decoder, i, b, flags, start, end) { const { _u32, node, nodeArr } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2], f3 = _u32[b + 3], f4 = _u32[b + 4], f5 = _u32[b + 5]; return { type: "TSInterfaceDeclaration", start, end, id: f1 !== NULL ? node(f1) : null, typeParameters: f2 !== NULL ? node(f2) : null, extends: nodeArr(f3, f4), body: f5 !== NULL ? node(f5) : null, declare: !!(flags & 1) }; }
 function _decodeTSInterfaceBody(decoder, i, b, flags, start, end) { const { _u32, nodeArr } = decoder; const f1 = _u32[b + 1], f2 = _u32[b + 2]; return { type: "TSInterfaceBody", start, end, body: nodeArr(f1, f2) }; }

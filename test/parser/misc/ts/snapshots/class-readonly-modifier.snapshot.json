@@ -123,6 +123,14 @@
               "type": "TSIndexSignature",
               "start": 81,
               "end": 113,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 81,
+                  "end": 89,
+                  "name": "readonly"
+                }
+              ],
               "parameters": [
                 {
                   "type": "Identifier",
@@ -155,7 +163,8 @@
               },
               "readonly": true,
               "static": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },

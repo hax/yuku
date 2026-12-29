@@ -2740,16 +2740,18 @@ function _TSConstructSignatureDeclaration(n, ctx, d) {
   return i;
 }
 function _TSIndexSignature(n, ctx, d) {
-  const f0 = _listOf(n.parameters, "Identifier", _BindingIdentifier, BINDING, -1, n, "parameters", d), l0 = _last;
-  const v1 = n.typeAnnotation;
-  const f1 = v1 == null ? _missing(n, "typeAnnotation")
-    : (v1.type === "TSTypeAnnotation") ? _TSTypeAnnotation(v1, ANY, d) : _foreign(n, "typeAnnotation", v1, d);
+  const f0 = _list(n.decoratorOrModifiers, ANY, -1, MASK_26_172_173, n, "decoratorOrModifiers", d), l0 = _last;
+  const f1 = _listOf(n.parameters, "Identifier", _BindingIdentifier, BINDING, -1, n, "parameters", d), l1 = _last;
+  const v2 = n.typeAnnotation;
+  const f2 = v2 == null ? _missing(n, "typeAnnotation")
+    : (v2.type === "TSTypeAnnotation") ? _TSTypeAnnotation(v2, ANY, d) : _foreign(n, "typeAnnotation", v2, d);
   const i = _count++, b = i * WORDS;
   if (b === _u32.length) _u32 = _grow(_u32, b + WORDS);
   const u = _u32;
   u[b] = 133 | ((n.readonly === true) << 16) | ((n.static === true) << 17);
   u[b + 1] = f0; u[b + 2] = l0;
-  u[b + 3] = f1;
+  u[b + 3] = f1; u[b + 4] = l1;
+  u[b + 5] = f2;
   const start = n.start, end = n.end;
   if (start >= 0 && end >= start) { u[b + 10] = start; u[b + 11] = end; }
   else { u[b + 10] = 0; u[b + 11] = 0; }

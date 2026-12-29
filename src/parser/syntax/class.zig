@@ -208,11 +208,6 @@ fn parseClassBody(parser: *Parser) Error!?ast.NodeIndex {
 }
 
 fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
-    return parseClassElementWithPrefixMode(parser, false);
-}
-
-fn parseClassElementWithPrefixMode(parser: *Parser, legacy_prefix: bool) Error!?ast.NodeIndex {
-    const fallback = parser.checkpoint();
     const is_ts = parser.tree.isTs();
     const start = parser.current_token.span.start;
     const initial_decorators: ast.IndexRange = if (parser.at(.at))
@@ -230,34 +225,26 @@ fn parseClassElementWithPrefixMode(parser: *Parser, legacy_prefix: bool) Error!?
     var prefix_error_reported = false;
     var key: ast.NodeIndex = .null;
     while (true) {
-        key = try parseModifiers(
-            parser,
-            &modifiers,
-            decorator_or_modifiers,
-            &prefix_error_reported,
-            legacy_prefix,
-        );
-        if (key != .null or legacy_prefix or !parser.at(.at)) break;
+        key = try parseModifiers(parser, &modifiers, decorator_or_modifiers, &prefix_error_reported);
+        if (key != .null or !parser.at(.at)) break;
         const extra_decorators = try parseDecorators(parser, .empty) orelse return null;
         for (parser.tree.extra(extra_decorators)) |decorator| try decorator_or_modifiers.append(decorator);
     }
 
-    // A new-recovery prefix may land on owners that cannot carry it: an index
-    // signature or a static block. Replay this element with the old rules
-    // instead of reinterpreting it for an owner whose shape cannot hold it.
-    if (!legacy_prefix and
-        ((parser.at(.left_brace) and (prefix_error_reported or modifiers.async)) or
-            (prefix_error_reported and key == .null and parser.at(.left_bracket) and
-                ts.isIndexSignatureStart(parser))))
-    {
-        parser.rewind(fallback);
-        return parseClassElementWithPrefixMode(parser, true);
-    }
+    // A recovered prefix cannot turn a block-like continuation into another
+    // owner. The prefix path already reported the parent first diagnostic;
+    // stop here without parsing the token as a key or a static block.
+    if (prefix_error_reported and parser.at(.left_brace)) return null;
 
     if (key == .null) modifiers.generator = try parser.eat(.star) orelse return null;
 
+    const prefix: ast.IndexRange = if (decorator_or_modifiers.items().len == 0)
+        .empty
+    else
+        try decorator_or_modifiers.finish();
+
     if (key == .null and is_ts and parser.at(.left_bracket) and ts.isIndexSignatureStart(parser)) {
-        return parseIndexSignatureElement(parser, start, initial_decorators, modifiers);
+        return parseIndexSignatureElement(parser, start, prefix, modifiers);
     }
 
     var computed = false;
@@ -265,11 +252,6 @@ fn parseClassElementWithPrefixMode(parser: *Parser, legacy_prefix: bool) Error!?
         const key_result = try object.parsePropertyKey(parser, .class) orelse return null;
         key = key_result.node;
         computed = key_result.computed;
-    }
-
-    if (!legacy_prefix and modifiers.async and parser.at(.left_brace)) {
-        parser.rewind(fallback);
-        return parseClassElementWithPrefixMode(parser, true);
     }
 
     if (is_ts) switch (parser.current_token.tag) {
@@ -284,12 +266,9 @@ fn parseClassElementWithPrefixMode(parser: *Parser, legacy_prefix: bool) Error!?
         else => {},
     };
 
-    if (!computed) try detectConstructor(parser, key, &modifiers);
+    if (prefix_error_reported and parser.at(.left_brace)) return null;
 
-    const prefix: ast.IndexRange = if (decorator_or_modifiers.items().len == 0)
-        .empty
-    else
-        try decorator_or_modifiers.finish();
+    if (!computed) try detectConstructor(parser, key, &modifiers);
 
     if (parser.at(.left_paren) or (is_ts and parser.at(.less_than))) {
         if (modifiers.accessor) return parser.fail(
@@ -305,10 +284,18 @@ fn parseClassElementWithPrefixMode(parser: *Parser, legacy_prefix: bool) Error!?
         return parseMethodDefinition(parser, start, prefix, key, computed, modifiers);
     }
 
-    if (modifiers.generator or (legacy_prefix and modifiers.async)) {
+    if (modifiers.generator) {
         return parser.failExpected("Expected '(' to start the method parameters", .{});
     }
     if (modifiers.async) {
+        if (parser.at(.left_brace)) {
+            // The key is already parsed. Parent failed this field at the token
+            // now in hand; keep that single failure without reading the key again.
+            if (!prefix_error_reported) {
+                try parser.reportExpected("Expected '(' to start the method parameters", .{});
+            }
+            return null;
+        }
         if (!prefix_error_reported) {
             try parser.reportExpected("Expected '(' to start the method parameters", .{});
             prefix_error_reported = true;
@@ -328,14 +315,18 @@ fn parseClassElementWithPrefixMode(parser: *Parser, legacy_prefix: bool) Error!?
 fn parseIndexSignatureElement(
     parser: *Parser,
     start: u32,
-    decorators: ast.IndexRange,
+    decorator_or_modifiers: ast.IndexRange,
     modifiers: Modifiers,
 ) Error!?ast.NodeIndex {
-    if (decorators.len != 0) try parser.report(
-        parser.tree.span(parser.tree.extra(decorators)[0]),
-        "Decorators cannot be applied to index signatures",
-        .{ .help = "Remove the decorator" },
-    );
+    for (parser.tree.extra(decorator_or_modifiers)) |item| {
+        if (parser.tree.data(item) != .decorator) continue;
+        try parser.report(
+            parser.tree.span(item),
+            "Decorators cannot be applied to index signatures",
+            .{ .help = "Remove the decorator" },
+        );
+        break;
+    }
 
     if (modifiers.async or modifiers.generator or modifiers.accessor or
         modifiers.kind != .method or modifiers.declare or modifiers.abstract or modifiers.override)
@@ -348,6 +339,7 @@ fn parseIndexSignatureElement(
     }
 
     const node = try ts.parseIndexSignature(parser, start, .{
+        .decorator_or_modifiers = decorator_or_modifiers,
         .readonly = modifiers.readonly,
         .static = modifiers.static,
     }) orelse return null;
@@ -472,7 +464,6 @@ fn parseModifiers(
     modifiers: *Modifiers,
     decorator_or_modifiers: Parser.List,
     prefix_error_reported: *bool,
-    legacy_prefix: bool,
 ) Error!ast.NodeIndex {
     while (isModifier(parser.current_token.tag, parser.tree.isTs())) {
         const token = parser.current_token;
@@ -482,7 +473,7 @@ fn parseModifiers(
         const accessor_before_star = next.tag == .star and
             (token.tag == .get or token.tag == .set);
         const may_break_line = token.tag == .static or token.tag == .get or token.tag == .set;
-        const next_is_decorator = !legacy_prefix and next.tag == .at;
+        const next_is_decorator = next.tag == .at;
         const conflicts = modifiers.conflicts(token.tag);
         const line_ok = if (next_is_decorator)
             !next.hasLineTerminatorBefore()
@@ -494,14 +485,14 @@ fn parseModifiers(
         // legal key + ASI member form (`static static\n...`), not a repeated
         // modifier. The old loop likewise stopped at every conflict.
         if (token.isEscaped() or !can_continue or accessor_before_star or !line_ok or
-            (conflicts and (legacy_prefix or next.hasLineTerminatorBefore())))
+            (conflicts and next.hasLineTerminatorBefore()))
             return try literals.parseIdentifierName(parser) orelse .null;
 
         // A duplicate/conflicting modifier or a decorator after a modifier was
         // not consumed by the old loop. It used the token as the key and failed
         // at the following token. Report that same first failure, but retain
         // the token as a prefix event and continue parsing the real member.
-        if (!legacy_prefix and (next_is_decorator or conflicts))
+        if (next_is_decorator or conflicts)
             try reportPrefixStop(parser, next, modifiers.*, prefix_error_reported);
 
         const start = token.span.start;

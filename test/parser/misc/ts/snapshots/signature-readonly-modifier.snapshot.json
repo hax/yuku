@@ -59,6 +59,14 @@
               "type": "TSIndexSignature",
               "start": 49,
               "end": 81,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 49,
+                  "end": 57,
+                  "name": "readonly"
+                }
+              ],
               "parameters": [
                 {
                   "type": "Identifier",
@@ -91,7 +99,8 @@
               },
               "readonly": true,
               "static": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -408,6 +417,14 @@
               "type": "TSIndexSignature",
               "start": 320,
               "end": 352,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 320,
+                  "end": 328,
+                  "name": "readonly"
+                }
+              ],
               "parameters": [
                 {
                   "type": "Identifier",
@@ -440,7 +457,8 @@
               },
               "readonly": true,
               "static": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },

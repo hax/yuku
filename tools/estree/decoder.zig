@@ -1109,6 +1109,21 @@ const specials = [_]Special{
         },
         .{ .field = "decorator_or_modifiers", .value = "n.decoratorOrModifiers ?? n.decorators" },
     } } },
+    .{ .tag = "ts_index_signature", .body =
+    \\const r = _isTs
+    \\  ? { type: "TSIndexSignature", start, end, decoratorOrModifiers: @decorator_or_modifiers,
+    \\      parameters: @parameters, typeAnnotation: @type_annotation, readonly: @readonly,
+    \\      static: @static, accessibility: null }
+    \\  : { type: "TSIndexSignature", start, end, decoratorOrModifiers: @decorator_or_modifiers,
+    \\      parameters: @parameters, typeAnnotation: @type_annotation, readonly: @readonly };
+    \\Object.defineProperty(r, "decorators", { enumerable: true, configurable: true, get() {
+    \\  const a = this.decoratorOrModifiers;
+    \\  let n = 0;
+    \\  while (n < a.length && a[n].type === "Decorator") n++;
+    \\  return a.slice(0, n);
+    \\}});
+    \\return r;
+    },
     .{ .tag = "unary_expression", .body =
     \\return { type: "UnaryExpression", start, end, operator: @operator, prefix: true,
     \\  argument: @argument };

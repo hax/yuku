@@ -374,6 +374,42 @@ describe("decorators", () => {
               functionBody BlockStatement"
     `);
   });
+
+  test("an index-signature decorator stays in the class scope while its type sees the index parameter", () => {
+    const file = parse(
+      "const mark = (x: any) => x; const k = 0; class C { @mark(k) static [k: string]: typeof k; tail() { return k; } }",
+      { lang: "ts", analyze: true },
+    );
+    const refs = () =>
+      file.references
+        .filter((reference) => reference.name === "mark" || reference.name === "k")
+        .map((reference) => [
+          reference.name,
+          reference.space,
+          reference.inTypePosition,
+          reference.binding?.scope.kind ?? null,
+        ]);
+    expect(refs()).toEqual([
+      ["mark", "value", false, "module"],
+      ["k", "value", false, "module"],
+      ["k", "typeof", true, "block"],
+      ["k", "value", false, "module"],
+    ]);
+    expect(file.diagnostics.map((d) => d.message)).toEqual([
+      "Decorators cannot be applied to index signatures",
+    ]);
+
+    file.reanalyze();
+    expect(refs()).toEqual([
+      ["mark", "value", false, "module"],
+      ["k", "value", false, "module"],
+      ["k", "typeof", true, "block"],
+      ["k", "value", false, "module"],
+    ]);
+    expect(file.diagnostics.map((d) => d.message)).toEqual([
+      "Decorators cannot be applied to index signatures",
+    ]);
+  });
 });
 
 describe("JSX", () => {

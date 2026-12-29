@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       150/150 (100.00%)
+Passed:       151/151 (100.00%)
 Failed:       0
-AST mismatch: 0/150
+AST mismatch: 0/151
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -453,6 +453,17 @@ error: An import alias cannot use 'import type'
 
 
 ✓ test/parser/misc/ts/import-type-escaped.module.ts
+✓ test/parser/misc/ts/index-signature-decorator-or-modifiers.ts
+error: Decorators cannot be applied to index signatures
+   |
+15 | class DecoratedIndex {
+16 |   @a static [k: string]: number;
+   |   ^^
+17 |   static @b [k: string]: number;
+   |
+   = help: Remove the decorator
+
+
 ✓ test/parser/misc/ts/infer-constraint-function-type.ts
 error: Expected '?' in the conditional type, but found 'extends'
    |

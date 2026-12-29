@@ -260,6 +260,7 @@
               "type": "TSIndexSignature",
               "start": 162,
               "end": 182,
+              "decoratorOrModifiers": [],
               "parameters": [
                 {
                   "type": "Identifier",
@@ -292,7 +293,8 @@
               },
               "readonly": false,
               "static": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },
@@ -605,6 +607,96 @@
       },
       {
         "type": "ClassDeclaration",
+        "start": 364,
+        "end": 423,
+        "decoratorOrModifiers": [],
+        "id": {
+          "type": "Identifier",
+          "start": 370,
+          "end": 386,
+          "name": "UnsupportedIndex",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 387,
+          "end": 423,
+          "body": [
+            {
+              "type": "TSIndexSignature",
+              "start": 391,
+              "end": 421,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 391,
+                  "end": 397,
+                  "name": "static"
+                },
+                {
+                  "type": "Decorator",
+                  "start": 398,
+                  "end": 400,
+                  "expression": {
+                    "type": "Identifier",
+                    "start": 399,
+                    "end": 400,
+                    "name": "a",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  }
+                }
+              ],
+              "parameters": [
+                {
+                  "type": "Identifier",
+                  "start": 402,
+                  "end": 411,
+                  "name": "x",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 403,
+                    "end": 411,
+                    "typeAnnotation": {
+                      "type": "TSStringKeyword",
+                      "start": 405,
+                      "end": 411
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 412,
+                "end": 420,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 414,
+                  "end": 420
+                }
+              },
+              "readonly": false,
+              "static": true,
+              "accessibility": null,
+              "decorators": []
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false,
+        "decorators": []
+      },
+      {
+        "type": "ClassDeclaration",
         "start": 468,
         "end": 525,
         "decoratorOrModifiers": [],
@@ -627,6 +719,28 @@
               "type": "TSIndexSignature",
               "start": 493,
               "end": 523,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Decorator",
+                  "start": 493,
+                  "end": 495,
+                  "expression": {
+                    "type": "Identifier",
+                    "start": 494,
+                    "end": 495,
+                    "name": "a",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  }
+                },
+                {
+                  "type": "Modifier",
+                  "start": 496,
+                  "end": 502,
+                  "name": "static"
+                }
+              ],
               "parameters": [
                 {
                   "type": "Identifier",
@@ -659,7 +773,23 @@
               },
               "readonly": false,
               "static": true,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": [
+                {
+                  "type": "Decorator",
+                  "start": 493,
+                  "end": 495,
+                  "expression": {
+                    "type": "Identifier",
+                    "start": 494,
+                    "end": 495,
+                    "name": "a",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  }
+                }
+              ]
             }
           ]
         },
@@ -724,6 +854,15 @@
       "end": 399,
       "labels": [],
       "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Decorators cannot be applied to index signatures",
+      "path": null,
+      "start": 398,
+      "end": 400,
+      "labels": [],
+      "help": "Remove the decorator"
     },
     {
       "severity": "error",

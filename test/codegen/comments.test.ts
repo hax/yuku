@@ -12,6 +12,17 @@ test("a blank line between statements is preserved as a group break", () => {
   `);
 });
 
+test("index-signature prefix comments survive in source order", () => {
+  expect(
+    gen("class C { @a /* c */ static /* d */ [k:string]: number; }", ALL),
+  ).toMatchInlineSnapshot(`
+    "class C {
+      @a
+      static [ /* c */ /* d */ k: string]: number;
+    }"
+  `);
+});
+
 test("a comment inside an empty class body is kept", () => {
   expect(gen(`class C {\n  // inside empty body\n}`, ALL)).toMatchInlineSnapshot(`
     "class C {

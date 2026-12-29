@@ -633,6 +633,7 @@
               "type": "TSIndexSignature",
               "start": 539,
               "end": 568,
+              "decoratorOrModifiers": [],
               "parameters": [
                 {
                   "type": "Identifier",
@@ -694,7 +695,8 @@
               },
               "readonly": false,
               "static": false,
-              "accessibility": null
+              "accessibility": null,
+              "decorators": []
             }
           ]
         },

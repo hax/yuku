@@ -1,0 +1,1084 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 681,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ClassDeclaration",
+        "start": 0,
+        "end": 51,
+        "decoratorOrModifiers": [],
+        "id": {
+          "type": "Identifier",
+          "start": 6,
+          "end": 17,
+          "name": "StaticIndex",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 18,
+          "end": 51,
+          "body": [
+            {
+              "type": "TSIndexSignature",
+              "start": 22,
+              "end": 49,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 22,
+                  "end": 28,
+                  "name": "static"
+                }
+              ],
+              "parameters": [
+                {
+                  "type": "Identifier",
+                  "start": 30,
+                  "end": 39,
+                  "name": "k",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 31,
+                    "end": 39,
+                    "typeAnnotation": {
+                      "type": "TSStringKeyword",
+                      "start": 33,
+                      "end": 39
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 40,
+                "end": 48,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 42,
+                  "end": 48
+                }
+              },
+              "readonly": false,
+              "static": true,
+              "accessibility": null,
+              "decorators": []
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false,
+        "decorators": []
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 53,
+        "end": 108,
+        "decoratorOrModifiers": [],
+        "id": {
+          "type": "Identifier",
+          "start": 59,
+          "end": 72,
+          "name": "ReadonlyIndex",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 73,
+          "end": 108,
+          "body": [
+            {
+              "type": "TSIndexSignature",
+              "start": 77,
+              "end": 106,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 77,
+                  "end": 85,
+                  "name": "readonly"
+                }
+              ],
+              "parameters": [
+                {
+                  "type": "Identifier",
+                  "start": 87,
+                  "end": 96,
+                  "name": "k",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 88,
+                    "end": 96,
+                    "typeAnnotation": {
+                      "type": "TSStringKeyword",
+                      "start": 90,
+                      "end": 96
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 97,
+                "end": 105,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 99,
+                  "end": 105
+                }
+              },
+              "readonly": true,
+              "static": false,
+              "accessibility": null,
+              "decorators": []
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false,
+        "decorators": []
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 110,
+        "end": 256,
+        "decoratorOrModifiers": [],
+        "id": {
+          "type": "Identifier",
+          "start": 116,
+          "end": 128,
+          "name": "OrderedIndex",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 129,
+          "end": 256,
+          "body": [
+            {
+              "type": "TSIndexSignature",
+              "start": 133,
+              "end": 169,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 133,
+                  "end": 139,
+                  "name": "static"
+                },
+                {
+                  "type": "Modifier",
+                  "start": 140,
+                  "end": 148,
+                  "name": "readonly"
+                }
+              ],
+              "parameters": [
+                {
+                  "type": "Identifier",
+                  "start": 150,
+                  "end": 159,
+                  "name": "k",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 151,
+                    "end": 159,
+                    "typeAnnotation": {
+                      "type": "TSStringKeyword",
+                      "start": 153,
+                      "end": 159
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 160,
+                "end": 168,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 162,
+                  "end": 168
+                }
+              },
+              "readonly": true,
+              "static": true,
+              "accessibility": null,
+              "decorators": []
+            },
+            {
+              "type": "TSIndexSignature",
+              "start": 172,
+              "end": 208,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 172,
+                  "end": 180,
+                  "name": "readonly"
+                },
+                {
+                  "type": "Modifier",
+                  "start": 181,
+                  "end": 187,
+                  "name": "static"
+                }
+              ],
+              "parameters": [
+                {
+                  "type": "Identifier",
+                  "start": 189,
+                  "end": 198,
+                  "name": "k",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 190,
+                    "end": 198,
+                    "typeAnnotation": {
+                      "type": "TSStringKeyword",
+                      "start": 192,
+                      "end": 198
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 199,
+                "end": 207,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 201,
+                  "end": 207
+                }
+              },
+              "readonly": true,
+              "static": true,
+              "accessibility": null,
+              "decorators": []
+            },
+            {
+              "type": "TSIndexSignature",
+              "start": 211,
+              "end": 254,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 211,
+                  "end": 217,
+                  "name": "public"
+                },
+                {
+                  "type": "Modifier",
+                  "start": 218,
+                  "end": 224,
+                  "name": "static"
+                },
+                {
+                  "type": "Modifier",
+                  "start": 225,
+                  "end": 233,
+                  "name": "readonly"
+                }
+              ],
+              "parameters": [
+                {
+                  "type": "Identifier",
+                  "start": 235,
+                  "end": 244,
+                  "name": "k",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 236,
+                    "end": 244,
+                    "typeAnnotation": {
+                      "type": "TSStringKeyword",
+                      "start": 238,
+                      "end": 244
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 245,
+                "end": 253,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 247,
+                  "end": 253
+                }
+              },
+              "readonly": true,
+              "static": true,
+              "accessibility": null,
+              "decorators": []
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false,
+        "decorators": []
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 258,
+        "end": 384,
+        "decoratorOrModifiers": [],
+        "id": {
+          "type": "Identifier",
+          "start": 264,
+          "end": 278,
+          "name": "DecoratedIndex",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 279,
+          "end": 384,
+          "body": [
+            {
+              "type": "TSIndexSignature",
+              "start": 283,
+              "end": 313,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Decorator",
+                  "start": 283,
+                  "end": 285,
+                  "expression": {
+                    "type": "Identifier",
+                    "start": 284,
+                    "end": 285,
+                    "name": "a",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  }
+                },
+                {
+                  "type": "Modifier",
+                  "start": 286,
+                  "end": 292,
+                  "name": "static"
+                }
+              ],
+              "parameters": [
+                {
+                  "type": "Identifier",
+                  "start": 294,
+                  "end": 303,
+                  "name": "k",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 295,
+                    "end": 303,
+                    "typeAnnotation": {
+                      "type": "TSStringKeyword",
+                      "start": 297,
+                      "end": 303
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 304,
+                "end": 312,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 306,
+                  "end": 312
+                }
+              },
+              "readonly": false,
+              "static": true,
+              "accessibility": null,
+              "decorators": [
+                {
+                  "type": "Decorator",
+                  "start": 283,
+                  "end": 285,
+                  "expression": {
+                    "type": "Identifier",
+                    "start": 284,
+                    "end": 285,
+                    "name": "a",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  }
+                }
+              ]
+            },
+            {
+              "type": "TSIndexSignature",
+              "start": 316,
+              "end": 346,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 316,
+                  "end": 322,
+                  "name": "static"
+                },
+                {
+                  "type": "Decorator",
+                  "start": 323,
+                  "end": 325,
+                  "expression": {
+                    "type": "Identifier",
+                    "start": 324,
+                    "end": 325,
+                    "name": "b",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  }
+                }
+              ],
+              "parameters": [
+                {
+                  "type": "Identifier",
+                  "start": 327,
+                  "end": 336,
+                  "name": "k",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 328,
+                    "end": 336,
+                    "typeAnnotation": {
+                      "type": "TSStringKeyword",
+                      "start": 330,
+                      "end": 336
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 337,
+                "end": 345,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 339,
+                  "end": 345
+                }
+              },
+              "readonly": false,
+              "static": true,
+              "accessibility": null,
+              "decorators": []
+            },
+            {
+              "type": "TSIndexSignature",
+              "start": 349,
+              "end": 382,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Decorator",
+                  "start": 349,
+                  "end": 351,
+                  "expression": {
+                    "type": "Identifier",
+                    "start": 350,
+                    "end": 351,
+                    "name": "c",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  }
+                },
+                {
+                  "type": "Modifier",
+                  "start": 352,
+                  "end": 358,
+                  "name": "static"
+                },
+                {
+                  "type": "Decorator",
+                  "start": 359,
+                  "end": 361,
+                  "expression": {
+                    "type": "Identifier",
+                    "start": 360,
+                    "end": 361,
+                    "name": "d",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  }
+                }
+              ],
+              "parameters": [
+                {
+                  "type": "Identifier",
+                  "start": 363,
+                  "end": 372,
+                  "name": "k",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 364,
+                    "end": 372,
+                    "typeAnnotation": {
+                      "type": "TSStringKeyword",
+                      "start": 366,
+                      "end": 372
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 373,
+                "end": 381,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 375,
+                  "end": 381
+                }
+              },
+              "readonly": false,
+              "static": true,
+              "accessibility": null,
+              "decorators": [
+                {
+                  "type": "Decorator",
+                  "start": 349,
+                  "end": 351,
+                  "expression": {
+                    "type": "Identifier",
+                    "start": 350,
+                    "end": 351,
+                    "name": "c",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false,
+        "decorators": []
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 386,
+        "end": 481,
+        "decoratorOrModifiers": [],
+        "id": {
+          "type": "Identifier",
+          "start": 392,
+          "end": 411,
+          "name": "IndexLineBoundaries",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 412,
+          "end": 481,
+          "body": [
+            {
+              "type": "TSIndexSignature",
+              "start": 416,
+              "end": 445,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 416,
+                  "end": 422,
+                  "name": "static"
+                }
+              ],
+              "parameters": [
+                {
+                  "type": "Identifier",
+                  "start": 426,
+                  "end": 435,
+                  "name": "n",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 427,
+                    "end": 435,
+                    "typeAnnotation": {
+                      "type": "TSNumberKeyword",
+                      "start": 429,
+                      "end": 435
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 436,
+                "end": 444,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 438,
+                  "end": 444
+                }
+              },
+              "readonly": false,
+              "static": true,
+              "accessibility": null,
+              "decorators": []
+            },
+            {
+              "type": "PropertyDefinition",
+              "start": 448,
+              "end": 456,
+              "decoratorOrModifiers": [],
+              "key": {
+                "type": "Identifier",
+                "start": 448,
+                "end": 456,
+                "name": "readonly",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": null,
+              "computed": false,
+              "static": false,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null,
+              "decorators": []
+            },
+            {
+              "type": "TSIndexSignature",
+              "start": 459,
+              "end": 479,
+              "decoratorOrModifiers": [],
+              "parameters": [
+                {
+                  "type": "Identifier",
+                  "start": 460,
+                  "end": 469,
+                  "name": "s",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 461,
+                    "end": 469,
+                    "typeAnnotation": {
+                      "type": "TSStringKeyword",
+                      "start": 463,
+                      "end": 469
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 470,
+                "end": 478,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 472,
+                  "end": 478
+                }
+              },
+              "readonly": false,
+              "static": false,
+              "accessibility": null,
+              "decorators": []
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false,
+        "decorators": []
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 483,
+        "end": 600,
+        "id": {
+          "type": "Identifier",
+          "start": 493,
+          "end": 507,
+          "name": "InterfaceIndex",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 508,
+          "end": 600,
+          "body": [
+            {
+              "type": "TSIndexSignature",
+              "start": 512,
+              "end": 541,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 512,
+                  "end": 520,
+                  "name": "readonly"
+                }
+              ],
+              "parameters": [
+                {
+                  "type": "Identifier",
+                  "start": 522,
+                  "end": 531,
+                  "name": "k",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 523,
+                    "end": 531,
+                    "typeAnnotation": {
+                      "type": "TSStringKeyword",
+                      "start": 525,
+                      "end": 531
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 532,
+                "end": 540,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 534,
+                  "end": 540
+                }
+              },
+              "readonly": true,
+              "static": false,
+              "accessibility": null,
+              "decorators": []
+            },
+            {
+              "type": "TSIndexSignature",
+              "start": 544,
+              "end": 564,
+              "decoratorOrModifiers": [],
+              "parameters": [
+                {
+                  "type": "Identifier",
+                  "start": 545,
+                  "end": 554,
+                  "name": "k",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 546,
+                    "end": 554,
+                    "typeAnnotation": {
+                      "type": "TSStringKeyword",
+                      "start": 548,
+                      "end": 554
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 555,
+                "end": 563,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 557,
+                  "end": 563
+                }
+              },
+              "readonly": false,
+              "static": false,
+              "accessibility": null,
+              "decorators": []
+            },
+            {
+              "type": "TSPropertySignature",
+              "start": 567,
+              "end": 575,
+              "key": {
+                "type": "Identifier",
+                "start": 567,
+                "end": 575,
+                "name": "readonly",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "typeAnnotation": null,
+              "computed": false,
+              "optional": false,
+              "readonly": false,
+              "accessibility": null,
+              "static": false
+            },
+            {
+              "type": "TSIndexSignature",
+              "start": 578,
+              "end": 598,
+              "decoratorOrModifiers": [],
+              "parameters": [
+                {
+                  "type": "Identifier",
+                  "start": 579,
+                  "end": 588,
+                  "name": "s",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 580,
+                    "end": 588,
+                    "typeAnnotation": {
+                      "type": "TSStringKeyword",
+                      "start": 582,
+                      "end": 588
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 589,
+                "end": 597,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 591,
+                  "end": 597
+                }
+              },
+              "readonly": false,
+              "static": false,
+              "accessibility": null,
+              "decorators": []
+            }
+          ]
+        },
+        "declare": false
+      },
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start": 602,
+        "end": 680,
+        "id": {
+          "type": "Identifier",
+          "start": 607,
+          "end": 623,
+          "name": "TypeLiteralIndex",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "typeAnnotation": {
+          "type": "TSTypeLiteral",
+          "start": 626,
+          "end": 679,
+          "members": [
+            {
+              "type": "TSIndexSignature",
+              "start": 628,
+              "end": 657,
+              "decoratorOrModifiers": [
+                {
+                  "type": "Modifier",
+                  "start": 628,
+                  "end": 636,
+                  "name": "readonly"
+                }
+              ],
+              "parameters": [
+                {
+                  "type": "Identifier",
+                  "start": 638,
+                  "end": 647,
+                  "name": "k",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 639,
+                    "end": 647,
+                    "typeAnnotation": {
+                      "type": "TSStringKeyword",
+                      "start": 641,
+                      "end": 647
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 648,
+                "end": 656,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 650,
+                  "end": 656
+                }
+              },
+              "readonly": true,
+              "static": false,
+              "accessibility": null,
+              "decorators": []
+            },
+            {
+              "type": "TSIndexSignature",
+              "start": 658,
+              "end": 677,
+              "decoratorOrModifiers": [],
+              "parameters": [
+                {
+                  "type": "Identifier",
+                  "start": 659,
+                  "end": 668,
+                  "name": "k",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 660,
+                    "end": 668,
+                    "typeAnnotation": {
+                      "type": "TSStringKeyword",
+                      "start": 662,
+                      "end": 668
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 669,
+                "end": 677,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 671,
+                  "end": 677
+                }
+              },
+              "readonly": false,
+              "static": false,
+              "accessibility": null,
+              "decorators": []
+            }
+          ]
+        },
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Decorators cannot be applied to index signatures",
+      "path": null,
+      "start": 283,
+      "end": 285,
+      "labels": [],
+      "help": "Remove the decorator"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the class field, but found '@'",
+      "path": null,
+      "start": 323,
+      "end": 324,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Decorators cannot be applied to index signatures",
+      "path": null,
+      "start": 323,
+      "end": 325,
+      "labels": [],
+      "help": "Remove the decorator"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';' after the class field, but found '@'",
+      "path": null,
+      "start": 359,
+      "end": 360,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Decorators cannot be applied to index signatures",
+      "path": null,
+      "start": 349,
+      "end": 351,
+      "labels": [],
+      "help": "Remove the decorator"
+    }
+  ]
+}

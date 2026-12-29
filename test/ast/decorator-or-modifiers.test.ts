@@ -14,6 +14,7 @@ import {
   type MethodDefinition,
   type Node,
   type PropertyDefinition,
+  type TSIndexSignature,
 } from "yuku";
 
 function labels(node: Node): string[] {
@@ -55,6 +56,7 @@ function readonlyDecoratorContainersAreTypeErrors(
   cls: ClassDeclaration,
   method: MethodDefinition,
   field: PropertyDefinition,
+  index: TSIndexSignature,
 ) {
   // @ts-expect-error decorators is a readonly property
   cls.decorators = [];
@@ -72,6 +74,13 @@ function readonlyDecoratorContainersAreTypeErrors(
   field.decorators = [];
   // @ts-expect-error a readonly array cannot be indexed for assignment
   field.decorators[0] = field.decorators[0]!;
+
+  // @ts-expect-error decorators is a readonly property
+  index.decorators = [];
+  // @ts-expect-error a readonly array has no push
+  index.decorators.push();
+  // @ts-expect-error a readonly array cannot be indexed for assignment
+  index.decorators[0] = index.decorators[0]!;
 }
 void readonlyDecoratorContainersAreTypeErrors;
 
@@ -152,6 +161,19 @@ describe("decoratorOrModifiers", () => {
     expect(fresh.decorators).toEqual([extra]);
     fresh.decoratorOrModifiers.unshift(b.Modifier({ name: "abstract" }));
     expect(fresh.decorators).toEqual([]);
+
+    const indexFile = parse("class C { [k:string]: number }", { lang: "ts" });
+    const index = (indexFile.program.body[0] as ClassDeclaration).body.body[0] as TSIndexSignature;
+    const builtIndex = b.TSIndexSignature({
+      parameters: index.parameters,
+      typeAnnotation: index.typeAnnotation,
+      decoratorOrModifiers: [extra],
+    });
+    expect(labels(builtIndex)).toEqual(["@z"]);
+    expect(builtIndex.decorators).toEqual([extra]);
+    builtIndex.decoratorOrModifiers.push(b.Modifier({ name: "readonly" }));
+    expect(builtIndex.decorators).toEqual([extra]);
+    expect(labels(builtIndex)).toEqual(["@z", "readonly"]);
   });
 
   test("prints an unedited invalid prefix from its ordered array and keeps the original diagnostic", () => {
@@ -286,35 +308,183 @@ describe("decoratorOrModifiers", () => {
     }
   });
 
-  test("withholds new prefix recovery from index signatures and static blocks", () => {
+  test("index signatures keep their real modifier and decorator prefix in source order", () => {
     const cases = [
-      ["class C{static @a [x:string]:number}", "Expected ';' after the class field, but found '@'", 15],
-      ["class C{readonly @a [x:string]:number}", "Expected ';' after the class field, but found '@'", 17],
-      ["class C{static @a {}}", "Expected ';' after the class field, but found '@'", 15],
-      ["class C{static @a static {}}", "Expected ';' after the class field, but found '@'", 15],
-      ["class C{static @a static [x:string]:number}", "Expected ';' after the class field, but found '@'", 15],
-      ["class C{static static [x:string]:number}", "Expected ';' after the class field, but found '['", 22],
+      {
+        source: "class C{static [k:string]:number}",
+        prefix: ["static"],
+        static: true,
+        readonly: false,
+        decorators: 0,
+        diagnostics: [],
+      },
+      {
+        source: "class C{readonly [k:string]:number}",
+        prefix: ["readonly"],
+        static: false,
+        readonly: true,
+        decorators: 0,
+        diagnostics: [],
+      },
+      {
+        source: "class C{static readonly [k:string]:number}",
+        prefix: ["static", "readonly"],
+        static: true,
+        readonly: true,
+        decorators: 0,
+        diagnostics: [],
+      },
+      {
+        source: "class C{readonly static [k:string]:number}",
+        prefix: ["readonly", "static"],
+        static: true,
+        readonly: true,
+        decorators: 0,
+        diagnostics: [],
+      },
+      {
+        source: "class C{public static readonly [k:string]:number}",
+        prefix: ["public", "static", "readonly"],
+        static: true,
+        readonly: true,
+        decorators: 0,
+        diagnostics: [],
+      },
+      {
+        source: "class C{@a static [k:string]:number}",
+        prefix: ["@a", "static"],
+        static: true,
+        readonly: false,
+        decorators: 1,
+        diagnostics: ["Decorators cannot be applied to index signatures"],
+      },
+      {
+        source: "class C{static @a [k:string]:number}",
+        prefix: ["static", "@a"],
+        static: true,
+        readonly: false,
+        decorators: 0,
+        diagnostics: [
+          "Expected ';' after the class field, but found '@'",
+          "Decorators cannot be applied to index signatures",
+        ],
+      },
+      {
+        source: "class C{@a static @b [k:string]:number}",
+        prefix: ["@a", "static", "@b"],
+        static: true,
+        readonly: false,
+        decorators: 1,
+        diagnostics: [
+          "Expected ';' after the class field, but found '@'",
+          "Decorators cannot be applied to index signatures",
+        ],
+      },
     ] as const;
-    for (const [source, message, start] of cases) {
-      const file = parse(source, { lang: "ts" });
-      expect(file.diagnostics.map((d) => [d.message, d.start])).toEqual([[message, start]]);
-      expect(file.program.body).toEqual([]);
+    for (const item of cases) {
+      const file = parse(item.source, { lang: "ts" });
+      const cls = file.program.body[0] as ClassDeclaration;
+      const signature = cls.body.body[0] as TSIndexSignature;
+      expect(signature.type).toBe("TSIndexSignature");
+      expect(labels(signature)).toEqual([...item.prefix]);
+      expect(signature.decorators).toHaveLength(item.decorators);
+      expect(signature.static).toBe(item.static);
+      expect(signature.readonly).toBe(item.readonly);
+      expect(file.diagnostics.map((d) => d.message)).toEqual([...item.diagnostics]);
     }
 
-    const decoratedIndex = parse("class C{@a static [x:string]:number}", { lang: "ts" });
-    expect(decoratedIndex.diagnostics.map((d) => d.message)).toEqual([
-      "Decorators cannot be applied to index signatures",
-    ]);
-    expect((decoratedIndex.program.body[0] as ClassDeclaration).body.body[0]!.type).toBe(
-      "TSIndexSignature",
+    const publicFile = parse("class C{public static readonly [k:string]:number}", {
+      lang: "ts",
+    });
+    const publicSignature = (publicFile.program.body[0] as ClassDeclaration).body.body[0] as TSIndexSignature;
+    publicSignature.static = false;
+    expect(print(publicFile.program).code).toContain("public readonly [k: string]: number;");
+  });
+
+  test("interface and type-literal index signatures carry the shared prefix field", () => {
+    const interfaceFile = parse(
+      "interface I { readonly [k:string]:number; [k:string]:number; }",
+      { lang: "ts" },
     );
+    expect(interfaceFile.diagnostics).toEqual([]);
+    const interfacePublic = interfaceFile.program.body[0] as {
+      body: { body: TSIndexSignature[] };
+    };
+    expect(labels(interfacePublic.body.body[0]!)).toEqual(["readonly"]);
+    expect(labels(interfacePublic.body.body[1]!)).toEqual([]);
+    expect(interfacePublic.body.body.map((s) => [s.static, s.readonly])).toEqual([
+      [false, true],
+      [false, false],
+    ]);
+
+    const typeFile = parse(
+      "type T = { readonly [k:string]:number; [k:string]:number };",
+      { lang: "ts" },
+    );
+    expect(typeFile.diagnostics).toEqual([]);
+    const signatures: TSIndexSignature[] = [];
+    walk(typeFile.program, {
+      enter(node) {
+        if (node.type === "TSIndexSignature") signatures.push(node as TSIndexSignature);
+      },
+    });
+    expect(signatures.map(labels)).toEqual([["readonly"], []]);
+    expect(signatures.map((s) => [s.static, s.readonly])).toEqual([
+      [false, true],
+      [false, false],
+    ]);
+  });
+
+  test("existing static and readonly newline boundaries around index signatures stay unchanged", () => {
+    const staticIndex = parse("class C{static\n[n:number]:number}", { lang: "ts" });
+    expect(staticIndex.diagnostics).toEqual([]);
+    const staticBody = (staticIndex.program.body[0] as ClassDeclaration).body.body;
+    expect(staticBody.map((m) => m.type)).toEqual(["TSIndexSignature"]);
+    expect(labels(staticBody[0]!)).toEqual(["static"]);
+    expect((staticBody[0] as TSIndexSignature).static).toBe(true);
+
+    const classSplit = parse("class C{readonly\n[s:string]:number}", { lang: "ts" });
+    expect(classSplit.diagnostics).toEqual([]);
+    const classBody = (classSplit.program.body[0] as ClassDeclaration).body.body;
+    expect(classBody.map((m) => m.type)).toEqual(["PropertyDefinition", "TSIndexSignature"]);
+    expect(labels(classBody[0]!)).toEqual([]);
+    expect(labels(classBody[1]!)).toEqual([]);
+    expect((classBody[0] as PropertyDefinition).static).toBe(false);
+    expect((classBody[1] as TSIndexSignature).readonly).toBe(false);
+
+    const interfaceSplit = parse("interface I{readonly\n[s:string]:number}", {
+      lang: "ts",
+    });
+    expect(interfaceSplit.diagnostics).toEqual([]);
+    const interfacePublic = interfaceSplit.program.body[0] as {
+      body: { body: { type: string }[] };
+    };
+    expect(interfacePublic.body.body.map((m) => m.type)).toEqual([
+      "TSPropertySignature",
+      "TSIndexSignature",
+    ]);
+  });
+
+  test("StaticBlock stays outside the prefix-owning owners", () => {
     const decoratedBlock = parse("class C{@a static {}}", { lang: "ts" });
     expect(decoratedBlock.diagnostics.map((d) => d.message)).toEqual([
       "Decorators cannot be applied to static blocks",
     ]);
-    expect((decoratedBlock.program.body[0] as ClassDeclaration).body.body[0]!.type).toBe(
-      "StaticBlock",
-    );
+    const block = (decoratedBlock.program.body[0] as ClassDeclaration).body.body[0]!;
+    expect(block.type).toBe("StaticBlock");
+    expect("decoratorOrModifiers" in block).toBe(false);
+
+    for (const source of [
+      "class C{static @a {}}",
+      "class C{static @a static {}}",
+      "class C{static @a x {}}",
+    ]) {
+      const file = parse(source, { lang: "ts" });
+      expect(file.diagnostics.map((d) => d.message)).toEqual([
+        "Expected ';' after the class field, but found '@'",
+      ]);
+      expect(file.program.body).toEqual([]);
+    }
   });
 
   test("keeps the old async failure when the next token opens a block-like context", () => {
@@ -474,11 +644,35 @@ describe("decoratorOrModifiers", () => {
     expect(counts.Modifier).toBe(2);
   });
 
+  test("walk visits an index signature's prefix once in source order", () => {
+    const file = parse("class C { @a static [k:string]: number; }", { lang: "ts" });
+    const seen: string[] = [];
+    let decorators = 0;
+    let modifiers = 0;
+    walk(file.program, {
+      enter(node) {
+        if (node.type === "TSIndexSignature") seen.push("index");
+        if (node.type === "Decorator") {
+          decorators++;
+          seen.push("@a");
+        }
+        if (node.type === "Modifier") {
+          modifiers++;
+          seen.push(node.name);
+        }
+      },
+    });
+    expect(seen).toEqual(["index", "@a", "static"]);
+    expect(decorators).toBe(1);
+    expect(modifiers).toBe(1);
+  });
+
   test("pretty and compact reparses preserve hierarchy, events, and diagnostic kinds", () => {
     const fixtures = [
       "class-decorator-or-modifiers.module.ts",
       "class-decorator-or-modifiers-recovery.ts",
       "class-decorator-or-modifiers-both-sides.module.ts",
+      "index-signature-decorator-or-modifiers.ts",
     ].map((name) => readFileSync(new URL(`../parser/misc/ts/${name}`, import.meta.url), "utf8"));
     const cases = [
       ...fixtures,

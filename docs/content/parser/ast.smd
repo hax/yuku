@@ -40,7 +40,7 @@ switch (tree.data(index)) {
 ```
 
 `NodeData` has a tag per node kind, each the snake_case name of its payload, as in `ts_as_expression: TSAsExpression`. [ast.zig](https://github.com/yuku-toolchain/yuku/blob/main/src/parser/ast.zig) defines every one with its fields. To walk the whole tree, use the [traverser](/parser/traverse/).
-`Class`, `MethodDefinition`, and `PropertyDefinition` store their written decorator/modifier prefix in `decorator_or_modifiers`; its nodes are `.decorator`, `.modifier` (a `Modifier` with a `name`), and, on classes, `.export_marker` for an export keyword that followed leading decorators. The existing semantic flags remain separate fields.
+`Class`, `MethodDefinition`, `PropertyDefinition`, and `TSIndexSignature` store their written decorator/modifier prefix in `decorator_or_modifiers`; its nodes are `.decorator`, `.modifier` (a `Modifier` with a `name`), and, on classes, `.export_marker` for an export keyword that followed leading decorators. The existing semantic flags remain separate fields. Index signatures share this node in class, interface, and type-literal bodies.
 
 ```zig
 data.isExpression()             // also isStatement, isDeclaration, isLiteral, isPattern,

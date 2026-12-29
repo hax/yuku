@@ -130,7 +130,7 @@ export const CHILD_KEYS: Record<string, string[]> = {
   TSMethodSignature: ["key", "typeParameters", "params", "returnType"],
   TSCallSignatureDeclaration: ["typeParameters", "params", "returnType"],
   TSConstructSignatureDeclaration: ["typeParameters", "params", "returnType"],
-  TSIndexSignature: ["parameters", "typeAnnotation"],
+  TSIndexSignature: ["decoratorOrModifiers", "parameters", "typeAnnotation"],
   TSTypeAliasDeclaration: ["id", "typeParameters", "typeAnnotation"],
   TSInterfaceDeclaration: ["id", "typeParameters", "extends", "body"],
   TSInterfaceBody: ["body"],
@@ -518,7 +518,8 @@ export const CHILD_VISITORS: Record<string, ChildVisitor> = {
     && v(s, n.params, "params")
     && v(s, n.returnType, "returnType"),
   TSIndexSignature: (n, v, s) =>
-    v(s, n.parameters, "parameters")
+    v(s, n.decoratorOrModifiers ?? n.decorators, "decoratorOrModifiers")
+    && v(s, n.parameters, "parameters")
     && v(s, n.typeAnnotation, "typeAnnotation"),
   TSTypeAliasDeclaration: (n, v, s) =>
     v(s, n.id, "id")

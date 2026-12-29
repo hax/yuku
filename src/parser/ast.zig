@@ -1871,6 +1871,8 @@ pub const TSConstructSignatureDeclaration = struct {
 
 /// An index signature such as `[key: K]: V`.
 pub const TSIndexSignature = struct {
+    /// Ordered decorators and modifier words before the parameters.
+    decorator_or_modifiers: IndexRange = .empty,
     /// `binding_identifier`, each with its own type annotation.
     parameters: IndexRange,
     /// `ts_type_annotation`.

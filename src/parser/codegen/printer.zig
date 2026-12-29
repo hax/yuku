@@ -120,7 +120,7 @@ const Ctx = packed struct(u32) {
     }
 };
 
-const PrefixKind = enum { class, method, property };
+const PrefixKind = enum { class, method, property, index_signature };
 const PrefixSlot = enum {
     declare,
     accessibility,
@@ -169,6 +169,10 @@ inline fn slotAllowed(kind: PrefixKind, slot: PrefixSlot) bool {
         },
         .property => switch (slot) {
             .declare, .accessibility, .static, .abstract, .override, .readonly, .accessor => true,
+            else => false,
+        },
+        .index_signature => switch (slot) {
+            .accessibility, .static, .readonly => true,
             else => false,
         },
     };
@@ -1091,7 +1095,22 @@ const Printer = struct {
                 self.printSignature(idx, n, .null);
             },
             .ts_index_signature => {
-                self.print(.{ .{ n.static, "static " }, .{ n.readonly, "readonly " } });
+                const items = self.tree.extra(n.decorator_or_modifiers);
+                const decorators = self.printLeadingDecorators(items);
+                var state: PrefixState = .{ .static = n.static, .readonly = n.readonly };
+                // TSIndexSignature has no accessibility flag, but its parser
+                // accepts an accessibility word. The ordered prefix remains the
+                // source of that word while static/readonly still follow flags.
+                for (items) |item| switch (self.nodeData(item)) {
+                    .modifier => |m| switch (m.name) {
+                        .public => state.accessibility = .public,
+                        .private => state.accessibility = .private,
+                        .protected => state.accessibility = .protected,
+                        else => {},
+                    },
+                    else => {},
+                };
+                self.printDecoratorOrModifiersTail(.index_signature, state, items, decorators);
                 self.print(.{ "[", n.parameters, "]", n.type_annotation, semi });
             },
             .ts_interface_declaration => {
