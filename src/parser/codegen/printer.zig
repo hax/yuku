@@ -346,6 +346,14 @@ const Printer = struct {
     fn Handler(comptime tag: NodeTag) type {
         return struct {
             fn run(self: *Self, idx: NodeIndex, ctx: Ctx) void {
+                return runWith(self, idx, ctx, false);
+            }
+
+            fn runWithoutDecorators(self: *Self, idx: NodeIndex, ctx: Ctx) void {
+                return runWith(self, idx, ctx, true);
+            }
+
+            fn runWith(self: *Self, idx: NodeIndex, ctx: Ctx, comptime skip_decorators: bool) void {
                 @setEvalBranchQuota(10_000);
                 const node = &@field(self.node_data[@backingInt(idx)], @tagName(tag));
                 const nests = (comptime !isLeaf(tag)) and !ctx.bare;
@@ -360,7 +368,7 @@ const Printer = struct {
                 };
                 if (!ctx.bare) {
                     const wrap = self.needsParens(tag, node, ctx);
-                    if (wrap or self.hasComments(idx)) return self.emitDressed(idx, ctx, wrap);
+                    if (wrap or self.hasComments(idx)) return self.emitDressed(idx, ctx, wrap, skip_decorators);
                 }
                 var inner = ctx;
                 inner.defer_trailing = false;
@@ -369,17 +377,30 @@ const Printer = struct {
 
                 if (comptime isChainLink(tag)) return self.emitLink(tag, node, inner);
                 if (comptime fixedString(tag)) |text| return self.out.writeStr(text);
+                if (comptime skip_decorators and Self.isPatternTag(tag)) {
+                    return self.emitPatternNode(tag, idx, node, inner, true);
+                }
                 return self.emitNode(tag, idx, node, inner);
             }
         };
     }
 
-    noinline fn emitDressed(self: *Self, idx: NodeIndex, ctx: Ctx, wrap: bool) void {
+    noinline fn emitDressed(
+        self: *Self,
+        idx: NodeIndex,
+        ctx: Ctx,
+        wrap: bool,
+        comptime skip_decorators: bool,
+    ) void {
         var inner: Ctx = if (wrap) .{} else ctx;
         inner.bare = true;
         if (wrap) self.out.writeByte('(');
         const comments = self.openComments(idx);
-        handlers[@backingInt(self.tagOf(idx))](self, idx, inner);
+        if (comptime skip_decorators) {
+            self.emitPatternWithoutDecorators(idx, inner);
+        } else {
+            handlers[@backingInt(self.tagOf(idx))](self, idx, inner);
+        }
         self.closeComments(idx, comments, ctx.defer_trailing);
         if (wrap) self.out.writeByte(')');
     }
@@ -934,30 +955,19 @@ const Printer = struct {
             => self.writeString(n.name),
             .private_identifier => self.print(.{ "#", n.name }),
 
-            .assignment_pattern => {
-                self.printDecorators(n.decorators, .same_line);
-                self.emitAssignTarget(n.left, .{});
-                self.print(.{ .{ n.optional, "?" }, n.type_annotation });
-                const prev = self.in_assign_target;
-                defer self.in_assign_target = prev;
-                self.in_assign_target = false;
-                self.print(.{ sp, "=", sp, value(n.right) });
+            .binding_identifier => self.emitPatternNode(tag, idx, n, ctx, false),
+            .assignment_pattern => self.emitPatternNode(tag, idx, n, ctx, false),
+            .binding_rest_element => self.emitPatternNode(tag, idx, n, ctx, false),
+            .recovery_parameter => {
+                self.printPatternDecorators(n.pattern);
+                for (self.tree.extra(n.modifiers)) |modifier| {
+                    self.emit(modifier);
+                    self.out.writeByte(' ');
+                }
+                self.emitPatternWithoutDecorators(n.pattern, ctx);
             },
-            .binding_rest_element => {
-                self.printDecorators(n.decorators, .same_line);
-                self.print(.{ "...", n.argument, .{ n.optional, "?" }, n.type_annotation });
-            },
-            .array_pattern => {
-                self.printDecorators(n.decorators, .same_line);
-                self.printArray(idx, n.elements, n.rest, true);
-                self.print(.{ .{ n.optional, "?" }, .{ ctx.definite, "!" }, n.type_annotation });
-            },
-            .object_pattern => {
-                self.printDecorators(n.decorators, .same_line);
-                self.print(.{ "{", inside(idx) });
-                self.printBraced(self.tree.extra(n.properties), n.rest);
-                self.print(.{ .{ n.optional, "?" }, .{ ctx.definite, "!" }, n.type_annotation });
-            },
+            .array_pattern => self.emitPatternNode(tag, idx, n, ctx, false),
+            .object_pattern => self.emitPatternNode(tag, idx, n, ctx, false),
 
             .import_default_specifier => self.emit(n.local),
             .import_namespace_specifier => self.print(.{ "* as ", n.local }),
@@ -1059,6 +1069,85 @@ const Printer = struct {
                     (if (with_ctx) .{ctx} else .{});
                 @call(.always_inline, emitter, args);
             },
+        }
+    }
+
+    fn isPatternTag(comptime tag: NodeTag) bool {
+        return switch (tag) {
+            .binding_identifier,
+            .assignment_pattern,
+            .binding_rest_element,
+            .array_pattern,
+            .object_pattern,
+            => true,
+            else => false,
+        };
+    }
+
+    inline fn emitPatternNode(
+        self: *Self,
+        comptime tag: NodeTag,
+        idx: NodeIndex,
+        n: anytype,
+        ctx: Ctx,
+        comptime skip_decorators: bool,
+    ) void {
+        switch (tag) {
+            .binding_identifier => {
+                if (comptime skip_decorators) {
+                    self.emit_binding_identifier_without_decorators(idx, n, ctx);
+                } else {
+                    self.emit_binding_identifier(idx, n, ctx);
+                }
+            },
+            .assignment_pattern => {
+                if (comptime !skip_decorators) self.printDecorators(n.decorators, .same_line);
+                self.emitAssignTarget(n.left, .{});
+                self.print(.{ .{ n.optional, "?" }, n.type_annotation });
+                const prev = self.in_assign_target;
+                defer self.in_assign_target = prev;
+                self.in_assign_target = false;
+                self.print(.{ sp, "=", sp, value(n.right) });
+            },
+            .binding_rest_element => {
+                if (comptime !skip_decorators) self.printDecorators(n.decorators, .same_line);
+                self.print(.{ "...", n.argument, .{ n.optional, "?" }, n.type_annotation });
+            },
+            .array_pattern => {
+                if (comptime !skip_decorators) self.printDecorators(n.decorators, .same_line);
+                self.printArray(idx, n.elements, n.rest, true);
+                self.print(.{ .{ n.optional, "?" }, .{ ctx.definite, "!" }, n.type_annotation });
+            },
+            .object_pattern => {
+                if (comptime !skip_decorators) self.printDecorators(n.decorators, .same_line);
+                self.print(.{ "{", inside(idx) });
+                self.printBraced(self.tree.extra(n.properties), n.rest);
+                self.print(.{ .{ n.optional, "?" }, .{ ctx.definite, "!" }, n.type_annotation });
+            },
+            else => unreachable,
+        }
+    }
+
+    fn printPatternDecorators(self: *Self, pattern: NodeIndex) void {
+        switch (self.nodeData(pattern)) {
+            inline .binding_identifier,
+            .assignment_pattern,
+            .binding_rest_element,
+            .array_pattern,
+            .object_pattern,
+            => |p| self.printDecorators(p.decorators, .same_line),
+            else => {},
+        }
+    }
+
+    fn emitPatternWithoutDecorators(self: *Self, idx: NodeIndex, ctx: Ctx) void {
+        switch (self.tagOf(idx)) {
+            .binding_identifier => Handler(.binding_identifier).runWithoutDecorators(self, idx, ctx),
+            .assignment_pattern => Handler(.assignment_pattern).runWithoutDecorators(self, idx, ctx),
+            .binding_rest_element => Handler(.binding_rest_element).runWithoutDecorators(self, idx, ctx),
+            .array_pattern => Handler(.array_pattern).runWithoutDecorators(self, idx, ctx),
+            .object_pattern => Handler(.object_pattern).runWithoutDecorators(self, idx, ctx),
+            else => self.emitExpr(idx, ctx),
         }
     }
 
@@ -1517,6 +1606,17 @@ const Printer = struct {
         self.emitAdornedBinding(idx, id, ctx.definite);
     }
 
+    fn emit_binding_identifier_without_decorators(
+        self: *Self,
+        idx: NodeIndex,
+        id: *const ast.BindingIdentifier,
+        ctx: Ctx,
+    ) void {
+        const plain = !id.optional and id.type_annotation == .null and !ctx.definite;
+        if (plain) return self.writeString(id.name);
+        self.emitAdornedBindingWithoutDecorators(idx, id, ctx.definite);
+    }
+
     noinline fn emitAdornedBinding(
         self: *Self,
         idx: NodeIndex,
@@ -1524,6 +1624,16 @@ const Printer = struct {
         definite: bool,
     ) void {
         self.printDecorators(id.decorators, .same_line);
+        self.print(.{ id.name, .{ id.optional, inside(idx), "?" } });
+        self.print(.{ .{ definite, "!" }, id.type_annotation });
+    }
+
+    noinline fn emitAdornedBindingWithoutDecorators(
+        self: *Self,
+        idx: NodeIndex,
+        id: *const ast.BindingIdentifier,
+        definite: bool,
+    ) void {
         self.print(.{ id.name, .{ id.optional, inside(idx), "?" } });
         self.print(.{ .{ definite, "!" }, id.type_annotation });
     }

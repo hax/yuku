@@ -89,6 +89,10 @@ const fields = .{
         .body = .{ .any, .function_body },
     },
     .formal_parameter = .{ .pattern = .{ .any, .ts_this_parameter } },
+    .recovery_parameter = .{
+        .pattern = .{.any},
+        .modifiers = .{.identifier_name},
+    },
     .jsx_expression_container = .{ .expression = .{ .any, .jsx_empty_expression } },
     .function = .{
         .id = .{ .null, .binding_identifier },
@@ -97,7 +101,7 @@ const fields = .{
     },
     .formal_parameters = .{
         .items = .{ .formal_parameter, .ts_parameter_property },
-        .rest = .{ .null, .binding_rest_element },
+        .rest = .{ .null, .binding_rest_element, .recovery_parameter },
     },
     .array_expression = .{ .elements = .{.null} },
     .object_expression = .{ .properties = .{ .object_property, .spread_element } },

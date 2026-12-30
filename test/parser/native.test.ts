@@ -484,6 +484,41 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
       expect(agrees(`export default <X/>;`, { lang, analyze: true, semanticErrors: true })).toBeNull();
     }
   });
+
+  test("agrees with WebAssembly on recovered parameter modifiers through reanalysis and print", () => {
+    const sources = [
+      `function f(private x: number) {}`,
+      `function f(public readonly x: number) {}`,
+      `function f(private { a }: { a: number }) {}`,
+      `function f(readonly ...rest: number[]) {}`,
+      `function f(@dec /*c*/ private x: number) {}`,
+      `function f(private /*c*/ readonly x: number) {}`,
+      `function f(private this: T) {}`,
+      `function f(public readonly this: T) {}`,
+      `declare function f(private this: T): void;`,
+      `class C { get x(private this: T) {} }`,
+      `function f(private ...) {}`,
+      `function f(private ...this: T[]) {}`,
+      `function f(private x: ) {}`,
+      `function f(private x: number = ) {}`,
+      `function f(private x: number = , y: string) {}`,
+      `function f(private x: ) {}\nconst after = 1;`,
+      `function f(private x = a + ) {}`,
+      `const f = (private x: T) => x;`,
+      `const f = <T>(private x: T) => x;`,
+      `const f = <T,>(private x: T) => <X />;`,
+      `function outer(public value: number) { const missingType = (a:) => a; const missingDefault = (b: number = ) => b; return value; } enum E { #p = 1 } const after = 1;`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+      { lang: "tsx", analyze: true, semanticErrors: true, attachComments: true },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+  });
+
 });
 
 test("only runtimes with the node condition load an addon, each from its own package", () => {

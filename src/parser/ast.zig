@@ -1264,6 +1264,15 @@ pub const FormalParameter = struct {
     pattern: NodeIndex,
 };
 
+/// Recovery-only wrapper for illegal parameter modifiers. It is not exposed as
+/// an ESTree node: the decoder unwraps it onto `pattern.recoveryModifiers`.
+pub const RecoveryParameter = struct {
+    /// A binding pattern or `binding_rest_element`.
+    pattern: NodeIndex,
+    /// `identifier_name` nodes for the written modifier tokens, in source order.
+    modifiers: IndexRange,
+};
+
 /// An expression in parentheses.
 pub const ParenthesizedExpression = struct {
     /// Any expression.
@@ -2333,6 +2342,8 @@ pub const NodeData = union(enum) {
     jsx_spread_child: JSXSpreadChild,
 
     dialect: Dialect,
+
+    recovery_parameter: RecoveryParameter,
 
     /// Whether the node is an expression, counting only expression forms of `function` and `class`.
     pub fn isExpression(self: NodeData) bool {

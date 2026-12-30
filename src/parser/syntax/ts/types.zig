@@ -1373,6 +1373,26 @@ fn parsePatternTypeAnnotationWith(
     return try parser.tree.addNode(data, span);
 }
 
+pub const PatternTypeAnnotationResult = struct {
+    pattern: ast.NodeIndex,
+    failed: bool = false,
+};
+
+/// G1 recovery only: restore the already-read pattern after a type syntax
+/// failure; the current arrow missing-type behavior stays on the functions above.
+pub fn parsePatternTypeAnnotationMaybe(
+    parser: *Parser,
+    pattern: ast.NodeIndex,
+    keep_on_failure: bool,
+) Error!?PatternTypeAnnotationResult {
+    const data = parser.tree.data(pattern);
+    const span = parser.tree.span(pattern);
+    const annotated = try parsePatternTypeAnnotationWith(parser, pattern, false);
+    if (annotated) |node| return .{ .pattern = node };
+    if (!keep_on_failure) return null;
+    return .{ .pattern = try parser.tree.addNode(data, span), .failed = true };
+}
+
 // only a rest element grows to cover its decorators, matching TS-ESTree ranges
 pub fn applyDecoratorsToPattern(
     parser: *Parser,

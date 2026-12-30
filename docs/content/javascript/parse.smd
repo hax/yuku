@@ -145,3 +145,25 @@ A direct enum member name written with a leading `#`, as in
 `enum E { #x = 1, y = 2 }`, is kept as a `PrivateIdentifier` in
 `TSEnumMember.id`; `TSEnumMemberName` includes `PrivateIdentifier`. It is not a
 binding, and parsing still reports TS18024.
+
+When a non-arrow TypeScript function, method, or signature parameter starts
+with an illegal parameter property modifier (`public`, `private`, `protected`,
+`readonly`, or `override`), the parameter pattern has a `recoveryModifiers`
+array. It records the written modifiers in source order, including duplicates,
+as `{ name, start, end, comments? }` objects with the real token positions.
+This is recovery-only: the parameter remains an ordinary binding pattern, not
+a `TSParameterProperty`, and the record gives it no parameter-property or
+class-member meaning. Legal parameters and legal constructor parameter
+properties never have this field. Words such as `readonly` used as ordinary
+parameter names are not modifiers.
+
+Arrow function parameter heads are excluded, including generic and async
+generic arrows; they keep the parent parser's behavior. Modifiers followed by
+the special TypeScript `this` parameter are also not recovered: the parser
+keeps its parent diagnostics and does not attach `recoveryModifiers` to `this`.
+If a type annotation or default value after an already-read binding is
+incomplete, the binding and its modifier records remain and no type node is
+invented. A real `=` with an empty right-hand side reuses the existing
+zero-width missing-expression placeholder. An unreadable suffix is not promised
+to round-trip verbatim; detached printing still keeps the illegal modifier, so
+reparsing reports it.
