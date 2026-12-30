@@ -43,9 +43,16 @@ pub fn parseDecoratorsInto(
         const start = try parser.take(.at) orelse return false;
         const expression = try expressions.parseLeftHandSideExpression(parser, .decorator) orelse
             return false;
-        try decorators.append(try parser.finishAt(start, expression, .{
+        const decorator = try parser.finishAt(start, expression, .{
             .decorator = .{ .expression = expression },
-        }));
+        });
+        if (parser.tree.span(decorator).end != parser.prev_token_end) {
+            try parser.decorator_consumed_ends.append(parser.allocator(), .{
+                .node = decorator,
+                .end = parser.prev_token_end,
+            });
+        }
+        try decorators.append(decorator);
     }
     return true;
 }
@@ -267,6 +274,7 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
             start,
             decorator_or_modifiers,
         );
+        if (prefix_error_reported and !prefix_seeded) return null;
         if (key != .null or !parser.at(.at)) break;
         const before = decorator_or_modifiers.items().len;
         if (!try parseDecoratorsInto(parser, decorator_or_modifiers, .empty)) return null;
@@ -353,8 +361,11 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
         }
         if (!prefix_error_reported) {
             try parser.reportExpected("Expected '(' to start the method parameters", .{});
-            try seedRecoveredPrefix(parser, start, prefix_end, decorator_or_modifiers.items(), prefix_events);
-            prefix_seeded = true;
+            prefix_seeded = try seedRecoveredPrefix(parser, start, prefix_end, decorator_or_modifiers.items(), prefix_events);
+            if (!prefix_seeded) {
+                try reportPrefixRecoveryUnavailable(parser);
+                return null;
+            }
             prefix_error_reported = true;
         }
     }
@@ -388,23 +399,16 @@ fn parseIndexSignatureElement(
     const invalid_modifiers = modifiers.async or modifiers.generator or modifiers.accessor or
         modifiers.kind != .method or modifiers.declare or modifiers.abstract or modifiers.override;
     const needs_recovery = has_decorator or invalid_modifiers or prefix_error_reported;
-    if (needs_recovery and !prefix_seeded) {
-        try seedRecoveredPrefix(parser, start, prefix_end, decorator_nodes, prefix_events);
+    var recovery_ready = prefix_seeded;
+    if (needs_recovery and !recovery_ready) {
+        recovery_ready = try seedRecoveredPrefix(parser, start, prefix_end, decorator_nodes, prefix_events);
     }
 
-    if (has_decorator) {
-        for (prefix_events.items()) |event| switch (event) {
-            .decorator => |item| {
-                try parser.report(
-                    parser.tree.span(item),
-                    "Decorators cannot be applied to index signatures",
-                    .{ .help = "Remove the decorator" },
-                );
-                break;
-            },
-            else => {},
-        };
-    }
+    if (has_decorator) try parser.report(
+        parser.tree.span(decorator_nodes[0]),
+        "Decorators cannot be applied to index signatures",
+        .{ .help = "Remove the decorator" },
+    );
 
     if (invalid_modifiers) {
         try parser.report(
@@ -412,6 +416,11 @@ fn parseIndexSignatureElement(
             "Index signatures only accept 'readonly', 'static', and accessibility modifiers",
             .{},
         );
+    }
+
+    if (needs_recovery and !recovery_ready) {
+        try reportPrefixRecoveryUnavailable(parser);
+        return null;
     }
 
     const recovered_prefix = if (needs_recovery and prefix_events.items().len != 0)
@@ -595,10 +604,19 @@ fn parseModifiers(
                 // First prefix error for this owner: harvest the already
                 // consumed prefix from the original bytes exactly once. The
                 // current token is just after `boundary` and is appended live.
-                try seedRecoveredPrefix(parser, owner_start, token.span.start, decorators.items(), prefix_events);
-                prefix_seeded.* = true;
+                prefix_seeded.* = try seedRecoveredPrefix(
+                    parser,
+                    owner_start,
+                    token.span.start,
+                    decorators.items(),
+                    prefix_events,
+                );
             }
             try reportPrefixStop(parser, next, modifiers.*, prefix_error_reported);
+            if (!prefix_seeded.*) {
+                try reportPrefixRecoveryUnavailable(parser);
+                return .null;
+            }
         }
 
         modifiers.set(token.tag);
@@ -607,13 +625,21 @@ fn parseModifiers(
     return .null;
 }
 
+fn reportPrefixRecoveryUnavailable(parser: *Parser) Error!void {
+    try parser.report(
+        parser.current_token.span,
+        "Cannot recover this class member's decorators and modifiers",
+        .{ .help = "Rewrite the member with a valid decorator and modifier order" },
+    );
+}
+
 fn scanPrefixGap(
     parser: *Parser,
     gap_start: u32,
     gap_end: u32,
     out: *std.ArrayList(PrefixEvent),
-) Error!void {
-    if (gap_start == gap_end) return;
+) Error!bool {
+    if (gap_start == gap_end) return true;
     var cold = lexer.Lexer.init(
         parser.source[gap_start..gap_end],
         parser.allocator(),
@@ -621,14 +647,17 @@ fn scanPrefixGap(
         false,
     );
     while (true) {
-        var token = cold.nextToken() catch @panic("prefix cold scan: lexical error in consumed prefix");
+        var token = cold.nextToken() catch |err| switch (err) {
+            error.OutOfMemory => return error.OutOfMemory,
+            else => return false,
+        };
         if (token.tag == .eof) break;
-        if (token.isEscaped() or !isModifier(token.tag, parser.tree.isTs()))
-            @panic("prefix cold scan: unexpected token in consumed prefix");
+        if (token.isEscaped() or !isModifier(token.tag, parser.tree.isTs())) return false;
         token.span.start += gap_start;
         token.span.end += gap_start;
         try out.append(parser.allocator(), .{ .modifier = token });
     }
+    return true;
 }
 
 /// On the first actual recovery of a class-member prefix, read the already
@@ -641,21 +670,28 @@ fn seedRecoveredPrefix(
     boundary: u32,
     decorators: []const ast.NodeIndex,
     prefix_events: Parser.PrefixList,
-) Error!void {
-    if (owner_start > boundary) @panic("prefix cold scan: invalid boundary");
+) Error!bool {
+    if (owner_start > boundary) return false;
     var seeded: std.ArrayList(PrefixEvent) = .empty;
     defer seeded.deinit(parser.allocator());
     var cursor = owner_start;
     for (decorators) |node| {
         const span = parser.tree.span(node);
-        if (span.start < cursor or span.start >= span.end or span.end > boundary)
-            @panic("prefix cold scan: decorator outside consumed prefix");
-        try scanPrefixGap(parser, cursor, span.start, &seeded);
+        var consumed_end = span.end;
+        for (parser.decorator_consumed_ends.items) |entry| {
+            if (entry.node == node) {
+                consumed_end = entry.end;
+                break;
+            }
+        }
+        if (span.start < cursor or span.start >= consumed_end or consumed_end > boundary) return false;
+        if (!try scanPrefixGap(parser, cursor, span.start, &seeded)) return false;
         try seeded.append(parser.allocator(), .{ .decorator = node });
-        cursor = span.end;
+        cursor = consumed_end;
     }
-    try scanPrefixGap(parser, cursor, boundary, &seeded);
+    if (!try scanPrefixGap(parser, cursor, boundary, &seeded)) return false;
     for (seeded.items) |event| try prefix_events.append(event);
+    return true;
 }
 
 fn appendDecoratorEvents(
