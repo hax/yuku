@@ -313,4 +313,79 @@ describe("regexp heritage recovery", () => {
       expect(print(file).code).toBe("const after = 1;");
     }
   });
+
+  test("a numeric suffix in a recovered heritage call coexists with heritage and enum diagnostics", () => {
+    const source =
+      "interface I extends makeBase(123in obj) { x: number }\nenum E { #p = 1, q = 2 }\nconst after = 1;";
+    const spaced = source.replace("123in", "123 in");
+    const options = { lang: "ts", analyze: true, semanticErrors: true, path: "input.ts" } as const;
+    const numeric = "An identifier or keyword cannot immediately follow a numeric literal";
+    const interfaceMessage =
+      "An interface can only extend an identifier/qualified-name with optional type arguments.";
+    const enumMessage = "An enum member cannot be named with a private identifier.";
+    const stripSpans = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(stripSpans);
+      if (value === null || typeof value !== "object") return value;
+      return Object.fromEntries(
+        Object.entries(value)
+          .filter(([key]) => key !== "start" && key !== "end")
+          .map(([key, child]) => [key, stripSpans(child)]),
+      );
+    };
+    const file = parse(source, options);
+    expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      numeric,
+      interfaceMessage,
+      enumMessage,
+    ]);
+    expect(file.diagnostics.map((diagnostic) => source.slice(diagnostic.start, diagnostic.end))).toEqual([
+      "in",
+      "makeBase(123in obj)",
+      "#p",
+    ]);
+    expect(file.program.body.map((node) => node.type)).toEqual([
+      "TSInterfaceDeclaration",
+      "TSEnumDeclaration",
+      "VariableDeclaration",
+    ]);
+    expect(file.bindings.map((binding) => [binding.name, binding.scope.kind])).toEqual([
+      ["I", "module"],
+      ["E", "module"],
+      ["q", "block"],
+      ["after", "module"],
+    ]);
+    expect(file.references.map((reference) => reference.name)).toEqual(["makeBase", "obj"]);
+
+    const control = parse(spaced, options);
+    expect(control.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      interfaceMessage,
+      enumMessage,
+    ]);
+    expect(stripSpans(file.program)).toEqual(stripSpans(control.program));
+    expect(print(file).code).toBe(print(control).code);
+  });
+
+  test("the same mixed heritage and enum source keeps JavaScript parent behavior", () => {
+    const source =
+      "interface I extends makeBase(123in obj) { x: number }\nenum E { #p = 1, q = 2 }\nconst after = 1;";
+    const numeric = "An identifier or keyword cannot immediately follow a numeric literal";
+    for (const path of ["input.js", "input.jsx"]) {
+      const file = parse(source, { path, analyze: true, semanticErrors: true });
+      expect(file.diagnostics).toHaveLength(11);
+      expect(file.diagnostics.find((diagnostic) => diagnostic.message === numeric)).toMatchObject({
+        start: 32,
+        end: 33,
+      });
+      expect(file.program.body.map((node) => node.type)).toEqual([
+        "ExpressionStatement",
+        "ExpressionStatement",
+        "ExpressionStatement",
+        "ExpressionStatement",
+        "ExpressionStatement",
+        "BlockStatement",
+        "VariableDeclaration",
+      ]);
+      expect(file.bindings.map((binding) => binding.name)).toEqual(["after"]);
+    }
+  });
 });

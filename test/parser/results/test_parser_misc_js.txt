@@ -1,8 +1,8 @@
 test/parser/misc/js
 ===================
-Passed:       92/92 (100.00%)
+Passed:       93/93 (100.00%)
 Failed:       0
-AST mismatch: 0/92
+AST mismatch: 0/93
 
 ✓ test/parser/misc/js/accessor-line-terminator.js
 ✓ test/parser/misc/js/arrow-parameter-parenthesized-with-computed-key.js
@@ -435,6 +435,17 @@ error: Expected ';' after the statement, but found 'x'
 
 ✓ test/parser/misc/js/new-async-function-line-terminator.js
 ✓ test/parser/misc/js/new-async-function.js
+✓ test/parser/misc/js/numeric-suffix.js
+error: An identifier or keyword cannot immediately follow a numeric literal
+   |
+ 1 | // JS 对照：数字后紧接标识符仍是词法错误，数字不进 token 流
+ 2 | 123abc;
+   |    ^
+ 3 | 0x10k;
+   |
+   = help: Add a space between the number and the identifier
+
+
 ✓ test/parser/misc/js/octal-literal-with-separator.js
 ✓ test/parser/misc/js/operator-after-arrow-function.js
 error: Expected ';' after the statement, but found '+'

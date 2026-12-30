@@ -1,8 +1,8 @@
 test/parser/misc/jsx
 ====================
-Passed:       11/11 (100.00%)
+Passed:       12/12 (100.00%)
 Failed:       0
-AST mismatch: 0/11
+AST mismatch: 0/12
 
 ✓ test/parser/misc/jsx/closing-tag-name-spacing.jsx
 error: Expected corresponding JSX closing tag for '<a.b>', but found '</a.c>'
@@ -56,6 +56,17 @@ error: A parenthesized expression cannot have a trailing comma
  2 | 
    |
    = help: Remove the trailing comma, or add '=>' after ')' to make this an arrow function
+
+
+✓ test/parser/misc/jsx/numeric-suffix.jsx
+error: An identifier or keyword cannot immediately follow a numeric literal
+   |
+ 1 | // JSX 对照：表达式里的数字后缀仍是词法错误
+ 2 | const a = 123abc;
+   |              ^
+ 3 | const b = 123nfoo;
+   |
+   = help: Add a space between the number and the identifier
 
 
 ✓ test/parser/misc/jsx/primary-expression.jsx

@@ -1,0 +1,44 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 128,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": []
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " JS 对照：数字后紧接标识符仍是词法错误，数字不进 token 流",
+      "start": 0,
+      "end": 36
+    },
+    {
+      "type": "Line",
+      "value": " 非 ASCII 后缀在 JS 当前已经拆开，但只有缺分号，不报 TS1351",
+      "start": 80,
+      "end": 121
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 40,
+      "end": 41,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    },
+    {
+      "severity": "error",
+      "message": "An identifier or keyword cannot immediately follow a numeric literal",
+      "path": null,
+      "start": 49,
+      "end": 50,
+      "labels": [],
+      "help": "Add a space between the number and the identifier"
+    }
+  ]
+}
