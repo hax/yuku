@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       148/148 (100.00%)
+Passed:       150/150 (100.00%)
 Failed:       0
-AST mismatch: 0/148
+AST mismatch: 0/150
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -613,6 +613,15 @@ error: Duplicate private name '#f'
 17 |   #g(): void;
    |
 
+✓ test/parser/misc/ts/private-module-export-name-script.ts
+error: Expected an identifier or string literal, but found '#p'
+   |
+ 1 | import {#p as local} from "m";
+   |         ^^
+ 2 | export {local as #p};
+   |
+
+✓ test/parser/misc/ts/private-module-export-name.module.ts
 ✓ test/parser/misc/ts/redeclare-error-ambient.ts
 error: Cannot redeclare block-scoped variable 'A1'
    |

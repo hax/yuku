@@ -169,6 +169,86 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
     }
   });
 
+  test("agrees with WebAssembly on recovered private module external names", () => {
+    const sources = [
+      `import {#p as local} from "m";`,
+      `import {#p as from} from "m";`,
+      `import {#p as type} from "m";`,
+      `import {#p as async} from "m";`,
+      `import {#p as of} from "m";`,
+      `import {#p as if} from "m";`,
+      `import {#p as await} from "m";`,
+      `import {#p as let} from "m";`,
+      `import {#p as static} from "m";`,
+      `import {#p as yield} from "m";`,
+      `import {#p as interface} from "m";`,
+      `import {#p as eval} from "m";`,
+      `import {#p as arguments} from "m";`,
+      `import {#p as fr\\u006fm} from "m";`,
+      `const local = 1; export {local as #p};`,
+      `export {local as #p} from "m";`,
+      `import {"#p" as local} from "m"; export {local as "#p"};`,
+      `import {#p} from "m";`,
+      `export {#p};`,
+      `export {#p as local};`,
+      `import {#p as #local} from "m";`,
+      `export {#local as #p};`,
+      `import {p as #local} from "m";`,
+      `export * as #p from "m";`,
+      `export type {local as #p} from "m";`,
+      `export {type T as #p} from "m";`,
+      `export {type T as #p};`,
+      `import type {#p as local} from "m";`,
+      `import {type #p as local} from "m";`,
+      `export {type as #p};`,
+      `import {#\\u0070 as local} from "m";`,
+      `export {local as #\\u0070};`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) {
+        expect(agrees(source, options)).toBeNull();
+        const native = parse(source, options);
+        const fallback = parse(source, { ...options, core });
+        expect(print(structuredClone(native.program)).code).toBe(
+          print(structuredClone(fallback.program)).code,
+        );
+      }
+    }
+    for (const options of [
+      { lang: "js", analyze: true, semanticErrors: true },
+      { lang: "jsx", analyze: true, semanticErrors: true },
+    ] as ParseOptions[]) {
+      expect(agrees(`import {#p as local} from "m";`, options)).toBeNull();
+      expect(agrees(`import {"#p" as local} from "m";`, options)).toBeNull();
+      expect(agrees(`export {local as #p};`, options)).toBeNull();
+      expect(agrees(`const local = 1; export {local as "#p"};`, options)).toBeNull();
+    }
+    for (const options of [
+      { lang: "tsx", analyze: true, semanticErrors: true },
+      { lang: "dts", analyze: true, semanticErrors: true },
+    ] as ParseOptions[]) {
+      expect(agrees(`import {#p as local} from "m";`, options)).toBeNull();
+    }
+    for (const options of [
+      { lang: "dts", analyze: true, semanticErrors: true },
+      { lang: "ts", sourceType: "script", analyze: true, semanticErrors: true },
+      { lang: "ts", sourceType: "commonjs", analyze: true, semanticErrors: true },
+    ] as ParseOptions[]) {
+      for (const source of [
+        `import {#p as eval} from "m";`,
+        `import {#p as let} from "m";`,
+        `import {#p as local} from "m";`,
+        `export {local as #p};`,
+      ]) {
+        expect(agrees(source, options)).toBeNull();
+      }
+    }
+  });
+
   test("agrees with WebAssembly on interface private member keys", () => {
     const sources = [
       `interface I { #p: number; #m(): void; x: number; }`,
