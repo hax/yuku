@@ -267,9 +267,10 @@ inline fn parsePrimaryExpression(parser: *Parser, precedence: u8) Error!?ast.Nod
 
     return switch (parser.current_token.tag) {
         .private_identifier => blk: {
+            const escaped = parser.current_token.isEscaped();
             const node = try literals.parsePrivateIdentifier(parser) orelse break :blk null;
             if (!parser.at(.in) or precedence > Precedence.Relational) {
-                try reportStrayPrivateIdentifier(parser, node);
+                try reportStrayPrivateIdentifier(parser, node, escaped);
             }
             break :blk node;
         },
@@ -303,7 +304,7 @@ inline fn parsePrimaryExpression(parser: *Parser, precedence: u8) Error!?ast.Nod
     };
 }
 
-fn reportStrayPrivateIdentifier(parser: *Parser, node: ast.NodeIndex) Error!void {
+fn reportStrayPrivateIdentifier(parser: *Parser, node: ast.NodeIndex, escaped: ?bool) Error!void {
     try parser.report(
         parser.tree.span(node),
         "Private identifiers are only allowed in class bodies and may only be used as part of a" ++
@@ -311,6 +312,9 @@ fn reportStrayPrivateIdentifier(parser: *Parser, node: ast.NodeIndex) Error!void
             " expression",
         .{ .help = "Use it as 'this.#name' or '#name in obj'" },
     );
+    if (escaped) |was_escaped| {
+        try parser.recordPrivateDiagnosticOrigin(node, .bare_primary, was_escaped);
+    }
 }
 
 fn parseParenthesizedExpression(parser: *Parser) Error!?ast.NodeIndex {
@@ -833,7 +837,7 @@ fn parseBinaryExpression(
 
     const right = try parseExpression(parser, next_precedence, options) orelse return null;
     if (parser.tree.data(right) == .private_identifier) {
-        try reportStrayPrivateIdentifier(parser, right);
+        try reportStrayPrivateIdentifier(parser, right, null);
     }
 
     return try parser.finishAt(parser.tree.span(left).start, right, .{

@@ -300,15 +300,24 @@ pub fn expressionToPattern(
             try expressionToPattern(parser, rest.argument, context);
         },
 
-        else => try parser.report(
-            parser.tree.span(expr),
-            if (context == .binding)
-                "Binding patterns can only contain identifiers and nested patterns"
-            else
-                "The left-hand side of an assignment expression must be a variable or a" ++
-                    " property access",
-            .{},
-        ),
+        else => {
+            try parser.report(
+                parser.tree.span(expr),
+                if (context == .binding)
+                    "Binding patterns can only contain identifiers and nested patterns"
+                else
+                    "The left-hand side of an assignment expression must be a variable or a" ++
+                        " property access",
+                .{},
+            );
+            if (data == .private_identifier) {
+                try parser.recordPrivateDiagnosticOrigin(
+                    expr,
+                    if (context == .binding) .invalid_binding_private else .invalid_assignable_private,
+                    false,
+                );
+            }
+        },
     }
 }
 
