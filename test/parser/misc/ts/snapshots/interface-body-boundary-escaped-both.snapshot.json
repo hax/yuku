@@ -1,0 +1,31 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 63,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": []
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Keywords cannot contain escape characters",
+      "path": null,
+      "start": 0,
+      "end": 14,
+      "labels": [],
+      "help": "Write the keyword without escapes"
+    },
+    {
+      "severity": "error",
+      "message": "Expected ';', ',', or a line break between type members, but found 'Next'",
+      "path": null,
+      "start": 43,
+      "end": 47,
+      "labels": [],
+      "help": "Separate the members with ';', or close the type with '}'"
+    }
+  ]
+}

@@ -80,13 +80,9 @@ pub fn isConstEnumHead(after_const: Token) bool {
     return after_const.tag == .@"enum";
 }
 
-fn isDeclarationName(token: Token) bool {
-    return token.tag.isIdentifierLike() and
-        !token.tag.isUnconditionallyReserved() and
-        !token.hasLineTerminatorBefore();
-}
+const isDeclarationName = types.isDeclarationName;
 
-pub fn parseTsDeclaration(parser: *Parser) Error!?ast.NodeIndex {
+pub fn parseTsDeclaration(parser: *Parser, body_kind: Parser.BodyKind) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
     var modifiers: Modifiers = .{};
     modifiers.declare = try parser.eat(.declare) orelse return null;
@@ -105,7 +101,7 @@ pub fn parseTsDeclaration(parser: *Parser) Error!?ast.NodeIndex {
 
     return switch (parser.current_token.tag) {
         .type => parseTypeAliasDeclaration(parser, modifiers, start),
-        .interface => parseInterfaceDeclaration(parser, modifiers, start),
+        .interface => parseInterfaceDeclaration(parser, modifiers, start, body_kind),
         .@"enum" => parseEnumDeclaration(parser, modifiers, start),
         .namespace, .module => parseModuleDeclaration(parser, modifiers, start),
         .global => parseGlobalDeclaration(parser, modifiers, start),
@@ -213,7 +209,27 @@ pub fn parseInterfaceDeclaration(
     parser: *Parser,
     modifiers: Modifiers,
     start: u32,
+    body_kind: Parser.BodyKind,
 ) Error!?ast.NodeIndex {
+    // An escaped spelling is the parent's diagnostic/recovery entry, never
+    // permission for the new boundary path to close this interface.
+    const interface_keyword_escaped = parser.current_token.isEscaped();
+    const diagnostics_at_keyword = parser.diagnostics.items.len;
+    const cover_init_names_at_keyword = parser.state.cover_init_names;
+    const direct_statement_list = switch (body_kind) {
+        .program, .function, .module_block => true,
+        .other => false,
+    };
+    const interface_boundary: ?types.InterfaceBoundaryBaseline =
+        if (direct_statement_list and !interface_keyword_escaped and
+        !modifiers.declare and !modifiers.abstract and !modifiers.is_const)
+            .{
+                .diagnostics_len = diagnostics_at_keyword,
+                .cover_init_names = cover_init_names_at_keyword,
+            }
+        else
+            null;
+
     _ = try parser.take(.interface) orelse return null;
     const id = try literals.parseBindingIdentifier(parser) orelse return null;
     const type_parameters = try types.parseTypeParameters(parser);
@@ -225,7 +241,8 @@ pub fn parseInterfaceDeclaration(
         .{ .help = "Write an interface body as '{ name: Type; }'" },
     );
     const body_start = parser.current_token.span.start;
-    const members = try types.parseObjectTypeMembers(parser, true) orelse return null;
+    const members = try types.parseObjectTypeMembers(parser, true, interface_boundary) orelse
+        return null;
     const body = try parser.finish(body_start, .{ .ts_interface_body = .{ .body = members } });
 
     return try parser.finish(start, .{ .ts_interface_declaration = .{

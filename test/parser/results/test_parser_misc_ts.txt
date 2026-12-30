@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       147/147 (100.00%)
+Passed:       163/163 (100.00%)
 Failed:       0
-AST mismatch: 0/147
+AST mismatch: 0/163
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -453,6 +453,168 @@ error: An instantiation expression cannot be followed by a property access
  3 | 
    |
    = help: Wrap the instantiation expression in parentheses
+
+
+✓ test/parser/misc/ts/interface-body-boundary-bad-prefix.ts
+error: Expected '>' to close the type parameter list, but found '{'
+   |
+ 1 | interface I<T { x:number
+   |               ^
+ 2 | interface Next {}
+   |
+   = help: Check that every '<' in the type has a matching '>'
+
+
+✓ test/parser/misc/ts/interface-body-boundary-block.ts
+error: Expected ';', ',', or a line break between type members, but found 'Next'
+   |
+ 1 | if (ok) { interface I { x:number
+ 2 | interface Next { y:number } }
+   |           ^^^^
+ 3 | 
+   |
+   = help: Separate the members with ';', or close the type with '}'
+
+
+✓ test/parser/misc/ts/interface-body-boundary-comment.ts
+error: Expected '}' to close the object type, but found 'interface'
+   |
+ 2 | // keep this comment
+ 3 | interface Next { y: number }
+   | ^^^^^^^^^
+ 4 | 
+   |
+   = help: Check that every '{' in the type has a matching '}'
+
+
+✓ test/parser/misc/ts/interface-body-boundary-cover-legal.ts
+error: Expected '}' to close the object type, but found 'interface'
+   |
+ 1 | interface I { m({ a = 1 }: { a?: number }): void
+ 2 | interface Next {}
+   | ^^^^^^^^^
+ 3 | 
+   |
+   = help: Check that every '{' in the type has a matching '}'
+
+
+✓ test/parser/misc/ts/interface-body-boundary-cover.ts
+error: Expected ';', ',', or a line break between type members, but found 'Next'
+   |
+ 1 | interface I { m(x = { a = 1 }): void
+ 2 | interface Next {}
+   |           ^^^^
+ 3 | 
+   |
+   = help: Separate the members with ';', or close the type with '}'
+
+
+✓ test/parser/misc/ts/interface-body-boundary-enum-negative.ts
+error: Expected ';', ',', or a line break between type members, but found 'bogus'
+   |
+ 1 | interface I { enum(): A | B bogus }
+   |                             ^^^^^
+ 2 | const after=1;
+   |
+   = help: Separate the members with ';', or close the type with '}'
+
+
+✓ test/parser/misc/ts/interface-body-boundary-escaped-both.ts
+error: Keywords cannot contain escape characters
+   |
+ 1 | interf\u0061ce I { x:number
+   | ^^^^^^^^^^^^^^
+ 2 | interf\u0061ce Next { y:number } }
+   |
+   = help: Write the keyword without escapes
+
+
+✓ test/parser/misc/ts/interface-body-boundary-escaped-first.ts
+error: Keywords cannot contain escape characters
+   |
+ 1 | interf\u0061ce I { x:number
+   | ^^^^^^^^^^^^^^
+ 2 | interface Next { y:number }
+   |
+   = help: Write the keyword without escapes
+
+
+✓ test/parser/misc/ts/interface-body-boundary-escaped-keyword.ts
+error: Expected ';', ',', or a line break between type members, but found 'Next'
+   |
+ 1 | interface I { x:number
+ 2 | interf\u0061ce Next { y:number } }
+   |                ^^^^
+ 3 | 
+   |
+   = help: Separate the members with ';', or close the type with '}'
+
+
+✓ test/parser/misc/ts/interface-body-boundary-escaped-name.ts
+error: Expected '}' to close the object type, but found 'interface'
+   |
+ 1 | interface I { x:number
+ 2 | interface N\u0065xt { y:number }
+   | ^^^^^^^^^
+ 3 | 
+   |
+   = help: Check that every '{' in the type has a matching '}'
+
+
+✓ test/parser/misc/ts/interface-body-boundary-export.ts
+error: Expected ';', ',', or a line break between type members, but found 'Next'
+   |
+ 1 | export interface I { x:number
+ 2 | interface Next { y:number }
+   |           ^^^^
+ 3 | 
+   |
+   = help: Separate the members with ';', or close the type with '}'
+
+
+✓ test/parser/misc/ts/interface-body-boundary-extra-brace.ts
+error: Expected '}' to close the object type, but found 'interface'
+   |
+ 1 | interface I { x: number
+ 2 | interface Next { y: number }
+   | ^^^^^^^^^
+ 3 | }
+   |
+   = help: Check that every '{' in the type has a matching '}'
+
+
+✓ test/parser/misc/ts/interface-body-boundary-if-single.ts
+error: Expected ';', ',', or a line break between type members, but found 'Next'
+   |
+ 1 | if (ok) interface I { x:number
+ 2 | interface Next { y:number }
+   |           ^^^^
+ 3 | 
+   |
+   = help: Separate the members with ';', or close the type with '}'
+
+
+✓ test/parser/misc/ts/interface-body-boundary-legal-keywords.ts
+✓ test/parser/misc/ts/interface-body-boundary-truncated.ts
+error: Expected '}' to close the object type, but found 'interface'
+   |
+ 1 | interface I { x:number
+ 2 | interface Next
+   | ^^^^^^^^^
+ 3 | 
+   |
+   = help: Check that every '{' in the type has a matching '}'
+
+
+✓ test/parser/misc/ts/interface-body-boundary.ts
+error: Expected '}' to close the object type, but found 'interface'
+   |
+ 1 | interface I { x: number
+ 2 | interface Next { y: number }
+   | ^^^^^^^^^
+ 3 | 
+   |
+   = help: Check that every '{' in the type has a matching '}'
 
 
 ✓ test/parser/misc/ts/interface-heritage-dangling-dot.ts
