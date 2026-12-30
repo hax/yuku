@@ -1334,7 +1334,7 @@ export interface TSEnumMember extends BaseNode {
   computed: boolean;
 }
 
-export type TSEnumMemberName = IdentifierName | StringLiteral | TemplateLiteral;
+export type TSEnumMemberName = IdentifierName | StringLiteral | TemplateLiteral | PrivateIdentifier;
 
 export interface TSModuleDeclaration extends BaseNode {
   type: "TSModuleDeclaration";

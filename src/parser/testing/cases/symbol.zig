@@ -1525,3 +1525,15 @@ test "a computed member keeps max_depth boundaries for empty and partial indexes
         }
     }
 }
+
+test "a private enum member name reports its rule code" {
+    var tree = try parser.parse(testing.allocator, "enum E { #x = 1, y = 2 }", .{ .lang = .ts });
+    defer tree.deinit();
+    try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+    try testing.expectEqual(ast.Layer.syntax, tree.diagnostics.items[0].layer);
+    try testing.expectEqual(@as(u16, 18024), tree.diagnostics.items[0].code);
+    try testing.expectEqualStrings(
+        "An enum member cannot be named with a private identifier.",
+        tree.diagnostics.items[0].message,
+    );
+}

@@ -206,6 +206,30 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
     }
   });
 
+  test("agrees with WebAssembly on recovered private enum member names through reanalysis and print", () => {
+    const sources = [
+      `enum E { #x = 1, y = 2 }`,
+      `enum F { #first, #second = 2 }\nconst after = 1;`,
+      `declare enum D { #d = 1 }`,
+      `enum E { #\\u0078 = 1, y = 2 }`,
+      `enum E { [#x] = 1, y = 2 }`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) {
+        expect(agrees(source, options)).toBeNull();
+        const native = parse(source, options);
+        const fallback = parse(source, { ...options, core });
+        expect(print(structuredClone(native.program)).code).toBe(
+          print(structuredClone(fallback.program)).code,
+        );
+      }
+    }
+  });
+
   test("agrees with WebAssembly on missing initializers through reanalysis and print", () => {
     const sources = [
       `let x = ;\nlet y = , z = 1;\nlet plain;`,

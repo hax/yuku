@@ -1914,7 +1914,7 @@ pub const TSEnumBody = struct {
 
 /// A member of an enum.
 pub const TSEnumMember = struct {
-    /// `identifier_name`, `string_literal`, or `template_literal`.
+    /// `identifier_name`, `string_literal`, `template_literal`, or `private_identifier`.
     id: NodeIndex,
     /// Any expression. `.null` when absent.
     initializer: NodeIndex = .null,

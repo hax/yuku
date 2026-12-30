@@ -245,7 +245,7 @@ const fields = .{
     .ts_enum_declaration = .{ .id = .{.binding_identifier}, .body = .{.ts_enum_body} },
     .ts_enum_body = .{ .members = .{.ts_enum_member} },
     .ts_enum_member = .{
-        .id = .{ .identifier_name, .string_literal, .template_literal },
+        .id = .{ .identifier_name, .string_literal, .template_literal, .private_identifier },
         .initializer = .{.null},
     },
     .ts_module_declaration = .{

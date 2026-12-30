@@ -615,6 +615,27 @@ test("an unnamed enum declaration keeps its comments through print", () => {
   expect(gen(once)).toBe(once);
 });
 
+test("a detached private enum member name prints # and reparses", () => {
+  const file = parse(`enum E { x = 1, y = 2 }`, { path: "input.ts" });
+  const detached = structuredClone(file.program);
+  const declaration = detached.body[0] as any;
+  const member = declaration.body.members[0];
+  member.id = {
+    type: "PrivateIdentifier",
+    name: "x",
+    start: member.id.start,
+    end: member.id.end,
+  };
+
+  const code = print(detached).code;
+  expect(code).toContain("#x = 1");
+  expect(code).toContain("y = 2");
+  const again = parse(code, { path: "input.ts" });
+  expect(again.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+    "An enum member cannot be named with a private identifier.",
+  ]);
+});
+
 test("a missing initializer keeps its equals and commas through print", () => {
   const source = `let x = ;\nlet y = , z = 1;\nlet plain;`;
   expect(gen(source)).toMatchInlineSnapshot(`

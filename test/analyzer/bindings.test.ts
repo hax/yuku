@@ -739,6 +739,148 @@ describe("value space and type space", () => {
     expect(spaces(file, "E")).toEqual([true, true]);
   });
 
+  test("a private enum member name keeps the enum but declares no binding", () => {
+    const file = parse(`enum E { #x = 1, y = 2 }`, {
+      path: "input.ts",
+      analyze: true,
+      semanticErrors: true,
+    });
+    expect(file.bindings.map((binding) => binding.name)).toContain("E");
+    expect(file.bindings.map((binding) => binding.name)).toContain("y");
+    expect(file.bindings.find((binding) => binding.name === "y")!.has(BindingFlags.EnumMember)).toBe(
+      true,
+    );
+    expect(file.bindings.some((binding) => binding.name === "#x" || binding.name === "x")).toBe(
+      false,
+    );
+    expect(file.references).toHaveLength(0);
+    expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      "An enum member cannot be named with a private identifier.",
+    ]);
+  });
+
+  test("a detached private enum member id reanalyzes without a binding", () => {
+    const file = parse(`enum E { x = 1, y = 2 }`, { path: "input.ts", analyze: true });
+    expect(file.bindings.some((binding) => binding.name === "x")).toBe(true);
+    const detached = structuredClone(file.program);
+    const declaration = detached.body[0] as any;
+    const member = declaration.body.members[0];
+    member.id = {
+      type: "PrivateIdentifier",
+      name: "x",
+      start: member.id.start,
+      end: member.id.end,
+    };
+    file.program.body[0] = declaration;
+    file.reanalyze();
+    expect(file.bindings.map((binding) => binding.name)).toContain("E");
+    expect(file.bindings.map((binding) => binding.name)).toContain("y");
+    expect(file.bindings.some((binding) => binding.name === "x" || binding.name === "#x")).toBe(
+      false,
+    );
+  });
+
+  test("an escaped private enum member name stays parent generic failure", () => {
+    const file = parse(`enum E { #\\u0078 = 1, y = 2 }`, {
+      path: "input.ts",
+      analyze: true,
+      semanticErrors: true,
+    });
+    expect(file.bindings).toHaveLength(0);
+    expect(file.program.body).toHaveLength(0);
+    expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      "Expected an enum member, but found '#\\u0078'",
+    ]);
+  });
+
+  test("a computed private enum member keeps its existing computed diagnostics", () => {
+    const file = parse(`enum E { [#x] = 1, y = 2 }`, {
+      path: "input.ts",
+      analyze: true,
+      semanticErrors: true,
+    });
+    expect(file.bindings.map((binding) => binding.name)).toContain("E");
+    expect(file.bindings.map((binding) => binding.name)).toContain("y");
+    expect(file.bindings.some((binding) => binding.name === "x" || binding.name === "#x")).toBe(
+      false,
+    );
+    expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toContain(
+      "Computed property names are not allowed in enums",
+    );
+    expect(file.diagnostics.map((diagnostic) => diagnostic.message)).not.toContain(
+      "An enum member cannot be named with a private identifier.",
+    );
+  });
+
+  test("private enum recovery does not share identity with other private-name roles", () => {
+    const source = `class C { #x = 1; m() { return this.#x; } }
+interface I { #x: number; #m<T>(a: T): T; keep: number; }
+interface H extends /re/ { z: number; }
+lbl: { break #x; }
+enum E { #x = 1, y = 2 }
+const after = 1;`;
+    const file = parse(source, { path: "input.ts", analyze: true, semanticErrors: true });
+    const body = file.program.body as any[];
+    expect(body.map((node) => node.type)).toEqual([
+      "ClassDeclaration",
+      "TSInterfaceDeclaration",
+      "TSInterfaceDeclaration",
+      "LabeledStatement",
+      "TSEnumDeclaration",
+      "VariableDeclaration",
+    ]);
+    const ifaceKey = body[1].body.body[0].key;
+    const enumMember = body[4].body.members[0].id;
+    const privateLabel = body[3].body.body[0].label;
+    expect(ifaceKey).toMatchObject({ type: "PrivateIdentifier", name: "x" });
+    expect(enumMember).toMatchObject({ type: "PrivateIdentifier", name: "x" });
+    expect(privateLabel).toMatchObject({ type: "Identifier", name: "#x" });
+    expect(enumMember).not.toBe(ifaceKey);
+    expect(enumMember.start).not.toBe(ifaceKey.start);
+    expect(file.bindings.map((binding) => binding.name)).toEqual([
+      "C",
+      "I",
+      "T",
+      "a",
+      "H",
+      "E",
+      "y",
+      "after",
+    ]);
+    expect(file.bindings.find((binding) => binding.name === "y")!.has(BindingFlags.EnumMember)).toBe(
+      true,
+    );
+    expect(file.bindings.some((binding) => binding.name === "#x" || binding.name === "x")).toBe(
+      false,
+    );
+    expect(file.references.map((reference) => reference.name)).toEqual(["T", "T"]);
+    expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      "Private identifiers are not allowed outside class bodies",
+      "Private identifiers are not allowed outside class bodies",
+      "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "Private identifiers are not allowed outside class bodies.",
+      "An enum member cannot be named with a private identifier.",
+      "Cannot find label '#x'",
+    ]);
+    const enumDiagnostic = file.diagnostics.find(
+      (diagnostic) => diagnostic.message === "An enum member cannot be named with a private identifier.",
+    )!;
+    expect(enumDiagnostic.start).toBe(enumMember.start);
+    expect(enumDiagnostic.end).toBe(enumMember.end);
+    file.reanalyze();
+    expect(file.bindings.map((binding) => binding.name)).toEqual([
+      "C",
+      "I",
+      "T",
+      "a",
+      "H",
+      "E",
+      "y",
+      "after",
+    ]);
+    expect(file.references.map((reference) => reference.name)).toEqual(["T", "T"]);
+  });
+
   test("an index signature's parameter is not exported with its member", () => {
     const file = parse(`export interface I { [k: string]: any }`, { analyze: true, path: "a.ts" });
     expect(file.bindings.find((b) => b.name === "k")!.has(BindingFlags.Exported)).toBe(false);

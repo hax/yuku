@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       146/146 (100.00%)
+Passed:       147/147 (100.00%)
 Failed:       0
-AST mismatch: 0/146
+AST mismatch: 0/147
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -285,6 +285,14 @@ error: An enum member cannot have a numeric name
    |
    = help: Name the member with an identifier or a non-numeric string
 
+
+✓ test/parser/misc/ts/enum-private-member-name.ts
+error: An enum member cannot be named with a private identifier.
+   |
+ 1 | enum E { #x = 1, y = 2 }
+   |          ^^
+ 2 | enum F { #first, #second = 2 }
+   |
 
 ✓ test/parser/misc/ts/export-as-namespace-invalid-name.ts
 error: Expected an identifier, but found '1'

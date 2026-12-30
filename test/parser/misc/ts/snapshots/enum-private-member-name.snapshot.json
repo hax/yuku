@@ -1,0 +1,191 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 73,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "TSEnumDeclaration",
+        "start": 0,
+        "end": 24,
+        "id": {
+          "type": "Identifier",
+          "start": 5,
+          "end": 6,
+          "name": "E",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "body": {
+          "type": "TSEnumBody",
+          "start": 7,
+          "end": 24,
+          "members": [
+            {
+              "type": "TSEnumMember",
+              "start": 9,
+              "end": 15,
+              "id": {
+                "type": "PrivateIdentifier",
+                "start": 9,
+                "end": 11,
+                "name": "x"
+              },
+              "initializer": {
+                "type": "Literal",
+                "start": 14,
+                "end": 15,
+                "value": 1,
+                "raw": "1"
+              },
+              "computed": false
+            },
+            {
+              "type": "TSEnumMember",
+              "start": 17,
+              "end": 22,
+              "id": {
+                "type": "Identifier",
+                "start": 17,
+                "end": 18,
+                "name": "y",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "initializer": {
+                "type": "Literal",
+                "start": 21,
+                "end": 22,
+                "value": 2,
+                "raw": "2"
+              },
+              "computed": false
+            }
+          ]
+        },
+        "const": false,
+        "declare": false
+      },
+      {
+        "type": "TSEnumDeclaration",
+        "start": 25,
+        "end": 55,
+        "id": {
+          "type": "Identifier",
+          "start": 30,
+          "end": 31,
+          "name": "F",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "body": {
+          "type": "TSEnumBody",
+          "start": 32,
+          "end": 55,
+          "members": [
+            {
+              "type": "TSEnumMember",
+              "start": 34,
+              "end": 40,
+              "id": {
+                "type": "PrivateIdentifier",
+                "start": 34,
+                "end": 40,
+                "name": "first"
+              },
+              "initializer": null,
+              "computed": false
+            },
+            {
+              "type": "TSEnumMember",
+              "start": 42,
+              "end": 53,
+              "id": {
+                "type": "PrivateIdentifier",
+                "start": 42,
+                "end": 49,
+                "name": "second"
+              },
+              "initializer": {
+                "type": "Literal",
+                "start": 52,
+                "end": 53,
+                "value": 2,
+                "raw": "2"
+              },
+              "computed": false
+            }
+          ]
+        },
+        "const": false,
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 56,
+        "end": 72,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 62,
+            "end": 71,
+            "id": {
+              "type": "Identifier",
+              "start": 62,
+              "end": 67,
+              "name": "after",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 70,
+              "end": 71,
+              "value": 1,
+              "raw": "1"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "An enum member cannot be named with a private identifier.",
+      "path": null,
+      "start": 9,
+      "end": 11,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "An enum member cannot be named with a private identifier.",
+      "path": null,
+      "start": 34,
+      "end": 40,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "An enum member cannot be named with a private identifier.",
+      "path": null,
+      "start": 42,
+      "end": 49,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

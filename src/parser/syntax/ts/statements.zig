@@ -417,6 +417,15 @@ fn parseEnumMemberName(parser: *Parser) Error!?struct { ast.NodeIndex, bool } {
             }
             if (token.tag.isNumericLiteral()) {
                 try reportEnumMemberNumericName(parser, token.span);
+            } else if (token.tag == .private_identifier and !token.isEscaped()) {
+                // 已裁的裸 #x 直接成员名走专用冷路径；转义私名未裁，保持父级 generic failure。
+                const id = try literals.parsePrivateIdentifier(parser) orelse return null;
+                try parser.report(
+                    token.span,
+                    "An enum member cannot be named with a private identifier.",
+                    .{ .code = 18024 },
+                );
+                return .{ id, false };
             } else {
                 try parser.reportExpected("Expected an enum member", .{
                     .help = "Name the member with an identifier or a string literal",

@@ -230,6 +230,11 @@ has a `TSRestType` in `TSNamedTupleMember.elementType`. Callers that treat
 `elementType` as a `TSType` narrow for that case; it appears only in recovered
 input.
 
+A direct enum member name written with a leading `#`, as in
+`enum E { #x = 1, y = 2 }`, is kept as a `PrivateIdentifier` in
+`TSEnumMember.id`; `TSEnumMemberName` includes `PrivateIdentifier`. It is not a
+binding, and parsing still reports TS18024.
+
 # Walk and build
 
 Source: https://yuku.fyi/javascript/walk/

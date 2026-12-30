@@ -2898,7 +2898,7 @@ function _TSEnumMember(n, ctx, d) {
   const v0 = n.id;
   const f0 = v0 == null ? _missing(n, "id")
     : typeof v0 === "object" ? _node(v0, NAME, d + 1) : _foreign(n, "id", v0, d);
-  if (f0 >= 0 && MASK_45_33_40[_u32[f0 * WORDS] & 255] === 0 && _dialect === null) _wrong(n, "id", v0);
+  if (f0 >= 0 && MASK_45_33_40_43[_u32[f0 * WORDS] & 255] === 0 && _dialect === null) _wrong(n, "id", v0);
   const v1 = n.initializer;
   const f1 = v1 == null ? -1
     : typeof v1 === "object" ? _node(v1, ANY, d + 1) : _foreign(n, "initializer", v1, d);
@@ -3448,7 +3448,7 @@ const MASK_45_43 = _mask([45, 43]);
 const MASK_45_101 = _mask([45, 101]);
 const MASK_45_99 = _mask([45, 99]);
 const MASK_129_130_131_132_133 = _mask([129, 130, 131, 132, 133]);
-const MASK_45_33_40 = _mask([45, 33, 40]);
+const MASK_45_33_40_43 = _mask([45, 33, 40, 43]);
 const MASK_44_33_101 = _mask([44, 33, 101]);
 const MASK_44_69 = _mask([44, 69]);
 const MASK_155_42_101 = _mask([155, 42, 101]);
