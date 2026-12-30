@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       148/148 (100.00%)
+Passed:       150/150 (100.00%)
 Failed:       0
-AST mismatch: 0/148
+AST mismatch: 0/150
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -399,6 +399,22 @@ error: An interface can only extend an identifier/qualified-name with optional t
    |
    = help: Use a plain name, optionally qualified and with type arguments
 
+
+✓ test/parser/misc/ts/import-attributes-narrow-heritage-enum.ts
+error: Import attribute values must be string literal expressions
+   |
+ 1 | import local from "m" with { type: "json", bad: 1 };
+   |                                                 ^
+ 2 | interface I extends local() {}
+   |
+
+✓ test/parser/misc/ts/import-attributes-narrow-recovery.ts
+error: Import attribute values must be string literal expressions
+   |
+ 1 | import keep from "m" with { type: "json", bad: 1 };
+   |                                                ^
+ 2 | import after from "n";
+   |
 
 ✓ test/parser/misc/ts/import-defer-misplaced-clauses.module.ts
 error: Named imports are not allowed in a deferred import

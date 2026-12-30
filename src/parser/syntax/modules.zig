@@ -14,12 +14,12 @@ const ts = @import("ts/statements.zig");
 const dialect = @import("../dialect.zig");
 
 // `start_from_param` lets `export public import x =` span from the legacy modifier
-pub fn parseImportDeclaration(parser: *Parser, start_from_param: ?u32) Error!?ast.NodeIndex {
+pub fn parseImportDeclaration(parser: *Parser, start_from_param: ?u32, top_level: bool) Error!?ast.NodeIndex {
     const is_ts = parser.tree.isTs();
     const keyword_start = try parser.take(.import) orelse return null;
     const start = start_from_param orelse keyword_start;
 
-    if (parser.at(.string_literal)) return parseImportSource(parser, start, .empty, null, .value);
+    if (parser.at(.string_literal)) return parseImportSource(parser, start, .empty, null, .value, top_level);
 
     var import_kind: ast.ImportOrExportKind = .value;
     const next = parser.peekAhead();
@@ -73,7 +73,7 @@ pub fn parseImportDeclaration(parser: *Parser, start_from_param: ?u32) Error!?as
         "Follow the import clause with 'from' and a module specifier",
     )) return null;
 
-    return parseImportSource(parser, start, specifiers, phase, import_kind);
+    return parseImportSource(parser, start, specifiers, phase, import_kind, top_level);
 }
 
 fn isTypeImportModifier(parser: *Parser, after_type: Token) bool {
@@ -96,9 +96,10 @@ fn parseImportSource(
     specifiers: ast.IndexRange,
     phase: ?ast.ImportPhase,
     import_kind: ast.ImportOrExportKind,
+    top_level: bool,
 ) Error!?ast.NodeIndex {
     const source = try parseModuleSpecifier(parser) orelse return null;
-    const attributes = try parseWithClause(parser, .statement);
+    const attributes = try parseWithClause(parser, .statement, top_level);
 
     return parser.finishStatement(start, .{ .import_declaration = .{
         .specifiers = specifiers,
@@ -275,7 +276,7 @@ fn canStartModuleExportName(tag: TokenTag) bool {
     return tag.isIdentifierLike() or tag == .string_literal;
 }
 
-pub fn parseExportDeclaration(parser: *Parser) Error!?ast.NodeIndex {
+pub fn parseExportDeclaration(parser: *Parser, top_level: bool) Error!?ast.NodeIndex {
     const is_ts = parser.tree.isTs();
     const start = try parser.take(.@"export") orelse return null;
 
@@ -285,11 +286,11 @@ pub fn parseExportDeclaration(parser: *Parser) Error!?ast.NodeIndex {
         .type => switch (parser.peekAhead().tag) {
             .left_brace => {
                 try parser.advance() orelse return null;
-                return parseExportNamedFromClause(parser, start, .type);
+                return parseExportNamedFromClause(parser, start, .type, top_level);
             },
             .star => {
                 try parser.advance() orelse return null;
-                return parseExportAllDeclaration(parser, start, .type);
+                return parseExportAllDeclaration(parser, start, .type, top_level);
             },
             else => {},
         },
@@ -298,8 +299,8 @@ pub fn parseExportDeclaration(parser: *Parser) Error!?ast.NodeIndex {
 
     return switch (parser.current_token.tag) {
         .default => parseExportDefaultDeclaration(parser, start),
-        .star => parseExportAllDeclaration(parser, start, .value),
-        .left_brace => parseExportNamedFromClause(parser, start, .value),
+        .star => parseExportAllDeclaration(parser, start, .value, top_level),
+        .left_brace => parseExportNamedFromClause(parser, start, .value, top_level),
         else => parseExportWithDeclaration(parser, start),
     };
 }
@@ -474,6 +475,7 @@ fn parseExportAllDeclaration(
     parser: *Parser,
     start: u32,
     export_kind: ast.ImportOrExportKind,
+    top_level: bool,
 ) Error!?ast.NodeIndex {
     _ = try parser.take(.star) orelse return null;
 
@@ -489,7 +491,7 @@ fn parseExportAllDeclaration(
     )) return null;
 
     const source = try parseModuleSpecifier(parser) orelse return null;
-    const attributes = try parseWithClause(parser, .statement);
+    const attributes = try parseWithClause(parser, .statement, top_level);
 
     return parser.finishStatement(start, .{ .export_all_declaration = .{
         .exported = exported,
@@ -504,6 +506,7 @@ fn parseExportNamedFromClause(
     parser: *Parser,
     start: u32,
     export_kind: ast.ImportOrExportKind,
+    top_level: bool,
 ) Error!?ast.NodeIndex {
     _ = try parser.take(.left_brace) orelse return null;
 
@@ -527,7 +530,7 @@ fn parseExportNamedFromClause(
     var attributes: ast.IndexRange = .empty;
     if (try parser.eat(.from) orelse return null) {
         source = try parseModuleSpecifier(parser) orelse return null;
-        attributes = try parseWithClause(parser, .statement);
+        attributes = try parseWithClause(parser, .statement, top_level);
     } else {
         try resolveLocalExportSpecifiers(parser, specifiers, first_tags.items());
     }
@@ -561,7 +564,7 @@ fn parseExportWithDeclaration(parser: *Parser, start: u32) Error!?ast.NodeIndex 
         .class => class.parseClass(parser, .{}, null),
         .at => class.parseDecoratedClass(parser, .{}),
         .import => if (is_ts)
-            parseImportDeclaration(parser, null)
+            parseImportDeclaration(parser, null, false)
         else
             return parser.failExpected(missing_declaration, .{}),
         // `export public import x =`, the legacy modifier is noise but starts the span
@@ -572,7 +575,7 @@ fn parseExportWithDeclaration(parser: *Parser, start: u32) Error!?ast.NodeIndex 
             }
             const modifier_start = parser.current_token.span.start;
             try parser.advance() orelse return null;
-            break :blk parseImportDeclaration(parser, modifier_start);
+            break :blk parseImportDeclaration(parser, modifier_start, false);
         },
         else => return parser.failExpected(missing_declaration, .{}),
     } orelse return null;
@@ -734,9 +737,16 @@ fn parseModuleSpecifier(parser: *Parser) Error!?ast.NodeIndex {
     return literals.parseStringLiteral(parser);
 }
 
+const ImportAttributeResult = union(enum) {
+    node: ast.NodeIndex,
+    closed: void,
+    failed: void,
+};
+
 pub fn parseWithClause(
     parser: *Parser,
     comptime owner: enum { statement, ambient_module },
+    top_level: bool,
 ) Error!ast.IndexRange {
     const is_assert = parser.at(.assert) and !parser.current_token.hasLineTerminatorBefore();
     if (!parser.at(.with) and !is_assert) return .empty;
@@ -749,7 +759,12 @@ pub fn parseWithClause(
     const attributes = parser.list();
     defer attributes.deinit();
     while (!parser.at(.right_brace) and !parser.at(.eof)) {
-        try attributes.append(try parseImportAttribute(parser) orelse return .empty);
+        const recover = owner == .statement and top_level and attributes.items().len > 0;
+        switch (try parseImportAttribute(parser, recover)) {
+            .node => |node| try attributes.append(node),
+            .closed => return attributes.finish(),
+            .failed => return .empty,
+        }
         if (try parser.eat(.comma) orelse return .empty) continue;
         if (owner == .statement) break;
         if (try parser.eat(.semicolon) orelse return .empty) continue;
@@ -762,31 +777,92 @@ pub fn parseWithClause(
     return attributes.finish();
 }
 
-fn parseImportAttribute(parser: *Parser) Error!?ast.NodeIndex {
+fn parseImportAttribute(parser: *Parser, recover: bool) Error!ImportAttributeResult {
     const start = parser.current_token.span.start;
+    const key_was_escaped = parser.current_token.isEscaped();
     const tag = parser.current_token.tag;
     const key = if (tag == .string_literal)
-        try literals.parseStringLiteral(parser) orelse return null
+        try literals.parseStringLiteral(parser) orelse return .failed
     else if (tag.isIdentifierLike())
-        try literals.parseIdentifierName(parser) orelse return null
-    else
-        return parser.failExpected(
+        try literals.parseIdentifierName(parser) orelse return .failed
+    else {
+        try parser.reportExpected(
             "Expected an identifier or string literal for the attribute key",
             .{},
         );
+        return .failed;
+    };
 
-    if (!try parser.expect(.colon, "Expected ':' after the import attribute key", null)) {
-        return null;
+    if (!try parser.expect(.colon, "Expected ':' after the import attribute key", null))
+        return .failed;
+
+    if (!parser.at(.string_literal)) {
+        try parser.report(
+            parser.current_token.span,
+            "Import attribute values must be string literal expressions",
+            .{},
+        );
+        if (recover and try recoverNumericClosedAttribute(parser, key, key_was_escaped))
+            return .closed;
+        return .failed;
+    }
+    const value = try literals.parseStringLiteral(parser) orelse return .failed;
+
+    return .{ .node = try parser.finish(start, .{ .import_attribute = .{
+        .key = key,
+        .value = value,
+    } }) };
+}
+
+fn recoverNumericClosedAttribute(
+    parser: *Parser,
+    key: ast.NodeIndex,
+    key_was_escaped: bool,
+) Error!bool {
+    if (key_was_escaped or @as(usize, @backingInt(key)) + 1 != parser.tree.nodes.len)
+        return false;
+    if (!parser.current_token.tag.isNumericLiteral()) return false;
+    if (parser.current_token.hasLineTerminatorBefore()) return false;
+
+    const cp = parser.checkpoint();
+    const first = try parser.advance();
+    if (first == null) {
+        parser.rewind(cp);
+        return false;
+    }
+    if (!parser.at(.right_brace)) {
+        parser.rewind(cp);
+        return false;
+    }
+    const second = try parser.advance();
+    if (second == null) {
+        parser.rewind(cp);
+        return false;
     }
 
-    if (!parser.at(.string_literal)) return parser.fail(
-        parser.current_token.span,
-        "Import attribute values must be string literal expressions",
-        .{},
-    );
-    const value = try literals.parseStringLiteral(parser) orelse return null;
+    if (parser.at(.semicolon)) {
+        const semicolon_cp = parser.checkpoint();
+        const third = try parser.advance();
+        if (third == null) {
+            parser.rewind(cp);
+            return false;
+        }
+        if (!isRecoverStop(parser.current_token)) {
+            parser.rewind(cp);
+            return false;
+        }
+        parser.rewind(semicolon_cp);
+    } else if (!isRecoverStop(parser.current_token)) {
+        parser.rewind(cp);
+        return false;
+    }
 
-    return try parser.finish(start, .{ .import_attribute = .{ .key = key, .value = value } });
+    parser.tree.nodes.shrinkRetainingCapacity(@backingInt(key));
+    return true;
+}
+
+fn isRecoverStop(token: Token) bool {
+    return token.tag == .eof or (token.hasLineTerminatorBefore() and token.tag.isKeyword());
 }
 
 pub fn parseDynamicImport(

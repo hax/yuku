@@ -1,0 +1,223 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 119,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ImportDeclaration",
+        "start": 0,
+        "end": 52,
+        "specifiers": [
+          {
+            "type": "ImportDefaultSpecifier",
+            "start": 7,
+            "end": 12,
+            "local": {
+              "type": "Identifier",
+              "start": 7,
+              "end": 12,
+              "name": "local",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            }
+          }
+        ],
+        "source": {
+          "type": "Literal",
+          "start": 18,
+          "end": 21,
+          "value": "m",
+          "raw": "\"m\""
+        },
+        "attributes": [
+          {
+            "type": "ImportAttribute",
+            "start": 29,
+            "end": 41,
+            "key": {
+              "type": "Identifier",
+              "start": 29,
+              "end": 33,
+              "name": "type",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "value": {
+              "type": "Literal",
+              "start": 35,
+              "end": 41,
+              "value": "json",
+              "raw": "\"json\""
+            }
+          }
+        ],
+        "phase": null,
+        "importKind": "value"
+      },
+      {
+        "type": "TSInterfaceDeclaration",
+        "start": 53,
+        "end": 83,
+        "id": {
+          "type": "Identifier",
+          "start": 63,
+          "end": 64,
+          "name": "I",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "typeParameters": null,
+        "extends": [
+          {
+            "type": "TSInterfaceHeritage",
+            "start": 73,
+            "end": 80,
+            "expression": {
+              "type": "CallExpression",
+              "start": 73,
+              "end": 80,
+              "callee": {
+                "type": "Identifier",
+                "start": 73,
+                "end": 78,
+                "name": "local",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "arguments": [],
+              "optional": false,
+              "typeArguments": null
+            },
+            "typeArguments": null
+          }
+        ],
+        "body": {
+          "type": "TSInterfaceBody",
+          "start": 81,
+          "end": 83,
+          "body": []
+        },
+        "declare": false
+      },
+      {
+        "type": "TSEnumDeclaration",
+        "start": 84,
+        "end": 101,
+        "id": {
+          "type": "Identifier",
+          "start": 89,
+          "end": 90,
+          "name": "E",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "body": {
+          "type": "TSEnumBody",
+          "start": 91,
+          "end": 101,
+          "members": [
+            {
+              "type": "TSEnumMember",
+              "start": 93,
+              "end": 99,
+              "id": {
+                "type": "PrivateIdentifier",
+                "start": 93,
+                "end": 95,
+                "name": "p"
+              },
+              "initializer": {
+                "type": "Literal",
+                "start": 98,
+                "end": 99,
+                "value": 1,
+                "raw": "1"
+              },
+              "computed": false
+            }
+          ]
+        },
+        "const": false,
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 102,
+        "end": 118,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 108,
+            "end": 117,
+            "id": {
+              "type": "Identifier",
+              "start": 108,
+              "end": 113,
+              "name": "after",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 116,
+              "end": 117,
+              "value": 1,
+              "raw": "1"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Import attribute values must be string literal expressions",
+      "path": null,
+      "start": 48,
+      "end": 49,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Cannot use an import declaration outside a module",
+      "path": null,
+      "start": 0,
+      "end": 52,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "An interface can only extend an identifier/qualified-name with optional type arguments.",
+      "path": null,
+      "start": 73,
+      "end": 80,
+      "labels": [],
+      "help": "Use a plain name, optionally qualified and with type arguments"
+    },
+    {
+      "severity": "error",
+      "message": "An enum member cannot be named with a private identifier.",
+      "path": null,
+      "start": 93,
+      "end": 95,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

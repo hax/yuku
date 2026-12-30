@@ -484,6 +484,30 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
       expect(agrees(`export default <X/>;`, { lang, analyze: true, semanticErrors: true })).toBeNull();
     }
   });
+
+  test("agrees with WebAssembly on narrow numeric import attribute recovery", () => {
+    const sources = [
+      `import x from "m" with { type: "json", bad: 1 };\nimport y from "n";`,
+      `import x from "m" with { bad: 1 };\nimport y from "n";`,
+      `import x from "m" with { type: "json", bad };\nimport y from "n";`,
+      `import x from "m" with { type: "json", mode: };\nimport y from "n";`,
+      `declare module "*.css" with { type: "css", bad: 1 } { const x: number; }\ndeclare module "*.json" with { type: "json" };`,
+      `namespace N { export * from "m" with { type: "json", bad: 1 } }\nconst after = 1;`,
+      `import x from "m" with { type: "json", bad:\n1 };\nconst after = 1;`,
+      `import x from "m" with { type: "json", type: "again", bad: 1 };\nconst after = 1;`,
+      `import x from "m" with { type: "json", bad: 1 }; import y from "n";`,
+      `import("dyn", { with: { type: "json", mode: 1 } });`,
+      `import local from "m" with { type: "json", bad: 1 };\ninterface I extends local() {}\nenum E { #p = 1 }\nconst after = 1;`,
+      `import local from "m" with { type: "json" };\ninterface I extends local() {}\nenum E { #p = 1 }\nconst after = 1;`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+  });
 });
 
 test("only runtimes with the node condition load an addon, each from its own package", () => {

@@ -34,7 +34,7 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
         .await => parseAwaitUsingOrExpression(parser),
         .import => checkImportExportPosition(parser, switch (parser.peekAhead().tag) {
             .left_paren, .dot => try parseExpressionStatement(parser),
-            else => try modules.parseImportDeclaration(parser, null),
+            else => try modules.parseImportDeclaration(parser, null, body == .program),
         }, body),
         .async => parseAsyncFunctionOrExpression(parser),
         .@"var" => variables.parseVariableDeclaration(parser, .{}, null),
@@ -58,7 +58,7 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
         },
         .@"export" => checkImportExportPosition(
             parser,
-            try modules.parseExportDeclaration(parser),
+            try modules.parseExportDeclaration(parser, body == .program),
             body,
         ),
         .@"if" => parseIfStatement(parser),
