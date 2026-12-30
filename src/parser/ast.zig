@@ -1883,6 +1883,8 @@ pub const TSInterfaceBody = struct {
 /// An entry of an interface `extends` clause.
 pub const TSInterfaceHeritage = struct {
     /// `identifier_reference`, `this_expression`, or a `member_expression` of names.
+    /// 恢复项也可以在这里保存从合法名字前缀续读 `(` / `?.` 得到的完整
+    /// `call_expression` 或 `chain_expression`。
     expression: NodeIndex,
     /// `ts_type_parameter_instantiation`. `.null` when absent.
     type_arguments: NodeIndex = .null,
@@ -1891,6 +1893,8 @@ pub const TSInterfaceHeritage = struct {
 /// An entry of a class `implements` clause.
 pub const TSClassImplements = struct {
     /// `identifier_reference`, `this_expression`, or a `member_expression` of names.
+    /// 恢复项也可以在这里保存从合法名字前缀续读 `(` / `?.` 得到的完整
+    /// `call_expression` 或 `chain_expression`。
     expression: NodeIndex,
     /// `ts_type_parameter_instantiation`. `.null` when absent.
     type_arguments: NodeIndex = .null,

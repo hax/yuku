@@ -246,17 +246,52 @@ pub fn parseHeritageClause(
 
     const list = parser.list();
     defer list.deinit();
-    try list.parseSeparated(null, parseHeritage, .{tag}) orelse return null;
+    while (true) {
+        var misplaced = false;
+        const expression = try parseHeritageExpression(parser, &misplaced) orelse return null;
+        // The slash-start path has already consumed the complete LHS chain in
+        // parseHeritageExpression. Report its existing 2499/2500 here, at the
+        // same point (before heritage type arguments) as the current baseline.
+        if (misplaced) try reportMisplacedHeritage(parser, tag, expression);
+        const has_type_arguments = types.isAngleOpen(parser.current_token.tag);
+        const type_arguments = try types.parseTypeArguments(parser);
+
+        if (try parser.eat(.comma) orelse return null) {
+            try list.append(try finishHeritage(parser, tag, expression, type_arguments));
+            continue;
+        }
+
+        // 只有已读完的合法名字前缀、没有 heritage typeargs，且下一步是调用或
+        // 可选链时才进入 continuation；其他 no-comma 出口保持父提交原行为。
+        // misplaced 的 regexp LHS 已经读过其后缀，不再调用 continuation。
+        if (!misplaced and !has_type_arguments and type_arguments == .null and
+            (parser.at(.left_paren) or parser.at(.optional_chaining)))
+        {
+            const continued = try expressions.parseLeftHandSideContinuation(
+                parser,
+                expression,
+                .extends_clause,
+            ) orelse return null;
+            // 已经在父提交的 no-comma 出口明确进入续读：此后不 checkpoint/rewind，
+            // 失败停在当前消费点，由 owner 返回 null。
+            try reportMisplacedHeritage(parser, tag, expression);
+            try list.append(try finishHeritage(parser, tag, continued, .null));
+            if (try parser.eat(.comma) orelse return null) continue;
+            break;
+        }
+
+        try list.append(try finishHeritage(parser, tag, expression, type_arguments));
+        break;
+    }
     return try list.finish();
 }
 
-fn parseHeritage(
+fn reportMisplacedHeritage(
     parser: *Parser,
     comptime tag: std.meta.Tag(ast.NodeData),
-) Error!?ast.NodeIndex {
-    var misplaced = false;
-    const expression = try parseHeritageExpression(parser, &misplaced) orelse return null;
-    if (misplaced) try parser.report(
+    expression: ast.NodeIndex,
+) Error!void {
+    try parser.report(
         .{
             .start = parser.tree.span(expression).start,
             .end = parser.prev_token_end,
@@ -270,7 +305,14 @@ fn parseHeritage(
             .help = "Use a plain name, optionally qualified and with type arguments",
         },
     );
-    const type_arguments = try types.parseTypeArguments(parser);
+}
+
+fn finishHeritage(
+    parser: *Parser,
+    comptime tag: std.meta.Tag(ast.NodeData),
+    expression: ast.NodeIndex,
+    type_arguments: ast.NodeIndex,
+) Error!ast.NodeIndex {
     return try parser.finishAt(
         parser.tree.span(expression).start,
         if (type_arguments != .null) type_arguments else expression,

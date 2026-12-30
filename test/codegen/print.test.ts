@@ -327,6 +327,22 @@ test("an instantiation expression keeps the parens that end its type arguments",
   }
 });
 
+test("a restored heritage chain prints in full and survives detached printing", () => {
+  const cases: [source: string, printed: string][] = [
+    ["interface I extends makeBase() { x: number }", "interface I extends makeBase() {\n  x: number;\n}"],
+    ["class C implements ns?.B { m() {} }", "class C implements ns?.B {\n  m() {}\n}"],
+    ["class C implements A, makeBase(), B { m() {} }", "class C implements A, makeBase(), B {\n  m() {}\n}"],
+    ["interface I extends makeBase()().x { x: number }", "interface I extends makeBase()().x {\n  x: number;\n}"],
+    ["interface I extends ns?.B.c { x: number }", "interface I extends ns?.B.c {\n  x: number;\n}"],
+  ];
+  for (const [source, printed] of cases) {
+    const file = parse(source, { lang: "ts" });
+    expect(print(file).code).toBe(printed);
+    expect(print(structuredClone(file.program)).code).toBe(printed);
+    expect(print(parse(printed, { lang: "ts" })).code).toBe(printed);
+  }
+});
+
 test("casts in destructuring targets keep their parentheses", () => {
   const parseOptions: ParseOptions = { lang: "ts", preserveParens: false };
   const layouts: PrintOptions[] = [{}, { format: "compact" }, { minify: true }];

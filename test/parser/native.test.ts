@@ -345,6 +345,31 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
     })).toBeNull();
   });
 
+  test("agrees with WebAssembly on heritage call and optional-chain continuations through reanalysis and print", () => {
+    const sources = [
+      `interface I extends makeBase() { x: number }`,
+      `class C implements ns?.B { m() {} }`,
+      `class C implements A, makeBase(), B { m() {} }`,
+      `interface I extends A, ns?.B, B { x: number }`,
+      `interface I extends makeBase()().x { x: number }`,
+      `interface I extends ns?.B.c { x: number }`,
+      `interface I extends makeBase()! { x: number }`,
+      `interface I extends A<T>.B { x: number }`,
+      `interface I extends A<T>() { x: number }`,
+      `interface I extends (typeof A) { x: number }`,
+      `interface I extends /re/ {}`,
+      `class C implements new A() { m() {} }`,
+      `interface I extends makeBase(). { x: number }`,
+    ];
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const source of sources) {
+      for (const options of variants) expect(agrees(source, options)).toBeNull();
+    }
+  });
+
   test("agrees with WebAssembly on empty computed indexes through reanalysis and print", () => {
     const sources = [
       `obj[];\nobj[] = 1;\nobj[]++;\na?.[];\n(obj[]);\n[obj[]];`,

@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       147/147 (100.00%)
+Passed:       148/148 (100.00%)
 Failed:       0
-AST mismatch: 0/147
+AST mismatch: 0/148
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -378,6 +378,16 @@ error: Expected ')' to close the call arguments, but found ':'
  2 | 
    |
    = help: Separate the arguments with ','
+
+
+✓ test/parser/misc/ts/heritage-call-continuation.ts
+error: An interface can only extend an identifier/qualified-name with optional type arguments.
+   |
+ 1 | interface CallHeritage extends makeBase() { x: number }
+   |                                ^^^^^^^^^^
+ 2 | class MiddleImplements implements A, makeBase(), B { m() {} }
+   |
+   = help: Use a plain name, optionally qualified and with type arguments
 
 
 ✓ test/parser/misc/ts/heritage-regexp-start.ts

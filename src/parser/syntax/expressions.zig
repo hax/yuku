@@ -1248,13 +1248,24 @@ pub fn parseLeftHandSideExpression(
 ) Error!?ast.NodeIndex {
     try parser.descend();
     defer parser.ascend();
-    var expr: ast.NodeIndex = switch (parser.current_token.tag) {
+    const expr: ast.NodeIndex = switch (parser.current_token.tag) {
         .left_paren => try parseParenthesizedExpression(parser) orelse return null,
         .new => try parseNewExpression(parser) orelse return null,
         .import => try parseImportExpression(parser) orelse return null,
         else => try parsePrimaryExpression(parser, Precedence.Call) orelse return null,
     };
 
+    return try @call(.always_inline, parseLeftHandSideContinuation, .{ parser, expr, context });
+}
+
+/// 从已解析好的 prefix 继续 LHS 后缀链。普通入口保留外层 `descend`；heritage
+/// 续读不进入新的递归层，沿用当前 depth。
+pub fn parseLeftHandSideContinuation(
+    parser: *Parser,
+    prefix: ast.NodeIndex,
+    context: LeftHandSideContext,
+) Error!?ast.NodeIndex {
+    var expr = prefix;
     const is_ts = parser.tree.isTs();
 
     while (true) {

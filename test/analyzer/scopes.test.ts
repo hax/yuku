@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parse } from "yuku";
+import { parse, print } from "yuku";
 import { summary } from "./utils/summarize";
 
 describe("root scope", () => {
@@ -186,5 +186,131 @@ describe("regexp heritage recovery", () => {
     expect(after.scope.parent?.node.type).toBe("FunctionDeclaration");
     file.reanalyze();
     expect(file.bindings.map((binding) => binding.name)).toEqual(["f", "C", "after"]);
+  });
+
+  test("a mixed regexp, call, optional-chain and generic heritage list keeps every item and later private enum", () => {
+    const source = [
+      "interface I extends /re/, makeBase(), ns?.B, Base<T> { x: number }",
+      "class C implements /re/, makeBase(), ns?.B, Base<T> { m() {} }",
+      "enum E { #x = 1, y = 2 }",
+      "const after = 1;",
+    ].join("\n");
+    const printed = [
+      "interface I extends /re/, makeBase(), ns?.B, Base<T> {",
+      "  x: number;",
+      "}",
+      "class C implements /re/, makeBase(), ns?.B, Base<T> {",
+      "  m() {}",
+      "}",
+      "enum E {",
+      "  #x = 1,",
+      "  y = 2",
+      "}",
+      "const after = 1;",
+    ].join("\n");
+    const interfaceMessage =
+      "An interface can only extend an identifier/qualified-name with optional type arguments.";
+    const classMessage =
+      "A class can only implement an identifier/qualified-name with optional type arguments.";
+    const enumMessage = "An enum member cannot be named with a private identifier.";
+    const expectedMessages = [
+      interfaceMessage,
+      interfaceMessage,
+      interfaceMessage,
+      classMessage,
+      classMessage,
+      classMessage,
+      enumMessage,
+    ];
+    const expectedSpans = ["/re/", "makeBase()", "ns?.B", "/re/", "makeBase()", "ns?.B", "#x"];
+    const expectedBindings = [
+      ["I", "module"],
+      ["C", "module"],
+      ["E", "module"],
+      ["y", "block"],
+      ["after", "module"],
+    ];
+    const expectedReferences = ["makeBase", "ns", "Base", "T", "makeBase", "ns", "Base", "T"];
+
+    for (const preserveParens of [true, false]) {
+      const options = { lang: "ts", analyze: true, semanticErrors: true, path: "input.ts" } as const;
+      const file = parse(source, { ...options, preserveParens });
+      expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual(expectedMessages);
+      expect(file.diagnostics.map((diagnostic) => source.slice(diagnostic.start, diagnostic.end))).toEqual(
+        expectedSpans,
+      );
+      expect(file.program.body.map((node) => node.type)).toEqual([
+        "TSInterfaceDeclaration",
+        "ClassDeclaration",
+        "TSEnumDeclaration",
+        "VariableDeclaration",
+      ]);
+      const iface = file.program.body[0] as any;
+      const cls = file.program.body[1] as any;
+      expect(iface.extends.map((item: any) => [item.expression.type, item.typeArguments?.type ?? null])).toEqual([
+        ["Literal", null],
+        ["CallExpression", null],
+        ["ChainExpression", null],
+        ["Identifier", "TSTypeParameterInstantiation"],
+      ]);
+      expect(cls.implements.map((item: any) => [item.expression.type, item.typeArguments?.type ?? null])).toEqual([
+        ["Literal", null],
+        ["CallExpression", null],
+        ["ChainExpression", null],
+        ["Identifier", "TSTypeParameterInstantiation"],
+      ]);
+      expect(iface.body.body.map((member: any) => member.key.name)).toEqual(["x"]);
+      expect(cls.body.body.map((member: any) => member.key.name)).toEqual(["m"]);
+      expect(
+        (file.program.body[2] as any).body.members.map((member: any) => [member.id.type, member.id.name]),
+      ).toEqual([
+        ["PrivateIdentifier", "x"],
+        ["Identifier", "y"],
+      ]);
+      expect(file.bindings.map((binding) => [binding.name, binding.scope.kind])).toEqual(expectedBindings);
+      expect(file.references.map((reference) => reference.name)).toEqual(expectedReferences);
+      expect(print(file).code).toBe(printed);
+      expect(print(structuredClone(file.program)).code).toBe(printed);
+
+      const reparsed = parse(printed, { ...options, preserveParens });
+      expect(
+        reparsed.diagnostics.map((diagnostic) => [
+          diagnostic.message,
+          printed.slice(diagnostic.start, diagnostic.end),
+        ]),
+      ).toEqual(file.diagnostics.map((diagnostic) => [diagnostic.message, source.slice(diagnostic.start, diagnostic.end)]));
+      expect(reparsed.program.body.map((node) => node.type)).toEqual(file.program.body.map((node) => node.type));
+      file.reanalyze();
+      expect(file.bindings.map((binding) => [binding.name, binding.scope.kind])).toEqual(expectedBindings);
+      expect(file.references.map((reference) => reference.name)).toEqual(expectedReferences);
+      expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual(expectedMessages);
+    }
+  });
+
+  test("heritage type arguments and incomplete continuations keep their baseline failures and following binding", () => {
+    const options = { lang: "ts", analyze: true, semanticErrors: true, path: "input.ts" } as const;
+    const valid = parse("interface I extends A<T>, Base { x: number }\nconst after = 1;", options);
+    expect(valid.diagnostics).toEqual([]);
+    expect(valid.program.body.map((node) => node.type)).toEqual([
+      "TSInterfaceDeclaration",
+      "VariableDeclaration",
+    ]);
+    expect((valid.program.body[0] as any).extends).toHaveLength(2);
+    expect(valid.bindings.map((binding) => binding.name)).toEqual(["I", "after"]);
+
+    const failures: [string, string][] = [
+      ["interface I extends A<T>.B { x:number }\nconst after = 1;", "Expected '{' to start the interface body, but found '.'"],
+      ["interface I extends A<T>() { x:number }\nconst after = 1;", "Expected '{' to start the interface body, but found '('"],
+      ["interface I extends makeBase(,) { x:number }\nconst after = 1;", "Expected an expression, but found ','"],
+      ["interface I extends makeBase(). { x:number }\nconst after = 1;", "Expected a property name after '.', but found '{'"],
+      ["interface I extends ns?. { x:number }\nconst after = 1;", "Expected a property name, '[', or '(' after '?.', but found '{'"],
+    ];
+    for (const [source, message] of failures) {
+      const file = parse(source, options);
+      expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([message]);
+      expect(file.program.body.map((node) => node.type)).toEqual(["VariableDeclaration"]);
+      expect(file.bindings.map((binding) => binding.name)).toEqual(["after"]);
+      expect(print(file).code).toBe("const after = 1;");
+    }
   });
 });
