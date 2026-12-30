@@ -42,15 +42,6 @@ pub const PrefixEvent = union(enum) {
     export_marker: ast.Span,
 };
 
-/// A dialect expression node can have a semantic span that differs from the
-/// source the live parser actually consumed for a decorator. Record only those
-/// mismatches so cold prefix recovery can skip the consumed decorator extent
-/// without replaying its expression.
-pub const DecoratorConsumedEnd = struct {
-    node: ast.NodeIndex,
-    end: u32,
-};
-
 pub const Context = packed struct {
     /// `[Yield]`
     yield: bool = false,
@@ -98,7 +89,6 @@ pub const Parser = struct {
     scratch_side: std.ArrayList(ast.NodeIndex) = .empty,
     scratch_string: std.ArrayList(u8) = .empty,
     prefix_scratch: std.ArrayList(PrefixEvent) = .empty,
-    decorator_consumed_ends: std.ArrayList(DecoratorConsumedEnd) = .empty,
 
     context: Context = .{},
     ts_context: TsContext = .{},
@@ -463,7 +453,6 @@ pub const Parser = struct {
             .lexer_comments_len = self.lexer.comments.items.len,
             .current_token = self.current_token,
             .prev_token_end = self.prev_token_end,
-            .decorator_consumed_ends_len = self.decorator_consumed_ends.items.len,
             .nodes_len = self.tree.nodes.len,
             .extras_len = self.tree.extras.items.len,
             .diagnostics_len = self.diagnostics.items.len,
@@ -481,7 +470,6 @@ pub const Parser = struct {
         self.lexer.comments.shrinkRetainingCapacity(cp.lexer_comments_len);
         self.current_token = cp.current_token;
         self.prev_token_end = cp.prev_token_end;
-        self.decorator_consumed_ends.shrinkRetainingCapacity(cp.decorator_consumed_ends_len);
         self.tree.nodes.shrinkRetainingCapacity(cp.nodes_len);
         self.tree.extras.shrinkRetainingCapacity(cp.extras_len);
         self.diagnostics.shrinkRetainingCapacity(cp.diagnostics_len);
@@ -813,7 +801,6 @@ pub const Checkpoint = struct {
 
     current_token: Token,
     prev_token_end: u32,
-    decorator_consumed_ends_len: usize,
 
     nodes_len: usize,
     extras_len: usize,
