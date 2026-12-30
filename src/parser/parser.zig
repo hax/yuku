@@ -33,8 +33,8 @@ pub const Options = struct {
     dialect: bool = false,
 };
 
-/// A lightweight, parser-local record of a consumed owner prefix. Normal
-/// parses only append these records; AST nodes and extra-list storage are
+/// A lightweight, parser-local record of a recovered owner prefix. Normal
+/// parses never append these records; AST nodes and extra-list storage are
 /// materialized solely when the owner actually needs prefix recovery.
 pub const PrefixEvent = union(enum) {
     decorator: ast.NodeIndex,

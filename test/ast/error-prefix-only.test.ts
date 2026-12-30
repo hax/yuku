@@ -133,6 +133,38 @@ describe("error-only decoratorOrModifiers", () => {
     expect(print(structuredClone(escaped.program)).code).toContain("abstract declare class C");
   });
 
+  test("cold recovery stops at the real key opener or generator marker, not inside the key", () => {
+    const longComment = "/*" + "x".repeat(2048) + "*/";
+    const cases: Array<[string, string[], string[]]> = [
+      ["class C { async [k]; }", ["async"], []],
+      ["class C { @a async [k]; }", ["@a", "async"], ["a"]],
+      ["class C { async #x; }", ["async"], []],
+      ["class C { async \\u0065x; }", ["async"], []],
+      ["class C { async 变量; }", ["async"], []],
+      [`class C { async ${longComment} [k]; }`, ["async"], []],
+      [`class C { @a ${longComment} public static @b readonly f: number; }`, ["@a", "public", "static", "@b", "readonly"], ["a"]],
+      ["class C { @a static @b *m() {} }", ["@a", "static", "@b"], ["a"]],
+    ];
+    for (const [source, expected, decorators] of cases) {
+      const file = parse(source, { lang: "ts", attachComments: true, tokens: true });
+      let owner: PropertyDefinition | MethodDefinition | undefined;
+      walk(file.program, {
+        enter(node) {
+          if (!owner && (node.type === "PropertyDefinition" || node.type === "MethodDefinition") &&
+              Object.hasOwn(node, "decoratorOrModifiers")) {
+            owner = node;
+          }
+        },
+      });
+      expect(owner).toBeDefined();
+      expect(labels(owner!)).toEqual(expected);
+      expect(owner!.decorators.map((item) =>
+        item.expression.type === "Identifier" ? item.expression.name : "expr",
+      )).toEqual(decorators);
+      expect(file.tokens!.length).toBeGreaterThan(0);
+    }
+  });
+
   test("the recovered owner decorators view is derived, and clone/JSON do not double-walk", () => {
     const file = parse("class C { @a static @b x; }", { lang: "ts" });
     const cls = classFrom(file);
