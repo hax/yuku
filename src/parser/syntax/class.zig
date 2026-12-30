@@ -233,24 +233,44 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
     // Keep decorators in their temporary list through the static-block check:
     // a decorated static block is rejected before any extra range is finished,
-    // so the rejected path leaves no new unused range.
+    // so the rejected path leaves no new unused range. After the range is built,
+    // release the scratch list before parsing the key; only the Tree range lives on.
     var decorator_list: ?Parser.List = null;
-    defer if (decorator_list) |list| list.deinit();
+    var decorators: ast.IndexRange = .empty;
     var decorators_end = start;
     if (parser.at(.at)) {
-        decorator_list = parser.list();
-        if (!try parseDecoratorsInto(parser, decorator_list.?, .empty)) return null;
+        const list = parser.list();
+        const parsed = parseDecoratorsInto(parser, list, .empty) catch |err| {
+            list.deinit();
+            return err;
+        };
+        if (!parsed) {
+            list.deinit();
+            return null;
+        }
         decorators_end = parser.prev_token_end;
+        decorator_list = list;
     }
     const decorator_items: []const ast.NodeIndex = if (decorator_list) |list|
         list.items()
     else
         &.{};
-    if (try tryStaticBlock(parser, decorator_items)) |block| return block;
-    const decorators: ast.IndexRange = if (decorator_list) |list|
-        try list.finish()
-    else
-        .empty;
+    const static_block = tryStaticBlock(parser, decorator_items) catch |err| {
+        if (decorator_list) |list| list.deinit();
+        return err;
+    };
+    if (static_block) |block| {
+        if (decorator_list) |list| list.deinit();
+        return block;
+    }
+    if (decorator_list) |list| {
+        decorators = list.finish() catch |err| {
+            list.deinit();
+            return err;
+        };
+        list.deinit();
+        decorator_list = null;
+    }
 
     const prefix: ast.IndexRange = decorators;
     var modifiers: Modifiers = .{};
