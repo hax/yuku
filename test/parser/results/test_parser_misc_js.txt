@@ -1,8 +1,8 @@
 test/parser/misc/js
 ===================
-Passed:       92/92 (100.00%)
+Passed:       93/93 (100.00%)
 Failed:       0
-AST mismatch: 0/92
+AST mismatch: 0/93
 
 ✓ test/parser/misc/js/accessor-line-terminator.js
 ✓ test/parser/misc/js/arrow-parameter-parenthesized-with-computed-key.js
@@ -313,6 +313,14 @@ error: Expected ';' after the loop initializer, but found 'id'
  2 | id = value;;) {
    | ^^
  3 | 
+   |
+
+✓ test/parser/misc/js/generator-computed-key.js
+error: Expected ']' to close the computed property name, but found ':'
+   |
+ 1 | class C { *[x: string]() {} tail = 2; }
+   |              ^
+ 2 | let after = 3;
    |
 
 ✓ test/parser/misc/js/hex-literal-with-separator.js

@@ -1,0 +1,881 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 671,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 0,
+        "end": 10,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 4,
+            "end": 9,
+            "id": {
+              "type": "Identifier",
+              "start": 4,
+              "end": 5,
+              "name": "x",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 8,
+              "end": 9,
+              "value": 1,
+              "raw": "1"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 11,
+        "end": 110,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 17,
+          "end": 18,
+          "name": "C",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 19,
+          "end": 110,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 23,
+              "end": 96,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 25,
+                "end": 26,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 35,
+                "end": 96,
+                "id": null,
+                "generator": true,
+                "async": false,
+                "params": [
+                  {
+                    "type": "Identifier",
+                    "start": 36,
+                    "end": 45,
+                    "name": "a",
+                    "decorators": [],
+                    "typeAnnotation": {
+                      "type": "TSTypeAnnotation",
+                      "start": 37,
+                      "end": 45,
+                      "typeAnnotation": {
+                        "type": "TSNumberKeyword",
+                        "start": 39,
+                        "end": 45
+                      }
+                    },
+                    "optional": false
+                  }
+                ],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 65,
+                  "end": 96,
+                  "body": [
+                    {
+                      "type": "ExpressionStatement",
+                      "start": 71,
+                      "end": 79,
+                      "expression": {
+                        "type": "YieldExpression",
+                        "start": 71,
+                        "end": 78,
+                        "argument": {
+                          "type": "Identifier",
+                          "start": 77,
+                          "end": 78,
+                          "name": "a",
+                          "decorators": [],
+                          "optional": false,
+                          "typeAnnotation": null
+                        },
+                        "delegate": false
+                      },
+                      "directive": null
+                    },
+                    {
+                      "type": "ExpressionStatement",
+                      "start": 84,
+                      "end": 92,
+                      "expression": {
+                        "type": "YieldExpression",
+                        "start": 84,
+                        "end": 91,
+                        "argument": {
+                          "type": "Identifier",
+                          "start": 90,
+                          "end": 91,
+                          "name": "x",
+                          "decorators": [],
+                          "optional": false,
+                          "typeAnnotation": null
+                        },
+                        "delegate": false
+                      },
+                      "directive": null
+                    }
+                  ]
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": {
+                  "type": "TSTypeAnnotation",
+                  "start": 46,
+                  "end": 64,
+                  "typeAnnotation": {
+                    "type": "TSTypeReference",
+                    "start": 48,
+                    "end": 64,
+                    "typeName": {
+                      "type": "Identifier",
+                      "start": 48,
+                      "end": 56,
+                      "name": "Iterable",
+                      "decorators": [],
+                      "optional": false,
+                      "typeAnnotation": null
+                    },
+                    "typeArguments": {
+                      "type": "TSTypeParameterInstantiation",
+                      "start": 56,
+                      "end": 64,
+                      "params": [
+                        {
+                          "type": "TSNumberKeyword",
+                          "start": 57,
+                          "end": 63
+                        }
+                      ]
+                    }
+                  }
+                },
+                "declare": false
+              },
+              "kind": "method",
+              "computed": true,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            },
+            {
+              "type": "PropertyDefinition",
+              "start": 99,
+              "end": 108,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 99,
+                "end": 103,
+                "name": "tail",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "Literal",
+                "start": 106,
+                "end": 107,
+                "value": 2,
+                "raw": "2"
+              },
+              "computed": false,
+              "static": false,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 111,
+        "end": 125,
+        "kind": "let",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 115,
+            "end": 124,
+            "id": {
+              "type": "Identifier",
+              "start": 115,
+              "end": 120,
+              "name": "after",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 123,
+              "end": 124,
+              "value": 3,
+              "raw": "3"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 203,
+        "end": 252,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 209,
+          "end": 217,
+          "name": "Retained",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 218,
+          "end": 252,
+          "body": [
+            {
+              "type": "TSIndexSignature",
+              "start": 220,
+              "end": 241,
+              "parameters": [
+                {
+                  "type": "Identifier",
+                  "start": 222,
+                  "end": 231,
+                  "name": "x",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 223,
+                    "end": 231,
+                    "typeAnnotation": {
+                      "type": "TSStringKeyword",
+                      "start": 225,
+                      "end": 231
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 232,
+                "end": 240,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 234,
+                  "end": 240
+                }
+              },
+              "readonly": false,
+              "static": false,
+              "accessibility": null
+            },
+            {
+              "type": "PropertyDefinition",
+              "start": 242,
+              "end": 250,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 242,
+                "end": 246,
+                "name": "tail",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "Literal",
+                "start": 249,
+                "end": 250,
+                "value": 4,
+                "raw": "4"
+              },
+              "computed": false,
+              "static": false,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 291,
+        "end": 341,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 297,
+          "end": 307,
+          "name": "LegalIndex",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 308,
+          "end": 341,
+          "body": [
+            {
+              "type": "TSIndexSignature",
+              "start": 310,
+              "end": 330,
+              "parameters": [
+                {
+                  "type": "Identifier",
+                  "start": 311,
+                  "end": 320,
+                  "name": "x",
+                  "decorators": [],
+                  "typeAnnotation": {
+                    "type": "TSTypeAnnotation",
+                    "start": 312,
+                    "end": 320,
+                    "typeAnnotation": {
+                      "type": "TSStringKeyword",
+                      "start": 314,
+                      "end": 320
+                    }
+                  },
+                  "optional": false
+                }
+              ],
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start": 321,
+                "end": 329,
+                "typeAnnotation": {
+                  "type": "TSNumberKeyword",
+                  "start": 323,
+                  "end": 329
+                }
+              },
+              "readonly": false,
+              "static": false,
+              "accessibility": null
+            },
+            {
+              "type": "PropertyDefinition",
+              "start": 331,
+              "end": 339,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 331,
+                "end": 335,
+                "name": "tail",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "Literal",
+                "start": 338,
+                "end": 339,
+                "value": 5,
+                "raw": "5"
+              },
+              "computed": false,
+              "static": false,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 342,
+        "end": 395,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 348,
+          "end": 362,
+          "name": "LegalGenerator",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 363,
+          "end": 395,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 365,
+              "end": 384,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 367,
+                "end": 368,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 369,
+                "end": 384,
+                "id": null,
+                "generator": true,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 372,
+                  "end": 384,
+                  "body": [
+                    {
+                      "type": "ExpressionStatement",
+                      "start": 374,
+                      "end": 382,
+                      "expression": {
+                        "type": "YieldExpression",
+                        "start": 374,
+                        "end": 381,
+                        "argument": {
+                          "type": "Identifier",
+                          "start": 380,
+                          "end": 381,
+                          "name": "x",
+                          "decorators": [],
+                          "optional": false,
+                          "typeAnnotation": null
+                        },
+                        "delegate": false
+                      },
+                      "directive": null
+                    }
+                  ]
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": true,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            },
+            {
+              "type": "PropertyDefinition",
+              "start": 385,
+              "end": 393,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 385,
+                "end": 389,
+                "name": "tail",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "Literal",
+                "start": 392,
+                "end": 393,
+                "value": 6,
+                "raw": "6"
+              },
+              "computed": false,
+              "static": false,
+              "typeAnnotation": null,
+              "declare": false,
+              "override": false,
+              "optional": false,
+              "definite": false,
+              "readonly": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 396,
+        "end": 454,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 402,
+          "end": 422,
+          "name": "ConditionalGenerator",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 423,
+          "end": 454,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 425,
+              "end": 452,
+              "decorators": [],
+              "key": {
+                "type": "ConditionalExpression",
+                "start": 427,
+                "end": 436,
+                "test": {
+                  "type": "Identifier",
+                  "start": 427,
+                  "end": 428,
+                  "name": "x",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "consequent": {
+                  "type": "Identifier",
+                  "start": 431,
+                  "end": 432,
+                  "name": "y",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "alternate": {
+                  "type": "Identifier",
+                  "start": 435,
+                  "end": 436,
+                  "name": "z",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                }
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 437,
+                "end": 452,
+                "id": null,
+                "generator": true,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 440,
+                  "end": 452,
+                  "body": [
+                    {
+                      "type": "ExpressionStatement",
+                      "start": 442,
+                      "end": 450,
+                      "expression": {
+                        "type": "YieldExpression",
+                        "start": 442,
+                        "end": 449,
+                        "argument": {
+                          "type": "Identifier",
+                          "start": 448,
+                          "end": 449,
+                          "name": "y",
+                          "decorators": [],
+                          "optional": false,
+                          "typeAnnotation": null
+                        },
+                        "delegate": false
+                      },
+                      "directive": null
+                    }
+                  ]
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": true,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false
+      },
+      {
+        "type": "ClassDeclaration",
+        "start": 614,
+        "end": 670,
+        "decorators": [],
+        "id": {
+          "type": "Identifier",
+          "start": 620,
+          "end": 629,
+          "name": "Commented",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start": 630,
+          "end": 670,
+          "body": [
+            {
+              "type": "MethodDefinition",
+              "start": 632,
+              "end": 668,
+              "decorators": [],
+              "key": {
+                "type": "Identifier",
+                "start": 634,
+                "end": 635,
+                "name": "x",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "value": {
+                "type": "FunctionExpression",
+                "start": 663,
+                "end": 668,
+                "id": null,
+                "generator": true,
+                "async": false,
+                "params": [],
+                "body": {
+                  "type": "BlockStatement",
+                  "start": 666,
+                  "end": 668,
+                  "body": []
+                },
+                "expression": false,
+                "typeParameters": null,
+                "returnType": null,
+                "declare": false
+              },
+              "kind": "method",
+              "computed": true,
+              "static": false,
+              "override": false,
+              "optional": false,
+              "accessibility": null
+            }
+          ]
+        },
+        "typeParameters": null,
+        "superTypeArguments": null,
+        "implements": [],
+        "abstract": false,
+        "declare": false
+      }
+    ]
+  },
+  "comments": [
+    {
+      "type": "Line",
+      "value": " The star still belongs to an (invalid) index-signature-like member here.",
+      "start": 127,
+      "end": 202
+    },
+    {
+      "type": "Line",
+      "value": " Existing forms outside the slice.",
+      "start": 254,
+      "end": 290
+    },
+    {
+      "type": "Line",
+      "value": " These stay on the 650 parent path.",
+      "start": 456,
+      "end": 493
+    },
+    {
+      "type": "Block",
+      "value": "a",
+      "start": 636,
+      "end": 641
+    },
+    {
+      "type": "Block",
+      "value": "b",
+      "start": 644,
+      "end": 649
+    },
+    {
+      "type": "Block",
+      "value": "c",
+      "start": 657,
+      "end": 662
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "A computed property name cannot have a type annotation",
+      "path": null,
+      "start": 26,
+      "end": 27,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Index signatures only accept 'readonly', 'static', and accessibility modifiers",
+      "path": null,
+      "start": 220,
+      "end": 222,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Index signatures only accept 'readonly', 'static', and accessibility modifiers",
+      "path": null,
+      "start": 517,
+      "end": 519,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected ']' to close the index signature parameter, but found '('",
+      "path": null,
+      "start": 528,
+      "end": 529,
+      "labels": [],
+      "help": "Write an index signature as '[key: KeyType]: ValueType'"
+    },
+    {
+      "severity": "error",
+      "message": "Index signatures only accept 'readonly', 'static', and accessibility modifiers",
+      "path": null,
+      "start": 556,
+      "end": 558,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Expected a type, but found ']'",
+      "path": null,
+      "start": 561,
+      "end": 562,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Index signatures only accept 'readonly', 'static', and accessibility modifiers",
+      "path": null,
+      "start": 587,
+      "end": 596,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "An index signature must have a type annotation",
+      "path": null,
+      "start": 606,
+      "end": 607,
+      "labels": [],
+      "help": "Add a value type, such as '[key: string]: number'"
+    },
+    {
+      "severity": "error",
+      "message": "A computed property name cannot have a type annotation",
+      "path": null,
+      "start": 642,
+      "end": 643,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

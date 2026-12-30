@@ -484,6 +484,24 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
       expect(agrees(`export default <X/>;`, { lang, analyze: true, semanticErrors: true })).toBeNull();
     }
   });
+
+  test("agrees with WebAssembly on generator-key recovery in a heritage-call class owner", () => {
+    const source = `function outer() {
+  class C implements makeBase() { *[x: string]() { yield x; } tail = 2; }
+  let after = 3;
+}
+enum E { #p = 1 }
+const afterEnum = 4;`;
+    for (const options of [
+      { lang: "ts", analyze: true, semanticErrors: true },
+      { lang: "tsx", analyze: true, semanticErrors: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ] as ParseOptions[]) expect(agrees(source, options)).toBeNull();
+    for (const options of [
+      { lang: "ts", analyze: true, semanticErrors: true },
+      { lang: "tsx", analyze: true, semanticErrors: true },
+    ] as ParseOptions[]) expect(agrees(source.replace(": string", ""), options)).toBeNull();
+  });
 });
 
 test("only runtimes with the node condition load an addon, each from its own package", () => {
