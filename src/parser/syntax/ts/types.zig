@@ -1050,7 +1050,9 @@ fn parseTypeMember(parser: *Parser, comptime interface_owner: bool) Error!?TypeM
             const modifier = try parser.tree.addNode(.{
                 .modifier = .{ .name = .readonly },
             }, token.span);
-            try decorator_or_modifiers.append(modifier);
+            // PHYSICAL CONTROL: retain the Modifier node/span/order, but do
+            // not append it to the index-signature prefix list.
+            _ = modifier;
         }
         const prefix: ast.IndexRange = if (decorator_or_modifiers.items().len == 0)
             .empty

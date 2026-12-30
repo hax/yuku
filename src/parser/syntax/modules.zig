@@ -618,7 +618,10 @@ pub fn parseExportDecorated(
 
     // The wrapper still owns the export declaration. This marker only keeps
     // the keyword's position inside a class prefix that had leading decorators.
-    try decorator_or_modifiers.append(try parser.finish(start, .{ .export_marker = .{} }));
+    const marker = try parser.finish(start, .{ .export_marker = .{} });
+    // PHYSICAL CONTROL: construct and keep the marker node/span/order, but do
+    // not append it to the class prefix list.
+    _ = marker;
 
     if (parser.at(.at)) {
         const after_export_start = decorator_or_modifiers.items().len;

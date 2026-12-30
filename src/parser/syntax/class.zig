@@ -410,7 +410,10 @@ pub fn appendConsumedModifier(parser: *Parser, list: Parser.List, token: Token) 
     const node = try parser.tree.addNode(.{
         .modifier = .{ .name = modifierName(token.tag) },
     }, token.span);
-    try list.append(node);
+    // PHYSICAL CONTROL: retain the Modifier node and its span/order, but do
+    // not append it to the owner prefix list (which retains Decorators only).
+    _ = node;
+    _ = list;
 }
 
 fn parseModifiers(
