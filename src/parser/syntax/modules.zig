@@ -604,39 +604,75 @@ fn addExportNamedDeclaration(
     } });
 }
 
-pub fn parseExportDecorated(
-    parser: *Parser,
-    decorator_or_modifiers: Parser.List,
-) Error!?ast.NodeIndex {
-    std.debug.assert(decorator_or_modifiers.items().len > 0);
+pub fn parseExportDecorated(parser: *Parser, decorators: ast.IndexRange) Error!?ast.NodeIndex {
+    std.debug.assert(decorators.len > 0);
     const start = try parser.take(.@"export") orelse return null;
     const is_default = try parser.eat(.default) orelse return null;
 
     if (parser.at(.at)) {
-        // The wrapper still owns the export declaration. This marker only
-        // keeps the keyword's position for the invalid decorators-on-both-sides
-        // prefix; a legal leading-decorator export stays on the old hoist path.
-        try decorator_or_modifiers.append(try parser.finish(start, .{ .export_marker = .{} }));
-        const after_export_start = decorator_or_modifiers.items().len;
-        if (!try class.parseDecoratorsInto(parser, decorator_or_modifiers, .empty)) return null;
-        try parser.report(
-            parser.tree.span(decorator_or_modifiers.items()[after_export_start]),
-            "Decorators may not appear after 'export' or 'export default' if they " ++
-                "also appear before 'export'",
-            .{ .help = "Keep the decorators on one side of 'export'" },
-        );
+        return parseExportDecoratedBothSides(parser, start, is_default, decorators);
     }
 
     if (!parser.at(.class) and !(parser.tree.isTs() and class.isClassModifiersNext(parser))) {
         return parser.failExpected("Expected 'class' after the decorators", .{});
     }
 
-    const declaration = try class.parseClassWithList(
+    const declaration = try class.parseClass(
+        parser,
+        .{ .is_default_export = is_default, .decorators = decorators },
+        null,
+    ) orelse return null;
+
+    if (!is_default) return try addExportNamedDeclaration(parser, start, declaration, .value);
+    return try parser.finishAt(start, declaration, .{
+        .export_default_declaration = .{ .declaration = declaration },
+    });
+}
+
+/// Cold path for decorators on both sides of export. The leading range is
+/// copied into an ordered list only here, with an ExportMarker between it and
+/// the after-export decorators. A peek collects abstract/declare for that
+/// list; the ordinary range-based parseClass consumes them and builds/accepts
+/// the class, after which the finished cold range is attached to that node.
+noinline fn parseExportDecoratedBothSides(
+    parser: *Parser,
+    start: u32,
+    is_default: bool,
+    decorators: ast.IndexRange,
+) Error!?ast.NodeIndex {
+    var decorator_or_modifiers = parser.list();
+    defer decorator_or_modifiers.deinit();
+    for (parser.tree.extra(decorators)) |decorator| try decorator_or_modifiers.append(decorator);
+    try decorator_or_modifiers.append(try parser.finish(start, .{ .export_marker = .{} }));
+    const after_export_start = decorator_or_modifiers.items().len;
+    if (!try class.parseDecoratorsInto(parser, decorator_or_modifiers, .empty)) return null;
+    try parser.report(
+        parser.tree.span(decorator_or_modifiers.items()[after_export_start]),
+        "Decorators may not appear after 'export' or 'export default' if they " ++
+            "also appear before 'export'",
+        .{ .help = "Keep the decorators on one side of 'export'" },
+    );
+
+    if (!parser.at(.class) and !(parser.tree.isTs() and class.isClassModifiersNext(parser))) {
+        return parser.failExpected("Expected 'class' after the decorators", .{});
+    }
+
+    if (parser.tree.isTs() and class.isClassModifiersNext(parser)) {
+        try class.precollectClassHeaderModifiers(parser, decorator_or_modifiers);
+    }
+    const declaration = try class.parseClass(
         parser,
         .{ .is_default_export = is_default },
         null,
-        decorator_or_modifiers,
     ) orelse return null;
+
+    // The ordinary parse built the class with no prefix; attach the already
+    // ordered cold range only after that accepted owner exists. A failed class
+    // leaves the list unfinalized, exactly as the previous cold path did.
+    const prefix = try decorator_or_modifiers.finish();
+    var data = parser.tree.data(declaration);
+    data.class.decorator_or_modifiers = prefix;
+    parser.tree.setData(declaration, data);
 
     if (!is_default) return try addExportNamedDeclaration(parser, start, declaration, .value);
     return try parser.finishAt(start, declaration, .{

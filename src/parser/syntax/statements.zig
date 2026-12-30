@@ -171,11 +171,9 @@ fn checkImportExportPosition(
 noinline fn parseDecoratedStatement(parser: *Parser) Error!?ast.NodeIndex {
     std.debug.assert(parser.at(.at));
     const start = parser.current_token.span.start;
-    var decorators = parser.list();
-    defer decorators.deinit();
-    if (!try class.parseDecoratorsInto(parser, decorators, .empty)) return null;
+    const decorators = try class.parseDecorators(parser, .empty) orelse return null;
     if (parser.at(.@"export")) return modules.parseExportDecorated(parser, decorators);
-    return class.parseClassWithList(parser, .{}, start, decorators);
+    return class.parseClass(parser, .{ .decorators = decorators }, start);
 }
 
 fn parseExpressionOrLabeledStatementOrDirective(parser: *Parser) Error!?ast.NodeIndex {

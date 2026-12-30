@@ -20,7 +20,7 @@ pub const ParseClassOptions = struct {
     is_default_export: bool = false,
     is_declare: bool = false,
     is_abstract: bool = false,
-    decorator_or_modifiers: ast.IndexRange = .empty,
+    decorators: ast.IndexRange = .empty,
 };
 
 pub fn parseDecorators(parser: *Parser, leading: ast.IndexRange) Error!?ast.IndexRange {
@@ -60,10 +60,9 @@ pub fn parseDecoratorsInto(
 pub fn parseDecoratedClass(parser: *Parser, options: ParseClassOptions) Error!?ast.NodeIndex {
     std.debug.assert(parser.at(.at));
     const start = parser.current_token.span.start;
-    var decorator_or_modifiers = parser.list();
-    defer decorator_or_modifiers.deinit();
-    if (!try parseDecoratorsInto(parser, decorator_or_modifiers, .empty)) return null;
-    return parseClassWithList(parser, options, start, decorator_or_modifiers);
+    var decorated = options;
+    decorated.decorators = try parseDecorators(parser, .empty) orelse return null;
+    return parseClass(parser, decorated, start);
 }
 
 /// https://tc39.es/ecma262/#sec-class-definitions
@@ -72,20 +71,6 @@ pub fn parseClass(
     options: ParseClassOptions,
     start_from_param: ?u32,
 ) Error!?ast.NodeIndex {
-    var decorator_or_modifiers = parser.list();
-    defer decorator_or_modifiers.deinit();
-    for (parser.tree.extra(options.decorator_or_modifiers)) |item| try decorator_or_modifiers.append(item);
-    return parseClassWithList(parser, options, start_from_param, decorator_or_modifiers);
-}
-
-/// Parses the class after its prefix has been collected. The caller owns the
-/// list and this function finishes it exactly once.
-pub fn parseClassWithList(
-    parser: *Parser,
-    options: ParseClassOptions,
-    start_from_param: ?u32,
-    decorator_or_modifiers: Parser.List,
-) Error!?ast.NodeIndex {
     std.debug.assert(start_from_param != null or
         parser.at(.class) or parser.at(.abstract) or parser.at(.declare));
     const start = start_from_param orelse parser.current_token.span.start;
@@ -93,23 +78,14 @@ pub fn parseClassWithList(
 
     var is_abstract = options.is_abstract;
     var is_declare = options.is_declare;
-    var prefix_is_recovered = false;
-    for (decorator_or_modifiers.items()) |item| {
-        if (parser.tree.data(item) != .decorator) {
-            prefix_is_recovered = true;
-            break;
-        }
-    }
     if (is_ts and !options.is_expression and isClassModifiersNext(parser)) {
         while (!parser.at(.class)) {
             std.debug.assert(parser.at(.abstract) or parser.at(.declare));
             if (parser.at(.abstract)) is_abstract = true else is_declare = true;
-            const token = parser.current_token;
             try parser.advance() orelse return null;
-            if (prefix_is_recovered)
-                try appendConsumedModifier(parser, decorator_or_modifiers, token);
         }
     }
+
     const saved_ambient = parser.ts_context.ambient;
     defer parser.ts_context.ambient = saved_ambient;
     if (is_declare) parser.ts_context.ambient = true;
@@ -172,14 +148,10 @@ pub fn parseClassWithList(
         .empty;
 
     const body = try parseClassBody(parser) orelse return null;
-    const prefix: ast.IndexRange = if (decorator_or_modifiers.items().len == 0)
-        .empty
-    else
-        try decorator_or_modifiers.finish();
 
     return try parser.finish(start, .{ .class = .{
         .type = class_type,
-        .decorator_or_modifiers = prefix,
+        .decorator_or_modifiers = options.decorators,
         .id = id,
         .super_class = super_class,
         .body = body,
@@ -189,6 +161,21 @@ pub fn parseClassWithList(
         .declare = is_declare,
         .abstract = is_abstract,
     } });
+}
+
+/// Cold both-sided-export helper: collect the TS abstract/declare words that
+/// the normal parseClass will consume, as Modifier nodes in the cold prefix
+/// list, without advancing or re-parsing them.
+pub fn precollectClassHeaderModifiers(parser: *Parser, list: Parser.List) Error!void {
+    std.debug.assert(parser.tree.isTs());
+    var peek = parser.beginPeek();
+    defer peek.end();
+    var token = parser.current_token;
+    while (token.tag != .class) {
+        std.debug.assert(token.tag == .abstract or token.tag == .declare);
+        try appendConsumedModifier(parser, list, token);
+        token = peek.next();
+    }
 }
 
 pub fn isClassModifiersNext(parser: *Parser) bool {
