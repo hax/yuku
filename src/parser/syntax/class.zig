@@ -250,17 +250,31 @@ fn parseClassBody(parser: *Parser) Error!?ast.NodeIndex {
 fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
     const is_ts = parser.tree.isTs();
     const start = parser.current_token.span.start;
-    const decorators: ast.IndexRange = if (parser.at(.at))
-        try parseDecorators(parser, .empty) orelse return null
+    // Keep decorators in their temporary list through the static-block check:
+    // a decorated static block is rejected before any extra range is finished,
+    // so the rejected path leaves no new unused range.
+    var decorator_list: ?Parser.List = null;
+    defer if (decorator_list) |list| list.deinit();
+    if (parser.at(.at)) {
+        decorator_list = parser.list();
+        if (!try parseDecoratorsInto(parser, decorator_list.?, .empty)) return null;
+    }
+    const decorator_items: []const ast.NodeIndex = if (decorator_list) |list|
+        list.items()
+    else
+        &.{};
+    if (try tryStaticBlock(parser, decorator_items)) |block| return block;
+    const decorators: ast.IndexRange = if (decorator_list) |list|
+        try list.finish()
     else
         .empty;
 
-    if (try tryStaticBlock(parser, parser.tree.extra(decorators))) |block| return block;
-
-    var prefix: ast.IndexRange = decorators;
+    const prefix: ast.IndexRange = decorators;
     var modifiers: Modifiers = .{};
     var key: ast.NodeIndex = .null;
     var recovered = false;
+    var recovered_events: ?Parser.PrefixList = null;
+    defer if (recovered_events) |events| events.deinit();
     if (parseModifiers(parser, &modifiers)) |parsed_key| {
         key = parsed_key;
     } else |err| switch (err) {
@@ -271,7 +285,7 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
                 decorators,
                 &modifiers,
             ) orelse return null;
-            prefix = recovered_member.prefix;
+            recovered_events = recovered_member.events;
             key = recovered_member.key;
             recovered = true;
         },
@@ -289,7 +303,11 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
     if (key == .null) modifiers.generator = try parser.eat(.star) orelse return null;
 
     if (key == .null and is_ts and parser.at(.left_bracket) and ts.isIndexSignatureStart(parser)) {
-        return parseIndexSignatureElement(parser, start, prefix, recovered, prefix_end, modifiers);
+        const index_prefix = if (recovered_events) |events|
+            try materializePrefix(parser, events)
+        else
+            prefix;
+        return parseIndexSignatureElement(parser, start, index_prefix, recovered, prefix_end, modifiers);
     }
 
     var computed = false;
@@ -326,7 +344,11 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
             "A method cannot have a definite assignment assertion",
             .{ .help = "Remove the '!'" },
         );
-        return try parseMethodDefinition(parser, start, prefix, key, computed, modifiers);
+        const owner_prefix = if (recovered_events) |events|
+            try materializePrefix(parser, events)
+        else
+            prefix;
+        return try parseMethodDefinition(parser, start, owner_prefix, key, computed, modifiers);
     }
 
     if (modifiers.generator) {
@@ -343,9 +365,8 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
         }
         if (!recovered) {
             try parser.reportExpected("Expected '(' to start the method parameters", .{});
-            const rebuilt = try rebuildLatePrefix(parser, start, prefix_end, prefix);
-            if (rebuilt) |value| {
-                prefix = value;
+            if (try seedLatePrefixEvents(parser, start, prefix_end, prefix)) |events| {
+                recovered_events = events;
                 recovered = true;
             } else {
                 try reportPrefixRecoveryUnavailable(parser);
@@ -361,7 +382,11 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
     if (modifiers.kind != .method) {
         return parser.failExpected("Expected '(' to start the accessor parameters", .{});
     }
-    return try parsePropertyDefinition(parser, start, prefix, key, computed, modifiers);
+    const owner_prefix = if (recovered_events) |events|
+        try materializePrefix(parser, events)
+    else
+        prefix;
+    return try parsePropertyDefinition(parser, start, owner_prefix, key, computed, modifiers);
 }
 
 fn parseIndexSignatureElement(
@@ -589,7 +614,7 @@ fn parseModifiers(parser: *Parser, modifiers: *Modifiers) ModifierError!ast.Node
 }
 
 const RecoveredMemberPrefix = struct {
-    prefix: ast.IndexRange,
+    events: Parser.PrefixList,
     key: ast.NodeIndex,
 };
 
@@ -603,7 +628,7 @@ fn recoverMisorderedMemberPrefix(
     modifiers: *Modifiers,
 ) Error!?RecoveredMemberPrefix {
     var prefix_events = parser.prefixList();
-    defer prefix_events.deinit();
+    errdefer prefix_events.deinit();
     if (!try seedRecoveredPrefix(
         parser,
         owner_start,
@@ -611,6 +636,7 @@ fn recoverMisorderedMemberPrefix(
         parser.tree.extra(decorators),
         prefix_events,
     )) {
+        prefix_events.deinit();
         try reportPrefixRecoveryUnavailable(parser);
         return null;
     }
@@ -622,12 +648,17 @@ fn recoverMisorderedMemberPrefix(
         key = try parseRecoveredModifiers(parser, modifiers, prefix_events);
         if (key != .null or !parser.at(.at)) break;
         const before = later_decorators.items().len;
-        if (!try parseDecoratorsInto(parser, later_decorators, .empty)) return null;
+        if (!try parseDecoratorsInto(parser, later_decorators, .empty)) {
+            prefix_events.deinit();
+            return null;
+        }
         try appendDecoratorEvents(prefix_events, later_decorators, before);
     }
-    if (parser.at(.left_brace)) return null;
-    const prefix = try materializePrefix(parser, prefix_events);
-    return .{ .prefix = prefix, .key = key };
+    if (parser.at(.left_brace)) {
+        prefix_events.deinit();
+        return null;
+    }
+    return .{ .events = prefix_events, .key = key };
 }
 
 /// Cold continuation after the first misorder: same consume-once modifier
@@ -665,22 +696,38 @@ fn parseRecoveredModifiers(
 }
 
 /// Late errors (async field and invalid index signature) rebuild the same
-/// ordered prefix only inside their own failure branch.
-fn rebuildLatePrefix(
+/// ordered prefix only inside their own failure branch. Seeding returns a
+/// non-AST pending event handle so a later failed owner leaves no abandoned
+/// Modifier/ExportMarker nodes or prefix extras.
+fn seedLatePrefixEvents(
     parser: *Parser,
     owner_start: u32,
     boundary: u32,
     decorators: ast.IndexRange,
-) Error!?ast.IndexRange {
+) Error!?Parser.PrefixList {
     var prefix_events = parser.prefixList();
-    defer prefix_events.deinit();
+    errdefer prefix_events.deinit();
     if (!try seedRecoveredPrefix(
         parser,
         owner_start,
         boundary,
         parser.tree.extra(decorators),
         prefix_events,
-    )) return null;
+    )) {
+        prefix_events.deinit();
+        return null;
+    }
+    return prefix_events;
+}
+
+fn rebuildLatePrefix(
+    parser: *Parser,
+    owner_start: u32,
+    boundary: u32,
+    decorators: ast.IndexRange,
+) Error!?ast.IndexRange {
+    const prefix_events = try seedLatePrefixEvents(parser, owner_start, boundary, decorators) orelse return null;
+    defer prefix_events.deinit();
     return try materializePrefix(parser, prefix_events);
 }
 
