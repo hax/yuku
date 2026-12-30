@@ -1537,3 +1537,21 @@ test "a private enum member name reports its rule code" {
         tree.diagnostics.items[0].message,
     );
 }
+
+test "direct private binding recovery pins its position code without extras" {
+    const Case = struct { source: []const u8, code: u16 };
+    const cases = [_]Case{
+        .{ .source = "const #x = 1;", .code = 18029 },
+        .{ .source = "var #v = 1;", .code = 18029 },
+        .{ .source = "function #f() {}", .code = 18016 },
+        .{ .source = "import {p as #x} from \"m\";", .code = 18016 },
+        .{ .source = "import * as #x from \"m\";", .code = 18016 },
+    };
+    for (cases) |case| {
+        var tree = try parser.parse(testing.allocator, case.source, .{ .lang = .ts });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        try testing.expectEqual(ast.Layer.syntax, tree.diagnostics.items[0].layer);
+        try testing.expectEqual(case.code, tree.diagnostics.items[0].code);
+    }
+}

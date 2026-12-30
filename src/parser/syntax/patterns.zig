@@ -1,22 +1,54 @@
 const Parser = @import("../parser.zig").Parser;
 const Error = @import("../parser.zig").Error;
 const ast = @import("../ast.zig");
+const Token = @import("../token.zig").Token;
 
 const grammar = @import("../grammar.zig");
 const literals = @import("literals.zig");
 const ts = @import("ts/types.zig");
 
+const PrivateBindingPolicy = enum {
+    none,
+    variable,
+};
+
+pub const VariableBindingOwner = struct {
+    kind: ast.VariableKind,
+    declare: bool,
+};
+
 pub inline fn parseBindingPattern(parser: *Parser) Error!?ast.NodeIndex {
-    try parser.descend();
-    defer parser.ascend();
-    if (parser.current_token.tag.isIdentifierLike()) {
-        return literals.parseBindingIdentifier(parser);
-    }
-    return parseDestructuringPattern(parser);
+    return parseBindingPatternImpl(parser, .none, {});
 }
 
-fn parseDestructuringPattern(parser: *Parser) Error!?ast.NodeIndex {
-    switch (parser.current_token.tag) {
+pub inline fn parseVariableBindingPattern(
+    parser: *Parser,
+    owner: VariableBindingOwner,
+) Error!?ast.NodeIndex {
+    return parseBindingPatternImpl(parser, .variable, owner);
+}
+
+fn parseBindingPatternImpl(
+    parser: *Parser,
+    comptime policy: PrivateBindingPolicy,
+    owner: anytype,
+) Error!?ast.NodeIndex {
+    try parser.descend();
+    defer parser.ascend();
+    const token = parser.current_token;
+    if (token.tag.isIdentifierLike()) {
+        return literals.parseBindingIdentifier(parser);
+    }
+    return parseDestructuringPattern(parser, token, policy, owner);
+}
+
+fn parseDestructuringPattern(
+    parser: *Parser,
+    token: Token,
+    comptime policy: PrivateBindingPolicy,
+    owner: anytype,
+) Error!?ast.NodeIndex {
+    switch (token.tag) {
         .left_bracket => {
             const literal = try grammar.parseBracketed(parser, .array) orelse return null;
             const span = literal.span();
@@ -30,6 +62,15 @@ fn parseDestructuringPattern(parser: *Parser) Error!?ast.NodeIndex {
             return try parser.tree.addNode(.{ .object_pattern = pattern }, span);
         },
         else => {
+            if (comptime policy == .variable) {
+                const variable_owner: VariableBindingOwner = owner;
+                if (token.tag == .private_identifier and !token.isEscaped() and
+                    (variable_owner.kind == .@"const" or variable_owner.kind == .@"var") and
+                    !variable_owner.declare and !parser.ts_context.ambient)
+                {
+                    return literals.parseBindingIdentifierPrivate(parser, .variable);
+                }
+            }
             return parser.failExpected("Expected an identifier or a destructuring pattern", .{});
         },
     }

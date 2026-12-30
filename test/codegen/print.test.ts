@@ -1185,3 +1185,18 @@ test("interface private member keys print # through detached AST", () => {
   expect(print(file).code).toBe(source);
   expect(print(structuredClone(file.program)).code).toBe(source);
 });
+
+test("direct private binding names keep # through print and detached round trips", () => {
+  const source = `const #x = 1;
+const x = 2;
+var #v = 1;
+function #f(a: number) {
+  return a;
+}
+import { imported as #i } from "m";
+import * as #ns from "m";`;
+  const file = parse(source, { path: "input.ts", semanticErrors: true });
+  expect(print(file).code).toBe(source);
+  expect(print(structuredClone(file.program)).code).toBe(source);
+  expect(print(parse(source, { path: "input.ts", semanticErrors: true })).code).toBe(source);
+});
