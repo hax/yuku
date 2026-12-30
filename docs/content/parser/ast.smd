@@ -41,6 +41,8 @@ switch (tree.data(index)) {
 
 `NodeData` has a tag per node kind, each the snake_case name of its payload, as in `ts_as_expression: TSAsExpression`. [ast.zig](https://github.com/yuku-toolchain/yuku/blob/main/src/parser/ast.zig) defines every one with its fields. To walk the whole tree, use the [traverser](/parser/traverse/).
 
+`Class`, `MethodDefinition`, and `PropertyDefinition` store their original decorator list in `decorator_or_modifiers`; on a legally parsed owner it contains only `.decorator` nodes. `TSIndexSignature` has the same default-empty field. Only an actually recovered invalid owner uses that one field for its full source-ordered prefix: existing `.decorator` nodes, `.modifier` nodes (a `Modifier` with a `name`), and, on a class, `.export_marker` when an export keyword followed leading decorators. A legal owner creates none of the new modifier/marker nodes. Existing semantic flags remain separate fields, and index signatures share the node in class, interface, and type-literal bodies.
+
 ```zig
 data.isExpression()             // also isStatement, isDeclaration, isLiteral, isPattern,
                                 // isCallable, isIteration, and isTypeContext

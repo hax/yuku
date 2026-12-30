@@ -128,7 +128,7 @@ The queries return an index, or `-1` when there is none.
 
 ## [The AST]($section.id('the-ast'))
 
-The program is plain objects: [ESTree](https://github.com/estree/estree) for JavaScript and JSX, and [TypeScript-ESTree](https://www.npmjs.com/package/@typescript-eslint/typescript-estree) for TypeScript, matching [Oxc](https://oxc.rs) down to every field. Every node has `start` and `end` in UTF-16 offsets, and the package exports the type of every node.
+The program is plain objects: [ESTree](https://github.com/estree/estree) for JavaScript and JSX, and [TypeScript-ESTree](https://www.npmjs.com/package/@typescript-eslint/typescript-estree) for TypeScript, matching [Oxc](https://oxc.rs) down to every field on legal input. A recovered invalid class prefix may additionally carry the optional `decoratorOrModifiers` field described below. Every node has `start` and `end` in UTF-16 offsets, and the package exports the type of every node.
 
 ```ts
 import type { CallExpression, Expression, Node, Program } from "yuku";
@@ -140,3 +140,28 @@ labeled tuple element with the `...` after its name, as in `[rest: ...T[]]`,
 has a `TSRestType` in `TSNamedTupleMember.elementType`. Callers that treat
 `elementType` as a `TSType` narrow for that case; it appears only in recovered
 input.
+
+## [Error-only class prefixes]($section.id('error-only-class-prefixes'))
+
+Legal class, method, field, and index-signature nodes keep the original AST shape. On a legal class, method, or field, `decorators` is still the stored `Decorator[]`; modifier words remain only in the existing flags and the existing printer chooses their order. A legal class or member has no own `decoratorOrModifiers` property, a legal index signature has neither `decoratorOrModifiers` nor a decorator array, and normal parsing creates no `Modifier` or `ExportMarker` nodes or empty prefix arrays. Legal export spelling and order are unchanged in both single-sided forms.
+
+Only an owner whose invalid prefix is actually recovered gets an optional source-ordered `decoratorOrModifiers` property. Its entries are the existing `Decorator` nodes, `Modifier` records (`{ type: "Modifier", name, start, end, comments? }`), and on a class an `ExportMarker` where `export` appeared after a leading decorator. This includes decorators/members whose invalid prefix also contains later class-header words such as `abstract` and `declare`. The existing semantic flags stay authoritative; a recovered invalid tree is printed in the order held by its prefix (keyword spellings may be normalized) and still reports the original diagnostic. It does not give an invalid field async semantics.
+
+On such a recovered owner, `decorators` is an enumerable derived getter returning the leading contiguous Decorator nodes; it is not a second writable storage list. Edit `decoratorOrModifiers` when editing a recovered tree. The TypeScript declaration keeps `decorators: Decorator[]` for the legal shape and marks only `decoratorOrModifiers?` optional. `structuredClone` materializes the getter as an ordinary array snapshot (getters are not cloned), so a clone can show both properties; walkers and printers read `decoratorOrModifiers` once and do not visit that snapshot as another prefix.
+
+```js
+import { parse } from "yuku";
+
+const legal = parse("class C { @a static readonly x: number; }", { lang: "ts" });
+const field = legal.program.body[0].body.body[0];
+Object.hasOwn(field, "decoratorOrModifiers"); // false
+field.decorators.length; // 1
+
+const invalid = parse("class C { async x; y; }", { lang: "ts" });
+const recovered = invalid.program.body[0].body.body[0];
+recovered.decoratorOrModifiers.map((item) => item.type === "Modifier" ? item.name : item.type);
+// ["async"]
+invalid.diagnostics.length; // 1
+```
+
+An index signature is the same rule: valid `static`/`readonly` index signatures use only their flags, while a recovered decorated or malformed index prefix alone carries `decoratorOrModifiers` (and its derived `decorators` view). Index-signature decorators still report `Decorators cannot be applied to index signatures`. Builder calls that only pass `decorators` keep the legal shape; passing `decoratorOrModifiers` explicitly is the single-source opt-in and installs the same derived `decorators` getter. Parameter decorators are a different layer and keep their existing `decorators` arrays.
