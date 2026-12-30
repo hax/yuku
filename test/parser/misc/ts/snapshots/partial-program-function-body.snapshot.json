@@ -1,0 +1,169 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 50,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "FunctionDeclaration",
+        "start": 0,
+        "end": 49,
+        "id": {
+          "type": "Identifier",
+          "start": 9,
+          "end": 10,
+          "name": "f",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "Identifier",
+            "start": 14,
+            "end": 18,
+            "name": "a",
+            "decorators": [],
+            "typeAnnotation": {
+              "type": "TSTypeAnnotation",
+              "start": 15,
+              "end": 18,
+              "typeAnnotation": {
+                "type": "TSTypeReference",
+                "start": 17,
+                "end": 18,
+                "typeName": {
+                  "type": "Identifier",
+                  "start": 17,
+                  "end": 18,
+                  "name": "T",
+                  "decorators": [],
+                  "optional": false,
+                  "typeAnnotation": null
+                },
+                "typeArguments": null
+              }
+            },
+            "optional": false
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start": 23,
+          "end": 49,
+          "body": [
+            {
+              "type": "VariableDeclaration",
+              "start": 27,
+              "end": 37,
+              "kind": "let",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 31,
+                  "end": 36,
+                  "id": {
+                    "type": "Identifier",
+                    "start": 31,
+                    "end": 32,
+                    "name": "x",
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "init": {
+                    "type": "Literal",
+                    "start": 35,
+                    "end": 36,
+                    "value": 1,
+                    "raw": "1"
+                  },
+                  "definite": false
+                }
+              ],
+              "declare": false
+            },
+            {
+              "type": "ReturnStatement",
+              "start": 40,
+              "end": 49,
+              "argument": {
+                "type": "Identifier",
+                "start": 47,
+                "end": 48,
+                "name": "a",
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              }
+            }
+          ]
+        },
+        "expression": false,
+        "typeParameters": {
+          "type": "TSTypeParameterDeclaration",
+          "start": 10,
+          "end": 13,
+          "params": [
+            {
+              "type": "TSTypeParameter",
+              "start": 11,
+              "end": 12,
+              "name": {
+                "type": "Identifier",
+                "start": 11,
+                "end": 12,
+                "name": "T",
+                "decorators": [],
+                "typeAnnotation": null,
+                "optional": false
+              },
+              "constraint": null,
+              "default": null,
+              "in": false,
+              "out": false,
+              "const": false
+            }
+          ]
+        },
+        "returnType": {
+          "type": "TSTypeAnnotation",
+          "start": 19,
+          "end": 22,
+          "typeAnnotation": {
+            "type": "TSTypeReference",
+            "start": 21,
+            "end": 22,
+            "typeName": {
+              "type": "Identifier",
+              "start": 21,
+              "end": 22,
+              "name": "T",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "typeArguments": null
+          }
+        },
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Expected '}' to close the function body, but found end of file",
+      "path": null,
+      "start": 50,
+      "end": 50,
+      "labels": [],
+      "help": "Check that every '{' in the function has a matching '}'"
+    }
+  ]
+}
