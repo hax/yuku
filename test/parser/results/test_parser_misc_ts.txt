@@ -1,8 +1,8 @@
 test/parser/misc/ts
 ===================
-Passed:       148/148 (100.00%)
+Passed:       150/150 (100.00%)
 Failed:       0
-AST mismatch: 0/148
+AST mismatch: 0/150
 
 ✓ test/parser/misc/ts/abstract-constructor-body.ts
 error: 'abstract' modifier cannot appear on a constructor declaration
@@ -723,6 +723,28 @@ error: Duplicate identifier 'T7'
 ✓ test/parser/misc/ts/redeclare-merge-namespace.ts
 ✓ test/parser/misc/ts/redeclare-merge-overloads.ts
 ✓ test/parser/misc/ts/redeclare-type-parameter-scope.ts
+✓ test/parser/misc/ts/rest-comma-js-cover-parent.ts
+error: A rest parameter cannot have a trailing comma
+   |
+ 2 | // type-argument call whose option expression would recover the comma in JS.
+ 3 | p<import("pkg",{with:{k:(...xs,)=>xs}})>(0);
+   |                          ^^^^^^
+ 4 | 
+   |
+   = help: Remove the trailing comma
+
+
+✓ test/parser/misc/ts/rest-comma-js-cover-tsx.tsx
+error: A rest parameter cannot have a trailing comma
+   |
+ 1 | // The same parent boundary holds for TSX; this file is not JS JSX.
+ 2 | p<import("pkg",{with:{k:(...xs,)=>xs}})>(0);
+   |                          ^^^^^^
+ 3 | 
+   |
+   = help: Remove the trailing comma
+
+
 ✓ test/parser/misc/ts/rest-parameter-trailing-comma-ambient.module.d.ts
 ✓ test/parser/misc/ts/rest-parameter-trailing-comma-invalid.ts
 error: A rest parameter cannot have a trailing comma

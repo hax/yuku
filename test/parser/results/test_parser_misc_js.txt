@@ -1,8 +1,8 @@
 test/parser/misc/js
 ===================
-Passed:       92/92 (100.00%)
+Passed:       93/93 (100.00%)
 Failed:       0
-AST mismatch: 0/92
+AST mismatch: 0/93
 
 ✓ test/parser/misc/js/accessor-line-terminator.js
 ✓ test/parser/misc/js/arrow-parameter-parenthesized-with-computed-key.js
@@ -455,6 +455,17 @@ error: The Unicode (u) flag and the Unicode Sets (v) flag cannot be set simultan
  2 | const reversed = /x/vu;
    |
    = help: Keep only one of the two flags
+
+
+✓ test/parser/misc/js/rest-comma-js-cover.js
+error: A rest parameter cannot have a trailing comma
+   |
+ 1 | // Only a committed non-async JS cover arrow recovers its final rest comma.
+ 2 | const direct = (...xs,) => xs.length;
+   |                      ^
+ 3 | const bodyError = (...xs,) => x[];
+   |
+   = help: Remove the trailing comma
 
 
 ✓ test/parser/misc/js/rest-trailing-comma-nested.js

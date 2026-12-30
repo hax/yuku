@@ -283,6 +283,10 @@ pub fn tryParseArrow(
     await_head_conflict: ?*bool,
 ) Error!?ast.NodeIndex {
     if (await_head_conflict) |conflict| conflict.* = false;
+    const outer_speculation = parser.in_speculative_parse;
+    parser.in_speculative_parse = true;
+    defer parser.in_speculative_parse = outer_speculation;
+
     const speculation: Speculation = .at(parser, .arrow, options);
     if (speculation.rejection(parser)) |cached_conflict| {
         if (await_head_conflict) |conflict| conflict.* = cached_conflict;

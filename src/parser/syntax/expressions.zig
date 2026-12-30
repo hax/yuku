@@ -318,6 +318,16 @@ fn parseParenthesizedExpression(parser: *Parser) Error!?ast.NodeIndex {
     return parenthesized.coverToParenthesizedExpression(parser, cover);
 }
 
+/// The async fallback parses a cover only inside a checkpoint, to decide
+/// whether an arrow follows. Any nested recovery inside that cover is still
+/// inside the trial and must stay on parent behavior while it is parsed.
+fn parseParenthesizedCoverInSpeculation(parser: *Parser) Error!?grammar.Bracketed {
+    const outer_speculation = parser.in_speculative_parse;
+    parser.in_speculative_parse = true;
+    defer parser.in_speculative_parse = outer_speculation;
+    return grammar.parseBracketed(parser, .parenthesized);
+}
+
 fn parseParenthesizedOrArrowFunction(
     parser: *Parser,
     precedence: u8,
@@ -342,11 +352,20 @@ fn parseParenthesizedOrArrowFunction(
         }
     }
 
+    const diagnostics_before = parser.diagnostics.items.len;
+    const cover_init_names_before = parser.state.cover_init_names;
     const cover = try grammar.parseBracketed(parser, .parenthesized) orelse return null;
 
     // ts arrows all went through the tristate above, a stray `:` belongs to the outer context
     if (isArrowNext(parser, precedence)) {
-        return parenthesized.coverToArrowFunction(parser, cover, start, options);
+        return parenthesized.coverToArrowFunction(
+            parser,
+            cover,
+            start,
+            options,
+            diagnostics_before,
+            cover_init_names_before,
+        );
     }
     return parenthesized.coverToParenthesizedExpression(parser, cover);
 }
@@ -406,7 +425,7 @@ fn parseAsyncFunctionOrArrow(
         const await_identifier_recovery = parser.context.await and
             !parser.context.await_operator;
         const head = parser.checkpoint();
-        const cover = try grammar.parseBracketed(parser, .parenthesized) orelse {
+        const cover = try parseParenthesizedCoverInSpeculation(parser) orelse {
             // 冷路径：只有本次试读自己报告撞上 R03 冲突，才按箭头头重读报真错；
             // 其余读不完的头维持平常失败通路。
             if (head_await_conflict and await_identifier_recovery) {

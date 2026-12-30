@@ -484,6 +484,34 @@ describe.skipIf(!shipsAddon)("the Node-API addon", () => {
       expect(agrees(`export default <X/>;`, { lang, analyze: true, semanticErrors: true })).toBeNull();
     }
   });
+
+  test("agrees with WebAssembly on rest-comma heritage argument interactions", () => {
+    const variants: ParseOptions[] = [
+      { lang: "ts", analyze: true, semanticErrors: true },
+      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+    ];
+    for (const lang of ["ts", "tsx"] as const) {
+      for (const comma of [",", ""]) {
+        const source = `interface I extends makeBase((...xs${comma})=>xs) {}\nenum E { #p = 1 }\nconst after = 1;`;
+        for (const options of [
+          { lang, analyze: true, semanticErrors: true },
+          { lang, analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+        ] as ParseOptions[]) expect(agrees(source, options)).toBeNull();
+      }
+    }
+    for (const lang of ["js", "jsx"] as const) {
+      for (const source of [
+        `class C extends makeBase((...xs,)=>xs) {}\nconst after = 1;`,
+        `class C extends makeBase((...xs,)=>x[]) {}\nconst after = 1;`,
+        `class C extends makeBase((...xs,)=>xs) { m( }\nconst after = 1;`,
+      ]) {
+        for (const options of [
+          { lang, analyze: true, semanticErrors: true },
+          { lang, analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
+        ] as ParseOptions[]) expect(agrees(source, options)).toBeNull();
+      }
+    }
+  });
 });
 
 test("only runtimes with the node condition load an addon, each from its own package", () => {
