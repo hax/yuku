@@ -707,7 +707,10 @@ export interface ArrowFunctionExpression extends BaseNode {
 }
 
 interface ClassBase extends BaseNode {
+  /** Original formal-650 stored decorators on a legal owner. On a recovered-invalid owner this is a derived read-only leading view of `decoratorOrModifiers`. */
   decorators: Decorator[];
+  /** Present only when an invalid owner actually needs ordered-prefix recovery. */
+  decoratorOrModifiers?: DecoratorOrModifier[];
   id: BindingIdentifier | null;
   superClass: Expression | null;
   body: ClassBody;
@@ -734,7 +737,10 @@ export interface ClassBody extends BaseNode {
 }
 
 interface MethodDefinitionBase extends BaseNode {
+  /** Original formal-650 stored decorators on a legal owner. On a recovered-invalid owner this is a derived read-only leading view of `decoratorOrModifiers`. */
   decorators: Decorator[];
+  /** Present only when an invalid owner actually needs ordered-prefix recovery. */
+  decoratorOrModifiers?: DecoratorOrModifier[];
   key: PropertyKey;
   value: FunctionExpression | TSEmptyBodyFunctionExpression;
   kind: MethodDefinitionKind;
@@ -754,7 +760,10 @@ export interface TSAbstractMethodDefinition extends MethodDefinitionBase {
 }
 
 interface PropertyDefinitionBase extends BaseNode {
+  /** Original formal-650 stored decorators on a legal owner. On a recovered-invalid owner this is a derived read-only leading view of `decoratorOrModifiers`. */
   decorators: Decorator[];
+  /** Present only when an invalid owner actually needs ordered-prefix recovery. */
+  decoratorOrModifiers?: DecoratorOrModifier[];
   key: PropertyKey;
   value: Expression | null;
   computed: boolean;
@@ -788,6 +797,38 @@ export interface StaticBlock extends BaseNode {
   type: "StaticBlock";
   body: Statement[];
 }
+
+export type ModifierName =
+  | "static"
+  | "async"
+  | "get"
+  | "set"
+  | "accessor"
+  | "declare"
+  | "public"
+  | "private"
+  | "protected"
+  | "override"
+  | "readonly"
+  | "abstract";
+
+/** One modifier word written on a class or class member. */
+export interface Modifier extends BaseNode {
+  type: "Modifier";
+  name: ModifierName;
+}
+
+/** Marks where an `export` keyword appeared inside a leading class prefix. */
+export interface ExportMarker extends BaseNode {
+  type: "ExportMarker";
+}
+
+/**
+ * One entry of a class, class-member, or index-signature
+ * `decoratorOrModifiers` prefix. A class prefix also includes `ExportMarker`
+ * where `export` followed a leading decorator.
+ */
+export type DecoratorOrModifier = Decorator | Modifier | ExportMarker;
 
 export interface Decorator extends BaseNode {
   type: "Decorator";
@@ -1266,6 +1307,10 @@ export interface TSConstructSignatureDeclaration extends TSFunctionSignatureBase
 
 export interface TSIndexSignature extends BaseNode {
   type: "TSIndexSignature";
+  /** Present only on an invalid index-signature prefix needing recovery. */
+  decoratorOrModifiers?: DecoratorOrModifier[];
+  /** Derived leading view, present only with an invalid decorated index prefix. */
+  readonly decorators?: readonly Decorator[];
   parameters: BindingIdentifier[];
   typeAnnotation: TSTypeAnnotation;
   readonly: boolean;
@@ -1572,6 +1617,8 @@ export type Node =
   | TSAbstractAccessorProperty
   | StaticBlock
   | Decorator
+  | Modifier
+  | ExportMarker
   | TSEmptyBodyFunctionExpression
   | ImportSpecifier
   | ImportDefaultSpecifier

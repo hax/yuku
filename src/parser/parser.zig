@@ -33,6 +33,15 @@ pub const Options = struct {
     dialect: bool = false,
 };
 
+/// A lightweight, parser-local record of a consumed owner prefix. Normal
+/// parses only append these records; AST nodes and extra-list storage are
+/// materialized solely when the owner actually needs prefix recovery.
+pub const PrefixEvent = union(enum) {
+    decorator: ast.NodeIndex,
+    modifier: Token,
+    export_marker: ast.Span,
+};
+
 pub const Context = packed struct {
     /// `[Yield]`
     yield: bool = false,
@@ -79,6 +88,7 @@ pub const Parser = struct {
     scratch: std.ArrayList(ast.NodeIndex) = .empty,
     scratch_side: std.ArrayList(ast.NodeIndex) = .empty,
     scratch_string: std.ArrayList(u8) = .empty,
+    prefix_scratch: std.ArrayList(PrefixEvent) = .empty,
 
     context: Context = .{},
     ts_context: TsContext = .{},
@@ -564,6 +574,36 @@ pub const Parser = struct {
 
     pub inline fn list(self: *Parser) List {
         return .{ .parser = self, .buffer = &self.scratch, .start = self.scratch.items.len };
+    }
+
+    pub const PrefixList = struct {
+        parser: *Parser,
+        start: usize,
+
+        pub inline fn append(self: PrefixList, event: PrefixEvent) std.mem.Allocator.Error!void {
+            if (self.parser.prefix_scratch.items.len < self.parser.prefix_scratch.capacity) {
+                self.parser.prefix_scratch.appendAssumeCapacity(event);
+            } else {
+                try self.grow(event);
+            }
+        }
+
+        noinline fn grow(self: PrefixList, event: PrefixEvent) std.mem.Allocator.Error!void {
+            @branchHint(.cold);
+            try self.parser.prefix_scratch.append(self.parser.allocator(), event);
+        }
+
+        pub inline fn items(self: PrefixList) []const PrefixEvent {
+            return self.parser.prefix_scratch.items[self.start..];
+        }
+
+        pub inline fn deinit(self: PrefixList) void {
+            self.parser.prefix_scratch.shrinkRetainingCapacity(self.start);
+        }
+    };
+
+    pub inline fn prefixList(self: *Parser) PrefixList {
+        return .{ .parser = self, .start = self.prefix_scratch.items.len };
     }
 
     pub inline fn sideList(self: *Parser) List {
