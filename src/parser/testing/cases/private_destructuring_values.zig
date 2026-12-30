@@ -88,7 +88,11 @@ test "scope negatives and escapes leave the parent diagnostics and private leave
     for ([_]Source{
         .{ .source = "let [#x] = arr;" },
         .{ .source = "var [#x] = arr;" },
+        .{ .source = "for (const [#x] = arr;;) {}" },
+        .{ .source = "for (const [#x] in xs) {}" },
         .{ .source = "for (const [#x] of xs) {}" },
+        .{ .source = "const [#x] = arr;", .lang = .js },
+        .{ .source = "const [#x] = arr;", .lang = .jsx },
         .{ .source = "([#x] = arr);" },
         .{ .source = "#x += 1;" },
         .{ .source = "const [#\\u0078] = arr;" },
@@ -102,6 +106,75 @@ test "scope negatives and escapes leave the parent diagnostics and private leave
         try testing.expectEqual(@as(usize, 0), count18016(&tree));
         try testing.expectEqual(@as(usize, 0), countBindings(&tree, "#x"));
     }
+}
+
+test "ambient depth exits correctly and a class field declare is not an ambient scope" {
+    var namespace_case = try parser.parse(
+        testing.allocator,
+        "declare namespace N { const [#x] = arr; }\nconst [#y] = arr;",
+        .{ .lang = .ts },
+    );
+    defer namespace_case.deinit();
+    try testing.expectEqual(@as(usize, 1), count18016(&namespace_case));
+    try testing.expectEqual(@as(usize, 0), countBindings(&namespace_case, "#x"));
+    try testing.expectEqual(@as(usize, 1), countBindings(&namespace_case, "#y"));
+
+    var class_ambient = try parser.parse(
+        testing.allocator,
+        "declare class C { x = (()=>{ const [#x] = arr; return 1; })(); }\nconst [#y] = arr;",
+        .{ .lang = .ts },
+    );
+    defer class_ambient.deinit();
+    try testing.expectEqual(@as(usize, 1), count18016(&class_ambient));
+    try testing.expectEqual(@as(usize, 0), countBindings(&class_ambient, "#x"));
+    try testing.expectEqual(@as(usize, 1), countBindings(&class_ambient, "#y"));
+
+    var field = try parser.parse(
+        testing.allocator,
+        "class C { declare x = (()=>{ const [#x] = arr; return 1; })(); }\nconst [#y] = arr;",
+        .{ .lang = .ts },
+    );
+    defer field.deinit();
+    try testing.expectEqual(@as(usize, 2), count18016(&field));
+    try testing.expectEqual(@as(usize, 1), countBindings(&field, "#x"));
+    try testing.expectEqual(@as(usize, 1), countBindings(&field, "#y"));
+}
+
+test "TSX is included while JS and JSX stay on the parent path" {
+    var tsx = try parser.parse(
+        testing.allocator,
+        "const [#x] = arr; const v = <div />;",
+        .{ .lang = .tsx },
+    );
+    defer tsx.deinit();
+    try testing.expectEqual(@as(usize, 1), count18016(&tsx));
+    try testing.expectEqual(@as(usize, 1), countBindings(&tsx, "#x"));
+
+    for ([_]ast.Lang{ .js, .jsx }) |lang| {
+        var plain = try parser.parse(testing.allocator, "const value = 1;", .{ .lang = lang });
+        defer plain.deinit();
+        try testing.expectEqual(@as(usize, 0), plain.diagnostics.items.len);
+        try testing.expectEqual(@as(usize, 1), countBindings(&plain, "value"));
+    }
+}
+
+test "for single-statement const body normalizes but for headers do not" {
+    var body = try parser.parse(
+        testing.allocator,
+        "for (;;) const [#x]=arr;\nconst tail=1;",
+        .{ .lang = .ts },
+    );
+    defer body.deinit();
+    try testing.expectEqual(@as(usize, 1), count18016(&body));
+    try testing.expectEqual(@as(usize, 1), countBindings(&body, "#x"));
+    try testing.expectEqual(@as(usize, 1), countBindings(&body, "tail"));
+    var saw_block = false;
+    for (body.diagnostics.items) |diagnostic| {
+        if (std.mem.eql(u8, diagnostic.message, "'const' declarations can only be declared inside a block")) {
+            saw_block = true;
+        }
+    }
+    try testing.expect(saw_block);
 }
 
 test "successful rewind trials do not leave stale origins" {

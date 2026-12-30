@@ -112,6 +112,14 @@ file.sourceType;  // "module"
 
 The parser recovers from errors, so a file with diagnostics still has a program.
 
+In TypeScript and TSX, a direct non-ambient `const` destructuring binding value
+written with a leading `#`, such as `const [#x] = arr;` or
+`const { p: #x = 1 } = obj;`, is kept as an ordinary binding identifier whose
+`name` includes `#`, and reports one TS18016 at the name. Nested bindings,
+default values on the left, object property values, and rest bindings are
+included. JavaScript and JSX, ambient declarations, `let`/`var`, for headers,
+parameters, keys and default-initializer expressions are unchanged.
+
 ## Options
 
 | Option           | Default                                             | Description                                                           |

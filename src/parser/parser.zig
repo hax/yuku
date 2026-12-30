@@ -12,6 +12,7 @@ const Speculation = @import("syntax/ts/expressions.zig").Speculation;
 const grammar = @import("grammar.zig");
 const comments = @import("comments.zig");
 const traverser_basic = @import("traverser/basic.zig");
+const dialect = @import("dialect.zig");
 
 /// How comments are collected and attached to their nodes.
 pub const CommentMode = enum { none, collect, attach };
@@ -149,7 +150,9 @@ pub const Parser = struct {
             } else null,
         } }, .{ .start = 0, .end = self.current_token.span.end });
 
-        try self.normalizePrivateDestructuring();
+        if (comptime !dialect.bound) {
+            if (self.diagnostic_origins.items.len != 0) try self.normalizePrivateDestructuring();
+        }
         self.tree.diagnostics = self.diagnostics;
         if (!self.options.preserve_parens) {
             if (self.state.has_recovery_parens)
@@ -170,6 +173,8 @@ pub const Parser = struct {
         kind: PrivateDiagnosticOriginKind,
         escaped: bool,
     ) Error!void {
+        if (comptime dialect.bound) return;
+        if (self.tree.lang != .ts and self.tree.lang != .tsx) return;
         std.debug.assert(self.diagnostics.items.len > 0);
         try self.diagnostic_origins.append(self.allocator(), .{
             .diagnostic_index = @intCast(self.diagnostics.items.len - 1),
@@ -181,34 +186,41 @@ pub const Parser = struct {
 
     fn collectAcceptedPrivateLeaves(
         self: *Parser,
-        node: ast.NodeIndex,
+        root: ast.NodeIndex,
         accepted: *std.AutoHashMapUnmanaged(ast.NodeIndex, void),
     ) std.mem.Allocator.Error!void {
-        const data = self.tree.data(node);
-        switch (data) {
-            .private_identifier => try accepted.put(self.allocator(), node, {}),
-            .array_pattern => |pattern| {
-                for (self.tree.extra(pattern.elements)) |element| {
-                    if (element != .null) try self.collectAcceptedPrivateLeaves(element, accepted);
-                }
-                if (pattern.rest != .null) try self.collectAcceptedPrivateLeaves(pattern.rest, accepted);
-            },
-            .object_pattern => |pattern| {
-                for (self.tree.extra(pattern.properties)) |property| {
-                    const property_data = self.tree.data(property);
-                    if (property_data != .binding_property) continue;
-                    try self.collectAcceptedPrivateLeaves(property_data.binding_property.value, accepted);
-                }
-                if (pattern.rest != .null) try self.collectAcceptedPrivateLeaves(pattern.rest, accepted);
-            },
-            .assignment_pattern => |pattern| try self.collectAcceptedPrivateLeaves(pattern.left, accepted),
-            .binding_rest_element => |rest| try self.collectAcceptedPrivateLeaves(rest.argument, accepted),
-            else => {},
+        var pending: std.ArrayList(ast.NodeIndex) = .empty;
+        defer pending.deinit(self.allocator());
+        try pending.append(self.allocator(), root);
+
+        while (pending.pop()) |node| {
+            switch (self.tree.data(node)) {
+                .private_identifier => try accepted.put(self.allocator(), node, {}),
+                .array_pattern => |pattern| {
+                    for (self.tree.extra(pattern.elements)) |element| {
+                        if (element != .null) try pending.append(self.allocator(), element);
+                    }
+                    if (pattern.rest != .null) try pending.append(self.allocator(), pattern.rest);
+                },
+                .object_pattern => |pattern| {
+                    for (self.tree.extra(pattern.properties)) |property| {
+                        const property_data = self.tree.data(property);
+                        if (property_data != .binding_property) continue;
+                        try pending.append(self.allocator(), property_data.binding_property.value);
+                    }
+                    if (pattern.rest != .null) try pending.append(self.allocator(), pattern.rest);
+                },
+                .assignment_pattern => |pattern| try pending.append(self.allocator(), pattern.left),
+                .binding_rest_element => |rest| try pending.append(self.allocator(), rest.argument),
+                else => {},
+            }
         }
     }
 
     fn normalizePrivateDestructuring(self: *Parser) Error!void {
-        if (self.tree.lang == .dts) return;
+        if (comptime dialect.bound) return;
+        if (self.tree.lang != .ts and self.tree.lang != .tsx) return;
+        if (self.diagnostic_origins.items.len == 0) return;
 
         var has_binding_origin = false;
         for (self.diagnostic_origins.items) |origin| {
@@ -888,29 +900,53 @@ pub const Parser = struct {
 const PrivateLeafCollector = struct {
     parser: *Parser,
     accepted: *std.AutoHashMapUnmanaged(ast.NodeIndex, void),
+    ambient_depth: u32 = 0,
+
+    fn startsAmbient(data: ast.NodeData) bool {
+        return switch (data) {
+            .class => |class| class.declare,
+            .variable_declaration => |decl| decl.declare,
+            .function => |function| function.declare,
+            .ts_type_alias_declaration => |decl| decl.declare,
+            .ts_interface_declaration => |decl| decl.declare,
+            .ts_enum_declaration => |decl| decl.declare,
+            .ts_module_declaration => |decl| decl.declare,
+            .ts_global_declaration => |decl| decl.declare,
+            else => false,
+        };
+    }
+
+    pub fn enter_node(
+        self: *PrivateLeafCollector,
+        data: ast.NodeData,
+        _: ast.NodeIndex,
+        _: *traverser_basic.Ctx,
+    ) void {
+        if (startsAmbient(data)) self.ambient_depth += 1;
+    }
+
+    pub fn exit_node(
+        self: *PrivateLeafCollector,
+        data: ast.NodeData,
+        _: ast.NodeIndex,
+        _: *traverser_basic.Ctx,
+    ) void {
+        if (startsAmbient(data)) self.ambient_depth -= 1;
+    }
 
     pub fn enter_variable_declaration(
         self: *PrivateLeafCollector,
         decl: ast.VariableDeclaration,
-        _: ast.NodeIndex,
+        node: ast.NodeIndex,
         ctx: *traverser_basic.Ctx,
     ) std.mem.Allocator.Error!void {
-        if (decl.kind != .@"const" or decl.declare) return;
+        if (decl.kind != .@"const" or decl.declare or self.ambient_depth != 0) return;
 
         if (ctx.path.parent()) |parent| {
             switch (ctx.tree.data(parent)) {
-                .for_statement, .for_in_statement, .for_of_statement => return,
-                else => {},
-            }
-        }
-
-        var ancestors = ctx.path.ancestors();
-        _ = ancestors.next(); // current variable declaration
-        while (ancestors.next()) |ancestor| {
-            switch (ctx.tree.data(ancestor)) {
-                .class => |class| if (class.declare) return,
-                .ts_module_declaration => |module| if (module.declare) return,
-                .ts_global_declaration => |global| if (global.declare) return,
+                .for_statement => |statement| if (statement.init == node) return,
+                .for_in_statement => |statement| if (statement.left == node) return,
+                .for_of_statement => |statement| if (statement.left == node) return,
                 else => {},
             }
         }
