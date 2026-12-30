@@ -1047,12 +1047,9 @@ fn parseTypeMember(parser: *Parser, comptime interface_owner: bool) Error!?TypeM
         var decorator_or_modifiers = parser.list();
         defer decorator_or_modifiers.deinit();
         if (readonly_token) |token| {
-            const modifier = try parser.tree.addNode(.{
-                .modifier = .{ .name = .readonly },
-            }, token.span);
-            // PHYSICAL CONTROL: retain the Modifier node/span/order, but do
-            // not append it to the index-signature prefix list.
-            _ = modifier;
+            // PHYSICAL CONTROL: c629 already omitted this readonly Modifier
+            // from the prefix; skip creating that unreachable node as well.
+            _ = token;
         }
         const prefix: ast.IndexRange = if (decorator_or_modifiers.items().len == 0)
             .empty

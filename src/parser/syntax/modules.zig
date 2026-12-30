@@ -616,12 +616,8 @@ pub fn parseExportDecorated(
     const start = try parser.take(.@"export") orelse return null;
     const is_default = try parser.eat(.default) orelse return null;
 
-    // The wrapper still owns the export declaration. This marker only keeps
-    // the keyword's position inside a class prefix that had leading decorators.
-    const marker = try parser.finish(start, .{ .export_marker = .{} });
-    // PHYSICAL CONTROL: construct and keep the marker node/span/order, but do
-    // not append it to the class prefix list.
-    _ = marker;
+    // PHYSICAL CONTROL: c629 already omitted this ExportMarker from the
+    // wrapper's class prefix; skip creating that unreachable node as well.
 
     if (parser.at(.at)) {
         const after_export_start = decorator_or_modifiers.items().len;

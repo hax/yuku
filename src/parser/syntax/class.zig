@@ -407,13 +407,11 @@ fn modifierName(tag: TokenTag) ast.ModifierName {
 
 /// Record a modifier word whose token has already been consumed by the parser.
 pub fn appendConsumedModifier(parser: *Parser, list: Parser.List, token: Token) Error!void {
-    const node = try parser.tree.addNode(.{
-        .modifier = .{ .name = modifierName(token.tag) },
-    }, token.span);
-    // PHYSICAL CONTROL: retain the Modifier node and its span/order, but do
-    // not append it to the owner prefix list (which retains Decorators only).
-    _ = node;
+    // PHYSICAL CONTROL: the Modifier node was unreachable after c629 omitted
+    // its list append; do not create or store it. Keep the consume and flags.
+    _ = parser;
     _ = list;
+    _ = token;
 }
 
 fn parseModifiers(
