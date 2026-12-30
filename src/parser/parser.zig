@@ -66,16 +66,17 @@ const ParserState = struct {
 pub const Error = std.mem.Allocator.Error || error{NestedTooDeeply};
 
 pub const PrivateDiagnosticOriginKind = enum(u8) {
+    none = 0,
     bare_primary,
     invalid_assignable_private,
     invalid_binding_private,
 };
 
-pub const PrivateDiagnosticOrigin = struct {
-    diagnostic_index: u32,
-    node: ast.NodeIndex,
-    kind: PrivateDiagnosticOriginKind,
-    escaped: bool = false,
+pub const PendingDiagnostic = struct {
+    diagnostic: ast.Diagnostic,
+    origin_node: ast.NodeIndex = .null,
+    origin_kind: PrivateDiagnosticOriginKind = .none,
+    origin_escaped: bool = false,
 };
 
 pub const Parser = struct {
@@ -84,8 +85,10 @@ pub const Parser = struct {
     options: Options,
     depth: u32 = 0,
     lexer: lexer.Lexer,
-    diagnostics: std.ArrayList(ast.Diagnostic) = .empty,
-    diagnostic_origins: std.ArrayList(PrivateDiagnosticOrigin) = .empty,
+    diagnostics: if (dialect.bound)
+        std.ArrayList(ast.Diagnostic)
+    else
+        std.ArrayList(PendingDiagnostic) = .empty,
     tokens: std.ArrayList(Token) = .empty,
 
     current_token: Token,
@@ -113,7 +116,6 @@ pub const Parser = struct {
 
     fn parse(self: *Parser) Error!ast.Tree {
         errdefer self.tree.arena.deinit();
-        defer self.diagnostic_origins.deinit(self.allocator());
         const collect_tokens = self.options.tokens;
 
         self.lexer = lexer.Lexer.init(
@@ -151,9 +153,9 @@ pub const Parser = struct {
         } }, .{ .start = 0, .end = self.current_token.span.end });
 
         if (comptime !dialect.bound) {
-            if (self.diagnostic_origins.items.len != 0) try self.normalizePrivateDestructuring();
+            if (self.diagnostics.items.len != 0) try self.normalizePrivateDestructuring();
         }
-        self.tree.diagnostics = self.diagnostics;
+        try self.publishDiagnostics();
         if (!self.options.preserve_parens) {
             if (self.state.has_recovery_parens)
                 stripParenthesizedNodes(&self.tree, true)
@@ -173,15 +175,32 @@ pub const Parser = struct {
         kind: PrivateDiagnosticOriginKind,
         escaped: bool,
     ) Error!void {
-        if (comptime dialect.bound) return;
-        if (self.tree.lang != .ts and self.tree.lang != .tsx) return;
-        std.debug.assert(self.diagnostics.items.len > 0);
-        try self.diagnostic_origins.append(self.allocator(), .{
-            .diagnostic_index = @intCast(self.diagnostics.items.len - 1),
-            .node = node,
-            .kind = kind,
-            .escaped = escaped,
-        });
+        if (comptime !dialect.bound) {
+            if (self.tree.lang != .ts and self.tree.lang != .tsx) return;
+            std.debug.assert(self.diagnostics.items.len > 0);
+            const row = &self.diagnostics.items[self.diagnostics.items.len - 1];
+            std.debug.assert(row.origin_kind == .none);
+            row.origin_node = node;
+            row.origin_kind = kind;
+            row.origin_escaped = escaped;
+        }
+    }
+
+    fn publishDiagnostics(self: *Parser) Error!void {
+        if (comptime dialect.bound) {
+            self.tree.diagnostics = self.diagnostics;
+        } else {
+            const count = self.diagnostics.items.len;
+            if (count == 0) {
+                self.tree.diagnostics = .empty;
+                return;
+            }
+            const diagnostics = try self.allocator().alloc(ast.Diagnostic, count);
+            for (self.diagnostics.items, 0..) |row, index| {
+                diagnostics[index] = row.diagnostic;
+            }
+            self.tree.diagnostics = std.ArrayList(ast.Diagnostic).fromOwnedSlice(diagnostics);
+        }
     }
 
     fn collectAcceptedPrivateLeaves(
@@ -219,69 +238,72 @@ pub const Parser = struct {
 
     fn normalizePrivateDestructuring(self: *Parser) Error!void {
         if (comptime dialect.bound) return;
-        if (self.tree.lang != .ts and self.tree.lang != .tsx) return;
-        if (self.diagnostic_origins.items.len == 0) return;
+        if (comptime !dialect.bound) {
+            if (self.tree.lang != .ts and self.tree.lang != .tsx) return;
+            if (self.diagnostics.items.len == 0) return;
 
-        var has_binding_origin = false;
-        for (self.diagnostic_origins.items) |origin| {
-            if (origin.kind == .invalid_binding_private) {
-                has_binding_origin = true;
-                break;
+            var has_binding_origin = false;
+            for (self.diagnostics.items) |row| {
+                if (row.origin_kind == .invalid_binding_private) {
+                    has_binding_origin = true;
+                    break;
+                }
             }
-        }
-        if (!has_binding_origin) return;
+            if (!has_binding_origin) return;
 
-        var accepted: std.AutoHashMapUnmanaged(ast.NodeIndex, void) = .empty;
-        defer accepted.deinit(self.allocator());
-        var collector: PrivateLeafCollector = .{ .parser = self, .accepted = &accepted };
-        try traverser_basic.traverse(PrivateLeafCollector, &self.tree, &collector);
-        if (accepted.count() == 0) return;
+            var accepted: std.AutoHashMapUnmanaged(ast.NodeIndex, void) = .empty;
+            defer accepted.deinit(self.allocator());
+            var collector: PrivateLeafCollector = .{ .parser = self, .accepted = &accepted };
+            try traverser_basic.traverse(PrivateLeafCollector, &self.tree, &collector);
+            if (accepted.count() == 0) return;
 
-        var first_diag: std.AutoHashMapUnmanaged(ast.NodeIndex, u32) = .empty;
-        defer first_diag.deinit(self.allocator());
-        for (self.diagnostic_origins.items) |origin| {
-            if (!accepted.contains(origin.node) or first_diag.contains(origin.node)) continue;
-            if (self.tree.data(origin.node) != .private_identifier or
-                origin.kind != .bare_primary or origin.escaped)
-            {
-                _ = accepted.remove(origin.node);
-                continue;
+            var first_diag: std.AutoHashMapUnmanaged(ast.NodeIndex, u32) = .empty;
+            defer first_diag.deinit(self.allocator());
+            for (self.diagnostics.items, 0..) |row, index| {
+                if (row.origin_node == .null) continue;
+                if (!accepted.contains(row.origin_node) or first_diag.contains(row.origin_node)) continue;
+                if (self.tree.data(row.origin_node) != .private_identifier or
+                    row.origin_kind != .bare_primary or row.origin_escaped)
+                {
+                    _ = accepted.remove(row.origin_node);
+                    continue;
+                }
+                try first_diag.put(self.allocator(), row.origin_node, @intCast(index));
             }
-            try first_diag.put(self.allocator(), origin.node, origin.diagnostic_index);
-        }
-        if (first_diag.count() == 0) return;
+            if (first_diag.count() == 0) return;
 
-        var owned: std.AutoHashMapUnmanaged(u32, ast.NodeIndex) = .empty;
-        defer owned.deinit(self.allocator());
-        for (self.diagnostic_origins.items) |origin| {
-            if (first_diag.contains(origin.node)) {
-                try owned.put(self.allocator(), origin.diagnostic_index, origin.node);
+            var owned: std.AutoHashMapUnmanaged(u32, ast.NodeIndex) = .empty;
+            defer owned.deinit(self.allocator());
+            for (self.diagnostics.items, 0..) |row, index| {
+                if (row.origin_node != .null and first_diag.contains(row.origin_node)) {
+                    try owned.put(self.allocator(), @intCast(index), row.origin_node);
+                }
             }
-        }
 
-        var write: usize = 0;
-        for (self.diagnostics.items, 0..) |diagnostic, index| {
-            if (owned.get(@intCast(index))) |node| {
-                if (first_diag.get(node).? != @as(u32, @intCast(index))) continue;
-                var replacement = diagnostic;
-                replacement.message = "Private identifiers are not allowed outside class bodies";
-                replacement.help = null;
-                replacement.labels = &.{};
-                replacement.code = 18016;
-                replacement.layer = .syntax;
-                replacement.severity = .@"error";
-                self.diagnostics.items[write] = replacement;
-                write += 1;
-                const span = self.tree.span(node);
-                self.tree.setData(node, .{ .binding_identifier = .{
-                    .name = .{ .start = span.start, .end = span.end },
-                } });
-            } else {
-                if (write != index) self.diagnostics.items[write] = diagnostic;
-                write += 1;
+            var write: usize = 0;
+            for (self.diagnostics.items, 0..) |row, index| {
+                if (owned.get(@intCast(index))) |node| {
+                    if (first_diag.get(node).? != @as(u32, @intCast(index))) continue;
+                    var replacement = row;
+                    replacement.diagnostic.message = "Private identifiers are not allowed outside class bodies";
+                    replacement.diagnostic.help = null;
+                    replacement.diagnostic.labels = &.{};
+                    replacement.diagnostic.code = 18016;
+                    replacement.diagnostic.layer = .syntax;
+                    replacement.diagnostic.severity = .@"error";
+                    self.diagnostics.items[write] = replacement;
+                    write += 1;
+                    const span = self.tree.span(node);
+                    self.tree.setData(node, .{ .binding_identifier = .{
+                        .name = .{ .start = span.start, .end = span.end },
+                    } });
+                } else {
+                    if (write != index) self.diagnostics.items[write] = row;
+                    write += 1;
+                }
             }
+            self.diagnostics.shrinkRetainingCapacity(write);
         }
-        self.diagnostics.shrinkRetainingCapacity(write);
     }
 
     inline fn commitToken(self: *Parser, token: Token) Error!void {
@@ -600,13 +622,6 @@ pub const Parser = struct {
         self.tree.nodes.shrinkRetainingCapacity(cp.nodes_len);
         self.tree.extras.shrinkRetainingCapacity(cp.extras_len);
         self.diagnostics.shrinkRetainingCapacity(cp.diagnostics_len);
-        var origins_len = self.diagnostic_origins.items.len;
-        while (origins_len > 0 and
-            self.diagnostic_origins.items[origins_len - 1].diagnostic_index >= cp.diagnostics_len)
-        {
-            origins_len -= 1;
-        }
-        self.diagnostic_origins.shrinkRetainingCapacity(origins_len);
         self.tokens.shrinkRetainingCapacity(cp.tokens_len);
         self.context = cp.context;
         self.ts_context = cp.ts_context;
@@ -737,14 +752,19 @@ pub const Parser = struct {
     ) Error!void {
         @branchHint(.cold);
         const alloc = self.allocator();
-        try self.diagnostics.append(alloc, .{
+        const diagnostic: ast.Diagnostic = .{
             .message = message,
             .span = span,
             .help = opts.help,
             .labels = if (opts.label) |label| try alloc.dupe(ast.Label, &.{label}) else &.{},
             .layer = opts.layer,
             .code = opts.code,
-        });
+        };
+        if (comptime dialect.bound) {
+            try self.diagnostics.append(alloc, diagnostic);
+        } else {
+            try self.diagnostics.append(alloc, .{ .diagnostic = diagnostic });
+        }
     }
 
     pub fn reportExpected(self: *Parser, message: []const u8, opts: ReportOptions) Error!void {

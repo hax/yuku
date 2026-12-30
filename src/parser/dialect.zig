@@ -167,7 +167,10 @@ pub const Parser = struct {
     }
 
     pub fn report(p: *const Parser, span: ast.Span, message: []const u8) Allocator.Error!void {
-        try p.inner.diagnostics.append(p.inner.allocator(), .{ .message = message, .span = span });
+        p.inner.report(span, message, .{}) catch |err| switch (err) {
+            error.OutOfMemory => return error.OutOfMemory,
+            error.NestedTooDeeply => unreachable,
+        };
     }
 
     pub inline fn parseStatement(p: *const Parser) Error!?NodeIndex {
