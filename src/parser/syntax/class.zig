@@ -84,11 +84,21 @@ pub fn parseClassWithList(
 
     var is_abstract = options.is_abstract;
     var is_declare = options.is_declare;
+    var prefix_is_recovered = false;
+    for (decorator_or_modifiers.items()) |item| {
+        if (parser.tree.data(item) != .decorator) {
+            prefix_is_recovered = true;
+            break;
+        }
+    }
     if (is_ts and !options.is_expression and isClassModifiersNext(parser)) {
         while (!parser.at(.class)) {
             std.debug.assert(parser.at(.abstract) or parser.at(.declare));
             if (parser.at(.abstract)) is_abstract = true else is_declare = true;
+            const token = parser.current_token;
             try parser.advance() orelse return null;
+            if (prefix_is_recovered)
+                try appendConsumedModifier(parser, decorator_or_modifiers, token);
         }
     }
     const saved_ambient = parser.ts_context.ambient;
