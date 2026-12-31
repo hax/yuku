@@ -159,3 +159,12 @@ git worktree add --detach ../recovery-review SHA
 - [drafts/stage8-import-attributes-local-draft-v2.md](drafts/stage8-import-attributes-local-draft-v2.md) — `draft-stage8-import-attributes-local-draft-v2`
 - [drafts/recovery-parameter-modifiers-draft-633f12a8.patch](drafts/recovery-parameter-modifiers-draft-633f12a8.patch) — `draft-recovery-parameter-modifiers-draft-633f12a8`
 - [drafts/error-prefix-cold-relex-650-instrumented.patch](drafts/error-prefix-cold-relex-650-instrumented.patch) — `draft-error-prefix-cold-relex-650-instrumented`
+
+## 清理前的补充工作层
+
+在对应公开基线上用 `git apply` 应用差分即可恢复；两份运行计数补丁相同，但对应的基线不同。
+
+- **继承项早期工作层，另存当时未提交差分**：基线 [85ef6a4218](https://github.com/hax/yuku/tree/85ef6a4218b3183e4aa7b1f982f730baef561733)；[差分](drafts/wt-heritage-impl.diff)，SHA-256 `11c0579980b0db7ce2f23cc9ccce54827ff6c9b4824ac03929cd1c5d80a31e49`。
+- **参数修饰符草稿的解码器工作层**：基线 [c932b349c0](https://github.com/hax/yuku/tree/c932b349c03a6b3e8e1a15cf388d61cbbdc4558e)；[差分](drafts/wt-recovery-modifiers-draft.diff)，SHA-256 `8ff0784ec916a145398e0a89f75663f9c5ac5fe7f6aaf910e8791d4b60f4482a`。
+- **修饰符读取计数对照，非发布实现**：基线 [b807410fa5](https://github.com/hax/yuku/tree/b807410fa5de74f74d0ec644cd9f8997f8923418)；[差分](drafts/wt-consume-metrics-old.diff)，SHA-256 `63a0b78862e3df1eaa8929f5188b5d119b32b10921f322ed2e1da4d03ce721e4`。
+- **静态修饰符计数对照：与上一差分字节一致，但基线不同**：基线 [59515de50d](https://github.com/hax/yuku/tree/59515de50deb98f1043bd5c8cfbd434a786558c8)；[差分](drafts/wt-consume-metrics-old.diff)，SHA-256 `63a0b78862e3df1eaa8929f5188b5d119b32b10921f322ed2e1da4d03ce721e4`。

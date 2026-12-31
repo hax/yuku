@@ -1,0 +1,197 @@
+diff --git a/src/parser/codegen/printer.zig b/src/parser/codegen/printer.zig
+index a10e658c..abd9c2d7 100644
+--- a/src/parser/codegen/printer.zig
++++ b/src/parser/codegen/printer.zig
+@@ -975,7 +975,10 @@ const Printer = struct {
+             .ts_type_annotation => self.print(.{ ":", sp, n.type_annotation }),
+             .ts_type_reference => self.print(.{ n.type_name, n.type_arguments }),
+             .ts_interface_heritage, .ts_class_implements => {
+-                self.print(.{ n.expression, n.type_arguments });
++                // 只补 heritage 槽重新解析 LHS 所需的优先级括号：unary/sequence
++                // 等会包住；call/new/member/optional-chain/regex 不额外包。
++                const heritage_item: Ctx = .{ .prec = Precedence.New };
++                self.print(.{ at(n.expression, heritage_item), n.type_arguments });
+             },
+             .ts_type_query => self.print(.{ "typeof ", n.expr_name, n.type_arguments }),
+             .ts_import_type => {
+diff --git a/src/parser/parser.zig b/src/parser/parser.zig
+index a21c2ce0..5098ab19 100644
+--- a/src/parser/parser.zig
++++ b/src/parser/parser.zig
+@@ -75,6 +75,9 @@ pub const Parser = struct {
+     scratch: std.ArrayList(ast.NodeIndex) = .empty,
+     scratch_side: std.ArrayList(ast.NodeIndex) = .empty,
+     scratch_string: std.ArrayList(u8) = .empty,
++    /// 恢复语法要求保留的最外层 ParenthesizedExpression。只在真实恢复项出现时
++    /// 由 parseHeritage 追加；checkpoint 保存长度，rewind 时截回，避免污染。
++    protected_parens: std.ArrayListUnmanaged(ast.NodeIndex) = .empty,
+ 
+     context: Context = .{},
+     ts_context: TsContext = .{},
+@@ -130,7 +133,8 @@ pub const Parser = struct {
+         } }, .{ .start = 0, .end = self.current_token.span.end });
+ 
+         self.tree.diagnostics = self.diagnostics;
+-        if (!self.options.preserve_parens) stripParenthesizedNodes(&self.tree);
++        if (!self.options.preserve_parens)
++            try stripParenthesizedNodes(&self.tree, self.protected_parens.items);
+         const collected = self.lexer.comments.items;
+         if (self.options.comments == .attach) try comments.attach(&self.tree, collected);
+         self.tree.comments = collected;
+@@ -438,6 +442,7 @@ pub const Parser = struct {
+             .extras_len = self.tree.extras.items.len,
+             .diagnostics_len = self.diagnostics.items.len,
+             .tokens_len = self.tokens.items.len,
++            .protected_parens_len = self.protected_parens.items.len,
+             .context = self.context,
+             .ts_context = self.ts_context,
+             .state = self.state,
+@@ -455,6 +460,7 @@ pub const Parser = struct {
+         self.tree.extras.shrinkRetainingCapacity(cp.extras_len);
+         self.diagnostics.shrinkRetainingCapacity(cp.diagnostics_len);
+         self.tokens.shrinkRetainingCapacity(cp.tokens_len);
++        self.protected_parens.shrinkRetainingCapacity(cp.protected_parens_len);
+         self.context = cp.context;
+         self.ts_context = cp.ts_context;
+         self.state = cp.state;
+@@ -691,17 +697,30 @@ pub const Parser = struct {
+         }
+     }
+ 
+-    fn stripParenthesizedNodes(tree: *ast.Tree) void {
++    fn stripParenthesizedNodes(
++        tree: *ast.Tree,
++        protected_parens: []const ast.NodeIndex,
++    ) Error!void {
++        var protected: std.AutoHashMapUnmanaged(u32, void) = .empty;
++        defer protected.deinit(tree.allocator());
++        if (protected_parens.len != 0) {
++            for (protected_parens) |index| {
++                try protected.put(tree.allocator(), @backingInt(index), {});
++            }
++        }
+         const datas = tree.nodes.items(.data);
+         const spans = tree.nodes.items(.span);
+         for (0..datas.len) |i| {
+             var inner: u32 = @intCast(i);
+             while (true) {
+-                inner = switch (datas[inner]) {
+-                    .parenthesized_expression => |p| @backingInt(p.expression),
+-                    .ts_parenthesized_type => |p| @backingInt(p.type_annotation),
++                switch (datas[inner]) {
++                    .parenthesized_expression => |p| {
++                        if (protected.count() != 0 and protected.contains(inner)) break;
++                        inner = @backingInt(p.expression);
++                    },
++                    .ts_parenthesized_type => |p| inner = @backingInt(p.type_annotation),
+                     else => break,
+-                };
++                }
+             }
+             if (inner == i) continue;
+             datas[i] = datas[inner];
+@@ -740,6 +759,7 @@ pub const Checkpoint = struct {
+     extras_len: usize,
+     diagnostics_len: usize,
+     tokens_len: usize,
++    protected_parens_len: usize,
+ 
+     context: Context,
+     ts_context: TsContext,
+diff --git a/src/parser/syntax/ts/statements.zig b/src/parser/syntax/ts/statements.zig
+index 8ccb7d67..cf8a833a 100644
+--- a/src/parser/syntax/ts/statements.zig
++++ b/src/parser/syntax/ts/statements.zig
+@@ -267,6 +267,9 @@ fn parseHeritage(
+         },
+     }
+     if (!isHeritageNameExpression(&parser.tree, expression)) {
++        if (heritageParenthesisToKeep(&parser.tree, expression)) |paren| {
++            try parser.protected_parens.append(parser.allocator(), paren);
++        }
+         try parser.report(
+             .{ .start = expression_start, .end = parser.prev_token_end },
+             if (tag == .ts_interface_heritage)
+@@ -301,11 +304,77 @@ fn parseHeritageExpression(parser: *Parser) Error!?ast.NodeIndex {
+ }
+ 
+ fn isHeritageNameExpression(tree: *const ast.Tree, index: ast.NodeIndex) bool {
+-    return switch (tree.data(index)) {
+-        .identifier_reference, .this_expression => true,
+-        .member_expression => |member| !member.computed and !member.optional and
+-            isHeritageNameExpression(tree, member.object),
+-        else => false,
++    var current = index;
++    while (true) {
++        switch (tree.data(current)) {
++            .identifier_reference, .this_expression => return true,
++            .member_expression => |member| {
++                if (member.computed or member.optional or
++                    tree.data(member.property) != .identifier_name)
++                {
++                    return false;
++                }
++                current = member.object;
++            },
++            else => return false,
++        }
++    }
++}
++
++fn unwrapParenthesizedIndex(tree: *const ast.Tree, index: ast.NodeIndex) ast.NodeIndex {
++    var current = index;
++    while (true) {
++        current = switch (tree.data(current)) {
++            .parenthesized_expression => |paren| paren.expression,
++            .ts_parenthesized_type => |paren| paren.type_annotation,
++            else => return current,
++        };
++    }
++}
++
++fn isHeritageNameExpressionAfterStrip(tree: *const ast.Tree, index: ast.NodeIndex) bool {
++    var current = index;
++    while (true) {
++        current = unwrapParenthesizedIndex(tree, current);
++        switch (tree.data(current)) {
++            .identifier_reference, .this_expression => return true,
++            .member_expression => |member| {
++                if (member.computed or member.optional or
++                    tree.data(member.property) != .identifier_name)
++                {
++                    return false;
++                }
++                current = member.object;
++            },
++            else => return false,
++        }
++    }
++}
++
++fn wouldBecomeLegalHeritageAfterStrip(tree: *const ast.Tree, index: ast.NodeIndex) bool {
++    const stripped = unwrapParenthesizedIndex(tree, index);
++    if (tree.data(stripped) == .ts_instantiation_expression) return true;
++    return isHeritageNameExpressionAfterStrip(tree, index);
++}
++
++/// `stripParenthesizedNodes` 的保护点：只保留最外层让本条不被洗成合法名字或
++/// 顶层实例化的一层括号，内部冗余括号仍由 stripper 去掉。返回 null 或非必要则
++/// 按普通规则 strip。
++pub fn heritageParenthesisToKeep(
++    tree: *const ast.Tree,
++    expression: ast.NodeIndex,
++) ?ast.NodeIndex {
++    if (isHeritageNameExpression(tree, expression)) return null;
++    if (!wouldBecomeLegalHeritageAfterStrip(tree, expression)) return null;
++    var current = expression;
++    while (true) switch (tree.data(current)) {
++        .parenthesized_expression => return current,
++        .member_expression => |member| {
++            if (member.computed or member.optional) return null;
++            current = member.object;
++        },
++        .ts_instantiation_expression => |inst| current = inst.expression,
++        else => return null,
+     };
+ }
+ 

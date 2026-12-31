@@ -1,0 +1,35 @@
+diff --git a/tools/estree/decoder.zig b/tools/estree/decoder.zig
+index 157e33d4..f27490c3 100644
+--- a/tools/estree/decoder.zig
++++ b/tools/estree/decoder.zig
+@@ -951,14 +951,22 @@ const specials = [_]Special{
+     \\});
+     \\const own = commentsOf(i);
+     \\if (own !== undefined) {
+-    \\  if (pattern.decorators !== undefined && pattern.decorators.length > 0) {
+-    \\    const first = pattern.decorators[0];
+-    \\    first.comments = first.comments === undefined ? own : own.concat(first.comments);
+-    \\    if (pattern.comments === undefined) return { ...pattern, comments: [], recoveryModifiers: records };
+-    \\  } else if (records.length > 0) {
+-    \\    const first = records[0];
+-    \\    first.comments = first.comments === undefined ? own : own.concat(first.comments);
+-    \\    if (pattern.comments === undefined) return { ...pattern, comments: [], recoveryModifiers: records };
++    \\  const leading = own.filter((c) => c.position === "before");
++    \\  const trailing = own.filter((c) => c.position !== "before");
++    \\  if (leading.length > 0) {
++    \\    if (pattern.decorators !== undefined && pattern.decorators.length > 0) {
++    \\      const first = pattern.decorators[0];
++    \\      first.comments = first.comments === undefined ? leading : leading.concat(first.comments);
++    \\    } else if (records.length > 0) {
++    \\      const first = records[0];
++    \\      first.comments = first.comments === undefined ? leading : leading.concat(first.comments);
++    \\    }
++    \\  }
++    \\  const comments = trailing.length === 0
++    \\    ? pattern.comments
++    \\    : pattern.comments === undefined ? trailing : pattern.comments.concat(trailing);
++    \\  if (leading.length > 0 || trailing.length > 0) {
++    \\    return { ...pattern, comments: comments === undefined ? [] : comments, recoveryModifiers: records };
+     \\  }
+     \\}
+     \\return { ...pattern, recoveryModifiers: records };

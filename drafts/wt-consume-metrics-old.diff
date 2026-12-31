@@ -1,0 +1,42 @@
+diff --git a/src/parser/parser.zig b/src/parser/parser.zig
+index fd2beabf..708ef84c 100644
+--- a/src/parser/parser.zig
++++ b/src/parser/parser.zig
+@@ -63,6 +63,9 @@ const ParserState = struct {
+ 
+ pub const Error = std.mem.Allocator.Error || error{NestedTooDeeply};
+ 
++pub var debug_peek_calls: usize = 0;
++pub var debug_advance_calls: usize = 0;
++
+ pub const Parser = struct {
+     tree: ast.Tree,
+     source: []const u8,
+@@ -278,6 +281,7 @@ pub const Parser = struct {
+     }
+ 
+     pub inline fn advanceWithoutEscapeCheck(self: *Parser) Error!?void {
++        debug_advance_calls += 1;
+         self.prev_token_end = self.current_token.span.end;
+         var advanced: ?void = {};
+         if (!self.lexer.tryNextToken(&self.current_token)) {
+@@ -414,6 +418,7 @@ pub const Parser = struct {
+         comments_len: usize,
+ 
+         pub inline fn next(self: *Peek) Token {
++            debug_peek_calls += 1;
+             var token: Token = undefined;
+             if (self.parser.lexer.tryNextTokenAlways(&token)) return token;
+             return self.parser.lexer.nextToken() catch Token.invalid(self.parser.lexer.cursor);
+diff --git a/src/parser/root.zig b/src/parser/root.zig
+index 73d7789d..155af4a3 100644
+--- a/src/parser/root.zig
++++ b/src/parser/root.zig
+@@ -3,6 +3,7 @@ const parser = @import("parser.zig");
+ pub const parse = parser.parse;
+ pub const Options = parser.Options;
+ pub const CommentMode = parser.CommentMode;
++pub const debug_metrics = parser;
+ 
+ pub const ast = @import("ast.zig");
+ pub const lexical = @import("lexical.zig");
