@@ -229,3 +229,41 @@ test "typed annotation and failed owner keep their existing tree boundary" {
     try testing.expectEqual(@as(usize, 0), countBindings(&sep, "#x"));
     try testing.expectEqual(@as(usize, 1), countBindings(&sep, "after"));
 }
+
+test "unclosed program function keeps private normalization on the raw call-return watermark" {
+    var rejected = try parser.parse(
+        testing.allocator,
+        "const [#p=1]=arr; function f(){const [#x]=arr;",
+        .{ .lang = .ts },
+    );
+    defer rejected.deinit();
+    try testing.expectEqual(@as(usize, if (comptime parser.dialect.bound) 6 else 4), rejected.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, if (comptime parser.dialect.bound) 0 else 1), count18016(&rejected));
+    try testing.expectEqual(@as(usize, 0), countBindings(&rejected, "#x"));
+    const rejected_body = rejected.extra(rejected.data(rejected.root).program.body);
+    try testing.expectEqual(ast.FunctionType.ts_declare_function, rejected.data(rejected_body[1]).function.type);
+    try testing.expectEqual(ast.NodeIndex.null, rejected.data(rejected_body[1]).function.body);
+
+    var accepted = try parser.parse(
+        testing.allocator,
+        "const [#p=1]=arr; function f(){ const x=1;",
+        .{ .lang = .ts },
+    );
+    defer accepted.deinit();
+    try testing.expectEqual(@as(usize, if (comptime parser.dialect.bound) 4 else 2), accepted.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, if (comptime parser.dialect.bound) 0 else 1), count18016(&accepted));
+    const accepted_body = accepted.extra(accepted.data(accepted.root).program.body);
+    try testing.expectEqual(ast.FunctionType.function_declaration, accepted.data(accepted_body[1]).function.type);
+    try testing.expect(accepted.data(accepted_body[1]).function.body != .null);
+
+    var before = try parser.parse(
+        testing.allocator,
+        "const [#x]=arr; function f(){",
+        .{ .lang = .ts },
+    );
+    defer before.deinit();
+    try testing.expectEqual(@as(usize, if (comptime parser.dialect.bound) 3 else 2), before.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, if (comptime parser.dialect.bound) 0 else 1), count18016(&before));
+    const before_body = before.extra(before.data(before.root).program.body);
+    try testing.expectEqual(ast.FunctionType.function_declaration, before.data(before_body[1]).function.type);
+}

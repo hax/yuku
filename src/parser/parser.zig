@@ -78,6 +78,25 @@ pub const PrivateDiagnosticOrigin = struct {
     escaped: bool = false,
 };
 
+pub const FunctionBodyEofEvent = struct {
+    diagnostic_index: u32,
+    owner_node: ast.NodeIndex,
+    body: ast.IndexRange,
+    body_start: u32,
+    body_end: u32,
+};
+
+pub const DiagnosticOrigin = union(enum) {
+    private_origin: PrivateDiagnosticOrigin,
+    function_body_eof: FunctionBodyEofEvent,
+
+    pub inline fn diagnosticIndex(origin: DiagnosticOrigin) u32 {
+        return switch (origin) {
+            inline else => |part| part.diagnostic_index,
+        };
+    }
+};
+
 pub const Parser = struct {
     tree: ast.Tree,
     source: []const u8,
@@ -87,7 +106,7 @@ pub const Parser = struct {
     diagnostics: if (dialect.bound)
         std.ArrayList(ast.Diagnostic)
     else
-        std.ArrayList(PrivateDiagnosticOrigin) = .empty,
+        std.ArrayList(DiagnosticOrigin) = .empty,
     tokens: std.ArrayList(Token) = .empty,
 
     current_token: Token,
@@ -180,11 +199,11 @@ pub const Parser = struct {
         return &self.tree.diagnostics;
     }
 
-    fn trimPrivateOrigins(self: *Parser, diagnostic_count: usize) void {
+    pub fn trimPrivateOrigins(self: *Parser, diagnostic_count: usize) void {
         if (comptime !dialect.bound) {
             var len = self.diagnostics.items.len;
             while (len > 0 and
-                self.diagnostics.items[len - 1].diagnostic_index >= diagnostic_count)
+                self.diagnostics.items[len - 1].diagnosticIndex() >= diagnostic_count)
             {
                 len -= 1;
             }
@@ -202,12 +221,33 @@ pub const Parser = struct {
             if (self.tree.lang != .ts and self.tree.lang != .tsx) return;
             const count = self.tree.diagnostics.items.len;
             std.debug.assert(count > 0);
-            try self.diagnostics.append(self.allocator(), .{
+            try self.diagnostics.append(self.allocator(), .{ .private_origin = .{
                 .diagnostic_index = @intCast(count - 1),
                 .node = node,
                 .kind = kind,
                 .escaped = escaped,
-            });
+            } });
+        }
+    }
+
+    pub fn recordFunctionBodyEofEvent(
+        self: *Parser,
+        owner_node: ast.NodeIndex,
+        body: ast.IndexRange,
+        body_start: u32,
+        body_end: u32,
+    ) Error!void {
+        if (comptime !dialect.bound) {
+            std.debug.assert(self.depth == 1);
+            const count = self.diagnosticCount();
+            std.debug.assert(count > 0);
+            try self.diagnostics.append(self.allocator(), .{ .function_body_eof = .{
+                .diagnostic_index = @intCast(count - 1),
+                .owner_node = owner_node,
+                .body = body,
+                .body_start = body_start,
+                .body_end = body_end,
+            } });
         }
     }
 
@@ -250,10 +290,15 @@ pub const Parser = struct {
         if (self.diagnostics.items.len == 0) return;
 
         var has_binding_origin = false;
-        for (self.diagnostics.items) |origin| {
-            if (origin.kind == .invalid_binding_private) {
-                has_binding_origin = true;
-                break;
+        scan: for (self.diagnostics.items) |origin| {
+            switch (origin) {
+                .private_origin => |private| {
+                    if (private.kind == .invalid_binding_private) {
+                        has_binding_origin = true;
+                        break :scan;
+                    }
+                },
+                .function_body_eof => {},
             }
         }
         if (!has_binding_origin) return;
@@ -266,25 +311,31 @@ pub const Parser = struct {
 
         var first_diag: std.AutoHashMapUnmanaged(ast.NodeIndex, u32) = .empty;
         defer first_diag.deinit(self.allocator());
-        for (self.diagnostics.items) |origin| {
-            if (!accepted.contains(origin.node) or first_diag.contains(origin.node)) continue;
-            if (self.tree.data(origin.node) != .private_identifier or
-                origin.kind != .bare_primary or origin.escaped)
-            {
-                _ = accepted.remove(origin.node);
-                continue;
-            }
-            try first_diag.put(self.allocator(), origin.node, origin.diagnostic_index);
-        }
+        for (self.diagnostics.items) |entry| switch (entry) {
+            .private_origin => |origin| {
+                if (!accepted.contains(origin.node) or first_diag.contains(origin.node)) continue;
+                if (self.tree.data(origin.node) != .private_identifier or
+                    origin.kind != .bare_primary or origin.escaped)
+                {
+                    _ = accepted.remove(origin.node);
+                    continue;
+                }
+                try first_diag.put(self.allocator(), origin.node, origin.diagnostic_index);
+            },
+            .function_body_eof => {},
+        };
         if (first_diag.count() == 0) return;
 
         var owned: std.AutoHashMapUnmanaged(u32, ast.NodeIndex) = .empty;
         defer owned.deinit(self.allocator());
-        for (self.diagnostics.items) |origin| {
-            if (first_diag.contains(origin.node)) {
-                try owned.put(self.allocator(), origin.diagnostic_index, origin.node);
-            }
-        }
+        for (self.diagnostics.items) |entry| switch (entry) {
+            .private_origin => |origin| {
+                if (first_diag.contains(origin.node)) {
+                    try owned.put(self.allocator(), origin.diagnostic_index, origin.node);
+                }
+            },
+            .function_body_eof => {},
+        };
 
         var write: usize = 0;
         for (self.tree.diagnostics.items, 0..) |diagnostic, index| {
@@ -1095,8 +1146,8 @@ test "owned diagnostic origins survive rewind until the next report retires them
 
     try p.recordPrivateDiagnosticOrigin(reused, .invalid_binding_private, false);
     try testing.expectEqual(@as(usize, 1), p.diagnostics.items.len);
-    try testing.expectEqual(@as(u32, 1), p.diagnostics.items[0].diagnostic_index);
-    try testing.expectEqual(reused, p.diagnostics.items[0].node);
+    try testing.expectEqual(@as(u32, 1), p.diagnostics.items[0].private_origin.diagnostic_index);
+    try testing.expectEqual(reused, p.diagnostics.items[0].private_origin.node);
 }
 
 test "owned diagnostic origins are retired at finalization when no report follows rewind" {
@@ -1147,4 +1198,43 @@ test "ordinary report and private origin allocation failures return OutOfMemory"
             break;
         }
     }
+}
+
+test "cold EOF event origins survive rewind until the next trim" {
+    if (comptime dialect.bound) return error.SkipZigTest;
+    const testing = std.testing;
+    const source = "/* cold EOF event rewind test */";
+    var p: Parser = .{
+        .tree = ast.Tree.init(testing.allocator, source),
+        .source = source,
+        .options = .{ .lang = .ts },
+        .lexer = undefined,
+        .current_token = Token.eof(0),
+    };
+    defer p.tree.deinit();
+    p.tree.lang = .ts;
+    p.tree.source_type = .module;
+    p.lexer = lexer.Lexer.init(source, testing.allocator, .module, false);
+    p.lexer.setFastOpen(true);
+
+    try p.report(.{ .start = 0, .end = 1 }, "first", .{});
+    const cp = p.checkpoint();
+    try p.report(.{ .start = 1, .end = 2 }, "trial", .{});
+    p.depth = 1;
+    try p.recordFunctionBodyEofEvent(
+        @fromBackingInt(@intCast(p.tree.nodes.len)),
+        .empty,
+        0,
+        1,
+    );
+    try testing.expectEqual(@as(usize, 1), p.diagnostics.items.len);
+
+    p.rewind(cp);
+    try testing.expectEqual(@as(usize, 1), p.tree.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 1), p.diagnostics.items.len);
+    try testing.expectEqual(std.meta.Tag(DiagnosticOrigin).function_body_eof, std.meta.activeTag(p.diagnostics.items[0]));
+
+    p.trimPrivateOrigins(p.tree.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 0), p.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 1), p.tree.diagnostics.items.len);
 }

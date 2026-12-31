@@ -10,12 +10,19 @@ const class = @import("class.zig");
 const ts = @import("ts/types.zig");
 const dialect = @import("../dialect.zig");
 
+const EofBodyBaseline = struct {
+    diagnostics_len: usize,
+    cover_init_names: u32,
+};
+
 const ParseFunctionOptions = struct {
     is_async: bool = false,
     is_expression: bool = false,
     is_declare: bool = false,
     // `export default function` may omit the name yet stays a declaration
     is_default_export: bool = false,
+    eof_body_baseline: if (dialect.bound) ?EofBodyBaseline else void =
+        if (dialect.bound) null else {},
 };
 
 pub fn parseFunction(
@@ -83,6 +90,8 @@ pub fn parseFunction(
     const presence: BodyPresence = if (!is_ts or is_function_expression) .required else .optional;
     const body: ast.NodeIndex = if (is_ambient_declaration)
         .null
+    else if (comptime dialect.bound)
+        try parseFunctionBodyWithBaseline(parser, presence, options.eof_body_baseline) orelse .null
     else
         try parseFunctionBody(parser, presence) orelse .null;
 
@@ -115,14 +124,26 @@ pub const BodyPresence = enum { required, optional };
 
 // `.null` when an optional body is absent
 pub inline fn parseFunctionBody(parser: *Parser, presence: BodyPresence) Error!?ast.NodeIndex {
+    if (comptime dialect.bound) return parseFunctionBodyWithBaseline(parser, presence, null);
+    return parseFunctionBodyWithBaseline(parser, presence, {});
+}
+
+inline fn parseFunctionBodyWithBaseline(
+    parser: *Parser,
+    presence: BodyPresence,
+    eof_body_baseline: if (dialect.bound) ?EofBodyBaseline else void,
+) Error!?ast.NodeIndex {
     if (comptime dialect.has(.function_body)) {
         if (try parseDialectFunctionBody(parser)) |body| return body;
     }
     if (presence == .optional and !parser.at(.left_brace)) return .null;
-    return parseBlockFunctionBody(parser);
+    return parseBlockFunctionBody(parser, eof_body_baseline);
 }
 
-fn parseBlockFunctionBody(parser: *Parser) Error!?ast.NodeIndex {
+fn parseBlockFunctionBody(
+    parser: *Parser,
+    eof_body_baseline: if (dialect.bound) ?EofBodyBaseline else void,
+) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
     if (!try parser.expect(.left_brace, "Expected '{' to start the function body", null)) {
         return null;
@@ -133,11 +154,30 @@ fn parseBlockFunctionBody(parser: *Parser) Error!?ast.NodeIndex {
     defer parser.context.@"return" = saved_return;
 
     const body = try @call(.always_inline, Parser.parseBody, .{ parser, .right_brace, .function });
-    if (!try parser.expect(
+    const at_eof = parser.at(.eof);
+    const closed = try parser.expect(
         .right_brace,
         "Expected '}' to close the function body",
         "Check that every '{' in the function has a matching '}'",
-    )) return null;
+    );
+    if (!closed) {
+        if (comptime dialect.bound) {
+            if (!at_eof) return null;
+            const baseline = eof_body_baseline orelse return null;
+            if (parser.diagnosticCount() != baseline.diagnostics_len + 1 or
+                parser.state.cover_init_names != baseline.cover_init_names) return null;
+        } else {
+            if (parser.depth == 1 and at_eof) {
+                try parser.recordFunctionBodyEofEvent(
+                    @fromBackingInt(@intCast(parser.tree.nodes.len)),
+                    body,
+                    start,
+                    parser.prev_token_end,
+                );
+            }
+            return null;
+        }
+    }
     return try parser.finish(start, .{ .function_body = .{ .body = body } });
 }
 

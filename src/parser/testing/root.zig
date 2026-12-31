@@ -9,4 +9,5 @@ test {
     _ = @import("cases/codegen.zig");
     _ = @import("cases/private_interface_keys.zig");
     _ = @import("cases/private_destructuring_values.zig");
+    _ = @import("cases/partial_program_function_body.zig");
 }
