@@ -41,15 +41,19 @@ pub fn parseDecoratorsInto(
     for (parser.tree.extra(leading)) |decorator| try decorators.append(decorator);
 
     while (parser.at(.at)) {
-        const start = try parser.take(.at) orelse return false;
-        const expression = try expressions.parseLeftHandSideExpression(parser, .decorator) orelse
-            return false;
-        const decorator = try parser.finishAt(start, expression, .{
-            .decorator = .{ .expression = expression },
-        });
+        const decorator = try parseDecorator(parser) orelse return false;
         try decorators.append(decorator);
     }
     return true;
+}
+
+inline fn parseDecorator(parser: *Parser) Error!?ast.NodeIndex {
+    const start = try parser.take(.at) orelse return null;
+    const expression = try expressions.parseLeftHandSideExpression(parser, .decorator) orelse
+        return null;
+    return try parser.finishAt(start, expression, .{
+        .decorator = .{ .expression = expression },
+    });
 }
 
 pub fn parseDecoratedClass(parser: *Parser, options: ParseClassOptions) Error!?ast.NodeIndex {
@@ -237,25 +241,39 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
     // so the rejected path leaves no new unused range. After the range is built,
     // release the scratch list before parsing the key; only the Tree range lives on.
     var decorator_list: ?Parser.List = null;
+    var single_decorator: ast.NodeIndex = .null;
     var decorators: ast.IndexRange = .empty;
     var decorators_end = start;
     if (parser.at(.at)) {
-        const list = parser.list();
-        const parsed = parseDecoratorsInto(parser, list, .empty) catch |err| {
-            list.deinit();
-            return err;
-        };
-        if (!parsed) {
-            list.deinit();
-            return null;
+        const first = try parseDecorator(parser) orelse return null;
+        if (parser.at(.at)) {
+            const list = parser.list();
+            list.append(first) catch |err| {
+                list.deinit();
+                return err;
+            };
+            const parsed = parseDecoratorsInto(parser, list, .empty) catch |err| {
+                list.deinit();
+                return err;
+            };
+            if (!parsed) {
+                list.deinit();
+                return null;
+            }
+            decorator_list = list;
+        } else {
+            single_decorator = first;
         }
         decorators_end = parser.prev_token_end;
-        decorator_list = list;
     }
-    const decorator_items: []const ast.NodeIndex = if (decorator_list) |list|
-        list.items()
-    else
-        &.{};
+    var single_decorator_item: [1]ast.NodeIndex = undefined;
+    var decorator_items: []const ast.NodeIndex = &.{};
+    if (decorator_list) |list| {
+        decorator_items = list.items();
+    } else if (single_decorator != .null) {
+        single_decorator_item[0] = single_decorator;
+        decorator_items = single_decorator_item[0..];
+    }
     const static_block = tryStaticBlock(parser, decorator_items) catch |err| {
         if (decorator_list) |list| list.deinit();
         return err;
@@ -271,6 +289,8 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
         };
         list.deinit();
         decorator_list = null;
+    } else if (single_decorator != .null) {
+        decorators = try parser.tree.addExtra(decorator_items);
     }
 
     const prefix: ast.IndexRange = decorators;
