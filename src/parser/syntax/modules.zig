@@ -570,8 +570,10 @@ fn parseExportWithDeclaration(
                 }
                 const node = try functions.parseFunction(parser, .{}, null);
                 if (node) |function_node| {
-                    if (try functions.recoverUnclosedExportedFunction(parser, function_node, baseline_diagnostics, baseline_cover)) |repaired| {
-                        break :blk repaired;
+                    if (parser.at(.eof) and parser.diagnosticCount() == baseline_diagnostics + 1) {
+                        if (try functions.recoverUnclosedExportedFunction(parser, function_node, baseline_diagnostics, baseline_cover)) |repaired| {
+                            break :blk repaired;
+                        }
                     }
                 }
                 break :blk node;

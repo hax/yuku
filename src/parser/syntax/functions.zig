@@ -210,11 +210,12 @@ fn isValidNamedExportFunctionName(parser: *Parser, id: ast.NodeIndex) bool {
     return lexical.isValidIdentifier(name) and !lexical.isEvalOrArguments(name);
 }
 
-pub fn recoverUnclosedFunction(
+fn recoverUnclosedFunctionWithNameCheck(
     parser: *Parser,
     node: ast.NodeIndex,
     baseline_diagnostics: usize,
     baseline_cover: u32,
+    comptime require_valid_name: bool,
 ) Error!?ast.NodeIndex {
     if (comptime !dialect.bound) {
         if (parser.diagnosticCount() != baseline_diagnostics + 1) return null;
@@ -241,6 +242,11 @@ pub fn recoverUnclosedFunction(
         if (event.body_end != parser.prev_token_end) return null;
         if (event.body_start > event.body_end) return null;
 
+        if (comptime require_valid_name) {
+            if (function.async) return null;
+            if (!isValidNamedExportFunctionName(parser, function.id)) return null;
+        }
+
         const old_span = parser.tree.span(node);
         parser.tree.nodes.shrinkRetainingCapacity(@intCast(@backingInt(node)));
         const body_node = try parser.tree.addNode(
@@ -258,6 +264,15 @@ pub fn recoverUnclosedFunction(
     return null;
 }
 
+pub fn recoverUnclosedFunction(
+    parser: *Parser,
+    node: ast.NodeIndex,
+    baseline_diagnostics: usize,
+    baseline_cover: u32,
+) Error!?ast.NodeIndex {
+    return recoverUnclosedFunctionWithNameCheck(parser, node, baseline_diagnostics, baseline_cover, false);
+}
+
 pub fn recoverUnclosedExportedFunction(
     parser: *Parser,
     node: ast.NodeIndex,
@@ -265,10 +280,7 @@ pub fn recoverUnclosedExportedFunction(
     baseline_cover: u32,
 ) Error!?ast.NodeIndex {
     if (comptime !dialect.bound) {
-        const data = parser.tree.data(node);
-        if (data != .function or data.function.async) return null;
-        if (!isValidNamedExportFunctionName(parser, data.function.id)) return null;
-        return recoverUnclosedFunction(parser, node, baseline_diagnostics, baseline_cover);
+        return recoverUnclosedFunctionWithNameCheck(parser, node, baseline_diagnostics, baseline_cover, true);
     }
     return null;
 }

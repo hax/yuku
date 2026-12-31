@@ -30,6 +30,7 @@ test "U1 clean direct program function at EOF gets its body back" {
         .{ .source = "function f() {\n  let x = 1;", .lang = .js },
         .{ .source = "function* f() {\n  let x = 1;" },
         .{ .source = "function f() { /*x*/" },
+        .{ .source = "function eval() {\n  let x = 1;" },
     }) |case| {
         var tree = try parser.parse(testing.allocator, case.source, .{ .lang = case.lang });
         defer tree.deinit();
