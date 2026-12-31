@@ -1,0 +1,59 @@
+diff --git a/src/parser/syntax/statements.zig b/src/parser/syntax/statements.zig
+--- a/src/parser/syntax/statements.zig
++++ b/src/parser/syntax/statements.zig
+@@ -52,7 +52,16 @@
+             variables.parseVariableDeclaration(parser, .{}, null),
+         .function => functions.parseFunction(parser, .{}, null),
+         .class => class.parseClass(parser, .{}, null),
+-        .type, .interface, .@"enum", .namespace, .module, .global, .declare, .abstract => {
++        .@"enum" => {
++            if (body == .program and ts_decl.isJsEnumDeclarationHead(parser)) {
++                const cp = parser.checkpoint();
++                if (try ts_decl.parseTsDeclaration(parser)) |node| return node;
++                parser.rewind(cp);
++            }
++            if (ts_decl.isStartOfTsDeclaration(parser)) return ts_decl.parseTsDeclaration(parser);
++            return parseExpressionOrLabeledStatementOrDirective(parser);
++        },
++        .type, .interface, .namespace, .module, .global, .declare, .abstract => {
+             if (ts_decl.isStartOfTsDeclaration(parser)) return ts_decl.parseTsDeclaration(parser);
+             return parseExpressionOrLabeledStatementOrDirective(parser);
+         },
+diff --git a/src/parser/syntax/ts/statements.zig b/src/parser/syntax/ts/statements.zig
+--- a/src/parser/syntax/ts/statements.zig
++++ b/src/parser/syntax/ts/statements.zig
+@@ -78,6 +78,21 @@
+ 
+ pub fn isConstEnumHead(after_const: Token) bool {
+     return after_const.tag == .@"enum";
++}
++
++/// Only the direct-program JS/JSX `enum Name {` clean head is eligible for the
++/// narrow R07 slice. Same-line tokens, unescaped keyword/name, and an actual `{`.
++pub fn isJsEnumDeclarationHead(parser: *Parser) bool {
++    if (parser.tree.isTs()) return false;
++    const enum_token = parser.current_token;
++    if (enum_token.tag != .@"enum" or enum_token.isEscaped()) return false;
++    var peek = parser.beginPeek();
++    defer peek.end();
++    const name = peek.next();
++    if (name.hasLineTerminatorBefore() or name.tag != .identifier or name.isEscaped()) return false;
++    const brace = peek.next();
++    if (brace.hasLineTerminatorBefore() or brace.tag != .left_brace) return false;
++    return true;
+ }
+ 
+ fn isDeclarationName(token: Token) bool {
+@@ -327,6 +342,12 @@
+         );
+     } else try literals.parseBindingIdentifier(parser) orelse return null;
+ 
++    if (!parser.tree.isTs()) try parser.report(
++        parser.tree.span(id),
++        "'enum' declarations can only be used in TypeScript files.",
++        .{ .code = 8006 },
++    );
++
+     const body_start = parser.current_token.span.start;
+     if (!try parser.expect(
+         .left_brace,

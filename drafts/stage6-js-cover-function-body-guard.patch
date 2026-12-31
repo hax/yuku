@@ -1,0 +1,47 @@
+--- a/src/parser/syntax/parenthesized.zig
++++ b/src/parser/syntax/parenthesized.zig
+@@ -6,6 +6,7 @@
+ const grammar = @import("../grammar.zig");
+ const functions = @import("functions.zig");
+ const expressions = @import("expressions.zig");
++const dialect = @import("../dialect.zig");
+ 
+ const ParseExpressionOptions = expressions.ParseExpressionOptions;
+ 
+@@ -105,7 +106,9 @@
+     defer items.deinit();
+ 
+     const elements = parser.tree.extra(cover.elements);
+-    const cover_recovery_allowed = !parser.tree.isTs() and !parser.in_speculative_parse;
++    const has_function_body_hook = comptime dialect.has(.function_body);
++    const cover_recovery_allowed = !parser.tree.isTs() and
++        !parser.in_speculative_parse and !has_function_body_hook;
+     var rest: ast.NodeIndex = .null;
+     var rest_comma_span: ?ast.Span = null;
+     for (elements, 0..) |element, i| {
+--- a/docs/replay-changelog/rest-comma-js-cover.md
++++ b/docs/replay-changelog/rest-comma-js-cover.md
+@@ -5,7 +5,8 @@
+   `A rest parameter cannot have a trailing comma`，位置是真实的 comma
+   `[comma, comma+1)`，先于任何 body/后继诊断。之后照 650 解析同一源码只删除
+   这一个逗号的路径读 body 与后继。TS、TSX、dts 的 rest 尾逗号箭头全部保持
+-  650 父路径，整个提交都不恢复它们。
++  650 父路径，整个提交都不恢复它们；编译时 dialect 有 `function_body`
++  hook 时，本恢复也整体关闭（见下）。
+ - **为什么**：650 在 rest 后的尾逗号处直接报错，并从 rest 元素起算 span，丢掉
+   整条箭头；此处只把已经确认的 JS cover 箭头接回来，且不会因为恢复把尚未
+   确定的 TS 类型参数调用或 async 调用重解释成另一种 AST。
+@@ -48,9 +49,10 @@
+   [#96](https://github.com/hax/yuku/issues/96) 错误往返边界，不是完整错误
+   保留，不声称保留原非法拼写；不改 printer。不要用 `print→reparse` 无
+   comma 诊断作为恢复正确性的唯一证据。
+-- **方言**：本提交不增加 `dialect.function_body` 的编译门/编译开关；只按
+-  `tree.isTs()` 区分源语言。没有 `function_body` hook 的默认构建是实际验证
+-  范围；带该 hook 的编译方言不在本切片声明与测试范围。
++- **方言 / 编译时 `function_body` hook**：若编译进 parser 的 dialect 实现
++  `function_body`（`comptime dialect.has(.function_body)` 为 true），本恢复
++  整体关闭并保持 650 父行为，不按 `{` 之外的 body token 做新猜测。默认
++  无 hook 构建的行为与验证见下。
+ 
+ ## 最小例
+ 

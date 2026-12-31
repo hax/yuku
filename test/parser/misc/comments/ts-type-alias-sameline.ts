@@ -1,1 +1,0 @@
-type T = /* unit */ string;

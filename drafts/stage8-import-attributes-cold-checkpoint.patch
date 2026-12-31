@@ -1,0 +1,91 @@
+diff --git a/src/parser/syntax/modules.zig b/src/parser/syntax/modules.zig
+--- a/src/parser/syntax/modules.zig
++++ b/src/parser/syntax/modules.zig
+@@ -736,7 +736,7 @@
+ 
+ const ImportAttributeResult = union(enum) {
+     node: ast.NodeIndex,
+-    recovered: void,
++    closed: void,
+     failed: void,
+ };
+ 
+@@ -758,7 +758,7 @@
+         const recover = owner == .ambient_module or attributes.items().len > 0;
+         switch (try parseImportAttribute(parser, recover)) {
+             .node => |node| try attributes.append(node),
+-            .recovered => continue,
++            .closed => return attributes.finish(),
+             .failed => return .empty,
+         }
+         if (try parser.eat(.comma) orelse return .empty) continue;
+@@ -788,14 +788,18 @@
+         );
+         return .failed;
+     };
++    const key_is_last = @as(usize, @backingInt(key)) + 1 == parser.tree.nodes.len;
+ 
+     if (!try parser.expect(.colon, "Expected ':' after the import attribute key", null)) {
+-        if (recover and !key_was_escaped and
+-            parser.at(.right_brace) and
+-            @as(usize, @backingInt(key)) + 1 == parser.tree.nodes.len)
+-        {
++        if (recover and !key_was_escaped and key_is_last and parser.at(.right_brace)) {
++            const cp = parser.checkpoint();
++            const advanced = try parser.advance();
++            if (advanced == null) {
++                parser.rewind(cp);
++                return .failed;
++            }
+             parser.tree.nodes.shrinkRetainingCapacity(@backingInt(key));
+-            return .recovered;
++            return .closed;
+         }
+         return .failed;
+     }
+@@ -806,20 +810,35 @@
+             "Import attribute values must be string literal expressions",
+             .{},
+         );
+-        if (recover and !key_was_escaped and
+-            @as(usize, @backingInt(key)) + 1 == parser.tree.nodes.len)
+-        {
++        if (recover and !key_was_escaped and key_is_last) {
+             if (parser.at(.right_brace)) {
++                const cp = parser.checkpoint();
++                const advanced = try parser.advance();
++                if (advanced == null) {
++                    parser.rewind(cp);
++                    return .failed;
++                }
+                 parser.tree.nodes.shrinkRetainingCapacity(@backingInt(key));
+-                return .recovered;
++                return .closed;
+             }
+-            if (parser.current_token.tag.isNumericLiteral() and
+-                parser.peekAhead().tag == .right_brace)
+-            {
+-                try parser.advance() orelse return .failed;
+-                if (!parser.at(.right_brace)) return .failed;
++            if (parser.current_token.tag.isNumericLiteral()) {
++                const cp = parser.checkpoint();
++                const first = try parser.advance();
++                if (first == null) {
++                    parser.rewind(cp);
++                    return .failed;
++                }
++                if (!parser.at(.right_brace)) {
++                    parser.rewind(cp);
++                    return .failed;
++                }
++                const second = try parser.advance();
++                if (second == null) {
++                    parser.rewind(cp);
++                    return .failed;
++                }
+                 parser.tree.nodes.shrinkRetainingCapacity(@backingInt(key));
+-                return .recovered;
++                return .closed;
+             }
+         }
+         return .failed;

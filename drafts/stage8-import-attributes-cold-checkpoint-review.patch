@@ -1,0 +1,2000 @@
+diff --git a/docs/replay-changelog/import-attributes-local-recovery.md b/docs/replay-changelog/import-attributes-local-recovery.md
+new file mode 100644
+--- /dev/null
++++ b/docs/replay-changelog/import-attributes-local-recovery.md
+@@ -0,0 +1,25 @@
++# import attributes 局部末项恢复
++
++- **范围**：仅从 `parseStatement(parser, .program)` 直接进入的顶层静态
++  import/re-export 的 `with`/`assert` 属性列表中，有合法 prior attribute、失败落在
++  真实 `}` 的单一坏末项：缺 colon、缺 value 或单一 numeric/bigint value。保留已解析
++  合法属性、当前声明及后继语句；普通 statement 没有 prior 合法属性时保持父行为。
++  `.module_block`/`.function`/`.other`、namespace/module block、decorated/TS fallback
++  均保持旧行为；整个 ambient module owner（`declare module "..." with`）不恢复，
++  已闭/未闭 ambient body 均保持父错误行为。
++- **诊断**：保留原 primary 诊断（缺 `:` 或 value 必须 string literal）；不重报、不
++  新增 schema。保留的合法重复属性仍由既有 checker 报 `Duplicate import attribute`。
++- **边界**：无效属性本身不进入 AST；不改写 numeric 为 string；不接属性列表内部
++  comma/semicolon/newline 分隔、缺 brace、escaped key/value、任意表达式 value 或
++  非末项；动态 import options 保持普通表达式路径。numeric 后直接 EOF 而缺 `}` 仍
++  失败；已读到真实 `}` 后下一 token 为 EOF 是正常 close（token 成功），可保留声明；
++  `}` 后下一行无分号的合法后继按既有 ASI 规则保留。recovered close 后只接受真实
++  semicolon 或 parser 的 ASI（EOF/换行/右花括号）；其它后续 token 回滚到父失败位置。
++- **#96 已知缺口**：坏末项不打印；普通 statement 全坏属性无法保 `with {}` presence
++  的情况保持父；仅末项真实 `}` 恢复，不是完整错误往返。
++
++- **既有规范化**：同一行 legacy `assert { ... }` 与 `with { ... }` 共用同一属性入口；
++  合法 assert 在 c7a 就打印为 `with`，恢复时沿用同一输出，不新增 assert 关键字保真
++  承诺。恢复保留的 ambient `"pkg"` 非 `*` 模式仍得到既有 #357 模式诊断；全坏末项
++  导致 `attributes=[]` 时内部 `has_attributes` 仍为 true，checker 仍按既有模式规则
++  报诊断，不新增 `.d.ts`/`declare` 语义门。
+diff --git a/src/parser/syntax/modules.zig b/src/parser/syntax/modules.zig
+--- a/src/parser/syntax/modules.zig
++++ b/src/parser/syntax/modules.zig
+@@ -14,12 +14,12 @@
+ const dialect = @import("../dialect.zig");
+ 
+ // `start_from_param` lets `export public import x =` span from the legacy modifier
+-pub fn parseImportDeclaration(parser: *Parser, start_from_param: ?u32) Error!?ast.NodeIndex {
++pub fn parseImportDeclaration(parser: *Parser, start_from_param: ?u32, top_level: bool) Error!?ast.NodeIndex {
+     const is_ts = parser.tree.isTs();
+     const keyword_start = try parser.take(.import) orelse return null;
+     const start = start_from_param orelse keyword_start;
+ 
+-    if (parser.at(.string_literal)) return parseImportSource(parser, start, .empty, null, .value);
++    if (parser.at(.string_literal)) return parseImportSource(parser, start, .empty, null, .value, top_level);
+ 
+     var import_kind: ast.ImportOrExportKind = .value;
+     const next = parser.peekAhead();
+@@ -73,7 +73,7 @@
+         "Follow the import clause with 'from' and a module specifier",
+     )) return null;
+ 
+-    return parseImportSource(parser, start, specifiers, phase, import_kind);
++    return parseImportSource(parser, start, specifiers, phase, import_kind, top_level);
+ }
+ 
+ fn isTypeImportModifier(parser: *Parser, after_type: Token) bool {
+@@ -96,9 +96,10 @@
+     specifiers: ast.IndexRange,
+     phase: ?ast.ImportPhase,
+     import_kind: ast.ImportOrExportKind,
++    top_level: bool,
+ ) Error!?ast.NodeIndex {
+     const source = try parseModuleSpecifier(parser) orelse return null;
+-    const attributes = try parseWithClause(parser, .statement);
++    const attributes = try parseWithClause(parser, .statement, top_level);
+ 
+     return parser.finishStatement(start, .{ .import_declaration = .{
+         .specifiers = specifiers,
+@@ -275,7 +276,7 @@
+     return tag.isIdentifierLike() or tag == .string_literal;
+ }
+ 
+-pub fn parseExportDeclaration(parser: *Parser) Error!?ast.NodeIndex {
++pub fn parseExportDeclaration(parser: *Parser, top_level: bool) Error!?ast.NodeIndex {
+     const is_ts = parser.tree.isTs();
+     const start = try parser.take(.@"export") orelse return null;
+ 
+@@ -285,11 +286,11 @@
+         .type => switch (parser.peekAhead().tag) {
+             .left_brace => {
+                 try parser.advance() orelse return null;
+-                return parseExportNamedFromClause(parser, start, .type);
++                return parseExportNamedFromClause(parser, start, .type, top_level);
+             },
+             .star => {
+                 try parser.advance() orelse return null;
+-                return parseExportAllDeclaration(parser, start, .type);
++                return parseExportAllDeclaration(parser, start, .type, top_level);
+             },
+             else => {},
+         },
+@@ -298,8 +299,8 @@
+ 
+     return switch (parser.current_token.tag) {
+         .default => parseExportDefaultDeclaration(parser, start),
+-        .star => parseExportAllDeclaration(parser, start, .value),
+-        .left_brace => parseExportNamedFromClause(parser, start, .value),
++        .star => parseExportAllDeclaration(parser, start, .value, top_level),
++        .left_brace => parseExportNamedFromClause(parser, start, .value, top_level),
+         else => parseExportWithDeclaration(parser, start),
+     };
+ }
+@@ -474,6 +475,7 @@
+     parser: *Parser,
+     start: u32,
+     export_kind: ast.ImportOrExportKind,
++    top_level: bool,
+ ) Error!?ast.NodeIndex {
+     _ = try parser.take(.star) orelse return null;
+ 
+@@ -489,7 +491,7 @@
+     )) return null;
+ 
+     const source = try parseModuleSpecifier(parser) orelse return null;
+-    const attributes = try parseWithClause(parser, .statement);
++    const attributes = try parseWithClause(parser, .statement, top_level);
+ 
+     return parser.finishStatement(start, .{ .export_all_declaration = .{
+         .exported = exported,
+@@ -504,6 +506,7 @@
+     parser: *Parser,
+     start: u32,
+     export_kind: ast.ImportOrExportKind,
++    top_level: bool,
+ ) Error!?ast.NodeIndex {
+     _ = try parser.take(.left_brace) orelse return null;
+ 
+@@ -527,7 +530,7 @@
+     var attributes: ast.IndexRange = .empty;
+     if (try parser.eat(.from) orelse return null) {
+         source = try parseModuleSpecifier(parser) orelse return null;
+-        attributes = try parseWithClause(parser, .statement);
++        attributes = try parseWithClause(parser, .statement, top_level);
+     } else {
+         try resolveLocalExportSpecifiers(parser, specifiers, first_tags.items());
+     }
+@@ -561,7 +564,7 @@
+         .class => class.parseClass(parser, .{}, null),
+         .at => class.parseDecoratedClass(parser, .{}),
+         .import => if (is_ts)
+-            parseImportDeclaration(parser, null)
++            parseImportDeclaration(parser, null, false)
+         else
+             return parser.failExpected(missing_declaration, .{}),
+         // `export public import x =`, the legacy modifier is noise but starts the span
+@@ -572,7 +575,7 @@
+             }
+             const modifier_start = parser.current_token.span.start;
+             try parser.advance() orelse return null;
+-            break :blk parseImportDeclaration(parser, modifier_start);
++            break :blk parseImportDeclaration(parser, modifier_start, false);
+         },
+         else => return parser.failExpected(missing_declaration, .{}),
+     } orelse return null;
+@@ -734,9 +737,16 @@
+     return literals.parseStringLiteral(parser);
+ }
+ 
++const ImportAttributeResult = union(enum) {
++    node: ast.NodeIndex,
++    closed: void,
++    failed: void,
++};
++
+ pub fn parseWithClause(
+     parser: *Parser,
+     comptime owner: enum { statement, ambient_module },
++    top_level: bool,
+ ) Error!ast.IndexRange {
+     const is_assert = parser.at(.assert) and !parser.current_token.hasLineTerminatorBefore();
+     if (!parser.at(.with) and !is_assert) return .empty;
+@@ -749,7 +759,12 @@
+     const attributes = parser.list();
+     defer attributes.deinit();
+     while (!parser.at(.right_brace) and !parser.at(.eof)) {
+-        try attributes.append(try parseImportAttribute(parser) orelse return .empty);
++        const recover = owner == .statement and top_level and attributes.items().len > 0;
++        switch (try parseImportAttribute(parser, recover)) {
++            .node => |node| try attributes.append(node),
++            .closed => return attributes.finish(),
++            .failed => return .empty,
++        }
+         if (try parser.eat(.comma) orelse return .empty) continue;
+         if (owner == .statement) break;
+         if (try parser.eat(.semicolon) orelse return .empty) continue;
+@@ -762,31 +777,90 @@
+     return attributes.finish();
+ }
+ 
+-fn parseImportAttribute(parser: *Parser) Error!?ast.NodeIndex {
++fn parseImportAttribute(parser: *Parser, recover: bool) Error!ImportAttributeResult {
+     const start = parser.current_token.span.start;
++    const key_was_escaped = parser.current_token.isEscaped();
+     const tag = parser.current_token.tag;
+     const key = if (tag == .string_literal)
+-        try literals.parseStringLiteral(parser) orelse return null
++        try literals.parseStringLiteral(parser) orelse return .failed
+     else if (tag.isIdentifierLike())
+-        try literals.parseIdentifierName(parser) orelse return null
+-    else
+-        return parser.failExpected(
++        try literals.parseIdentifierName(parser) orelse return .failed
++    else {
++        try parser.reportExpected(
+             "Expected an identifier or string literal for the attribute key",
+             .{},
+         );
++        return .failed;
++    };
+ 
+     if (!try parser.expect(.colon, "Expected ':' after the import attribute key", null)) {
+-        return null;
+-    }
+-
+-    if (!parser.at(.string_literal)) return parser.fail(
+-        parser.current_token.span,
+-        "Import attribute values must be string literal expressions",
+-        .{},
+-    );
+-    const value = try literals.parseStringLiteral(parser) orelse return null;
+-
+-    return try parser.finish(start, .{ .import_attribute = .{ .key = key, .value = value } });
++        if (recover and try recoverClosedAttribute(parser, key, key_was_escaped, false))
++            return .closed;
++        return .failed;
++    }
++
++    if (!parser.at(.string_literal)) {
++        try parser.report(
++            parser.current_token.span,
++            "Import attribute values must be string literal expressions",
++            .{},
++        );
++        if (recover and try recoverClosedAttribute(parser, key, key_was_escaped, true))
++            return .closed;
++        return .failed;
++    }
++    const value = try literals.parseStringLiteral(parser) orelse return .failed;
++
++    return .{ .node = try parser.finish(start, .{ .import_attribute = .{
++        .key = key,
++        .value = value,
++    } }) };
++}
++
++fn recoverClosedAttribute(
++    parser: *Parser,
++    key: ast.NodeIndex,
++    key_was_escaped: bool,
++    allow_numeric: bool,
++) Error!bool {
++    if (key_was_escaped or @as(usize, @backingInt(key)) + 1 != parser.tree.nodes.len)
++        return false;
++
++    const at_close = parser.at(.right_brace);
++    const at_numeric = allow_numeric and parser.current_token.tag.isNumericLiteral();
++    if (!at_close and !at_numeric) return false;
++    const cp = parser.checkpoint();
++
++    if (at_close) {
++        const advanced = try parser.advance();
++        if (advanced == null) {
++            parser.rewind(cp);
++            return false;
++        }
++    } else {
++        const first = try parser.advance();
++        if (first == null) {
++            parser.rewind(cp);
++            return false;
++        }
++        if (!parser.at(.right_brace)) {
++            parser.rewind(cp);
++            return false;
++        }
++        const second = try parser.advance();
++        if (second == null) {
++            parser.rewind(cp);
++            return false;
++        }
++    }
++
++    if (!parser.at(.semicolon) and !parser.canInsertSemicolon()) {
++        parser.rewind(cp);
++        return false;
++    }
++
++    parser.tree.nodes.shrinkRetainingCapacity(@backingInt(key));
++    return true;
+ }
+ 
+ pub fn parseDynamicImport(
+diff --git a/test/analyzer/imports-exports.test.ts b/test/analyzer/imports-exports.test.ts
+--- a/test/analyzer/imports-exports.test.ts
++++ b/test/analyzer/imports-exports.test.ts
+@@ -1,4 +1,5 @@
+ import { describe, expect, test } from "bun:test";
++import { parse, print } from "yuku";
+ import { summary } from "./utils/summarize";
+ 
+ describe("imports", () => {
+@@ -310,4 +311,342 @@
+         default → #0 type"
+     `);
+   });
++
++  test("local import attribute recovery keeps prior attributes and following declarations", () => {
++    const source = `import x from "m" with { type: "json", mode: 1 };\nimport y from "n";`;
++    const file = parse(source, { path: "input.ts", analyze: true, semanticErrors: true });
++    expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
++      "Import attribute values must be string literal expressions",
++    ]);
++    expect(file.program.body.map((node) => node.type)).toEqual([
++      "ImportDeclaration",
++      "ImportDeclaration",
++    ]);
++    const first = file.program.body[0] as any;
++    expect(first.attributes.map((attribute: any) => [attribute.key.name, attribute.value.value]))
++      .toEqual([["type", "json"]]);
++    expect(file.imports.map((entry) => entry.specifier)).toEqual(["m", "n"]);
++    expect(file.bindings.map((binding) => binding.name)).toEqual(["x", "y"]);
++    const printed = print(file).code;
++    expect(printed).toBe('import x from "m" with { type: "json" };\nimport y from "n";');
++    const detached = structuredClone(file.program);
++    expect(print(detached).code).toBe(printed);
++    const reparsed = parse(printed, { path: "input.ts", analyze: true, semanticErrors: true });
++    expect(reparsed.diagnostics).toHaveLength(0);
++    expect(reparsed.imports.map((entry) => entry.specifier)).toEqual(["m", "n"]);
++    file.program.body[0] = detached.body[0]!;
++    file.reanalyze();
++    expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
++      "Import attribute values must be string literal expressions",
++    ]);
++    expect(file.imports.map((entry) => entry.specifier)).toEqual(["m", "n"]);
++  });
++
++  test("preserved duplicate import attributes keep their semantic report", () => {
++    const source = `import x from "m" with { type: "json", type: "again", mode: 1 };`;
++    const file = parse(source, { path: "input.ts", analyze: true, semanticErrors: true });
++    expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
++      "Import attribute values must be string literal expressions",
++      "Duplicate import attribute 'type'",
++    ]);
++    const first = file.program.body[0] as any;
++    expect(first.attributes.map((attribute: any) => [attribute.key.name, attribute.value.value]))
++      .toEqual([["type", "json"], ["type", "again"]]);
++  });
++
++  test("local import attribute recovery keeps collected comments and tokens", () => {
++    const source = `import x from "m" with { type: "json", mode: 1 /*tail*/ };\nimport y from "n";`;
++    const file = parse(source, {
++      path: "input.ts",
++      analyze: true,
++      semanticErrors: true,
++      attachComments: true,
++      tokens: true,
++    });
++    expect(file.program.body).toHaveLength(2);
++    expect(file.comments.map((comment) => comment.value)).toEqual(["tail"]);
++    expect(file.tokens.length).toBeGreaterThan(0);
++    expect(print(file).code).toBe(
++      'import x from "m" with { type: "json" /*tail*/ };\nimport y from "n";',
++    );
++  });
++
++  test("legacy assert recovery matches the legal prefix and existing print normalization", () => {
++    const legal = parse(`import x from "m" assert { type: "json" };`, {
++      path: "input.ts",
++      analyze: true,
++      semanticErrors: true,
++    });
++    const recovered = parse(`import x from "m" assert { type: "json", mode: 1 };\nimport y from "n";`, {
++      path: "input.ts",
++      analyze: true,
++      semanticErrors: true,
++    });
++    expect(print(legal).code).toBe('import x from "m" with { type: "json" };');
++    expect(print(recovered).code).toBe(
++      'import x from "m" with { type: "json" };\nimport y from "n";',
++    );
++    expect(recovered.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
++      "Import attribute values must be string literal expressions",
++    ]);
++    expect(recovered.program.body).toHaveLength(2);
++    const first = recovered.program.body[0] as any;
++    const legalFirst = legal.program.body[0] as any;
++    expect(first.attributes).toEqual(legalFirst.attributes);
++  });
++
++  test("ambient module attribute failures keep parent behavior", () => {
++    const valueMessage = "Import attribute values must be string literal expressions";
++    const pattern = "An ambient module declaration with import attributes must use a pattern name with an '*' character";
++    const legal = parse(`declare module "pkg" with { type: "css" } {}`, {
++      path: "input.ts",
++      analyze: true,
++      semanticErrors: true,
++    });
++    expect(legal.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([pattern]);
++
++    for (const source of [
++      `declare module "pkg" with { type: "css", mode: 1 } {}`,
++      `declare module "pkg" with { mode: 1 } {}`,
++      `declare module "*" with { mode: 1 } {}`,
++    ]) {
++      const file = parse(source, { path: "input.ts", analyze: true, semanticErrors: true });
++      expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
++        valueMessage,
++        "Expected ';' after the statement, but found '1'",
++      ]);
++      expect(file.program.body).toHaveLength(0);
++      expect(print(file).code).toBe("");
++    }
++
++    const closedBody = parse(`declare module "*.css" with { type: "css", mode: 1 } { const x: number; }\ndeclare module "*.json" with { type: "json" };`, {
++      path: "input.ts",
++      analyze: true,
++      semanticErrors: true,
++    });
++    expect(closedBody.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
++      valueMessage,
++      "Expected ';' after the statement, but found '1'",
++    ]);
++    expect(closedBody.program.body.map((node) => node.type)).toEqual(["TSModuleDeclaration"]);
++    expect((closedBody.program.body[0] as any).id.value).toBe("*.json");
++    expect(print(closedBody).code).toBe('declare module "*.json" with { type: "json" };');
++
++    const unclosedBody = parse(`declare module "*.css" with { type: "css", mode: 1 } { const x: number;`, {
++      path: "input.ts",
++      analyze: true,
++      semanticErrors: true,
++    });
++    expect(unclosedBody.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
++      valueMessage,
++      "Expected ';' after the statement, but found '1'",
++    ]);
++    expect(unclosedBody.program.body).toHaveLength(0);
++    expect(print(unclosedBody).code).toBe("");
++  });
++
++  test("close-scan failure restores the parent failure position", () => {
++    const valueMessage = "Import attribute values must be string literal expressions";
++    const numeric = parse(`import x from "m" with { type:"json", bad:1 } §;\nimport y from "n";`, {
++      path: "input.ts",
++      analyze: true,
++      semanticErrors: true,
++    });
++    expect(numeric.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
++      valueMessage,
++      "Expected ';' after the statement, but found '1'",
++    ]);
++    expect(numeric.program.body.map((node) => node.type)).toEqual(["ImportDeclaration"]);
++    const numericImport = numeric.program.body[0] as any;
++    expect(numericImport.source.value).toBe("n");
++    expect(print(numeric).code).toBe('import y from "n";');
++
++    const sameLine = parse(`import x from "m" with { type:"json", bad:1 } import y from "n";`, {
++      path: "input.ts",
++      analyze: true,
++      semanticErrors: true,
++    });
++    expect(sameLine.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
++      valueMessage,
++      "Expected ';' after the statement, but found '1'",
++    ]);
++    expect(sameLine.program.body).toHaveLength(0);
++    expect(print(sameLine).code).toBe("");
++
++    const missingColon = parse(`import x from "m" with { type:"json", bad } §;\nimport y from "n";`, {
++      path: "input.ts",
++      analyze: true,
++      semanticErrors: true,
++    });
++    expect(missingColon.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
++      "Expected ':' after the import attribute key, but found '}'",
++      "Expected an expression, but found '}'",
++    ]);
++    expect(missingColon.program.body).toHaveLength(2);
++    expect(missingColon.program.body.map((node: any) => node.attributes.length)).toEqual([0, 0]);
++    expect(print(missingColon).code).toBe('import x from "m";\nimport y from "n";');
++
++    const missingValue = parse(`import x from "m" with { type:"json", mode: } §;\nimport y from "n";`, {
++      path: "input.ts",
++      analyze: true,
++      semanticErrors: true,
++    });
++    expect(missingValue.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
++      valueMessage,
++      "Expected an expression, but found '}'",
++    ]);
++    expect(missingValue.program.body).toHaveLength(2);
++    expect(missingValue.program.body.map((node: any) => node.attributes.length)).toEqual([0, 0]);
++  });
++
++  test("recovered last attributes keep ASI and EOF", () => {
++    const valueMessage = "Import attribute values must be string literal expressions";
++    const asi = parse(`import x from "m" with { type:"json", bad:1 }\nimport y from "n";`, {
++      path: "input.ts",
++      analyze: true,
++      semanticErrors: true,
++    });
++    expect(asi.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([valueMessage]);
++    expect(asi.program.body.map((node) => node.type)).toEqual([
++      "ImportDeclaration",
++      "ImportDeclaration",
++    ]);
++    expect((asi.program.body[0] as any).attributes.map((attribute: any) => [attribute.key.name, attribute.value.value]))
++      .toEqual([["type", "json"]]);
++    expect(print(asi).code).toBe(
++      'import x from "m" with { type: "json" };\nimport y from "n";',
++    );
++
++    const eof = parse(`import x from "m" with { type:"json", bad:1 }`, {
++      path: "input.ts",
++      analyze: true,
++      semanticErrors: true,
++    });
++    expect(eof.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([valueMessage]);
++    expect(eof.program.body).toHaveLength(1);
++    expect((eof.program.body[0] as any).attributes.map((attribute: any) => [attribute.key.name, attribute.value.value]))
++      .toEqual([["type", "json"]]);
++    expect(print(eof).code).toBe('import x from "m" with { type: "json" };');
++
++
++
++  });
++
++  test("nested module and function owners stay parent", () => {
++    const valueMessage = "Import attribute values must be string literal expressions";
++    const nested = parse(`declare module "*.x" { import v from "m" with { type:"json", bad:1 }; const y: number; }\nconst after = 2;`, {
++      path: "input.ts",
++      analyze: true,
++      semanticErrors: true,
++    });
++    expect(nested.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
++      valueMessage,
++      "Expected ';' after the statement, but found '1'",
++      "'const' declarations must be initialized",
++      "Expected an expression, but found '}'",
++    ]);
++    expect(nested.program.body.map((node) => node.type)).toEqual([
++      "TSModuleDeclaration",
++      "EmptyStatement",
++      "VariableDeclaration",
++      "VariableDeclaration",
++    ]);
++    expect((nested.program.body[0] as any).body.body).toHaveLength(0);
++    expect(print(nested).code).toBe(
++      'declare module "*.x" {}\n;\nconst y: number;\nconst after = 2;',
++    );
++
++    const nestedFunction = parse(`function f() {\n  import v from "m" with { type:"json", bad:1 };\n  return 1;\n}\nconst after = 2;`, {
++      path: "input.ts",
++      analyze: true,
++      semanticErrors: true,
++    });
++    expect(nestedFunction.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
++      valueMessage,
++      "Expected ';' after the statement, but found '1'",
++      "A 'return' statement can only be used within a function body",
++      "Expected an expression, but found '}'",
++    ]);
++    expect(nestedFunction.program.body.map((node) => node.type)).toEqual([
++      "FunctionDeclaration",
++      "EmptyStatement",
++      "ReturnStatement",
++      "VariableDeclaration",
++    ]);
++    expect((nestedFunction.program.body[0] as any).body.body).toHaveLength(0);
++    expect(print(nestedFunction).code).toBe(
++      'function f() {}\n;\nreturn 1;\nconst after = 2;',
++    );
++  });
++
++  test("keyword, comment and dynamic import forms keep their existing output", () => {
++    const valueMessage = "Import attribute values must be string literal expressions";
++    const keyword = parse(`import x from "m" with { type:"json", if: 1 };\nimport y from "n";`, {
++      path: "input.ts",
++      analyze: true,
++      semanticErrors: true,
++    });
++    expect(keyword.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([valueMessage]);
++    expect((keyword.program.body[0] as any).attributes.map((attribute: any) => [attribute.key.name, attribute.value.value]))
++      .toEqual([["type", "json"]]);
++    expect(print(keyword).code).toBe(
++      'import x from "m" with { type: "json" };\nimport y from "n";',
++    );
++
++    const comment = parse(`import x from "m" with { type:"json", mode: 1 /*tail*/ };\nimport y from "n";`, {
++      path: "input.ts",
++      analyze: true,
++      semanticErrors: true,
++      attachComments: true,
++    });
++    expect(comment.comments.map((item) => item.value)).toEqual(["tail"]);
++    expect(print(comment).code).toBe(
++      'import x from "m" with { type: "json" /*tail*/ };\nimport y from "n";',
++    );
++
++    const dynamicSource = 'import("m", { with: { type: "json", mode: 1 } });';
++    const dynamic = parse(dynamicSource, { path: "input.ts", analyze: true, semanticErrors: true });
++    expect(dynamic.diagnostics).toHaveLength(0);
++    expect(print(dynamic).code).toBe(dynamicSource);
++    expect((dynamic.program.body[0] as any).expression.options.properties[0].value.properties[1].value.value)
++      .toBe(1);
++  });
++
++  test("namespace module-block re-export attributes stay parent behavior", () => {
++    const valueMessage = "Import attribute values must be string literal expressions";
++    const oneBrace = parse(`namespace N {\n export * from "m" with { type:"json", bad:1\n}\nconst after=1;`, {
++      path: "input.ts",
++      analyze: true,
++      semanticErrors: true,
++    });
++    expect(oneBrace.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
++      valueMessage,
++      "Expected ';' after the statement, but found '1'",
++    ]);
++    expect(oneBrace.program.body.map((node) => node.type)).toEqual([
++      "TSModuleDeclaration",
++      "VariableDeclaration",
++    ]);
++    expect((oneBrace.program.body[0] as any).body.body).toHaveLength(0);
++    expect(oneBrace.exports).toHaveLength(0);
++    expect(print(oneBrace).code).toBe("namespace N {}\nconst after = 1;");
++
++    const twoBraces = parse(`namespace N {\n export * from "m" with { type:"json", bad:1 }\n}\nconst after=1;`, {
++      path: "input.ts",
++      analyze: true,
++      semanticErrors: true,
++    });
++    expect(twoBraces.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
++      valueMessage,
++      "Expected ';' after the statement, but found '1'",
++      "Expected an expression, but found '}'",
++    ]);
++    expect(twoBraces.program.body.map((node) => node.type)).toEqual([
++      "TSModuleDeclaration",
++      "VariableDeclaration",
++    ]);
++    expect((twoBraces.program.body[0] as any).body.body).toHaveLength(0);
++    expect(twoBraces.exports).toHaveLength(0);
++    expect(print(twoBraces).code).toBe("namespace N {}\nconst after = 1;");
++  });
+ });
+diff --git a/test/codegen/print.test.ts b/test/codegen/print.test.ts
+--- a/test/codegen/print.test.ts
++++ b/test/codegen/print.test.ts
+@@ -497,6 +497,20 @@
+   expect(gen(source, { format: "compact" })).toMatchInlineSnapshot(
+     `"declare module"*" with {type:"css"}{}declare module"*.empty" with {}{}"`,
+   );
++});
++
++test("import attribute local recovery prints prior attributes", () => {
++  expect(gen(`import x from "m" with { type: "json", mode: 1 };\nimport y from "n";`)).toBe(
++    'import x from "m" with { type: "json" };\nimport y from "n";',
++  );
++  expect(gen(`import x from "m" assert { type: "json", mode: 1 };`)).toBe(
++    'import x from "m" with { type: "json" };',
++  );
++});
++
++test("ambient module attribute failures print parent output", () => {
++  expect(gen(`declare module "*.css" with { type: "css", mode: 1 } { const x: number; }\ndeclare module "*.json" with { type: "json" };`))
++    .toBe('declare module "*.json" with { type: "json" };');
+ });
+ 
+ test("a chain of any depth prints", () => {
+diff --git a/test/parser/misc/ts/import-attributes-local-recovery.ts b/test/parser/misc/ts/import-attributes-local-recovery.ts
+new file mode 100644
+--- /dev/null
++++ b/test/parser/misc/ts/import-attributes-local-recovery.ts
+@@ -0,0 +1,37 @@
++import keep from "m" with { type: "json", mode: 1 };
++import after from "n";
++
++import keep2 from "m2" with { type: "json", bad };
++import after2 from "n2";
++
++import keep3 from "m3" with { type: "json", mode: };
++import after3 from "n3";
++
++import keep4 from "m4" with { type: "json", type: "again", mode: 1 };
++import after4 from "n4";
++
++import keep5 from "m5" with { type: "json", mode: 1 /*tail*/ };
++import after5 from "n5";
++
++import keep6 from "m6" with { type: "json", mode /*c*/ : 1 };
++import after6 from "n6";
++
++import keep7 from "m7" with { type: "json", "\u0074ype": 1 };
++import after7 from "n7";
++
++import keep8 from "m8" with { type: "json", \u0069f: 1 };
++import after8 from "n8";
++
++import keep9 from "m9" with { type: "json", mode: 1, extra: "x" };
++import after9 from "n9";
++
++declare module "*.json" with { type: "json" };
++
++
++import legacy from "legacy" assert { type: "json", mode: 1 };
++import afterLegacy from "legacy2";
++
++
++import("dyn", { with: { type: "json", mode: 1 } });
++
++import open from "m10" with { type: "json", mode: 1
+diff --git a/test/parser/misc/ts/snapshots/import-attributes-local-recovery.snapshot.json b/test/parser/misc/ts/snapshots/import-attributes-local-recovery.snapshot.json
+new file mode 100644
+--- /dev/null
++++ b/test/parser/misc/ts/snapshots/import-attributes-local-recovery.snapshot.json
+@@ -0,0 +1,1174 @@
++{
++  "program": {
++    "type": "Program",
++    "start": 0,
++    "end": 1025,
++    "sourceType": "script",
++    "hashbang": null,
++    "body": [
++      {
++        "type": "ImportDeclaration",
++        "start": 0,
++        "end": 52,
++        "specifiers": [
++          {
++            "type": "ImportDefaultSpecifier",
++            "start": 7,
++            "end": 11,
++            "local": {
++              "type": "Identifier",
++              "start": 7,
++              "end": 11,
++              "name": "keep",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            }
++          }
++        ],
++        "source": {
++          "type": "Literal",
++          "start": 17,
++          "end": 20,
++          "value": "m",
++          "raw": "\"m\""
++        },
++        "attributes": [
++          {
++            "type": "ImportAttribute",
++            "start": 28,
++            "end": 40,
++            "key": {
++              "type": "Identifier",
++              "start": 28,
++              "end": 32,
++              "name": "type",
++              "decorators": [],
++              "optional": false,
++              "typeAnnotation": null
++            },
++            "value": {
++              "type": "Literal",
++              "start": 34,
++              "end": 40,
++              "value": "json",
++              "raw": "\"json\""
++            }
++          }
++        ],
++        "phase": null,
++        "importKind": "value"
++      },
++      {
++        "type": "ImportDeclaration",
++        "start": 53,
++        "end": 75,
++        "specifiers": [
++          {
++            "type": "ImportDefaultSpecifier",
++            "start": 60,
++            "end": 65,
++            "local": {
++              "type": "Identifier",
++              "start": 60,
++              "end": 65,
++              "name": "after",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            }
++          }
++        ],
++        "source": {
++          "type": "Literal",
++          "start": 71,
++          "end": 74,
++          "value": "n",
++          "raw": "\"n\""
++        },
++        "attributes": [],
++        "phase": null,
++        "importKind": "value"
++      },
++      {
++        "type": "ImportDeclaration",
++        "start": 77,
++        "end": 127,
++        "specifiers": [
++          {
++            "type": "ImportDefaultSpecifier",
++            "start": 84,
++            "end": 89,
++            "local": {
++              "type": "Identifier",
++              "start": 84,
++              "end": 89,
++              "name": "keep2",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            }
++          }
++        ],
++        "source": {
++          "type": "Literal",
++          "start": 95,
++          "end": 99,
++          "value": "m2",
++          "raw": "\"m2\""
++        },
++        "attributes": [
++          {
++            "type": "ImportAttribute",
++            "start": 107,
++            "end": 119,
++            "key": {
++              "type": "Identifier",
++              "start": 107,
++              "end": 111,
++              "name": "type",
++              "decorators": [],
++              "optional": false,
++              "typeAnnotation": null
++            },
++            "value": {
++              "type": "Literal",
++              "start": 113,
++              "end": 119,
++              "value": "json",
++              "raw": "\"json\""
++            }
++          }
++        ],
++        "phase": null,
++        "importKind": "value"
++      },
++      {
++        "type": "ImportDeclaration",
++        "start": 128,
++        "end": 152,
++        "specifiers": [
++          {
++            "type": "ImportDefaultSpecifier",
++            "start": 135,
++            "end": 141,
++            "local": {
++              "type": "Identifier",
++              "start": 135,
++              "end": 141,
++              "name": "after2",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            }
++          }
++        ],
++        "source": {
++          "type": "Literal",
++          "start": 147,
++          "end": 151,
++          "value": "n2",
++          "raw": "\"n2\""
++        },
++        "attributes": [],
++        "phase": null,
++        "importKind": "value"
++      },
++      {
++        "type": "ImportDeclaration",
++        "start": 154,
++        "end": 206,
++        "specifiers": [
++          {
++            "type": "ImportDefaultSpecifier",
++            "start": 161,
++            "end": 166,
++            "local": {
++              "type": "Identifier",
++              "start": 161,
++              "end": 166,
++              "name": "keep3",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            }
++          }
++        ],
++        "source": {
++          "type": "Literal",
++          "start": 172,
++          "end": 176,
++          "value": "m3",
++          "raw": "\"m3\""
++        },
++        "attributes": [
++          {
++            "type": "ImportAttribute",
++            "start": 184,
++            "end": 196,
++            "key": {
++              "type": "Identifier",
++              "start": 184,
++              "end": 188,
++              "name": "type",
++              "decorators": [],
++              "optional": false,
++              "typeAnnotation": null
++            },
++            "value": {
++              "type": "Literal",
++              "start": 190,
++              "end": 196,
++              "value": "json",
++              "raw": "\"json\""
++            }
++          }
++        ],
++        "phase": null,
++        "importKind": "value"
++      },
++      {
++        "type": "ImportDeclaration",
++        "start": 207,
++        "end": 231,
++        "specifiers": [
++          {
++            "type": "ImportDefaultSpecifier",
++            "start": 214,
++            "end": 220,
++            "local": {
++              "type": "Identifier",
++              "start": 214,
++              "end": 220,
++              "name": "after3",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            }
++          }
++        ],
++        "source": {
++          "type": "Literal",
++          "start": 226,
++          "end": 230,
++          "value": "n3",
++          "raw": "\"n3\""
++        },
++        "attributes": [],
++        "phase": null,
++        "importKind": "value"
++      },
++      {
++        "type": "ImportDeclaration",
++        "start": 233,
++        "end": 302,
++        "specifiers": [
++          {
++            "type": "ImportDefaultSpecifier",
++            "start": 240,
++            "end": 245,
++            "local": {
++              "type": "Identifier",
++              "start": 240,
++              "end": 245,
++              "name": "keep4",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            }
++          }
++        ],
++        "source": {
++          "type": "Literal",
++          "start": 251,
++          "end": 255,
++          "value": "m4",
++          "raw": "\"m4\""
++        },
++        "attributes": [
++          {
++            "type": "ImportAttribute",
++            "start": 263,
++            "end": 275,
++            "key": {
++              "type": "Identifier",
++              "start": 263,
++              "end": 267,
++              "name": "type",
++              "decorators": [],
++              "optional": false,
++              "typeAnnotation": null
++            },
++            "value": {
++              "type": "Literal",
++              "start": 269,
++              "end": 275,
++              "value": "json",
++              "raw": "\"json\""
++            }
++          },
++          {
++            "type": "ImportAttribute",
++            "start": 277,
++            "end": 290,
++            "key": {
++              "type": "Identifier",
++              "start": 277,
++              "end": 281,
++              "name": "type",
++              "decorators": [],
++              "optional": false,
++              "typeAnnotation": null
++            },
++            "value": {
++              "type": "Literal",
++              "start": 283,
++              "end": 290,
++              "value": "again",
++              "raw": "\"again\""
++            }
++          }
++        ],
++        "phase": null,
++        "importKind": "value"
++      },
++      {
++        "type": "ImportDeclaration",
++        "start": 303,
++        "end": 327,
++        "specifiers": [
++          {
++            "type": "ImportDefaultSpecifier",
++            "start": 310,
++            "end": 316,
++            "local": {
++              "type": "Identifier",
++              "start": 310,
++              "end": 316,
++              "name": "after4",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            }
++          }
++        ],
++        "source": {
++          "type": "Literal",
++          "start": 322,
++          "end": 326,
++          "value": "n4",
++          "raw": "\"n4\""
++        },
++        "attributes": [],
++        "phase": null,
++        "importKind": "value"
++      },
++      {
++        "type": "ImportDeclaration",
++        "start": 329,
++        "end": 392,
++        "specifiers": [
++          {
++            "type": "ImportDefaultSpecifier",
++            "start": 336,
++            "end": 341,
++            "local": {
++              "type": "Identifier",
++              "start": 336,
++              "end": 341,
++              "name": "keep5",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            }
++          }
++        ],
++        "source": {
++          "type": "Literal",
++          "start": 347,
++          "end": 351,
++          "value": "m5",
++          "raw": "\"m5\""
++        },
++        "attributes": [
++          {
++            "type": "ImportAttribute",
++            "start": 359,
++            "end": 371,
++            "key": {
++              "type": "Identifier",
++              "start": 359,
++              "end": 363,
++              "name": "type",
++              "decorators": [],
++              "optional": false,
++              "typeAnnotation": null
++            },
++            "value": {
++              "type": "Literal",
++              "start": 365,
++              "end": 371,
++              "value": "json",
++              "raw": "\"json\""
++            }
++          }
++        ],
++        "phase": null,
++        "importKind": "value"
++      },
++      {
++        "type": "ImportDeclaration",
++        "start": 393,
++        "end": 417,
++        "specifiers": [
++          {
++            "type": "ImportDefaultSpecifier",
++            "start": 400,
++            "end": 406,
++            "local": {
++              "type": "Identifier",
++              "start": 400,
++              "end": 406,
++              "name": "after5",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            }
++          }
++        ],
++        "source": {
++          "type": "Literal",
++          "start": 412,
++          "end": 416,
++          "value": "n5",
++          "raw": "\"n5\""
++        },
++        "attributes": [],
++        "phase": null,
++        "importKind": "value"
++      },
++      {
++        "type": "ImportDeclaration",
++        "start": 419,
++        "end": 480,
++        "specifiers": [
++          {
++            "type": "ImportDefaultSpecifier",
++            "start": 426,
++            "end": 431,
++            "local": {
++              "type": "Identifier",
++              "start": 426,
++              "end": 431,
++              "name": "keep6",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            }
++          }
++        ],
++        "source": {
++          "type": "Literal",
++          "start": 437,
++          "end": 441,
++          "value": "m6",
++          "raw": "\"m6\""
++        },
++        "attributes": [
++          {
++            "type": "ImportAttribute",
++            "start": 449,
++            "end": 461,
++            "key": {
++              "type": "Identifier",
++              "start": 449,
++              "end": 453,
++              "name": "type",
++              "decorators": [],
++              "optional": false,
++              "typeAnnotation": null
++            },
++            "value": {
++              "type": "Literal",
++              "start": 455,
++              "end": 461,
++              "value": "json",
++              "raw": "\"json\""
++            }
++          }
++        ],
++        "phase": null,
++        "importKind": "value"
++      },
++      {
++        "type": "ImportDeclaration",
++        "start": 481,
++        "end": 505,
++        "specifiers": [
++          {
++            "type": "ImportDefaultSpecifier",
++            "start": 488,
++            "end": 494,
++            "local": {
++              "type": "Identifier",
++              "start": 488,
++              "end": 494,
++              "name": "after6",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            }
++          }
++        ],
++        "source": {
++          "type": "Literal",
++          "start": 500,
++          "end": 504,
++          "value": "n6",
++          "raw": "\"n6\""
++        },
++        "attributes": [],
++        "phase": null,
++        "importKind": "value"
++      },
++      {
++        "type": "ImportDeclaration",
++        "start": 569,
++        "end": 593,
++        "specifiers": [
++          {
++            "type": "ImportDefaultSpecifier",
++            "start": 576,
++            "end": 582,
++            "local": {
++              "type": "Identifier",
++              "start": 576,
++              "end": 582,
++              "name": "after7",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            }
++          }
++        ],
++        "source": {
++          "type": "Literal",
++          "start": 588,
++          "end": 592,
++          "value": "n7",
++          "raw": "\"n7\""
++        },
++        "attributes": [],
++        "phase": null,
++        "importKind": "value"
++      },
++      {
++        "type": "ImportDeclaration",
++        "start": 653,
++        "end": 677,
++        "specifiers": [
++          {
++            "type": "ImportDefaultSpecifier",
++            "start": 660,
++            "end": 666,
++            "local": {
++              "type": "Identifier",
++              "start": 660,
++              "end": 666,
++              "name": "after8",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            }
++          }
++        ],
++        "source": {
++          "type": "Literal",
++          "start": 672,
++          "end": 676,
++          "value": "n8",
++          "raw": "\"n8\""
++        },
++        "attributes": [],
++        "phase": null,
++        "importKind": "value"
++      },
++      {
++        "type": "ImportDeclaration",
++        "start": 746,
++        "end": 770,
++        "specifiers": [
++          {
++            "type": "ImportDefaultSpecifier",
++            "start": 753,
++            "end": 759,
++            "local": {
++              "type": "Identifier",
++              "start": 753,
++              "end": 759,
++              "name": "after9",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            }
++          }
++        ],
++        "source": {
++          "type": "Literal",
++          "start": 765,
++          "end": 769,
++          "value": "n9",
++          "raw": "\"n9\""
++        },
++        "attributes": [],
++        "phase": null,
++        "importKind": "value"
++      },
++      {
++        "type": "TSModuleDeclaration",
++        "start": 772,
++        "end": 818,
++        "id": {
++          "type": "Literal",
++          "start": 787,
++          "end": 795,
++          "value": "*.json",
++          "raw": "\"*.json\""
++        },
++        "kind": "module",
++        "declare": true,
++        "global": false,
++        "attributes": [
++          {
++            "type": "ImportAttribute",
++            "start": 803,
++            "end": 815,
++            "key": {
++              "type": "Identifier",
++              "start": 803,
++              "end": 807,
++              "name": "type",
++              "decorators": [],
++              "optional": false,
++              "typeAnnotation": null
++            },
++            "value": {
++              "type": "Literal",
++              "start": 809,
++              "end": 815,
++              "value": "json",
++              "raw": "\"json\""
++            }
++          }
++        ]
++      },
++      {
++        "type": "ImportDeclaration",
++        "start": 821,
++        "end": 882,
++        "specifiers": [
++          {
++            "type": "ImportDefaultSpecifier",
++            "start": 828,
++            "end": 834,
++            "local": {
++              "type": "Identifier",
++              "start": 828,
++              "end": 834,
++              "name": "legacy",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            }
++          }
++        ],
++        "source": {
++          "type": "Literal",
++          "start": 840,
++          "end": 848,
++          "value": "legacy",
++          "raw": "\"legacy\""
++        },
++        "attributes": [
++          {
++            "type": "ImportAttribute",
++            "start": 858,
++            "end": 870,
++            "key": {
++              "type": "Identifier",
++              "start": 858,
++              "end": 862,
++              "name": "type",
++              "decorators": [],
++              "optional": false,
++              "typeAnnotation": null
++            },
++            "value": {
++              "type": "Literal",
++              "start": 864,
++              "end": 870,
++              "value": "json",
++              "raw": "\"json\""
++            }
++          }
++        ],
++        "phase": null,
++        "importKind": "value"
++      },
++      {
++        "type": "ImportDeclaration",
++        "start": 883,
++        "end": 917,
++        "specifiers": [
++          {
++            "type": "ImportDefaultSpecifier",
++            "start": 890,
++            "end": 901,
++            "local": {
++              "type": "Identifier",
++              "start": 890,
++              "end": 901,
++              "name": "afterLegacy",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            }
++          }
++        ],
++        "source": {
++          "type": "Literal",
++          "start": 907,
++          "end": 916,
++          "value": "legacy2",
++          "raw": "\"legacy2\""
++        },
++        "attributes": [],
++        "phase": null,
++        "importKind": "value"
++      },
++      {
++        "type": "ExpressionStatement",
++        "start": 920,
++        "end": 971,
++        "expression": {
++          "type": "ImportExpression",
++          "start": 920,
++          "end": 970,
++          "source": {
++            "type": "Literal",
++            "start": 927,
++            "end": 932,
++            "value": "dyn",
++            "raw": "\"dyn\""
++          },
++          "options": {
++            "type": "ObjectExpression",
++            "start": 934,
++            "end": 969,
++            "properties": [
++              {
++                "type": "Property",
++                "start": 936,
++                "end": 967,
++                "key": {
++                  "type": "Identifier",
++                  "start": 936,
++                  "end": 940,
++                  "name": "with",
++                  "decorators": [],
++                  "optional": false,
++                  "typeAnnotation": null
++                },
++                "value": {
++                  "type": "ObjectExpression",
++                  "start": 942,
++                  "end": 967,
++                  "properties": [
++                    {
++                      "type": "Property",
++                      "start": 944,
++                      "end": 956,
++                      "key": {
++                        "type": "Identifier",
++                        "start": 944,
++                        "end": 948,
++                        "name": "type",
++                        "decorators": [],
++                        "optional": false,
++                        "typeAnnotation": null
++                      },
++                      "value": {
++                        "type": "Literal",
++                        "start": 950,
++                        "end": 956,
++                        "value": "json",
++                        "raw": "\"json\""
++                      },
++                      "kind": "init",
++                      "method": false,
++                      "shorthand": false,
++                      "computed": false,
++                      "optional": false
++                    },
++                    {
++                      "type": "Property",
++                      "start": 958,
++                      "end": 965,
++                      "key": {
++                        "type": "Identifier",
++                        "start": 958,
++                        "end": 962,
++                        "name": "mode",
++                        "decorators": [],
++                        "optional": false,
++                        "typeAnnotation": null
++                      },
++                      "value": {
++                        "type": "Literal",
++                        "start": 964,
++                        "end": 965,
++                        "value": 1,
++                        "raw": "1"
++                      },
++                      "kind": "init",
++                      "method": false,
++                      "shorthand": false,
++                      "computed": false,
++                      "optional": false
++                    }
++                  ]
++                },
++                "kind": "init",
++                "method": false,
++                "shorthand": false,
++                "computed": false,
++                "optional": false
++              }
++            ]
++          },
++          "phase": null
++        },
++        "directive": null
++      }
++    ]
++  },
++  "comments": [
++    {
++      "type": "Block",
++      "value": "tail",
++      "start": 381,
++      "end": 389
++    },
++    {
++      "type": "Block",
++      "value": "c",
++      "start": 468,
++      "end": 473
++    }
++  ],
++  "diagnostics": [
++    {
++      "severity": "error",
++      "message": "Import attribute values must be string literal expressions",
++      "path": null,
++      "start": 48,
++      "end": 49,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Cannot use an import declaration outside a module",
++      "path": null,
++      "start": 0,
++      "end": 52,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Cannot use an import declaration outside a module",
++      "path": null,
++      "start": 53,
++      "end": 75,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Expected ':' after the import attribute key, but found '}'",
++      "path": null,
++      "start": 125,
++      "end": 126,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Cannot use an import declaration outside a module",
++      "path": null,
++      "start": 77,
++      "end": 127,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Cannot use an import declaration outside a module",
++      "path": null,
++      "start": 128,
++      "end": 152,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Import attribute values must be string literal expressions",
++      "path": null,
++      "start": 204,
++      "end": 205,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Cannot use an import declaration outside a module",
++      "path": null,
++      "start": 154,
++      "end": 206,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Cannot use an import declaration outside a module",
++      "path": null,
++      "start": 207,
++      "end": 231,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Import attribute values must be string literal expressions",
++      "path": null,
++      "start": 298,
++      "end": 299,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Cannot use an import declaration outside a module",
++      "path": null,
++      "start": 233,
++      "end": 302,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Cannot use an import declaration outside a module",
++      "path": null,
++      "start": 303,
++      "end": 327,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Import attribute values must be string literal expressions",
++      "path": null,
++      "start": 379,
++      "end": 380,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Cannot use an import declaration outside a module",
++      "path": null,
++      "start": 329,
++      "end": 392,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Cannot use an import declaration outside a module",
++      "path": null,
++      "start": 393,
++      "end": 417,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Import attribute values must be string literal expressions",
++      "path": null,
++      "start": 476,
++      "end": 477,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Cannot use an import declaration outside a module",
++      "path": null,
++      "start": 419,
++      "end": 480,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Cannot use an import declaration outside a module",
++      "path": null,
++      "start": 481,
++      "end": 505,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Import attribute values must be string literal expressions",
++      "path": null,
++      "start": 564,
++      "end": 565,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Expected ';' after the statement, but found '1'",
++      "path": null,
++      "start": 564,
++      "end": 565,
++      "labels": [],
++      "help": "Add ';' or a line break before it"
++    },
++    {
++      "severity": "error",
++      "message": "Cannot use an import declaration outside a module",
++      "path": null,
++      "start": 569,
++      "end": 593,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Import attribute values must be string literal expressions",
++      "path": null,
++      "start": 648,
++      "end": 649,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Expected ';' after the statement, but found '1'",
++      "path": null,
++      "start": 648,
++      "end": 649,
++      "labels": [],
++      "help": "Add ';' or a line break before it"
++    },
++    {
++      "severity": "error",
++      "message": "Cannot use an import declaration outside a module",
++      "path": null,
++      "start": 653,
++      "end": 677,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Import attribute values must be string literal expressions",
++      "path": null,
++      "start": 729,
++      "end": 730,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Expected ';' after the statement, but found '1'",
++      "path": null,
++      "start": 729,
++      "end": 730,
++      "labels": [],
++      "help": "Add ';' or a line break before it"
++    },
++    {
++      "severity": "error",
++      "message": "Cannot use an import declaration outside a module",
++      "path": null,
++      "start": 746,
++      "end": 770,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Import attribute values must be string literal expressions",
++      "path": null,
++      "start": 878,
++      "end": 879,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Cannot use an import declaration outside a module",
++      "path": null,
++      "start": 821,
++      "end": 882,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Cannot use an import declaration outside a module",
++      "path": null,
++      "start": 883,
++      "end": 917,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Import attribute values must be string literal expressions",
++      "path": null,
++      "start": 1023,
++      "end": 1024,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Expected ';' after the statement, but found '1'",
++      "path": null,
++      "start": 1023,
++      "end": 1024,
++      "labels": [],
++      "help": "Add ';' or a line break before it"
++    },
++    {
++      "severity": "error",
++      "message": "Duplicate import attribute 'type'",
++      "path": null,
++      "start": 277,
++      "end": 281,
++      "labels": [
++        {
++          "start": 263,
++          "end": 267,
++          "message": "first used here"
++        }
++      ],
++      "help": null
++    }
++  ]
++}
+diff --git a/test/parser/native.test.ts b/test/parser/native.test.ts
+--- a/test/parser/native.test.ts
++++ b/test/parser/native.test.ts
+@@ -435,6 +435,44 @@
+       expect(agrees(`export default <X/>;`, { lang, analyze: true, semanticErrors: true })).toBeNull();
+     }
+   });
++
++  test("agrees with WebAssembly on import-attribute local recovery", () => {
++    const sources = [
++      `import x from "m" with { type: "json", mode: 1 };\nimport y from "n";`,
++      `import x from "m" with { type: "json", bad };\nimport y from "n";`,
++      `import x from "m" with { type: "json", mode: };\nimport y from "n";`,
++      `import x from "m" with { type: "json", type: "again", mode: 1 };\nimport y from "n";`,
++      `import x from "m" with { type: "json", mode: 1 /*tail*/ };\nimport y from "n";`,
++      `import x from "m" with { type: "json", mode /*c*/ : 1 };\nimport y from "n";`,
++      `import x from "m" with { type: "json", "\\u0074ype": 1 };\nimport y from "n";`,
++      `import x from "m" with { type: "json", \\u0069f: 1 };\nimport y from "n";`,
++      `import x from "m" with { type: "json", mode: 1, extra: "x" };\nimport y from "n";`,
++      `declare module "*.css" with { type: "css", mode: 1 } { const x: number; }\ndeclare module "*.json" with { type: "json" };`,
++      `declare module "*.less" with { type: "less", bad } { const y: number; }\ndeclare module "*.json" with { type: "json" };`,
++      `import x from "m" assert { type: "json", mode: 1 };\nimport y from "n";`,
++      `declare module "pkg" with { type: "css", mode: 1 } {}`,
++      `declare module "pkg" with { mode: 1 } {}`,
++      `import("dyn", { with: { type: "json", mode: 1 } });`,
++      `import open from "m" with { type: "json", mode: 1`,
++      `import x from "m" with { type:"json", bad:1 } §;\nimport y from "n";`,
++      `import x from "m" with { type:"json", bad } §;\nimport y from "n";`,
++      `import x from "m" with { type:"json", mode: } §;\nimport y from "n";`,
++      `import x from "m" with { type:"json", bad:1 }\nimport y from "n";`,
++      `declare module "*.x" { import v from "m" with { type:"json", bad:1 }; const y: number; }\nconst after = 2;`,
++      `declare module "*.css" with { type:"css", mode:1 } { const x: number;`,
++      `function f() {\n  import v from "m" with { type:"json", bad:1 };\n  return 1;\n}\nconst after = 2;`,
++      `import x from "m" with { type:"json", if: 1 };\nimport y from "n";`,
++      `namespace N {\n export * from "m" with { type:"json", bad:1\n}\nconst after=1;`,
++      `namespace N {\n export * from "m" with { type:"json", bad:1 }\n}\nconst after=1;`,
++    ];
++    const variants: ParseOptions[] = [
++      { lang: "ts", analyze: true, semanticErrors: true, attachComments: true },
++      { lang: "ts", analyze: true, semanticErrors: true, tokens: true, preserveParens: false },
++    ];
++    for (const source of sources) {
++      for (const options of variants) expect(agrees(source, options)).toBeNull();
++    }
++  });
+ });
+ 
+ test("only runtimes with the node condition load an addon, each from its own package", () => {
+diff --git a/test/parser/results/test_parser_misc_ts.txt b/test/parser/results/test_parser_misc_ts.txt
+--- a/test/parser/results/test_parser_misc_ts.txt
++++ b/test/parser/results/test_parser_misc_ts.txt
+@@ -1,8 +1,8 @@
+ test/parser/misc/ts
+ ===================
+-Passed:       146/146 (100.00%)
++Passed:       147/147 (100.00%)
+ Failed:       0
+-AST mismatch: 0/146
++AST mismatch: 0/147
+ 
+ ✓ test/parser/misc/ts/abstract-constructor-body.ts
+ error: 'abstract' modifier cannot appear on a constructor declaration
+@@ -382,6 +382,14 @@
+    = help: Use a plain name, optionally qualified and with type arguments
+ 
+ 
++✓ test/parser/misc/ts/import-attributes-local-recovery.ts
++error: Import attribute values must be string literal expressions
++   |
++ 1 | import keep from "m" with { type: "json", mode: 1 };
++   |                                                 ^
++ 2 | import after from "n";
++   |
++
+ ✓ test/parser/misc/ts/import-defer-misplaced-clauses.module.ts
+ error: Named imports are not allowed in a deferred import
+    |
+diff --git a/src/parser/syntax/statements.zig b/src/parser/syntax/statements.zig
+--- a/src/parser/syntax/statements.zig
++++ b/src/parser/syntax/statements.zig
+@@ -34,7 +34,7 @@
+         .await => parseAwaitUsingOrExpression(parser),
+         .import => checkImportExportPosition(parser, switch (parser.peekAhead().tag) {
+             .left_paren, .dot => try parseExpressionStatement(parser),
+-            else => try modules.parseImportDeclaration(parser, null),
++            else => try modules.parseImportDeclaration(parser, null, body == .program),
+         }, body),
+         .async => parseAsyncFunctionOrExpression(parser),
+         .@"var" => variables.parseVariableDeclaration(parser, .{}, null),
+@@ -58,7 +58,7 @@
+         },
+         .@"export" => checkImportExportPosition(
+             parser,
+-            try modules.parseExportDeclaration(parser),
++            try modules.parseExportDeclaration(parser, body == .program),
+             body,
+         ),
+         .@"if" => parseIfStatement(parser),
+diff --git a/src/parser/syntax/ts/statements.zig b/src/parser/syntax/ts/statements.zig
+--- a/src/parser/syntax/ts/statements.zig
++++ b/src/parser/syntax/ts/statements.zig
+@@ -468,7 +468,7 @@
+     const has_attributes = parser.tree.data(id) == .string_literal and parser.at(.with) and
+         parser.peekAhead().tag == .left_brace;
+     const attributes: ast.IndexRange = if (has_attributes)
+-        try modules.parseWithClause(parser, .ambient_module)
++        try modules.parseWithClause(parser, .ambient_module, false)
+     else
+         .empty;
+     const body: ast.NodeIndex = if (parser.at(.left_brace))

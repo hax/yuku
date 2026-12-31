@@ -1,0 +1,175 @@
+--- a/src/parser/ast.zig
++++ b/src/parser/ast.zig
+@@ -1882,7 +1882,8 @@
+ 
+ /// An entry of an interface `extends` clause.
+ pub const TSInterfaceHeritage = struct {
+-    /// `identifier_reference`, `this_expression`, or a `member_expression` of names.
++    /// `identifier_reference`, `this_expression`, a `member_expression` of names, or a
++    /// recovered `parenthesized_expression` accepted only at a clause comma/body end.
+     expression: NodeIndex,
+     /// `ts_type_parameter_instantiation`. `.null` when absent.
+     type_arguments: NodeIndex = .null,
+@@ -1890,7 +1891,8 @@
+ 
+ /// An entry of a class `implements` clause.
+ pub const TSClassImplements = struct {
+-    /// `identifier_reference`, `this_expression`, or a `member_expression` of names.
++    /// `identifier_reference`, `this_expression`, a `member_expression` of names, or a
++    /// recovered `parenthesized_expression` accepted only at a clause comma/body end.
+     expression: NodeIndex,
+     /// `ts_type_parameter_instantiation`. `.null` when absent.
+     type_arguments: NodeIndex = .null,
+--- a/src/parser/parser.zig
++++ b/src/parser/parser.zig
+@@ -57,7 +57,8 @@
+     cover_init_names: u32 = 0,
+     // `(a) = b` is legal, but the same node is a syntax error in binding position
+     stripped_paren: ?ast.NodeIndex = null,
+-    // 只有确实恢复了 `()` 或 `(a,)` 才需要在 pp:false 的 strip 里保护其 Paren。
++    // 只有确实恢复了 `()`、`(a,)` 或已接收的固定形状根括号 heritage 项时，
++    // pp:false 的 strip 才走保护括号的慢路径；正常文件不走这个分支。
+     has_recovery_parens: bool = false,
+ };
+ 
+@@ -136,9 +137,9 @@
+         self.tree.diagnostics = self.diagnostics;
+         if (!self.options.preserve_parens) {
+             if (self.state.has_recovery_parens)
+-                stripParenthesizedNodes(&self.tree, true)
++                try stripParenthesizedNodes(&self.tree, true)
+             else
+-                stripParenthesizedNodes(&self.tree, false);
++                try stripParenthesizedNodes(&self.tree, false);
+         }
+         const collected = self.lexer.comments.items;
+         if (self.options.comments == .attach) try comments.attach(&self.tree, collected);
+@@ -708,7 +709,42 @@
+         return tree.isEmptyExpressionPlaceholder(expressions[expressions.len - 1]);
+     }
+ 
+-    fn stripParenthesizedNodes(tree: *ast.Tree, comptime keep_recovery_parens: bool) void {
++    fn markProtectedHeritageParen(
++        tree: *ast.Tree,
++        expression: ast.NodeIndex,
++        protected: *?[]bool,
++    ) Error!void {
++        if (expression == .null or tree.data(expression) != .parenthesized_expression) return;
++        if (protected.* == null) {
++            // 只在真正出现根括号 recovery 时分配；合法 parse 不进入这个路径。
++            const marks = try tree.allocator().alloc(bool, tree.nodes.len);
++            @memset(marks, false);
++            protected.* = marks;
++        }
++        const marks = protected.* orelse unreachable;
++        marks[@backingInt(expression)] = true;
++    }
++
++    fn stripParenthesizedNodes(tree: *ast.Tree, comptime keep_recovery_parens: bool) Error!void {
++        var protected: ?[]bool = null;
++        defer if (protected) |marks| tree.allocator().free(marks);
++        if (comptime keep_recovery_parens) {
++            // 只做一次 O(nodes) 的最终树扫描；保留项是 heritage 的直接 expression
++            // 子节点（来自本入口的封闭根括号），不是任意 Paren 或子树扫描。
++            for (tree.nodes.items(.data)) |data| switch (data) {
++                .ts_interface_heritage => |heritage| try markProtectedHeritageParen(
++                    tree,
++                    heritage.expression,
++                    &protected,
++                ),
++                .ts_class_implements => |heritage| try markProtectedHeritageParen(
++                    tree,
++                    heritage.expression,
++                    &protected,
++                ),
++                else => {},
++            };
++        }
+         const datas = tree.nodes.items(.data);
+         const spans = tree.nodes.items(.span);
+         for (0..datas.len) |i| {
+@@ -717,6 +753,9 @@
+                 switch (datas[inner]) {
+                     .parenthesized_expression => |p| {
+                         if (comptime keep_recovery_parens) {
++                            if (protected) |marks| {
++                                if (marks[i]) break;
++                            }
+                             // `()` / `(a,)` 恢复的括号是恢复必需的：去掉 Seq 的括号会
+                             // 把 `[a, ]` / `[a, ] = x` 洗成另一个合法树。其余 Paren 链
+                             // 照旧 unwrap；检查只在确实有过这类恢复后才编译进来。
+--- a/src/parser/syntax/expressions.zig
++++ b/src/parser/syntax/expressions.zig
+@@ -313,7 +313,7 @@
+     );
+ }
+ 
+-fn parseParenthesizedExpression(parser: *Parser) Error!?ast.NodeIndex {
++pub fn parseParenthesizedExpression(parser: *Parser) Error!?ast.NodeIndex {
+     const cover = try grammar.parseBracketed(parser, .parenthesized) orelse return null;
+     return parenthesized.coverToParenthesizedExpression(parser, cover);
+ }
+--- a/src/parser/syntax/ts/statements.zig
++++ b/src/parser/syntax/ts/statements.zig
+@@ -5,6 +5,7 @@
+ const Error = @import("../../parser.zig").Error;
+ const Token = @import("../../token.zig").Token;
+ const TokenTag = @import("../../token.zig").TokenTag;
++const dialect = @import("../../dialect.zig");
+ 
+ const literals = @import("../literals.zig");
+ const functions = @import("../functions.zig");
+@@ -279,15 +280,48 @@
+             .type_arguments = type_arguments,
+         }),
+     );
++}
++
++fn isFixedHeritageParenthesized(parser: *Parser) bool {
++    if (comptime dialect.has(.expression)) return false;
++    if (comptime dialect.has(.operator)) return false;
++
++    var peek = parser.beginPeek();
++    defer peek.end();
++
++    const operator = peek.next();
++    if (!operator.tag.isUnaryOperator() or operator.isEscaped()) return false;
++    const identifier = peek.next();
++    if (identifier.tag != .identifier or identifier.isEscaped()) return false;
++    if (peek.next().tag != .right_paren) return false;
++    const after = peek.next();
++    return after.tag == .comma or after.tag == .left_brace;
+ }
+ 
+ fn parseHeritageExpression(parser: *Parser, misplaced: *bool) Error!?ast.NodeIndex {
+     const tag = parser.current_token.tag;
+-    if (tag == .slash or tag == .slash_assign) {
+-        misplaced.* = true;
+-        // 继承项名字位在 `/` 处拒绝时，用共用 LHS 入口让既有 literal 路径
+-        // 重扫 regex lexer mode，并读完整合法后缀；失败就停在当前消费点。
+-        return try expressions.parseLeftHandSideExpression(parser, .extends_clause);
++    switch (tag) {
++        .slash, .slash_assign => {
++            misplaced.* = true;
++            // 继承项名字位在 `/` 处拒绝时，用共用 LHS 入口让既有 literal 路径
++            // 重扫 regex lexer mode，并读完整合法后缀；失败就停在当前消费点。
++            return try expressions.parseLeftHandSideExpression(parser, .extends_clause);
++        },
++        .left_paren => {
++            // 固定 5-token 形状：`(` + 一个未转义内置一元符 + 一个未转义普通
++            // identifier + `)` + `,`/`{`。不命中则不消费并原样落入旧 identifier
++            // 路径；消费后不再靠诊断数或形状拒绝（避免 successor 被 recover 吞）。
++            if (isFixedHeritageParenthesized(parser)) {
++                const expression = try expressions.parseParenthesizedExpression(parser) orelse
++                    return null;
++                misplaced.* = true;
++                // 复用既有 strip 慢路径开关；根括号保护在最终树一次 pass 中按
++                // heritage 直接 expression 子节点登记，不靠形状打印。
++                parser.state.has_recovery_parens = true;
++                return expression;
++            }
++        },
++        else => {},
+     }
+     var expression = try (if (parser.at(.this))
+         parser.leaf(.{ .this_expression = .{} })

@@ -1,0 +1,368 @@
+diff --git a/npm/yuku/types/index.ts b/npm/yuku/types/index.ts
+index 6ff32ca4..09db34af 100644
+--- a/npm/yuku/types/index.ts
++++ b/npm/yuku/types/index.ts
+@@ -296,7 +296,23 @@ export interface RestElement extends PatternBase {
+ 
+ export type BindingPattern = BindingIdentifier | ArrayPattern | ObjectPattern | AssignmentPattern;
+ 
+-export type FunctionParameter = BindingPattern | RestElement | TSParameterProperty;
++export type RecoveryModifierName =
++  | "public" | "private" | "protected" | "readonly" | "override";
++
++export interface RecoveryModifier {
++  name: RecoveryModifierName;
++  start: number;
++  end: number;
++  comments?: Comment[];
++}
++
++interface RecoveryModifiers {
++  recoveryModifiers?: RecoveryModifier[];
++}
++
++export type ParameterPattern = (BindingPattern | RestElement) & RecoveryModifiers;
++
++export type FunctionParameter = ParameterPattern | TSParameterProperty;
+ 
+ interface PropertyBase extends BaseNode {
+   type: "Property";
+diff --git a/src/parser/ast.zig b/src/parser/ast.zig
+index 1ef8b2ba..747d258a 100644
+--- a/src/parser/ast.zig
++++ b/src/parser/ast.zig
+@@ -1255,6 +1255,15 @@ pub const FormalParameter = struct {
+     pattern: NodeIndex,
+ };
+ 
++/// Recovery-only wrapper for illegal parameter modifiers. It is not exposed as
++/// an ESTree node: the decoder unwraps it onto `pattern.recoveryModifiers`.
++pub const RecoveryParameter = struct {
++    /// A binding pattern or `binding_rest_element`.
++    pattern: NodeIndex,
++    /// `identifier_name` nodes for the written modifier tokens, in source order.
++    modifiers: IndexRange,
++};
++
+ /// An expression in parentheses.
+ pub const ParenthesizedExpression = struct {
+     /// Any expression.
+@@ -2321,6 +2330,8 @@ pub const NodeData = union(enum) {
+ 
+     dialect: Dialect,
+ 
++    recovery_parameter: RecoveryParameter,
++
+     /// Whether the node is an expression, counting only expression forms of `function` and `class`.
+     pub fn isExpression(self: NodeData) bool {
+         return switch (self) {
+diff --git a/src/parser/codegen/printer.zig b/src/parser/codegen/printer.zig
+index a10e658c..604a2646 100644
+--- a/src/parser/codegen/printer.zig
++++ b/src/parser/codegen/printer.zig
+@@ -937,7 +937,7 @@ const Printer = struct {
+             .private_identifier => self.print(.{ "#", n.name }),
+ 
+             .assignment_pattern => {
+-                self.printDecorators(n.decorators, .same_line);
++                if (!ctx.no_decorators) self.printDecorators(n.decorators, .same_line);
+                 self.emitAssignTarget(n.left, .{});
+                 self.print(.{ .{ n.optional, "?" }, n.type_annotation });
+                 const prev = self.in_assign_target;
+@@ -946,16 +946,34 @@ const Printer = struct {
+                 self.print(.{ sp, "=", sp, value(n.right) });
+             },
+             .binding_rest_element => {
+-                self.printDecorators(n.decorators, .same_line);
++                if (!ctx.no_decorators) self.printDecorators(n.decorators, .same_line);
+                 self.print(.{ "...", n.argument, .{ n.optional, "?" }, n.type_annotation });
+             },
++            .recovery_parameter => {
++                switch (self.nodeData(n.pattern)) {
++                    inline .binding_identifier,
++                    .assignment_pattern,
++                    .binding_rest_element,
++                    .array_pattern,
++                    .object_pattern,
++                    => |pattern| self.printDecorators(pattern.decorators, .same_line),
++                    else => {},
++                }
++                for (self.tree.extra(n.modifiers)) |modifier| {
++                    self.emit(modifier);
++                    self.out.space();
++                }
++                var inner = ctx;
++                inner.no_decorators = true;
++                self.emitExpr(n.pattern, inner);
++            },
+             .array_pattern => {
+-                self.printDecorators(n.decorators, .same_line);
++                if (!ctx.no_decorators) self.printDecorators(n.decorators, .same_line);
+                 self.printArray(idx, n.elements, n.rest, true);
+                 self.print(.{ .{ n.optional, "?" }, .{ ctx.definite, "!" }, n.type_annotation });
+             },
+             .object_pattern => {
+-                self.printDecorators(n.decorators, .same_line);
++                if (!ctx.no_decorators) self.printDecorators(n.decorators, .same_line);
+                 self.print(.{ "{", inside(idx) });
+                 self.printBraced(self.tree.extra(n.properties), n.rest);
+                 self.print(.{ .{ n.optional, "?" }, .{ ctx.definite, "!" }, n.type_annotation });
+@@ -1522,10 +1540,10 @@ const Printer = struct {
+         id: *const ast.BindingIdentifier,
+         ctx: Ctx,
+     ) void {
+-        const plain = id.decorators.len == 0 and !id.optional and
++        const plain = (ctx.no_decorators or id.decorators.len == 0) and !id.optional and
+             id.type_annotation == .null and !ctx.definite;
+         if (plain) return self.writeString(id.name);
+-        self.emitAdornedBinding(idx, id, ctx.definite);
++        self.emitAdornedBinding(idx, id, ctx.definite, ctx.no_decorators);
+     }
+ 
+     noinline fn emitAdornedBinding(
+@@ -1533,8 +1551,9 @@ const Printer = struct {
+         idx: NodeIndex,
+         id: *const ast.BindingIdentifier,
+         definite: bool,
++        no_decorators: bool,
+     ) void {
+-        self.printDecorators(id.decorators, .same_line);
++        if (!no_decorators) self.printDecorators(id.decorators, .same_line);
+         self.print(.{ id.name, .{ id.optional, inside(idx), "?" } });
+         self.print(.{ .{ definite, "!" }, id.type_annotation });
+     }
+diff --git a/src/parser/ffi/transfer/schema.zig b/src/parser/ffi/transfer/schema.zig
+index c57c1081..0e8afe76 100644
+--- a/src/parser/ffi/transfer/schema.zig
++++ b/src/parser/ffi/transfer/schema.zig
+@@ -89,6 +89,10 @@ const fields = .{
+         .body = .{ .any, .function_body },
+     },
+     .formal_parameter = .{ .pattern = .{ .any, .ts_this_parameter } },
++    .recovery_parameter = .{
++        .pattern = .{.any},
++        .modifiers = .{.identifier_name},
++    },
+     .jsx_expression_container = .{ .expression = .{ .any, .jsx_empty_expression } },
+     .function = .{
+         .id = .{ .null, .binding_identifier },
+@@ -97,7 +101,7 @@ const fields = .{
+     },
+     .formal_parameters = .{
+         .items = .{ .formal_parameter, .ts_parameter_property },
+-        .rest = .{ .null, .binding_rest_element },
++        .rest = .{ .null, .binding_rest_element, .recovery_parameter },
+     },
+     .array_expression = .{ .elements = .{.null} },
+     .object_expression = .{ .properties = .{ .object_property, .spread_element } },
+diff --git a/src/parser/syntax/functions.zig b/src/parser/syntax/functions.zig
+index a6287e92..1630affe 100644
+--- a/src/parser/syntax/functions.zig
++++ b/src/parser/syntax/functions.zig
+@@ -164,9 +164,29 @@ pub fn parseFormalParameters(
+         else
+             .empty;
+ 
++        var recovery_modifiers: ?ast.IndexRange = null;
++        if (is_ts and !allow_parameter_properties and isParameterPropertyModifierStart(parser)) {
++            recovery_modifiers = try consumeRecoveryModifierRun(parser);
++        }
++
+         if (parser.at(.spread)) {
+             rest = try patterns.parseBindingRestElement(parser) orelse .null;
+             if (rest != .null) ts.applyDecoratorsToPattern(parser, rest, decorators);
++            if (rest != .null) {
++                if (recovery_modifiers) |modifiers| {
++                    rest = try parser.finishAt(param_start, rest, .{
++                        .recovery_parameter = .{
++                            .pattern = rest,
++                            .modifiers = modifiers,
++                        },
++                    });
++                    try parser.report(
++                        parser.tree.span(rest),
++                        "A parameter property is only allowed in a constructor implementation",
++                        .{ .code = 0 },
++                    );
++                }
++            }
+ 
+             if (parser.at(.comma) and rest != .null) {
+                 const is_trailing = parser.peekAhead().tag == .right_paren;
+@@ -193,6 +213,7 @@ pub fn parseFormalParameters(
+                 allow_parameter_properties,
+                 decorators,
+                 param_start,
++                recovery_modifiers,
+             ) orelse break;
+             try items.append(param);
+         }
+@@ -215,6 +236,7 @@ fn parseFormalParameter(
+     allow_parameter_properties: bool,
+     decorators: ast.IndexRange,
+     start: u32,
++    recovery_modifiers: ?ast.IndexRange,
+ ) Error!?ast.NodeIndex {
+     const is_ts = parser.tree.isTs();
+ 
+@@ -273,6 +295,30 @@ fn parseFormalParameter(
+ 
+     ts.applyDecoratorsToPattern(parser, pattern, decorators);
+ 
++    if (recovery_modifiers) |modifiers| {
++        const wrapped = try parser.finishAt(start, pattern, .{
++            .recovery_parameter = .{
++                .pattern = pattern,
++                .modifiers = modifiers,
++            },
++        });
++        const simple_binding = switch (parser.tree.data(pattern)) {
++            .binding_identifier => true,
++            .assignment_pattern => |a| parser.tree.data(a.left) == .binding_identifier,
++            else => false,
++        };
++        const code: u16 = if (decorators.len == 0 and simple_binding) 2369 else 0;
++        try parser.report(
++            parser.tree.span(wrapped),
++            "A parameter property is only allowed in a constructor implementation",
++            .{ .code = code },
++        );
++        return try parser.tree.addNode(
++            .{ .formal_parameter = .{ .pattern = wrapped } },
++            parser.tree.span(wrapped),
++        );
++    }
++
+     return try parser.tree.addNode(
+         .{ .formal_parameter = .{ .pattern = pattern } },
+         parser.tree.span(pattern),
+@@ -334,6 +380,30 @@ fn isParameterPropertyModifierStart(parser: *Parser) bool {
+     };
+ }
+ 
++fn consumeRecoveryModifier(parser: *Parser, modifiers: Parser.List) Error!bool {
++    const token = parser.current_token;
++    try parser.advanceWithoutEscapeCheck() orelse return false;
++    try parser.reportIfEscapedKeyword(token);
++    const node = try parser.tree.addNode(
++        .{ .identifier_name = .{ .name = try parser.identifierName(token) } },
++        token.span,
++    );
++    try modifiers.append(node);
++    return true;
++}
++
++fn consumeRecoveryModifierRun(parser: *Parser) Error!?ast.IndexRange {
++    const modifiers = parser.list();
++    defer modifiers.deinit();
++    var any = false;
++    while (isParameterPropertyModifierStart(parser)) {
++        if (!try consumeRecoveryModifier(parser, modifiers)) return null;
++        any = true;
++    }
++    if (!any) return null;
++    return try modifiers.finish();
++}
++
+ fn parseDialectFunctionBody(parser: *Parser) Error!??ast.NodeIndex {
+     const outer = parser.context;
+     defer parser.context = outer;
+diff --git a/tools/estree/decoder.zig b/tools/estree/decoder.zig
+index 375f3ab6..157e33d4 100644
+--- a/tools/estree/decoder.zig
++++ b/tools/estree/decoder.zig
+@@ -402,6 +402,7 @@ pub const inline_kinds = [_][]const u8{
+ const decoder_fields = [_][]const u8{
+     "_isTs",        "_src", "_u32",    "dialect",      "fnParams",
+     "markBindings", "node", "nodeArr", "nodeArrHoles", "str",
++    "commentsOf",
+ };
+ 
+ comptime {
+@@ -583,6 +584,9 @@ fn writeDecode(w: *Writer) !void {
+         \\      }
+         \\    }
+         \\  }
++        \\  function commentsOf(k) {
++        \\    return _owned === undefined ? undefined : _owned.get(k);
++        \\  }
+         \\  function _decode(i) {
+         \\    const b = i * #PackedNode + #Header;
+         \\    const h0 = _u32[b];
+@@ -937,6 +941,28 @@ pub const Override = struct { field: []const u8, value: []const u8, count: ?[]co
+ const specials = [_]Special{
+     .{ .tag = "formal_parameter", .types = &.{}, .body = "return node($pattern);" },
+     .{ .tag = "formal_parameters", .types = &.{}, .body = "return { params: fnParams(i) };" },
++    .{ .tag = "recovery_parameter", .types = &.{}, .body =
++    \\const pattern = node($pattern);
++    \\const modifiers = @modifiers;
++    \\const records = modifiers.map((m) => {
++    \\  const record = { name: m.name, start: m.start, end: m.end };
++    \\  if (m.comments !== undefined) record.comments = m.comments;
++    \\  return record;
++    \\});
++    \\const own = commentsOf(i);
++    \\if (own !== undefined) {
++    \\  if (pattern.decorators !== undefined && pattern.decorators.length > 0) {
++    \\    const first = pattern.decorators[0];
++    \\    first.comments = first.comments === undefined ? own : own.concat(first.comments);
++    \\    if (pattern.comments === undefined) return { ...pattern, comments: [], recoveryModifiers: records };
++    \\  } else if (records.length > 0) {
++    \\    const first = records[0];
++    \\    first.comments = first.comments === undefined ? own : own.concat(first.comments);
++    \\    if (pattern.comments === undefined) return { ...pattern, comments: [], recoveryModifiers: records };
++    \\  }
++    \\}
++    \\return { ...pattern, recoveryModifiers: records };
++    },
+     .{ .tag = "function", .types = typeNames(ast.FunctionType), .body =
+     \\return _isTs
+     \\  ? { type: @type, start, end, id: @id, generator: @generator, async: @async,
+diff --git a/tools/estree/encoder.zig b/tools/estree/encoder.zig
+index 95a3160e..aec9f750 100644
+--- a/tools/estree/encoder.zig
++++ b/tools/estree/encoder.zig
+@@ -281,6 +281,22 @@ const runtime = decoder.js(
+     \\  if (last === null || typeof last !== "object") return null;
+     \\  return last.type === "RestElement" ? last : null;
+     \\}
++    \\function _recoveryParameter(pattern, modifiers, node) {
++    \\  const len = modifiers.length, start = _reserve(len);
++    \\  for (let k = 0; k < len; k++) {
++    \\    const m = modifiers[k];
++    \\    if (m === null || typeof m !== "object") _wrong(m, "recoveryModifiers", m);
++    \\    _extras[start + k] = _IdentifierName(m, ANY, 0);
++    \\  }
++    \\  const i = _writeRecoveryParameter(pattern, start, len), b = i * WORDS, from = pattern * WORDS;
++    \\  let spanStart = len > 0 ? modifiers[0].start : _u32[from + #PackedNode.span_start];
++    \\  if (node.decorators !== undefined && node.decorators.length > 0) {
++    \\    spanStart = Math.min(spanStart, node.decorators[0].start);
++    \\  }
++    \\  _u32[b + #PackedNode.span_start] = spanStart;
++    \\  _u32[b + #PackedNode.span_end] = _u32[from + #PackedNode.span_end];
++    \\  return i;
++    \\}
+     \\function _params(list, kind, n, d) {
+     \\  const rest = _restOf(list);
+     \\  const len = _items(list, rest === null ? -1 : list.length - 1, n, "params");
+@@ -292,8 +308,9 @@ const runtime = decoder.js(
+     \\    if (p.type === "TSParameterProperty") {
+     \\      index = _TSParameterProperty(p, BINDING, d);
+     \\    } else {
+-    \\      const pattern = p.type === "Identifier" && p.name === "this"
++    \\      let pattern = p.type === "Identifier" && p.name === "this"
+     \\        ? _TSThisParameter(p, BINDING, d) : _node(p, BINDING, d + 1);
++    \\      if (p.recoveryModifiers !== undefined) pattern = _recoveryParameter(pattern, p.recoveryModifiers, p);
+     \\      index = _writeFormalParameter(pattern);
+     \\      const b = index * WORDS, from = pattern * WORDS;
+     \\      _u32[b + #PackedNode.span_start] = _u32[from + #PackedNode.span_start];
+@@ -301,7 +318,8 @@ const runtime = decoder.js(
+     \\    }
+     \\    _extras[start + k] = index;
+     \\  }
+-    \\  const restIndex = rest === null ? -1 : _BindingRestElement(rest, BINDING, d);
++    \\  let restIndex = rest === null ? -1 : _BindingRestElement(rest, BINDING, d);
++    \\  if (rest !== null && rest.recoveryModifiers !== undefined) restIndex = _recoveryParameter(restIndex, rest.recoveryModifiers, rest);
+     \\  const i = _writeFormalParameters(start, len, restIndex, kind), b = i * WORDS;
+     \\  _u32[b + #PackedNode.span_start] = 0;
+     \\  _u32[b + #PackedNode.span_end] = 0;

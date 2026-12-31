@@ -1,1 +1,0 @@
-new async x => x;

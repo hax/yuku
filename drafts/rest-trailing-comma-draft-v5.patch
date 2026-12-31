@@ -1,0 +1,226 @@
+diff --git a/src/parser/grammar.zig b/src/parser/grammar.zig
+index 6dc3bed..b049c0e 100644
+--- a/src/parser/grammar.zig
++++ b/src/parser/grammar.zig
+@@ -11,11 +11,22 @@ pub const Bracketed = struct {
+     elements: ast.IndexRange,
+     start: u32,
+     end: u32,
+-    has_trailing_comma: bool,
++    /// 0 = 旧 has_trailing_comma 为 false；1 = 旧标志为 true，但没有记录真实
++    /// 尾逗号位置；>1 = spread 后真实尾逗号的 end offset。
++    trailing_comma_end: u32 = 0,
+ 
+     pub fn span(self: Bracketed) ast.Span {
+         return .{ .start = self.start, .end = self.end };
+     }
++
++    pub fn hasTrailingComma(self: Bracketed) bool {
++        return self.trailing_comma_end != 0;
++    }
++
++    pub fn trailingCommaSpan(self: Bracketed) ?ast.Span {
++        if (self.trailing_comma_end <= 1) return null;
++        return .{ .start = self.trailing_comma_end - 1, .end = self.trailing_comma_end };
++    }
+ };
+ 
+ const Bracket = struct {
+@@ -72,7 +83,7 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
+     const elements = parser.list();
+     defer elements.deinit();
+     var end = start + 1;
+-    var has_trailing_comma = false;
++    var trailing_comma_end: u32 = 0;
+ 
+     while (!parser.at(bracket.close) and !parser.at(.eof)) {
+         if (kind == .array and parser.at(.comma)) {
+@@ -90,7 +101,17 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
+         end = parser.tree.span(element).end;
+ 
+         if (try parser.eat(.comma) orelse return null) {
+-            if (kind == .parenthesized) has_trailing_comma = is_spread or parser.at(.right_paren);
++            if (kind == .parenthesized) {
++                const at_close = parser.at(.right_paren);
++                if (!is_spread and !at_close) {
++                    trailing_comma_end = 0;
++                } else if (is_spread and at_close) {
++                    // eat 已越过逗号；prev_token_end 是它的末端。
++                    trailing_comma_end = parser.prev_token_end;
++                } else {
++                    trailing_comma_end = 1;
++                }
++            }
+         } else if (!parser.at(bracket.close) and !(kind == .parenthesized and is_spread)) {
+             try parser.reportExpected(bracket.separator_message, .{
+                 .help = bracket.separator_help,
+@@ -112,7 +133,7 @@ pub fn parseBracketed(parser: *Parser, comptime kind: BracketKind) Error!?Bracke
+         .elements = try elements.finish(),
+         .start = start,
+         .end = parser.prev_token_end,
+-        .has_trailing_comma = has_trailing_comma,
++        .trailing_comma_end = trailing_comma_end,
+     };
+ }
+ 
+diff --git a/src/parser/syntax/expressions.zig b/src/parser/syntax/expressions.zig
+index 35d0839..0796e8c 100644
+--- a/src/parser/syntax/expressions.zig
++++ b/src/parser/syntax/expressions.zig
+@@ -342,11 +342,22 @@ fn parseParenthesizedOrArrowFunction(
+         }
+     }
+ 
++    // 括号内的诊断也属于参数表；watermark 必须早于 parseBracketed。
++    // cover-init 诊断延迟到 parse 末尾，另记局部 pending 计数。
++    const diagnostics_before = parser.diagnostics.items.len;
++    const cover_init_names_before = parser.state.cover_init_names;
+     const cover = try grammar.parseBracketed(parser, .parenthesized) orelse return null;
+ 
+     // ts arrows all went through the tristate above, a stray `:` belongs to the outer context
+     if (isArrowNext(parser, precedence)) {
+-        return parenthesized.coverToArrowFunction(parser, cover, start, options);
++        return parenthesized.coverToArrowFunction(
++            parser,
++            cover,
++            start,
++            options,
++            diagnostics_before,
++            cover_init_names_before,
++        );
+     }
+     return parenthesized.coverToParenthesizedExpression(parser, cover);
+ }
+diff --git a/src/parser/syntax/functions.zig b/src/parser/syntax/functions.zig
+index f18f2b9..17877ad 100644
+--- a/src/parser/syntax/functions.zig
++++ b/src/parser/syntax/functions.zig
+@@ -155,6 +155,8 @@ pub fn parseFormalParameters(
+     const items = parser.list();
+     defer items.deinit();
+     var rest: ast.NodeIndex = .null;
++    const diagnostics_before = parser.diagnostics.items.len;
++    const cover_init_names_before = parser.state.cover_init_names;
+ 
+     while (!parser.at(.right_paren) and !parser.at(.eof)) {
+         const param_start = parser.current_token.span.start;
+@@ -170,22 +172,37 @@ pub fn parseFormalParameters(
+ 
+             if (parser.at(.comma) and rest != .null) {
+                 const is_trailing = parser.peekAhead().tag == .right_paren;
++                const comma_span = parser.current_token.span;
+                 // tsc allows `(...rest,)` in ambient contexts only
+                 const span: ast.Span = .{
+                     .start = parser.tree.span(rest).start,
+-                    .end = parser.current_token.span.end,
++                    .end = comma_span.end,
+                 };
+-                if (!is_trailing or !parser.ts_context.ambient) return parser.fail(
++                if (!is_trailing) return parser.fail(
+                     span,
+-                    if (is_trailing)
+-                        "A rest parameter cannot have a trailing comma"
+-                    else
+-                        "A rest parameter must be last in a parameter list",
+-                    .{ .help = if (is_trailing)
+-                        "Remove the trailing comma"
+-                    else
+-                        "Move the rest parameter to the end" },
++                    "A rest parameter must be last in a parameter list",
++                    .{ .help = "Move the rest parameter to the end" },
+                 );
++                if (!parser.ts_context.ambient) {
++                    const rest_argument = parser.tree.data(rest).binding_rest_element.argument;
++                    // 只在 rest 是直接 binding identifier、参数解析没有新增诊断
++                    // 且本段没有留下 cover-init pending 时恢复；解构、非法 target
++                    // 或前置错误保持父版 fail。
++                    if (parser.diagnostics.items.len == diagnostics_before and
++                        parser.state.cover_init_names == cover_init_names_before and
++                        parser.tree.data(rest_argument) == .binding_identifier)
++                    {
++                        try parser.report(
++                            comma_span,
++                            "A rest parameter cannot have a trailing comma",
++                            .{ .help = "Remove the trailing comma" },
++                        );
++                    } else return parser.fail(
++                        span,
++                        "A rest parameter cannot have a trailing comma",
++                        .{ .help = "Remove the trailing comma" },
++                    );
++                }
+             }
+         } else {
+             const param = try parseFormalParameter(
+diff --git a/src/parser/syntax/parenthesized.zig b/src/parser/syntax/parenthesized.zig
+index d8041b2..5d69012 100644
+--- a/src/parser/syntax/parenthesized.zig
++++ b/src/parser/syntax/parenthesized.zig
+@@ -32,7 +32,7 @@ pub fn coverToParenthesizedExpression(
+             span,
+         );
+     }
+-    if (cover.has_trailing_comma) {
++    if (cover.hasTrailingComma()) {
+         // `(...a,)` 的 spread 不是“缺逗号右侧”；与旧版一致，仍报这里的
+         // trailing-comma 诊断（无尾逗号的 spread 才走下面原有的 rest 诊断）。
+         for (elements) |element| {
+@@ -98,12 +98,15 @@ pub fn coverToArrowFunction(
+     cover: grammar.Bracketed,
+     arrow_start: u32,
+     options: ParseExpressionOptions,
++    diagnostics_before: usize,
++    cover_init_names_before: u32,
+ ) Error!?ast.NodeIndex {
+     const items = parser.list();
+     defer items.deinit();
+ 
+     var rest: ast.NodeIndex = .null;
+-    for (parser.tree.extra(cover.elements)) |element| {
++    const element_count = parser.tree.extra(cover.elements).len;
++    for (parser.tree.extra(cover.elements), 0..) |element, i| {
+         if (rest != .null) return parser.fail(
+             parser.tree.span(rest),
+             "A rest parameter must be last in a parameter list",
+@@ -115,13 +118,36 @@ pub fn coverToArrowFunction(
+             continue;
+         }
+ 
++        const spread_argument = parser.tree.data(element).spread_element.argument;
++        const direct_binding_identifier =
++            parser.tree.data(spread_argument) == .identifier_reference;
+         try grammar.expressionToPattern(parser, element, .binding);
+         rest = element;
+-        if (cover.has_trailing_comma) return parser.fail(
+-            parser.tree.span(element),
+-            "A rest parameter cannot have a trailing comma",
+-            .{ .help = "Remove the trailing comma" },
+-        );
++        if (cover.hasTrailingComma()) {
++            // 只有转换前就是直接的 identifier_reference，且整段 cover 参数
++            // 解析/转换没有新增诊断、也没有留下本段新增的 cover-init pending
++            // 时，才恢复尾逗号；避免把非法 target、前置非法 child 或延迟错误
++            // 变成树。解构等其它合法形状先保持父版 fail。
++            if (i + 1 == element_count and
++                direct_binding_identifier and
++                parser.diagnostics.items.len == diagnostics_before and
++                parser.state.cover_init_names == cover_init_names_before)
++            {
++                if (cover.trailingCommaSpan()) |comma| {
++                    try parser.report(
++                        comma,
++                        "A rest parameter cannot have a trailing comma",
++                        .{ .help = "Remove the trailing comma" },
++                    );
++                    continue;
++                }
++            }
++            return parser.fail(
++                parser.tree.span(element),
++                "A rest parameter cannot have a trailing comma",
++                .{ .help = "Remove the trailing comma" },
++            );
++        }
+     }
+ 
+     const params = try parser.tree.addNode(.{ .formal_parameters = .{

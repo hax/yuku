@@ -1,2 +1,0 @@
-const testVariable = async
-param => {}

@@ -1,3 +1,0 @@
-@dec
-// between
-class C {}

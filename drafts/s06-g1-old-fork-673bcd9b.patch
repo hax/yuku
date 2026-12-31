@@ -1,0 +1,2877 @@
+diff --git a/src/parser/syntax/expressions.zig b/src/parser/syntax/expressions.zig
+index cb6453fc9a9af73eb517168c770a9fda26b7f775..90e74f75f955f350c8a3090c5eb8a4ea47061cb6 100644
+--- a/src/parser/syntax/expressions.zig
++++ b/src/parser/syntax/expressions.zig
+@@ -261,13 +261,22 @@ fn parseParenthesizedOrArrowFunction(
+ 
+     if (parser.tree.isTs() and precedence <= Precedence.Assignment) {
+         switch (ts.classifyArrowHead(parser)) {
+-            .yes => return ts.parseArrow(
+-                parser,
+-                false,
+-                start,
+-                .{ .allow_in = options.allow_in },
+-                false,
+-            ),
++            .yes => {
++                // committed, so recovery diagnostics survive — but rewind and fall
++                // through to the expression reading when the head turns out not to
++                // be an arrow after all (e.g. `(readonly x)` with no `=>`)
++                const cp = parser.checkpoint();
++                if (try ts.parseArrow(
++                    parser,
++                    false,
++                    start,
++                    .{ .allow_in = options.allow_in },
++                    false,
++                )) |arrow| {
++                    return arrow;
++                }
++                parser.rewind(cp);
++            },
+             .maybe => if (try ts.tryParseArrow(parser, false, start, options)) |arrow| {
+                 return arrow;
+             },
+@@ -332,13 +341,26 @@ fn parseAsyncFunctionOrArrow(
+         // an async head can still be a call, so even a sure arrow is only tried
+         const arrow_head = ts.classifyArrowHead(parser);
+         if (precedence <= Precedence.Assignment and arrow_head != .no) {
+-            const arrow_options: ParseExpressionOptions = if (arrow_head == .yes)
+-                .{ .allow_in = options.allow_in }
+-            else
+-                options;
+-            if (try ts.tryParseArrow(parser, true, start, arrow_options)) |arrow| {
+-                try parser.reportIfEscapedKeyword(async_token);
+-                return arrow;
++            // a head opening with a parameter-property modifier can never be a call:
++            // parse committed so the modifier recovery diagnostics survive. Rewind on
++            // failure — the tokens are consumed and a bare parseCover here would read
++            // the wrong token — and let the call reading below report instead.
++            if (functions.headBeginsWithParameterPropertyModifier(parser)) {
++                const cp = parser.checkpoint();
++                if (try ts.parseArrow(parser, true, start, .{ .allow_in = options.allow_in }, false)) |arrow| {
++                    try parser.reportIfEscapedKeyword(async_token);
++                    return arrow;
++                }
++                parser.rewind(cp);
++            } else {
++                const arrow_options: ParseExpressionOptions = if (arrow_head == .yes)
++                    .{ .allow_in = options.allow_in }
++                else
++                    options;
++                if (try ts.tryParseArrow(parser, true, start, arrow_options)) |arrow| {
++                    try parser.reportIfEscapedKeyword(async_token);
++                    return arrow;
++                }
+             }
+         }
+ 
+diff --git a/src/parser/syntax/functions.zig b/src/parser/syntax/functions.zig
+index e28c81b281942be5c5bab945cffe1bc1e14aa347..799fbbccd8b23c641f70a0d5c80799d7c8097521 100644
+--- a/src/parser/syntax/functions.zig
++++ b/src/parser/syntax/functions.zig
+@@ -184,6 +184,17 @@ pub fn parseFormalParameters(
+     while (parser.current_token.tag != .right_paren and parser.current_token.tag != .eof) {
+         const param_start = parser.current_token.span.start;
+ 
++        // parameter-property modifiers on a rest parameter: consume them so the rest
++        // parameter still parses, then report against the whole parameter below
++        // (outside constructor implementations; tsc reports TS1317 + TS2369)
++        var rest_modifier_start: ?u32 = null;
++        if (is_ts and !allow_parameter_properties and
++            isParameterPropertyModifierStart(parser) and peekRestAfterModifiers(parser))
++        {
++            rest_modifier_start = parser.current_token.span.start;
++            _ = try parseParameterPropertyModifiers(parser) orelse return null;
++        }
++
+         const decorators: ast.IndexRange = if (is_ts and parser.current_token.tag == .at)
+             try decorator.parseDecorators(parser) orelse return null
+         else
+@@ -193,6 +204,17 @@ pub fn parseFormalParameters(
+             rest = try patterns.parseBindingRestElement(parser) orelse .null;
+             if (rest != .null) ts.applyDecoratorsToPattern(parser, rest, decorators);
+ 
++            if (rest_modifier_start) |modifier_start| {
++                if (rest != .null) {
++                    const span: ast.Span = .{
++                        .start = modifier_start,
++                        .end = parser.tree.span(rest).end,
++                    };
++                    try parser.report(span, "A parameter property cannot be declared using a rest parameter", .{});
++                    try parser.report(span, "A parameter property is only allowed in a constructor implementation", .{});
++                }
++            }
++
+             if (parser.current_token.tag == .comma and rest != .null) {
+                 const span: ast.Span = .{
+                     .start = parser.tree.span(rest).start,
+@@ -261,7 +283,12 @@ fn parseFormalParameter(
+ 
+     if (is_ts and parser.current_token.tag == .this) return parseThisParameter(parser);
+ 
+-    const modifiers = if (is_ts and allow_parameter_properties)
++    // Parameter-property modifiers are recognized in every TS parameter list. Outside
++    // constructor implementations they become a recoverable early error below (tsc
++    // reports TS2369 and keeps checking the parameter) instead of failing the whole
++    // parameter list; the modifier tokens themselves do not join the AST.
++    const modifier_start = parser.current_token.span.start;
++    const modifiers = if (is_ts and isParameterPropertyModifierStart(parser))
+         try parseParameterPropertyModifiers(parser) orelse return null
+     else
+         ParameterPropertyModifiers{};
+@@ -292,13 +319,23 @@ fn parseFormalParameter(
+     }
+ 
+     if (modifiers.present) {
+-        return try parser.tree.addNode(.{ .ts_parameter_property = .{
+-            .decorators = decorators,
+-            .parameter = pattern,
+-            .override = modifiers.override,
+-            .readonly = modifiers.readonly,
+-            .accessibility = modifiers.accessibility,
+-        } }, .{ .start = start, .end = parser.tree.span(pattern).end });
++        if (!allow_parameter_properties) {
++            // tsc checkParameter: TS2369 spans the whole parameter, anchored at the
++            // first modifier token (leading trivia excluded)
++            try parser.report(
++                .{ .start = modifier_start, .end = parser.tree.span(pattern).end },
++                "A parameter property is only allowed in a constructor implementation",
++                .{},
++            );
++        } else {
++            return try parser.tree.addNode(.{ .ts_parameter_property = .{
++                .decorators = decorators,
++                .parameter = pattern,
++                .override = modifiers.override,
++                .readonly = modifiers.readonly,
++                .accessibility = modifiers.accessibility,
++            } }, .{ .start = start, .end = parser.tree.span(pattern).end });
++        }
+     }
+ 
+     ts.applyDecoratorsToPattern(parser, pattern, decorators);
+@@ -374,14 +411,56 @@ fn parseThisParameter(parser: *Parser) Error!?ast.NodeIndex {
+ 
+ // `constructor(readonly)` names a parameter, not a modifier
+ fn isParameterPropertyModifierStart(parser: *Parser) bool {
+-    switch (parser.current_token.tag) {
+-        .public, .private, .protected, .readonly, .override => {},
+-        else => return false,
+-    }
++    if (!isParameterPropertyModifierTag(parser.current_token.tag)) return false;
+     const next = parser.peekAhead();
+     if (next.hasLineTerminatorBefore()) return false;
+-    return switch (next.tag) {
++    return canStartParameter(next.tag);
++}
++
++pub fn isParameterPropertyModifierTag(tag: anytype) bool {
++    return switch (tag) {
++        .public, .private, .protected, .readonly, .override => true,
++        else => false,
++    };
++}
++
++pub fn canStartParameter(tag: anytype) bool {
++    return switch (tag) {
+         .left_bracket, .left_brace, .spread => true,
+-        else => next.tag.isIdentifierLike(),
++        else => tag.isIdentifierLike(),
+     };
+ }
++
++/// Whether a rest parameter follows the modifier run starting at the current
++/// token (`private readonly ...rest`), peeking past the whole run so multi
++/// modifier rests are covered too.
++fn peekRestAfterModifiers(parser: *Parser) bool {
++    var peek = parser.beginPeek();
++    defer peek.end();
++    var token = peek.next();
++    while (isParameterPropertyModifierTag(token.tag)) {
++        const after = peek.next();
++        if (after.hasLineTerminatorBefore() or !canStartParameter(after.tag)) return false;
++        token = after;
++    }
++    return token.tag == .spread;
++}
++
++/// Whether `( <modifier> <name-or-pattern>` begins at the current token. Such a
++/// head can only be an arrow function, never a call, so callers may parse it
++/// committed and let recovery diagnostics survive. `as` after the modifier keeps
++/// the binary-expression reading (tsc does the same, citing #44466); `satisfies`
++/// only commits when a typed or optional parameter keeps it unambiguous.
++pub fn headBeginsWithParameterPropertyModifier(parser: *Parser) bool {
++    if (parser.current_token.tag != .left_paren) return false;
++    var peek = parser.beginPeek();
++    defer peek.end();
++    if (!isParameterPropertyModifierTag(peek.next().tag)) return false;
++    const after = peek.next();
++    if (after.hasLineTerminatorBefore()) return false;
++    if (after.tag == .satisfies) {
++        const third = peek.next();
++        return third.tag == .colon or third.tag == .question;
++    }
++    return after.tag != .as and canStartParameter(after.tag);
++}
+diff --git a/src/parser/syntax/ts/arrows.zig b/src/parser/syntax/ts/arrows.zig
+index 5133af48967ca429905b2faa891740cc6fd7eafe..74fa39fb59df5af2c5a2e9fab11e22aeb775ba66 100644
+--- a/src/parser/syntax/ts/arrows.zig
++++ b/src/parser/syntax/ts/arrows.zig
+@@ -30,7 +30,22 @@ pub fn classifyArrowHead(parser: *Parser) ArrowHead {
+         .this => return if (peek.next().tag == .colon) .yes else .no,
+         else => {
+             if (!second.tag.isIdentifierLike()) return .no;
+-            return switch (peek.next().tag) {
++            const after = peek.next();
++            // a parameter-property modifier followed by a parameter start commits the
++            // arrow head. `as` after a modifier keeps the binary-expression reading
++            // (tsc does the same, parser.ts cites #44466); `satisfies` only commits
++            // when a typed or optional parameter keeps it unambiguous.
++            if (functions.isParameterPropertyModifierTag(second.tag) and
++                !after.hasLineTerminatorBefore())
++            {
++                if (after.tag == .satisfies) {
++                    const third = peek.next();
++                    if (third.tag == .colon or third.tag == .question) return .yes;
++                } else if (after.tag != .as and functions.canStartParameter(after.tag)) {
++                    return .yes;
++                }
++            }
++            return switch (after.tag) {
+                 .colon => .yes,
+                 .question => switch (peek.next().tag) {
+                     .colon, .comma, .assign, .right_paren => .yes,
+diff --git a/src/parser/syntax/ts/types/core.zig b/src/parser/syntax/ts/types/core.zig
+index 8c84a3572c8f9788fe320f9c75c489ca2140f7d5..cb958be865674bb9321ccc03d9d66039a9288fb8 100644
+--- a/src/parser/syntax/ts/types/core.zig
++++ b/src/parser/syntax/ts/types/core.zig
+@@ -486,6 +486,16 @@ fn isStartOfFunctionOrConstructorType(parser: *Parser) Error!bool {
+ 
+     if (!first.tag.isIdentifierLike()) return false;
+ 
++    // a modifier run followed by a real parameter start is a function type (tsc's
++    // isUnambiguouslyStartOfFunctionType + skipParameterStart). `(readonly T[])`
++    // and `(readonly [A, B])` are parenthesized readonly array/tuple types — the
++    // parameter start must be followed by `:`, `?`, `,`, `=` or `) =>` to keep the
++    // function-type reading, so the real parse below gates on those.
++    if (functions.isParameterPropertyModifierTag(first.tag)) {
++        peek.end();
++        return isFunctionTypeAfterModifiers(parser);
++    }
++
+     return switch (peek.next().tag) {
+         .colon, .question, .comma, .assign => true,
+         .right_paren => (first.tag == .this or !first.tag.isUnconditionallyReserved()) and
+@@ -494,6 +504,36 @@ fn isStartOfFunctionOrConstructorType(parser: *Parser) Error!bool {
+     };
+ }
+ 
++fn isFunctionTypeAfterModifiers(parser: *Parser) Error!bool {
++    const cp = parser.checkpoint();
++    defer parser.rewind(cp);
++
++    try parser.advance() orelse return false;
++    while (functions.isParameterPropertyModifierTag(parser.current_token.tag)) {
++        const next = parser.peekAhead();
++        // a modifier is only a modifier when a parameter start follows on the same
++        // line; otherwise the word itself is the parameter's name (tsc's
++        // skipParameterStart), so let the pattern parse below take it
++        if (next.hasLineTerminatorBefore() or !functions.canStartParameter(next.tag)) break;
++        try parser.advance() orelse return false;
++    }
++
++    // modifier'd rest parameter: the real parameter parse reports it (tsc keeps the
++    // function-type reading here too)
++    if (parser.current_token.tag == .spread) return true;
++
++    _ = try patterns.parseBindingPattern(parser) orelse return false;
++
++    switch (parser.current_token.tag) {
++        .colon, .comma, .question, .assign => return true,
++        .right_paren => {
++            try parser.advance() orelse return false;
++            return parser.current_token.tag == .arrow;
++        },
++        else => return false,
++    }
++}
++
+ fn isFunctionTypeAfterPattern(parser: *Parser) Error!bool {
+     const cp = parser.checkpoint();
+     defer parser.rewind(cp);
+diff --git a/test/parser/misc/ts/parameter-modifier-outside-constructor.ts b/test/parser/misc/ts/parameter-modifier-outside-constructor.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..7f87330ce5db9839def15e447a9079391f827da1
+--- /dev/null
++++ b/test/parser/misc/ts/parameter-modifier-outside-constructor.ts
+@@ -0,0 +1,56 @@
++// Parameter-property modifiers outside constructor implementations are recoverable:
++// the parser consumes the modifiers, keeps the real parameter and function ASTs, and
++// reports a dedicated early error per parameter (tsc TS2369, anchored on the whole
++// parameter from the first modifier token). Constructor implementations keep the
++// parameter-property shorthand, and a modifier word that is not followed by a
++// parameter start stays a plain parameter name.
++function f1(private x: number) {}
++function f2(readonly x) {}
++function f3(private readonly x: number) {}
++function f4(override x: number) {}
++function f5(public x: number, protected y: string) {}
++function f6(readonly ...rest: number[]) {}
++const g = (private x: number) => x;
++const h = (readonly x) => x;
++const k = async (private x: number): Promise<number> => x;
++class C {
++  m(readonly x: number) {}
++  constructor(private y: string) {}
++  n(readonly z: number): void {}
++  static s(readonly w: number) {}
++}
++interface I {
++  m(readonly x: number);
++  new (readonly x: number): void;
++}
++declare class D {
++  c(readonly x: number);
++  m(readonly x: number);
++}
++const o = { m(private x: number) {} };
++type T = (private x: number) => void;
++type U = new (readonly x: number) => void;
++function f7(private {a}: {a: number}) {}
++function f8(private) {}
++function f9(private = 1) {}
++class E {
++  get p() {
++    return 1;
++  }
++}
++// Parenthesized readonly array/tuple types keep their type readings; only a
++// real parameter start followed by `:`/`?`/`,`/`=`/`) =>` reads as a function type.
++let only: (readonly string[])[] | undefined;
++function cartesian<T>(arrays: readonly (readonly T[])[], result: (readonly T[])[]) {
++  return arrays;
++}
++// `as` after a modifier keeps the binary-expression reading (tsc cites #44466);
++// a typed parameter named `as` still commits, in value and type positions.
++const q = (readonly as number);
++const q2 = (readonly as: number) => q;
++type U2 = (readonly as: number) => void;
++// async heads parse committed; a failed head recovers at the statement level.
++const e = async (readonly x);
++const afterAsync = 1;
++// multi modifier rest parameters report the rest and modifier errors together.
++function f10(public readonly ...rest: number[]) {}
+diff --git a/test/parser/misc/ts/snapshots/parameter-modifier-outside-constructor.snapshot.json b/test/parser/misc/ts/snapshots/parameter-modifier-outside-constructor.snapshot.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..bf286c9877f393f3b7841ffbbb84a09cee26b3ae
+--- /dev/null
++++ b/test/parser/misc/ts/snapshots/parameter-modifier-outside-constructor.snapshot.json
+@@ -0,0 +1,2271 @@
++{
++  "program": {
++    "type": "Program",
++    "start": 0,
++    "end": 2209,
++    "sourceType": "script",
++    "hashbang": null,
++    "body": [
++      {
++        "type": "FunctionDeclaration",
++        "start": 465,
++        "end": 498,
++        "id": {
++          "type": "Identifier",
++          "start": 474,
++          "end": 476,
++          "name": "f1",
++          "decorators": [],
++          "typeAnnotation": null,
++          "optional": false
++        },
++        "generator": false,
++        "async": false,
++        "params": [
++          {
++            "type": "Identifier",
++            "start": 485,
++            "end": 494,
++            "name": "x",
++            "decorators": [],
++            "typeAnnotation": {
++              "type": "TSTypeAnnotation",
++              "start": 486,
++              "end": 494,
++              "typeAnnotation": {
++                "type": "TSNumberKeyword",
++                "start": 488,
++                "end": 494
++              }
++            },
++            "optional": false
++          }
++        ],
++        "body": {
++          "type": "BlockStatement",
++          "start": 496,
++          "end": 498,
++          "body": []
++        },
++        "expression": false,
++        "typeParameters": null,
++        "returnType": null,
++        "declare": false
++      },
++      {
++        "type": "FunctionDeclaration",
++        "start": 499,
++        "end": 525,
++        "id": {
++          "type": "Identifier",
++          "start": 508,
++          "end": 510,
++          "name": "f2",
++          "decorators": [],
++          "typeAnnotation": null,
++          "optional": false
++        },
++        "generator": false,
++        "async": false,
++        "params": [
++          {
++            "type": "Identifier",
++            "start": 520,
++            "end": 521,
++            "name": "x",
++            "decorators": [],
++            "typeAnnotation": null,
++            "optional": false
++          }
++        ],
++        "body": {
++          "type": "BlockStatement",
++          "start": 523,
++          "end": 525,
++          "body": []
++        },
++        "expression": false,
++        "typeParameters": null,
++        "returnType": null,
++        "declare": false
++      },
++      {
++        "type": "FunctionDeclaration",
++        "start": 526,
++        "end": 568,
++        "id": {
++          "type": "Identifier",
++          "start": 535,
++          "end": 537,
++          "name": "f3",
++          "decorators": [],
++          "typeAnnotation": null,
++          "optional": false
++        },
++        "generator": false,
++        "async": false,
++        "params": [
++          {
++            "type": "Identifier",
++            "start": 555,
++            "end": 564,
++            "name": "x",
++            "decorators": [],
++            "typeAnnotation": {
++              "type": "TSTypeAnnotation",
++              "start": 556,
++              "end": 564,
++              "typeAnnotation": {
++                "type": "TSNumberKeyword",
++                "start": 558,
++                "end": 564
++              }
++            },
++            "optional": false
++          }
++        ],
++        "body": {
++          "type": "BlockStatement",
++          "start": 566,
++          "end": 568,
++          "body": []
++        },
++        "expression": false,
++        "typeParameters": null,
++        "returnType": null,
++        "declare": false
++      },
++      {
++        "type": "FunctionDeclaration",
++        "start": 569,
++        "end": 603,
++        "id": {
++          "type": "Identifier",
++          "start": 578,
++          "end": 580,
++          "name": "f4",
++          "decorators": [],
++          "typeAnnotation": null,
++          "optional": false
++        },
++        "generator": false,
++        "async": false,
++        "params": [
++          {
++            "type": "Identifier",
++            "start": 590,
++            "end": 599,
++            "name": "x",
++            "decorators": [],
++            "typeAnnotation": {
++              "type": "TSTypeAnnotation",
++              "start": 591,
++              "end": 599,
++              "typeAnnotation": {
++                "type": "TSNumberKeyword",
++                "start": 593,
++                "end": 599
++              }
++            },
++            "optional": false
++          }
++        ],
++        "body": {
++          "type": "BlockStatement",
++          "start": 601,
++          "end": 603,
++          "body": []
++        },
++        "expression": false,
++        "typeParameters": null,
++        "returnType": null,
++        "declare": false
++      },
++      {
++        "type": "FunctionDeclaration",
++        "start": 604,
++        "end": 657,
++        "id": {
++          "type": "Identifier",
++          "start": 613,
++          "end": 615,
++          "name": "f5",
++          "decorators": [],
++          "typeAnnotation": null,
++          "optional": false
++        },
++        "generator": false,
++        "async": false,
++        "params": [
++          {
++            "type": "Identifier",
++            "start": 623,
++            "end": 632,
++            "name": "x",
++            "decorators": [],
++            "typeAnnotation": {
++              "type": "TSTypeAnnotation",
++              "start": 624,
++              "end": 632,
++              "typeAnnotation": {
++                "type": "TSNumberKeyword",
++                "start": 626,
++                "end": 632
++              }
++            },
++            "optional": false
++          },
++          {
++            "type": "Identifier",
++            "start": 644,
++            "end": 653,
++            "name": "y",
++            "decorators": [],
++            "typeAnnotation": {
++              "type": "TSTypeAnnotation",
++              "start": 645,
++              "end": 653,
++              "typeAnnotation": {
++                "type": "TSStringKeyword",
++                "start": 647,
++                "end": 653
++              }
++            },
++            "optional": false
++          }
++        ],
++        "body": {
++          "type": "BlockStatement",
++          "start": 655,
++          "end": 657,
++          "body": []
++        },
++        "expression": false,
++        "typeParameters": null,
++        "returnType": null,
++        "declare": false
++      },
++      {
++        "type": "FunctionDeclaration",
++        "start": 658,
++        "end": 700,
++        "id": {
++          "type": "Identifier",
++          "start": 667,
++          "end": 669,
++          "name": "f6",
++          "decorators": [],
++          "typeAnnotation": null,
++          "optional": false
++        },
++        "generator": false,
++        "async": false,
++        "params": [
++          {
++            "type": "RestElement",
++            "start": 679,
++            "end": 696,
++            "argument": {
++              "type": "Identifier",
++              "start": 682,
++              "end": 686,
++              "name": "rest",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            },
++            "decorators": [],
++            "typeAnnotation": {
++              "type": "TSTypeAnnotation",
++              "start": 686,
++              "end": 696,
++              "typeAnnotation": {
++                "type": "TSArrayType",
++                "start": 688,
++                "end": 696,
++                "elementType": {
++                  "type": "TSNumberKeyword",
++                  "start": 688,
++                  "end": 694
++                }
++              }
++            },
++            "optional": false,
++            "value": null
++          }
++        ],
++        "body": {
++          "type": "BlockStatement",
++          "start": 698,
++          "end": 700,
++          "body": []
++        },
++        "expression": false,
++        "typeParameters": null,
++        "returnType": null,
++        "declare": false
++      },
++      {
++        "type": "VariableDeclaration",
++        "start": 701,
++        "end": 736,
++        "kind": "const",
++        "declarations": [
++          {
++            "type": "VariableDeclarator",
++            "start": 707,
++            "end": 735,
++            "id": {
++              "type": "Identifier",
++              "start": 707,
++              "end": 708,
++              "name": "g",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            },
++            "init": {
++              "type": "ArrowFunctionExpression",
++              "start": 711,
++              "end": 735,
++              "id": null,
++              "generator": false,
++              "async": false,
++              "params": [
++                {
++                  "type": "Identifier",
++                  "start": 720,
++                  "end": 729,
++                  "name": "x",
++                  "decorators": [],
++                  "typeAnnotation": {
++                    "type": "TSTypeAnnotation",
++                    "start": 721,
++                    "end": 729,
++                    "typeAnnotation": {
++                      "type": "TSNumberKeyword",
++                      "start": 723,
++                      "end": 729
++                    }
++                  },
++                  "optional": false
++                }
++              ],
++              "body": {
++                "type": "Identifier",
++                "start": 734,
++                "end": 735,
++                "name": "x",
++                "decorators": [],
++                "optional": false,
++                "typeAnnotation": null
++              },
++              "expression": true,
++              "typeParameters": null,
++              "returnType": null
++            },
++            "definite": false
++          }
++        ],
++        "declare": false
++      },
++      {
++        "type": "VariableDeclaration",
++        "start": 737,
++        "end": 765,
++        "kind": "const",
++        "declarations": [
++          {
++            "type": "VariableDeclarator",
++            "start": 743,
++            "end": 764,
++            "id": {
++              "type": "Identifier",
++              "start": 743,
++              "end": 744,
++              "name": "h",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            },
++            "init": {
++              "type": "ArrowFunctionExpression",
++              "start": 747,
++              "end": 764,
++              "id": null,
++              "generator": false,
++              "async": false,
++              "params": [
++                {
++                  "type": "Identifier",
++                  "start": 757,
++                  "end": 758,
++                  "name": "x",
++                  "decorators": [],
++                  "typeAnnotation": null,
++                  "optional": false
++                }
++              ],
++              "body": {
++                "type": "Identifier",
++                "start": 763,
++                "end": 764,
++                "name": "x",
++                "decorators": [],
++                "optional": false,
++                "typeAnnotation": null
++              },
++              "expression": true,
++              "typeParameters": null,
++              "returnType": null
++            },
++            "definite": false
++          }
++        ],
++        "declare": false
++      },
++      {
++        "type": "VariableDeclaration",
++        "start": 766,
++        "end": 824,
++        "kind": "const",
++        "declarations": [
++          {
++            "type": "VariableDeclarator",
++            "start": 772,
++            "end": 823,
++            "id": {
++              "type": "Identifier",
++              "start": 772,
++              "end": 773,
++              "name": "k",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            },
++            "init": {
++              "type": "ArrowFunctionExpression",
++              "start": 776,
++              "end": 823,
++              "id": null,
++              "generator": false,
++              "async": true,
++              "params": [
++                {
++                  "type": "Identifier",
++                  "start": 791,
++                  "end": 800,
++                  "name": "x",
++                  "decorators": [],
++                  "typeAnnotation": {
++                    "type": "TSTypeAnnotation",
++                    "start": 792,
++                    "end": 800,
++                    "typeAnnotation": {
++                      "type": "TSNumberKeyword",
++                      "start": 794,
++                      "end": 800
++                    }
++                  },
++                  "optional": false
++                }
++              ],
++              "body": {
++                "type": "Identifier",
++                "start": 822,
++                "end": 823,
++                "name": "x",
++                "decorators": [],
++                "optional": false,
++                "typeAnnotation": null
++              },
++              "expression": true,
++              "typeParameters": null,
++              "returnType": {
++                "type": "TSTypeAnnotation",
++                "start": 801,
++                "end": 818,
++                "typeAnnotation": {
++                  "type": "TSTypeReference",
++                  "start": 803,
++                  "end": 818,
++                  "typeName": {
++                    "type": "Identifier",
++                    "start": 803,
++                    "end": 810,
++                    "name": "Promise",
++                    "decorators": [],
++                    "optional": false,
++                    "typeAnnotation": null
++                  },
++                  "typeArguments": {
++                    "type": "TSTypeParameterInstantiation",
++                    "start": 810,
++                    "end": 818,
++                    "params": [
++                      {
++                        "type": "TSNumberKeyword",
++                        "start": 811,
++                        "end": 817
++                      }
++                    ]
++                  }
++                }
++              }
++            },
++            "definite": false
++          }
++        ],
++        "declare": false
++      },
++      {
++        "type": "ClassDeclaration",
++        "start": 825,
++        "end": 966,
++        "decorators": [],
++        "id": {
++          "type": "Identifier",
++          "start": 831,
++          "end": 832,
++          "name": "C",
++          "decorators": [],
++          "typeAnnotation": null,
++          "optional": false
++        },
++        "superClass": null,
++        "body": {
++          "type": "ClassBody",
++          "start": 833,
++          "end": 966,
++          "body": [
++            {
++              "type": "MethodDefinition",
++              "start": 837,
++              "end": 861,
++              "decorators": [],
++              "key": {
++                "type": "Identifier",
++                "start": 837,
++                "end": 838,
++                "name": "m",
++                "decorators": [],
++                "optional": false,
++                "typeAnnotation": null
++              },
++              "value": {
++                "type": "FunctionExpression",
++                "start": 838,
++                "end": 861,
++                "id": null,
++                "generator": false,
++                "async": false,
++                "params": [
++                  {
++                    "type": "Identifier",
++                    "start": 848,
++                    "end": 857,
++                    "name": "x",
++                    "decorators": [],
++                    "typeAnnotation": {
++                      "type": "TSTypeAnnotation",
++                      "start": 849,
++                      "end": 857,
++                      "typeAnnotation": {
++                        "type": "TSNumberKeyword",
++                        "start": 851,
++                        "end": 857
++                      }
++                    },
++                    "optional": false
++                  }
++                ],
++                "body": {
++                  "type": "BlockStatement",
++                  "start": 859,
++                  "end": 861,
++                  "body": []
++                },
++                "expression": false,
++                "typeParameters": null,
++                "returnType": null,
++                "declare": false
++              },
++              "kind": "method",
++              "computed": false,
++              "static": false,
++              "override": false,
++              "optional": false,
++              "accessibility": null
++            },
++            {
++              "type": "MethodDefinition",
++              "start": 864,
++              "end": 897,
++              "decorators": [],
++              "key": {
++                "type": "Identifier",
++                "start": 864,
++                "end": 875,
++                "name": "constructor",
++                "decorators": [],
++                "optional": false,
++                "typeAnnotation": null
++              },
++              "value": {
++                "type": "FunctionExpression",
++                "start": 875,
++                "end": 897,
++                "id": null,
++                "generator": false,
++                "async": false,
++                "params": [
++                  {
++                    "type": "TSParameterProperty",
++                    "start": 876,
++                    "end": 893,
++                    "decorators": [],
++                    "parameter": {
++                      "type": "Identifier",
++                      "start": 884,
++                      "end": 893,
++                      "name": "y",
++                      "decorators": [],
++                      "typeAnnotation": {
++                        "type": "TSTypeAnnotation",
++                        "start": 885,
++                        "end": 893,
++                        "typeAnnotation": {
++                          "type": "TSStringKeyword",
++                          "start": 887,
++                          "end": 893
++                        }
++                      },
++                      "optional": false
++                    },
++                    "override": false,
++                    "readonly": false,
++                    "accessibility": "private",
++                    "static": false
++                  }
++                ],
++                "body": {
++                  "type": "BlockStatement",
++                  "start": 895,
++                  "end": 897,
++                  "body": []
++                },
++                "expression": false,
++                "typeParameters": null,
++                "returnType": null,
++                "declare": false
++              },
++              "kind": "constructor",
++              "computed": false,
++              "static": false,
++              "override": false,
++              "optional": false,
++              "accessibility": null
++            },
++            {
++              "type": "MethodDefinition",
++              "start": 900,
++              "end": 930,
++              "decorators": [],
++              "key": {
++                "type": "Identifier",
++                "start": 900,
++                "end": 901,
++                "name": "n",
++                "decorators": [],
++                "optional": false,
++                "typeAnnotation": null
++              },
++              "value": {
++                "type": "FunctionExpression",
++                "start": 901,
++                "end": 930,
++                "id": null,
++                "generator": false,
++                "async": false,
++                "params": [
++                  {
++                    "type": "Identifier",
++                    "start": 911,
++                    "end": 920,
++                    "name": "z",
++                    "decorators": [],
++                    "typeAnnotation": {
++                      "type": "TSTypeAnnotation",
++                      "start": 912,
++                      "end": 920,
++                      "typeAnnotation": {
++                        "type": "TSNumberKeyword",
++                        "start": 914,
++                        "end": 920
++                      }
++                    },
++                    "optional": false
++                  }
++                ],
++                "body": {
++                  "type": "BlockStatement",
++                  "start": 928,
++                  "end": 930,
++                  "body": []
++                },
++                "expression": false,
++                "typeParameters": null,
++                "returnType": {
++                  "type": "TSTypeAnnotation",
++                  "start": 921,
++                  "end": 927,
++                  "typeAnnotation": {
++                    "type": "TSVoidKeyword",
++                    "start": 923,
++                    "end": 927
++                  }
++                },
++                "declare": false
++              },
++              "kind": "method",
++              "computed": false,
++              "static": false,
++              "override": false,
++              "optional": false,
++              "accessibility": null
++            },
++            {
++              "type": "MethodDefinition",
++              "start": 933,
++              "end": 964,
++              "decorators": [],
++              "key": {
++                "type": "Identifier",
++                "start": 940,
++                "end": 941,
++                "name": "s",
++                "decorators": [],
++                "optional": false,
++                "typeAnnotation": null
++              },
++              "value": {
++                "type": "FunctionExpression",
++                "start": 941,
++                "end": 964,
++                "id": null,
++                "generator": false,
++                "async": false,
++                "params": [
++                  {
++                    "type": "Identifier",
++                    "start": 951,
++                    "end": 960,
++                    "name": "w",
++                    "decorators": [],
++                    "typeAnnotation": {
++                      "type": "TSTypeAnnotation",
++                      "start": 952,
++                      "end": 960,
++                      "typeAnnotation": {
++                        "type": "TSNumberKeyword",
++                        "start": 954,
++                        "end": 960
++                      }
++                    },
++                    "optional": false
++                  }
++                ],
++                "body": {
++                  "type": "BlockStatement",
++                  "start": 962,
++                  "end": 964,
++                  "body": []
++                },
++                "expression": false,
++                "typeParameters": null,
++                "returnType": null,
++                "declare": false
++              },
++              "kind": "method",
++              "computed": false,
++              "static": true,
++              "override": false,
++              "optional": false,
++              "accessibility": null
++            }
++          ]
++        },
++        "typeParameters": null,
++        "superTypeArguments": null,
++        "implements": [],
++        "abstract": false,
++        "declare": false
++      },
++      {
++        "type": "TSInterfaceDeclaration",
++        "start": 967,
++        "end": 1041,
++        "id": {
++          "type": "Identifier",
++          "start": 977,
++          "end": 978,
++          "name": "I",
++          "decorators": [],
++          "typeAnnotation": null,
++          "optional": false
++        },
++        "typeParameters": null,
++        "extends": [],
++        "body": {
++          "type": "TSInterfaceBody",
++          "start": 979,
++          "end": 1041,
++          "body": [
++            {
++              "type": "TSMethodSignature",
++              "start": 983,
++              "end": 1005,
++              "key": {
++                "type": "Identifier",
++                "start": 983,
++                "end": 984,
++                "name": "m",
++                "decorators": [],
++                "optional": false,
++                "typeAnnotation": null
++              },
++              "computed": false,
++              "optional": false,
++              "kind": "method",
++              "typeParameters": null,
++              "params": [
++                {
++                  "type": "Identifier",
++                  "start": 994,
++                  "end": 1003,
++                  "name": "x",
++                  "decorators": [],
++                  "typeAnnotation": {
++                    "type": "TSTypeAnnotation",
++                    "start": 995,
++                    "end": 1003,
++                    "typeAnnotation": {
++                      "type": "TSNumberKeyword",
++                      "start": 997,
++                      "end": 1003
++                    }
++                  },
++                  "optional": false
++                }
++              ],
++              "returnType": null,
++              "accessibility": null,
++              "readonly": false,
++              "static": false
++            },
++            {
++              "type": "TSConstructSignatureDeclaration",
++              "start": 1008,
++              "end": 1039,
++              "typeParameters": null,
++              "params": [
++                {
++                  "type": "Identifier",
++                  "start": 1022,
++                  "end": 1031,
++                  "name": "x",
++                  "decorators": [],
++                  "typeAnnotation": {
++                    "type": "TSTypeAnnotation",
++                    "start": 1023,
++                    "end": 1031,
++                    "typeAnnotation": {
++                      "type": "TSNumberKeyword",
++                      "start": 1025,
++                      "end": 1031
++                    }
++                  },
++                  "optional": false
++                }
++              ],
++              "returnType": {
++                "type": "TSTypeAnnotation",
++                "start": 1032,
++                "end": 1038,
++                "typeAnnotation": {
++                  "type": "TSVoidKeyword",
++                  "start": 1034,
++                  "end": 1038
++                }
++              }
++            }
++          ]
++        },
++        "declare": false
++      },
++      {
++        "type": "ClassDeclaration",
++        "start": 1042,
++        "end": 1111,
++        "decorators": [],
++        "id": {
++          "type": "Identifier",
++          "start": 1056,
++          "end": 1057,
++          "name": "D",
++          "decorators": [],
++          "typeAnnotation": null,
++          "optional": false
++        },
++        "superClass": null,
++        "body": {
++          "type": "ClassBody",
++          "start": 1058,
++          "end": 1111,
++          "body": [
++            {
++              "type": "MethodDefinition",
++              "start": 1062,
++              "end": 1084,
++              "decorators": [],
++              "key": {
++                "type": "Identifier",
++                "start": 1062,
++                "end": 1063,
++                "name": "c",
++                "decorators": [],
++                "optional": false,
++                "typeAnnotation": null
++              },
++              "value": {
++                "type": "TSEmptyBodyFunctionExpression",
++                "start": 1063,
++                "end": 1084,
++                "id": null,
++                "generator": false,
++                "async": false,
++                "params": [
++                  {
++                    "type": "Identifier",
++                    "start": 1073,
++                    "end": 1082,
++                    "name": "x",
++                    "decorators": [],
++                    "typeAnnotation": {
++                      "type": "TSTypeAnnotation",
++                      "start": 1074,
++                      "end": 1082,
++                      "typeAnnotation": {
++                        "type": "TSNumberKeyword",
++                        "start": 1076,
++                        "end": 1082
++                      }
++                    },
++                    "optional": false
++                  }
++                ],
++                "body": null,
++                "expression": false,
++                "typeParameters": null,
++                "returnType": null,
++                "declare": false
++              },
++              "kind": "method",
++              "computed": false,
++              "static": false,
++              "override": false,
++              "optional": false,
++              "accessibility": null
++            },
++            {
++              "type": "MethodDefinition",
++              "start": 1087,
++              "end": 1109,
++              "decorators": [],
++              "key": {
++                "type": "Identifier",
++                "start": 1087,
++                "end": 1088,
++                "name": "m",
++                "decorators": [],
++                "optional": false,
++                "typeAnnotation": null
++              },
++              "value": {
++                "type": "TSEmptyBodyFunctionExpression",
++                "start": 1088,
++                "end": 1109,
++                "id": null,
++                "generator": false,
++                "async": false,
++                "params": [
++                  {
++                    "type": "Identifier",
++                    "start": 1098,
++                    "end": 1107,
++                    "name": "x",
++                    "decorators": [],
++                    "typeAnnotation": {
++                      "type": "TSTypeAnnotation",
++                      "start": 1099,
++                      "end": 1107,
++                      "typeAnnotation": {
++                        "type": "TSNumberKeyword",
++                        "start": 1101,
++                        "end": 1107
++                      }
++                    },
++                    "optional": false
++                  }
++                ],
++                "body": null,
++                "expression": false,
++                "typeParameters": null,
++                "returnType": null,
++                "declare": false
++              },
++              "kind": "method",
++              "computed": false,
++              "static": false,
++              "override": false,
++              "optional": false,
++              "accessibility": null
++            }
++          ]
++        },
++        "typeParameters": null,
++        "superTypeArguments": null,
++        "implements": [],
++        "abstract": false,
++        "declare": true
++      },
++      {
++        "type": "VariableDeclaration",
++        "start": 1112,
++        "end": 1150,
++        "kind": "const",
++        "declarations": [
++          {
++            "type": "VariableDeclarator",
++            "start": 1118,
++            "end": 1149,
++            "id": {
++              "type": "Identifier",
++              "start": 1118,
++              "end": 1119,
++              "name": "o",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            },
++            "init": {
++              "type": "ObjectExpression",
++              "start": 1122,
++              "end": 1149,
++              "properties": [
++                {
++                  "type": "Property",
++                  "start": 1124,
++                  "end": 1147,
++                  "key": {
++                    "type": "Identifier",
++                    "start": 1124,
++                    "end": 1125,
++                    "name": "m",
++                    "decorators": [],
++                    "optional": false,
++                    "typeAnnotation": null
++                  },
++                  "value": {
++                    "type": "FunctionExpression",
++                    "start": 1125,
++                    "end": 1147,
++                    "id": null,
++                    "generator": false,
++                    "async": false,
++                    "params": [
++                      {
++                        "type": "Identifier",
++                        "start": 1134,
++                        "end": 1143,
++                        "name": "x",
++                        "decorators": [],
++                        "typeAnnotation": {
++                          "type": "TSTypeAnnotation",
++                          "start": 1135,
++                          "end": 1143,
++                          "typeAnnotation": {
++                            "type": "TSNumberKeyword",
++                            "start": 1137,
++                            "end": 1143
++                          }
++                        },
++                        "optional": false
++                      }
++                    ],
++                    "body": {
++                      "type": "BlockStatement",
++                      "start": 1145,
++                      "end": 1147,
++                      "body": []
++                    },
++                    "expression": false,
++                    "typeParameters": null,
++                    "returnType": null,
++                    "declare": false
++                  },
++                  "kind": "init",
++                  "method": true,
++                  "shorthand": false,
++                  "computed": false,
++                  "optional": false
++                }
++              ]
++            },
++            "definite": false
++          }
++        ],
++        "declare": false
++      },
++      {
++        "type": "TSTypeAliasDeclaration",
++        "start": 1151,
++        "end": 1188,
++        "id": {
++          "type": "Identifier",
++          "start": 1156,
++          "end": 1157,
++          "name": "T",
++          "decorators": [],
++          "typeAnnotation": null,
++          "optional": false
++        },
++        "typeParameters": null,
++        "typeAnnotation": {
++          "type": "TSFunctionType",
++          "start": 1160,
++          "end": 1187,
++          "typeParameters": null,
++          "params": [
++            {
++              "type": "Identifier",
++              "start": 1169,
++              "end": 1178,
++              "name": "x",
++              "decorators": [],
++              "typeAnnotation": {
++                "type": "TSTypeAnnotation",
++                "start": 1170,
++                "end": 1178,
++                "typeAnnotation": {
++                  "type": "TSNumberKeyword",
++                  "start": 1172,
++                  "end": 1178
++                }
++              },
++              "optional": false
++            }
++          ],
++          "returnType": {
++            "type": "TSTypeAnnotation",
++            "start": 1180,
++            "end": 1187,
++            "typeAnnotation": {
++              "type": "TSVoidKeyword",
++              "start": 1183,
++              "end": 1187
++            }
++          }
++        },
++        "declare": false
++      },
++      {
++        "type": "TSTypeAliasDeclaration",
++        "start": 1189,
++        "end": 1231,
++        "id": {
++          "type": "Identifier",
++          "start": 1194,
++          "end": 1195,
++          "name": "U",
++          "decorators": [],
++          "typeAnnotation": null,
++          "optional": false
++        },
++        "typeParameters": null,
++        "typeAnnotation": {
++          "type": "TSConstructorType",
++          "start": 1198,
++          "end": 1230,
++          "abstract": false,
++          "typeParameters": null,
++          "params": [
++            {
++              "type": "Identifier",
++              "start": 1212,
++              "end": 1221,
++              "name": "x",
++              "decorators": [],
++              "typeAnnotation": {
++                "type": "TSTypeAnnotation",
++                "start": 1213,
++                "end": 1221,
++                "typeAnnotation": {
++                  "type": "TSNumberKeyword",
++                  "start": 1215,
++                  "end": 1221
++                }
++              },
++              "optional": false
++            }
++          ],
++          "returnType": {
++            "type": "TSTypeAnnotation",
++            "start": 1223,
++            "end": 1230,
++            "typeAnnotation": {
++              "type": "TSVoidKeyword",
++              "start": 1226,
++              "end": 1230
++            }
++          }
++        },
++        "declare": false
++      },
++      {
++        "type": "FunctionDeclaration",
++        "start": 1232,
++        "end": 1272,
++        "id": {
++          "type": "Identifier",
++          "start": 1241,
++          "end": 1243,
++          "name": "f7",
++          "decorators": [],
++          "typeAnnotation": null,
++          "optional": false
++        },
++        "generator": false,
++        "async": false,
++        "params": [
++          {
++            "type": "ObjectPattern",
++            "start": 1252,
++            "end": 1268,
++            "properties": [
++              {
++                "type": "Property",
++                "start": 1253,
++                "end": 1254,
++                "kind": "init",
++                "key": {
++                  "type": "Identifier",
++                  "start": 1253,
++                  "end": 1254,
++                  "name": "a",
++                  "decorators": [],
++                  "optional": false,
++                  "typeAnnotation": null
++                },
++                "value": {
++                  "type": "Identifier",
++                  "start": 1253,
++                  "end": 1254,
++                  "name": "a",
++                  "decorators": [],
++                  "typeAnnotation": null,
++                  "optional": false
++                },
++                "method": false,
++                "shorthand": true,
++                "computed": false,
++                "optional": false
++              }
++            ],
++            "decorators": [],
++            "optional": false,
++            "typeAnnotation": {
++              "type": "TSTypeAnnotation",
++              "start": 1255,
++              "end": 1268,
++              "typeAnnotation": {
++                "type": "TSTypeLiteral",
++                "start": 1257,
++                "end": 1268,
++                "members": [
++                  {
++                    "type": "TSPropertySignature",
++                    "start": 1258,
++                    "end": 1267,
++                    "key": {
++                      "type": "Identifier",
++                      "start": 1258,
++                      "end": 1259,
++                      "name": "a",
++                      "decorators": [],
++                      "optional": false,
++                      "typeAnnotation": null
++                    },
++                    "typeAnnotation": {
++                      "type": "TSTypeAnnotation",
++                      "start": 1259,
++                      "end": 1267,
++                      "typeAnnotation": {
++                        "type": "TSNumberKeyword",
++                        "start": 1261,
++                        "end": 1267
++                      }
++                    },
++                    "computed": false,
++                    "optional": false,
++                    "readonly": false,
++                    "accessibility": null,
++                    "static": false
++                  }
++                ]
++              }
++            }
++          }
++        ],
++        "body": {
++          "type": "BlockStatement",
++          "start": 1270,
++          "end": 1272,
++          "body": []
++        },
++        "expression": false,
++        "typeParameters": null,
++        "returnType": null,
++        "declare": false
++      },
++      {
++        "type": "FunctionDeclaration",
++        "start": 1273,
++        "end": 1296,
++        "id": {
++          "type": "Identifier",
++          "start": 1282,
++          "end": 1284,
++          "name": "f8",
++          "decorators": [],
++          "typeAnnotation": null,
++          "optional": false
++        },
++        "generator": false,
++        "async": false,
++        "params": [
++          {
++            "type": "Identifier",
++            "start": 1285,
++            "end": 1292,
++            "name": "private",
++            "decorators": [],
++            "typeAnnotation": null,
++            "optional": false
++          }
++        ],
++        "body": {
++          "type": "BlockStatement",
++          "start": 1294,
++          "end": 1296,
++          "body": []
++        },
++        "expression": false,
++        "typeParameters": null,
++        "returnType": null,
++        "declare": false
++      },
++      {
++        "type": "FunctionDeclaration",
++        "start": 1297,
++        "end": 1324,
++        "id": {
++          "type": "Identifier",
++          "start": 1306,
++          "end": 1308,
++          "name": "f9",
++          "decorators": [],
++          "typeAnnotation": null,
++          "optional": false
++        },
++        "generator": false,
++        "async": false,
++        "params": [
++          {
++            "type": "AssignmentPattern",
++            "start": 1309,
++            "end": 1320,
++            "left": {
++              "type": "Identifier",
++              "start": 1309,
++              "end": 1316,
++              "name": "private",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            },
++            "right": {
++              "type": "Literal",
++              "start": 1319,
++              "end": 1320,
++              "value": 1,
++              "raw": "1"
++            },
++            "decorators": [],
++            "typeAnnotation": null,
++            "optional": false
++          }
++        ],
++        "body": {
++          "type": "BlockStatement",
++          "start": 1322,
++          "end": 1324,
++          "body": []
++        },
++        "expression": false,
++        "typeParameters": null,
++        "returnType": null,
++        "declare": false
++      },
++      {
++        "type": "ClassDeclaration",
++        "start": 1325,
++        "end": 1366,
++        "decorators": [],
++        "id": {
++          "type": "Identifier",
++          "start": 1331,
++          "end": 1332,
++          "name": "E",
++          "decorators": [],
++          "typeAnnotation": null,
++          "optional": false
++        },
++        "superClass": null,
++        "body": {
++          "type": "ClassBody",
++          "start": 1333,
++          "end": 1366,
++          "body": [
++            {
++              "type": "MethodDefinition",
++              "start": 1337,
++              "end": 1364,
++              "decorators": [],
++              "key": {
++                "type": "Identifier",
++                "start": 1341,
++                "end": 1342,
++                "name": "p",
++                "decorators": [],
++                "optional": false,
++                "typeAnnotation": null
++              },
++              "value": {
++                "type": "FunctionExpression",
++                "start": 1342,
++                "end": 1364,
++                "id": null,
++                "generator": false,
++                "async": false,
++                "params": [],
++                "body": {
++                  "type": "BlockStatement",
++                  "start": 1345,
++                  "end": 1364,
++                  "body": [
++                    {
++                      "type": "ReturnStatement",
++                      "start": 1351,
++                      "end": 1360,
++                      "argument": {
++                        "type": "Literal",
++                        "start": 1358,
++                        "end": 1359,
++                        "value": 1,
++                        "raw": "1"
++                      }
++                    }
++                  ]
++                },
++                "expression": false,
++                "typeParameters": null,
++                "returnType": null,
++                "declare": false
++              },
++              "kind": "get",
++              "computed": false,
++              "static": false,
++              "override": false,
++              "optional": false,
++              "accessibility": null
++            }
++          ]
++        },
++        "typeParameters": null,
++        "superTypeArguments": null,
++        "implements": [],
++        "abstract": false,
++        "declare": false
++      },
++      {
++        "type": "VariableDeclaration",
++        "start": 1529,
++        "end": 1573,
++        "kind": "let",
++        "declarations": [
++          {
++            "type": "VariableDeclarator",
++            "start": 1533,
++            "end": 1572,
++            "id": {
++              "type": "Identifier",
++              "start": 1533,
++              "end": 1572,
++              "name": "only",
++              "decorators": [],
++              "typeAnnotation": {
++                "type": "TSTypeAnnotation",
++                "start": 1537,
++                "end": 1572,
++                "typeAnnotation": {
++                  "type": "TSUnionType",
++                  "start": 1539,
++                  "end": 1572,
++                  "types": [
++                    {
++                      "type": "TSArrayType",
++                      "start": 1539,
++                      "end": 1560,
++                      "elementType": {
++                        "type": "TSParenthesizedType",
++                        "start": 1539,
++                        "end": 1558,
++                        "typeAnnotation": {
++                          "type": "TSTypeOperator",
++                          "start": 1540,
++                          "end": 1557,
++                          "operator": "readonly",
++                          "typeAnnotation": {
++                            "type": "TSArrayType",
++                            "start": 1549,
++                            "end": 1557,
++                            "elementType": {
++                              "type": "TSStringKeyword",
++                              "start": 1549,
++                              "end": 1555
++                            }
++                          }
++                        }
++                      }
++                    },
++                    {
++                      "type": "TSUndefinedKeyword",
++                      "start": 1563,
++                      "end": 1572
++                    }
++                  ]
++                }
++              },
++              "optional": false
++            },
++            "init": null,
++            "definite": false
++          }
++        ],
++        "declare": false
++      },
++      {
++        "type": "FunctionDeclaration",
++        "start": 1574,
++        "end": 1677,
++        "id": {
++          "type": "Identifier",
++          "start": 1583,
++          "end": 1592,
++          "name": "cartesian",
++          "decorators": [],
++          "typeAnnotation": null,
++          "optional": false
++        },
++        "generator": false,
++        "async": false,
++        "params": [
++          {
++            "type": "Identifier",
++            "start": 1596,
++            "end": 1629,
++            "name": "arrays",
++            "decorators": [],
++            "typeAnnotation": {
++              "type": "TSTypeAnnotation",
++              "start": 1602,
++              "end": 1629,
++              "typeAnnotation": {
++                "type": "TSTypeOperator",
++                "start": 1604,
++                "end": 1629,
++                "operator": "readonly",
++                "typeAnnotation": {
++                  "type": "TSArrayType",
++                  "start": 1613,
++                  "end": 1629,
++                  "elementType": {
++                    "type": "TSParenthesizedType",
++                    "start": 1613,
++                    "end": 1627,
++                    "typeAnnotation": {
++                      "type": "TSTypeOperator",
++                      "start": 1614,
++                      "end": 1626,
++                      "operator": "readonly",
++                      "typeAnnotation": {
++                        "type": "TSArrayType",
++                        "start": 1623,
++                        "end": 1626,
++                        "elementType": {
++                          "type": "TSTypeReference",
++                          "start": 1623,
++                          "end": 1624,
++                          "typeName": {
++                            "type": "Identifier",
++                            "start": 1623,
++                            "end": 1624,
++                            "name": "T",
++                            "decorators": [],
++                            "optional": false,
++                            "typeAnnotation": null
++                          },
++                          "typeArguments": null
++                        }
++                      }
++                    }
++                  }
++                }
++              }
++            },
++            "optional": false
++          },
++          {
++            "type": "Identifier",
++            "start": 1631,
++            "end": 1655,
++            "name": "result",
++            "decorators": [],
++            "typeAnnotation": {
++              "type": "TSTypeAnnotation",
++              "start": 1637,
++              "end": 1655,
++              "typeAnnotation": {
++                "type": "TSArrayType",
++                "start": 1639,
++                "end": 1655,
++                "elementType": {
++                  "type": "TSParenthesizedType",
++                  "start": 1639,
++                  "end": 1653,
++                  "typeAnnotation": {
++                    "type": "TSTypeOperator",
++                    "start": 1640,
++                    "end": 1652,
++                    "operator": "readonly",
++                    "typeAnnotation": {
++                      "type": "TSArrayType",
++                      "start": 1649,
++                      "end": 1652,
++                      "elementType": {
++                        "type": "TSTypeReference",
++                        "start": 1649,
++                        "end": 1650,
++                        "typeName": {
++                          "type": "Identifier",
++                          "start": 1649,
++                          "end": 1650,
++                          "name": "T",
++                          "decorators": [],
++                          "optional": false,
++                          "typeAnnotation": null
++                        },
++                        "typeArguments": null
++                      }
++                    }
++                  }
++                }
++              }
++            },
++            "optional": false
++          }
++        ],
++        "body": {
++          "type": "BlockStatement",
++          "start": 1657,
++          "end": 1677,
++          "body": [
++            {
++              "type": "ReturnStatement",
++              "start": 1661,
++              "end": 1675,
++              "argument": {
++                "type": "Identifier",
++                "start": 1668,
++                "end": 1674,
++                "name": "arrays",
++                "decorators": [],
++                "optional": false,
++                "typeAnnotation": null
++              }
++            }
++          ]
++        },
++        "expression": false,
++        "typeParameters": {
++          "type": "TSTypeParameterDeclaration",
++          "start": 1592,
++          "end": 1595,
++          "params": [
++            {
++              "type": "TSTypeParameter",
++              "start": 1593,
++              "end": 1594,
++              "name": {
++                "type": "Identifier",
++                "start": 1593,
++                "end": 1594,
++                "name": "T",
++                "decorators": [],
++                "typeAnnotation": null,
++                "optional": false
++              },
++              "constraint": null,
++              "default": null,
++              "in": false,
++              "out": false,
++              "const": false
++            }
++          ]
++        },
++        "returnType": null,
++        "declare": false
++      },
++      {
++        "type": "VariableDeclaration",
++        "start": 1835,
++        "end": 1866,
++        "kind": "const",
++        "declarations": [
++          {
++            "type": "VariableDeclarator",
++            "start": 1841,
++            "end": 1865,
++            "id": {
++              "type": "Identifier",
++              "start": 1841,
++              "end": 1842,
++              "name": "q",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            },
++            "init": {
++              "type": "ParenthesizedExpression",
++              "start": 1845,
++              "end": 1865,
++              "expression": {
++                "type": "TSAsExpression",
++                "start": 1846,
++                "end": 1864,
++                "expression": {
++                  "type": "Identifier",
++                  "start": 1846,
++                  "end": 1854,
++                  "name": "readonly",
++                  "decorators": [],
++                  "optional": false,
++                  "typeAnnotation": null
++                },
++                "typeAnnotation": {
++                  "type": "TSNumberKeyword",
++                  "start": 1858,
++                  "end": 1864
++                }
++              }
++            },
++            "definite": false
++          }
++        ],
++        "declare": false
++      },
++      {
++        "type": "TSTypeAliasDeclaration",
++        "start": 1906,
++        "end": 1946,
++        "id": {
++          "type": "Identifier",
++          "start": 1911,
++          "end": 1913,
++          "name": "U2",
++          "decorators": [],
++          "typeAnnotation": null,
++          "optional": false
++        },
++        "typeParameters": null,
++        "typeAnnotation": {
++          "type": "TSFunctionType",
++          "start": 1916,
++          "end": 1945,
++          "typeParameters": null,
++          "params": [
++            {
++              "type": "Identifier",
++              "start": 1926,
++              "end": 1936,
++              "name": "as",
++              "decorators": [],
++              "typeAnnotation": {
++                "type": "TSTypeAnnotation",
++                "start": 1928,
++                "end": 1936,
++                "typeAnnotation": {
++                  "type": "TSNumberKeyword",
++                  "start": 1930,
++                  "end": 1936
++                }
++              },
++              "optional": false
++            }
++          ],
++          "returnType": {
++            "type": "TSTypeAnnotation",
++            "start": 1938,
++            "end": 1945,
++            "typeAnnotation": {
++              "type": "TSVoidKeyword",
++              "start": 1941,
++              "end": 1945
++            }
++          }
++        },
++        "declare": false
++      },
++      {
++        "type": "VariableDeclaration",
++        "start": 2056,
++        "end": 2077,
++        "kind": "const",
++        "declarations": [
++          {
++            "type": "VariableDeclarator",
++            "start": 2062,
++            "end": 2076,
++            "id": {
++              "type": "Identifier",
++              "start": 2062,
++              "end": 2072,
++              "name": "afterAsync",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            },
++            "init": {
++              "type": "Literal",
++              "start": 2075,
++              "end": 2076,
++              "value": 1,
++              "raw": "1"
++            },
++            "definite": false
++          }
++        ],
++        "declare": false
++      },
++      {
++        "type": "FunctionDeclaration",
++        "start": 2158,
++        "end": 2208,
++        "id": {
++          "type": "Identifier",
++          "start": 2167,
++          "end": 2170,
++          "name": "f10",
++          "decorators": [],
++          "typeAnnotation": null,
++          "optional": false
++        },
++        "generator": false,
++        "async": false,
++        "params": [
++          {
++            "type": "RestElement",
++            "start": 2187,
++            "end": 2204,
++            "argument": {
++              "type": "Identifier",
++              "start": 2190,
++              "end": 2194,
++              "name": "rest",
++              "decorators": [],
++              "typeAnnotation": null,
++              "optional": false
++            },
++            "decorators": [],
++            "typeAnnotation": {
++              "type": "TSTypeAnnotation",
++              "start": 2194,
++              "end": 2204,
++              "typeAnnotation": {
++                "type": "TSArrayType",
++                "start": 2196,
++                "end": 2204,
++                "elementType": {
++                  "type": "TSNumberKeyword",
++                  "start": 2196,
++                  "end": 2202
++                }
++              }
++            },
++            "optional": false,
++            "value": null
++          }
++        ],
++        "body": {
++          "type": "BlockStatement",
++          "start": 2206,
++          "end": 2208,
++          "body": []
++        },
++        "expression": false,
++        "typeParameters": null,
++        "returnType": null,
++        "declare": false
++      }
++    ]
++  },
++  "comments": [
++    {
++      "type": "Line",
++      "value": " Parameter-property modifiers outside constructor implementations are recoverable:",
++      "start": 0,
++      "end": 84
++    },
++    {
++      "type": "Line",
++      "value": " the parser consumes the modifiers, keeps the real parameter and function ASTs, and",
++      "start": 85,
++      "end": 170
++    },
++    {
++      "type": "Line",
++      "value": " reports a dedicated early error per parameter (tsc TS2369, anchored on the whole",
++      "start": 171,
++      "end": 254
++    },
++    {
++      "type": "Line",
++      "value": " parameter from the first modifier token). Constructor implementations keep the",
++      "start": 255,
++      "end": 336
++    },
++    {
++      "type": "Line",
++      "value": " parameter-property shorthand, and a modifier word that is not followed by a",
++      "start": 337,
++      "end": 415
++    },
++    {
++      "type": "Line",
++      "value": " parameter start stays a plain parameter name.",
++      "start": 416,
++      "end": 464
++    },
++    {
++      "type": "Line",
++      "value": " Parenthesized readonly array/tuple types keep their type readings; only a",
++      "start": 1367,
++      "end": 1443
++    },
++    {
++      "type": "Line",
++      "value": " real parameter start followed by `:`/`?`/`,`/`=`/`) =>` reads as a function type.",
++      "start": 1444,
++      "end": 1528
++    },
++    {
++      "type": "Line",
++      "value": " `as` after a modifier keeps the binary-expression reading (tsc cites #44466);",
++      "start": 1678,
++      "end": 1758
++    },
++    {
++      "type": "Line",
++      "value": " a typed parameter named `as` still commits, in value and type positions.",
++      "start": 1759,
++      "end": 1834
++    },
++    {
++      "type": "Line",
++      "value": " async heads parse committed; a failed head recovers at the statement level.",
++      "start": 1947,
++      "end": 2025
++    },
++    {
++      "type": "Line",
++      "value": " multi modifier rest parameters report the rest and modifier errors together.",
++      "start": 2078,
++      "end": 2157
++    }
++  ],
++  "diagnostics": [
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 477,
++      "end": 494,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 511,
++      "end": 521,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 538,
++      "end": 564,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 581,
++      "end": 599,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 616,
++      "end": 632,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 634,
++      "end": 653,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property cannot be declared using a rest parameter",
++      "path": null,
++      "start": 670,
++      "end": 696,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 670,
++      "end": 696,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 712,
++      "end": 729,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 748,
++      "end": 758,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 783,
++      "end": 800,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 839,
++      "end": 857,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 902,
++      "end": 920,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 942,
++      "end": 960,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 985,
++      "end": 1003,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 1013,
++      "end": 1031,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 1064,
++      "end": 1082,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 1089,
++      "end": 1107,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 1126,
++      "end": 1143,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 1161,
++      "end": 1178,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 1203,
++      "end": 1221,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property may not be declared using a binding pattern",
++      "path": null,
++      "start": 1252,
++      "end": 1255,
++      "labels": [],
++      "help": "Use an identifier, then destructure it in the constructor body"
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 1244,
++      "end": 1268,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Expected a type, but found ':'",
++      "path": null,
++      "start": 1890,
++      "end": 1891,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 1917,
++      "end": 1936,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "Expected ',' or ')' in the parenthesized expression, but found 'x'",
++      "path": null,
++      "start": 2052,
++      "end": 2053,
++      "labels": [],
++      "help": "Separate the expressions with ','"
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property cannot be declared using a rest parameter",
++      "path": null,
++      "start": 2171,
++      "end": 2204,
++      "labels": [],
++      "help": null
++    },
++    {
++      "severity": "error",
++      "message": "A parameter property is only allowed in a constructor implementation",
++      "path": null,
++      "start": 2171,
++      "end": 2204,
++      "labels": [],
++      "help": null
++    }
++  ]
++}
+\ No newline at end of file
+diff --git a/test/parser/results/js_fail.txt b/test/parser/results/js_fail.txt
+index 975979388c74e796cc25fa0986a609e56795e094..d8d68254eb42cdb2cf1093843e6a6c562bccd5b7 100644
+--- a/test/parser/results/js_fail.txt
++++ b/test/parser/results/js_fail.txt
+@@ -1,6 +1,6 @@
+ test/parser/suite/js/fail
+ =========================
+-Passed:       5267/5267 (100.00%)
++Passed:       5273/5273 (100.00%)
+ Failed:       0
+ 
+ ✓ test/parser/suite/js/fail/00128c2237478f9e.js
+@@ -1160,6 +1160,14 @@ error: Expected an expression, but found '='
+  2 | 
+    |
+ 
++✓ test/parser/suite/js/fail/05237f9355e6d8d2.module.js
++error: Expected an expression, but found '.'
++   |
++ 1 | class A extends module {}.x {}
++   |                          ^
++ 2 | 
++   |
++
+ ✓ test/parser/suite/js/fail/0528426d09d08433.js
+ error: A rest element cannot have an initializer
+    |
+@@ -5315,6 +5323,16 @@ error: A rest element must be last in a destructuring pattern
+    = help: Move the rest element to the end
+ 
+ 
++✓ test/parser/suite/js/fail/1b86ee50fdeeee33.js
++error: Expected an identifier, but found '%'
++   |
++ 1 | import %%A%% from "a";
++   |        ^
++ 2 | 
++   |
++   = help: Identifiers start with a letter, '_', or '$'
++
++
+ ✓ test/parser/suite/js/fail/1b87f4048bac9335.js
+ error: The left-hand side of an assignment expression must be a variable or a property access
+    |
+@@ -18422,6 +18440,16 @@ error: Expected an expression, but found ')'
+  3 | }
+    |
+ 
++✓ test/parser/suite/js/fail/601097fcbeb0f035.module.js
++error: Expected ',' or ')' in the parenthesized expression, but found '{'
++   |
++ 1 | class A extends (module {}) {}
++   |                         ^
++ 2 | class B extends f(module {}) {}
++   |
++   = help: Separate the expressions with ','
++
++
+ ✓ test/parser/suite/js/fail/6028f32e7201e10b.js
+ error: Classes may not have a static property named 'prototype'
+    |
+@@ -31102,6 +31130,16 @@ error: 'import' is a reserved word and cannot be used as an identifier
+  2 | 
+    |
+ 
++✓ test/parser/suite/js/fail/a48b4e02c9c3cbad.js
++error: Expected an identifier, but found '%'
++   |
++ 1 | import %%FILE%%;
++   |        ^
++ 2 | 
++   |
++   = help: Identifiers start with a letter, '_', or '$'
++
++
+ ✓ test/parser/suite/js/fail/a4a983d8d6e7e825.js
+ error: Numeric separators are only allowed between two digits
+    |
+@@ -36018,6 +36056,16 @@ error: 'yield' is a reserved word in generators and cannot be used as an identif
+  4 |   }
+    |
+ 
++✓ test/parser/suite/js/fail/be2cdea4916ed926.module.js
++error: Expected ';' after the statement, but found '{'
++   |
++ 1 | new module {};
++   |            ^
++ 2 | new new module {};
++   |
++   = help: Add ';' or a line break before it
++
++
+ ✓ test/parser/suite/js/fail/be4fadc2435600d5.js
+ error: The operand of an increment or decrement operator must be a variable or a property access
+    |
+@@ -38644,6 +38692,16 @@ error: A rest element must be last in a destructuring pattern
+    = help: Move the rest element to the end
+ 
+ 
++✓ test/parser/suite/js/fail/cdaedc9ae68e43f6.module.js
++error: Expected an identifier, but found '%'
++   |
++ 1 | import %%FILE%% with { type: "json" };
++   |        ^
++ 2 | import %%DEFAULT%% from "x" with { type: "json" };
++   |
++   = help: Identifiers start with a letter, '_', or '$'
++
++
+ ✓ test/parser/suite/js/fail/cdb458bf5ab1ff85.module.js
+ error: Expected ';' after the statement, but found 'null'
+    |
+diff --git a/test/parser/results/js_pass.txt b/test/parser/results/js_pass.txt
+index 6c27c626249baef8fe94ca87fbe0d7c10e180c7f..f2b727e20c4602c0fa159e59498340f01f55408f 100644
+--- a/test/parser/results/js_pass.txt
++++ b/test/parser/results/js_pass.txt
+@@ -1,6 +1,6 @@
+ test/parser/suite/js/pass
+ =========================
+-Passed:       38977/38977 (100.00%)
++Passed:       38987/38987 (100.00%)
+ Failed:       0
+ AST mismatch: 0/38779
+ 
+@@ -13571,6 +13571,7 @@ AST mismatch: 0/38779
+ ✓ test/parser/suite/js/pass/5899ab612dc0fc72.js
+ ✓ test/parser/suite/js/pass/5899ce4ad1f9b726.js
+ ✓ test/parser/suite/js/pass/589abaf95d9ba211.js
++✓ test/parser/suite/js/pass/589b486b360a0344.js
+ ✓ test/parser/suite/js/pass/589bbadf67a3d481.js
+ ✓ test/parser/suite/js/pass/589dc8ad3b9aa28f.js
+ ✓ test/parser/suite/js/pass/589e82db018e6e00.js
+@@ -16953,6 +16954,7 @@ AST mismatch: 0/38779
+ ✓ test/parser/suite/js/pass/6fea0c6cef1c4554.js
+ ✓ test/parser/suite/js/pass/6febb71cc0c1c334.js
+ ✓ test/parser/suite/js/pass/6fec9459f9ccd1aa.js
++✓ test/parser/suite/js/pass/6feff777b3cb39f3.js
+ ✓ test/parser/suite/js/pass/6ff1c9ebda75d625.js
+ ✓ test/parser/suite/js/pass/6ff355d0fc5d148a.js
+ ✓ test/parser/suite/js/pass/6ff3785764f76f08.js
+@@ -21235,6 +21237,7 @@ AST mismatch: 0/38779
+ ✓ test/parser/suite/js/pass/8cb9887c27953c22.js
+ ✓ test/parser/suite/js/pass/8cb9f4e28377c3ba.js
+ ✓ test/parser/suite/js/pass/8cbcc2dce69d034d.js
++✓ test/parser/suite/js/pass/8cbf492612a04f6c.module.js
+ ✓ test/parser/suite/js/pass/8cc10f9978dedbdb.js
+ ✓ test/parser/suite/js/pass/8cc2bcc78b0c0bd4.js
+ ✓ test/parser/suite/js/pass/8cc2f9629dce7b4e.js
+@@ -23447,6 +23450,7 @@ AST mismatch: 0/38779
+ ✓ test/parser/suite/js/pass/9b2f2de2e211f2b7.js
+ ✓ test/parser/suite/js/pass/9b2f7eb0766018a3.js
+ ✓ test/parser/suite/js/pass/9b3224899150b112.js
++✓ test/parser/suite/js/pass/9b349c9d467d8432.js
+ ✓ test/parser/suite/js/pass/9b36c74c5534301c.js
+ ✓ test/parser/suite/js/pass/9b393d643d861adf.js
+ ✓ test/parser/suite/js/pass/9b39eb483c3e8390.js
+@@ -24600,6 +24604,7 @@ AST mismatch: 0/38779
+ ✓ test/parser/suite/js/pass/a26f9725a7e7dcb3.js
+ ✓ test/parser/suite/js/pass/a2703114abc05b2e.js
+ ✓ test/parser/suite/js/pass/a27135b0c1197a9b.js
++✓ test/parser/suite/js/pass/a2720cc2e6358cc0.module.js
+ ✓ test/parser/suite/js/pass/a27231f33c99241e.js
+ ✓ test/parser/suite/js/pass/a2729141c023b940.js
+ ✓ test/parser/suite/js/pass/a272dcde015e86ec.js
+@@ -25709,6 +25714,7 @@ AST mismatch: 0/38779
+ ✓ test/parser/suite/js/pass/a99668c883a78991.js
+ ✓ test/parser/suite/js/pass/a99756486b400284.js
+ ✓ test/parser/suite/js/pass/a99a9b518a7cfd5f.js
++✓ test/parser/suite/js/pass/a99b383edf0539b7.js
+ ✓ test/parser/suite/js/pass/a99c3414f2e40977.js
+ ✓ test/parser/suite/js/pass/a9a11fa96f783197.js
+ ✓ test/parser/suite/js/pass/a9a6380fc791a1ae.js
+@@ -27180,6 +27186,7 @@ AST mismatch: 0/38779
+ ✓ test/parser/suite/js/pass/b3474904d2f4d7bf.js
+ ✓ test/parser/suite/js/pass/b34765b9525a2ee7.js
+ ✓ test/parser/suite/js/pass/b347888b49c827c0.js
++✓ test/parser/suite/js/pass/b349c9d467d8432f.module.js
+ ✓ test/parser/suite/js/pass/b34cb459384347ed.js
+ ✓ test/parser/suite/js/pass/b34e26ecd9481f0d.js
+ ✓ test/parser/suite/js/pass/b34f16abb9b092ff.js
+@@ -31709,6 +31716,7 @@ AST mismatch: 0/38779
+ ✓ test/parser/suite/js/pass/d072a8bf6375cfb6.js
+ ✓ test/parser/suite/js/pass/d073a183d3715b49.js
+ ✓ test/parser/suite/js/pass/d07437813e1ed2f0.js
++✓ test/parser/suite/js/pass/d07a5e9742f79c27.js
+ ✓ test/parser/suite/js/pass/d07d33560353ae77.js
+ ✓ test/parser/suite/js/pass/d0804b4856dbb6be.js
+ ✓ test/parser/suite/js/pass/d08139646491e6ba.js
+@@ -33535,6 +33543,7 @@ AST mismatch: 0/38779
+ ✓ test/parser/suite/js/pass/dc81b77a8111eea0.js
+ ✓ test/parser/suite/js/pass/dc85fa367ba0c663.js
+ ✓ test/parser/suite/js/pass/dc874f3b1595e556.js
++✓ test/parser/suite/js/pass/dc8a7c46e36bd785.module.js
+ ✓ test/parser/suite/js/pass/dc8bbc228715d618.js
+ ✓ test/parser/suite/js/pass/dc8bf528a8613eda.js
+ ✓ test/parser/suite/js/pass/dc8dd1327272c519.js
+@@ -37733,6 +37742,7 @@ AST mismatch: 0/38779
+ ✓ test/parser/suite/js/pass/f81f6d495ddcb66b.js
+ ✓ test/parser/suite/js/pass/f8241b7342d8fb5a.js
+ ✓ test/parser/suite/js/pass/f824751e755ec690.js
++✓ test/parser/suite/js/pass/f828a0b861ddcd7a.js
+ ✓ test/parser/suite/js/pass/f82941e4a638f0ff.js
+ ✓ test/parser/suite/js/pass/f82c0e3e810c9ed6.js
+ ✓ test/parser/suite/js/pass/f82c3fc3d81b9c7a.js
+diff --git a/test/parser/results/test_parser_misc_ts.txt b/test/parser/results/test_parser_misc_ts.txt
+index 966e89ab92fee7be9e577e575a63e1dbefa7c3c0..dc110dadce7e2d0339f4a13ba9cd9edd2d84d7d0 100644
+--- a/test/parser/results/test_parser_misc_ts.txt
++++ b/test/parser/results/test_parser_misc_ts.txt
+@@ -1,8 +1,8 @@
+ test/parser/misc/ts
+ ===================
+-Passed:       111/111 (100.00%)
++Passed:       112/112 (100.00%)
+ Failed:       0
+-AST mismatch: 0/111
++AST mismatch: 0/112
+ 
+ ✓ test/parser/misc/ts/abstract-constructor-body.ts
+ error: 'abstract' modifier cannot appear on a constructor declaration
+@@ -331,6 +331,15 @@ error: A namespace declaration requires a body
+ ✓ test/parser/misc/ts/new-expression-non-null-callee.ts
+ ✓ test/parser/misc/ts/optional-chain-call-fused-angle.ts
+ ✓ test/parser/misc/ts/optional-chain-instantiation-fused-angle.ts
++✓ test/parser/misc/ts/parameter-modifier-outside-constructor.ts
++error: A parameter property is only allowed in a constructor implementation
++   |
++ 6 | // parameter start stays a plain parameter name.
++ 7 | function f1(private x: number) {}
++   |             ^^^^^^^^^^^^^^^^^
++ 8 | function f2(readonly x) {}
++   |
++
+ ✓ test/parser/misc/ts/parameter-pattern-decorators.ts
+ ✓ test/parser/misc/ts/parameter-property-binding-pattern.ts
+ error: A parameter property may not be declared using a binding pattern
