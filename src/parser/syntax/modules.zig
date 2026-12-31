@@ -640,43 +640,51 @@ noinline fn parseExportDecoratedBothSides(
     is_default: bool,
     decorators: ast.IndexRange,
 ) Error!?ast.NodeIndex {
-    var decorator_or_modifiers = parser.list();
-    defer decorator_or_modifiers.deinit();
-    for (parser.tree.extra(decorators)) |decorator| try decorator_or_modifiers.append(decorator);
-    try decorator_or_modifiers.append(try parser.finish(start, .{ .export_marker = .{} }));
-    const after_export_start = decorator_or_modifiers.items().len;
-    if (!try class.parseDecoratorsInto(parser, decorator_or_modifiers, .empty)) return null;
+    var events: class.PrefixEvents = .empty;
+    defer events.deinit(parser.allocator());
+    for (parser.tree.extra(decorators)) |decorator| {
+        try events.append(parser.allocator(), .{ .decorator = decorator });
+    }
+    const marker_end = parser.prev_token_end;
+
+    var after_decorators = parser.list();
+    defer after_decorators.deinit();
+    if (!try class.parseDecoratorsInto(parser, after_decorators, .empty)) return null;
+    const after_items = after_decorators.items();
+    if (after_items.len == 0) return null;
     try parser.report(
-        parser.tree.span(decorator_or_modifiers.items()[after_export_start]),
+        parser.tree.span(after_items[0]),
         "Decorators may not appear after 'export' or 'export default' if they " ++
             "also appear before 'export'",
         .{ .help = "Keep the decorators on one side of 'export'" },
     );
+    try events.append(parser.allocator(), .{ .export_marker = .{
+        .start = start,
+        .end = marker_end,
+    } });
+    for (after_items) |decorator| {
+        try events.append(parser.allocator(), .{ .decorator = decorator });
+    }
 
-    if (!parser.at(.class) and !(parser.tree.isTs() and class.isClassModifiersNext(parser))) {
+    const has_header_modifiers = parser.tree.isTs() and class.isClassModifiersNext(parser);
+    if (!parser.at(.class) and !has_header_modifiers) {
         return parser.failExpected("Expected 'class' after the decorators", .{});
     }
+    if (has_header_modifiers) try class.collectClassHeaderModifierEvents(parser, &events);
 
-    if (parser.tree.isTs() and class.isClassModifiersNext(parser)) {
-        try class.precollectClassHeaderModifiers(parser, decorator_or_modifiers);
-    }
     const declaration = try class.parseClass(
         parser,
         .{ .is_default_export = is_default },
         null,
     ) orelse return null;
 
-    // The ordinary parse built the class with no prefix; attach the already
-    // ordered cold range only after that accepted owner exists. A failed class
-    // leaves the list unfinalized, exactly as the previous cold path did.
-    const prefix = try decorator_or_modifiers.finish();
-    var data = parser.tree.data(declaration);
-    data.class.decorator_or_modifiers = prefix;
-    parser.tree.setData(declaration, data);
-
-    if (!is_default) return try addExportNamedDeclaration(parser, start, declaration, .value);
-    return try parser.finishAt(start, declaration, .{
-        .export_default_declaration = .{ .declaration = declaration },
+    // The accepted class owner is the last row and has no parent yet. The
+    // common cold commit materializes the marker/modifiers before re-adding it;
+    // a failed class above leaves no new prefix leaf or extra range.
+    const committed = try class.commitRecoveredOwner(parser, declaration, &events) orelse return null;
+    if (!is_default) return try addExportNamedDeclaration(parser, start, committed, .value);
+    return try parser.finishAt(start, committed, .{
+        .export_default_declaration = .{ .declaration = committed },
     });
 }
 
