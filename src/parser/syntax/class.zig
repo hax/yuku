@@ -229,8 +229,7 @@ fn parseClassBody(parser: *Parser) Error!?ast.NodeIndex {
     return try parser.finish(start, .{ .class_body = .{ .body = try elements.finish() } });
 }
 
-fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
-    const is_ts = parser.tree.isTs();
+noinline fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
     // Keep decorators in their temporary list through the static-block check:
     // a decorated static block is rejected before any extra range is finished,
@@ -275,28 +274,43 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
 
     const prefix: ast.IndexRange = decorators;
     var modifiers: Modifiers = .{};
-    var key: ast.NodeIndex = .null;
-    var recovered = false;
-    var recovered_events: PrefixEvents = undefined;
-    defer if (recovered) recovered_events.deinit(parser.allocator());
     if (parseModifiers(parser, &modifiers)) |parsed_key| {
-        key = parsed_key;
+        return @call(.always_inline, parseClassElementAfterModifiers, .{
+            false,
+            parser,
+            start,
+            decorators_end,
+            prefix,
+            modifiers,
+            parsed_key,
+            {},
+        });
     } else |err| switch (err) {
-        error.MisorderedPrefix => {
-            const recovered_member = try recoverMisorderedMemberPrefix(
-                parser,
-                decorators_end,
-                decorators,
-                &modifiers,
-            ) orelse return null;
-            recovered_events = recovered_member.events;
-            key = recovered_member.key;
-            recovered = true;
-        },
+        error.MisorderedPrefix => return parseRecoveredClassElementAfterMisorder(
+            parser,
+            start,
+            decorators_end,
+            prefix,
+            &modifiers,
+        ),
         error.OutOfMemory => return error.OutOfMemory,
         error.NestedTooDeeply => return error.NestedTooDeeply,
     }
+}
 
+fn parseClassElementAfterModifiers(
+    comptime recovered: bool,
+    parser: *Parser,
+    start: u32,
+    decorators_end: u32,
+    prefix: ast.IndexRange,
+    modifiers_arg: Modifiers,
+    key_arg: ast.NodeIndex,
+    events: if (recovered) *PrefixEvents else void,
+) Error!?ast.NodeIndex {
+    var modifiers = modifiers_arg;
+    var key = key_arg;
+    const is_ts = parser.tree.isTs();
     // The real boundary before the key/star, captured before parsing a
     // computed, private or escaped key (its node span may start inside `[`).
     const prefix_end: u32 = if (key != .null)
@@ -308,7 +322,7 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
 
     if (key == .null and is_ts and parser.at(.left_bracket) and ts.isIndexSignatureStart(parser)) {
         const index_prefix = if (recovered)
-            try materializePrefix(parser, &recovered_events)
+            try materializePrefix(parser, events)
         else
             prefix;
         return parseIndexSignatureElement(
@@ -357,7 +371,7 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
             .{ .help = "Remove the '!'" },
         );
         const owner_prefix = if (recovered)
-            try materializePrefix(parser, &recovered_events)
+            try materializePrefix(parser, events)
         else
             prefix;
         return try parseMethodDefinition(parser, start, owner_prefix, key, computed, modifiers);
@@ -377,15 +391,40 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
         }
         if (!recovered) {
             try parser.reportExpected("Expected '(' to start the method parameters", .{});
-            if (try seedLatePrefixEvents(parser, decorators_end, prefix_end, prefix)) |events| {
-                recovered_events = events;
-                recovered = true;
-            } else {
-                try reportPrefixRecoveryUnavailable(parser);
-                return null;
-            }
+            return parseLateAsyncRecoveredClassElement(
+                parser,
+                start,
+                decorators_end,
+                prefix_end,
+                prefix,
+                modifiers,
+                key,
+                computed,
+            );
         }
     }
+    return parseClassElementPropertyTail(
+        recovered,
+        parser,
+        start,
+        prefix,
+        key,
+        computed,
+        modifiers,
+        events,
+    );
+}
+
+inline fn parseClassElementPropertyTail(
+    comptime recovered: bool,
+    parser: *Parser,
+    start: u32,
+    prefix: ast.IndexRange,
+    key: ast.NodeIndex,
+    computed: bool,
+    modifiers: Modifiers,
+    events: if (recovered) *PrefixEvents else void,
+) Error!?ast.NodeIndex {
     if (modifiers.kind == .constructor) return parser.fail(
         parser.tree.span(key),
         "Classes may not have a field named 'constructor'",
@@ -395,10 +434,64 @@ fn parseClassElement(parser: *Parser) Error!?ast.NodeIndex {
         return parser.failExpected("Expected '(' to start the accessor parameters", .{});
     }
     const owner_prefix = if (recovered)
-        try materializePrefix(parser, &recovered_events)
+        try materializePrefix(parser, events)
     else
         prefix;
     return try parsePropertyDefinition(parser, start, owner_prefix, key, computed, modifiers);
+}
+
+fn parseRecoveredClassElementAfterMisorder(
+    parser: *Parser,
+    start: u32,
+    decorators_end: u32,
+    prefix: ast.IndexRange,
+    modifiers: *Modifiers,
+) Error!?ast.NodeIndex {
+    const recovered_member = try recoverMisorderedMemberPrefix(
+        parser,
+        decorators_end,
+        prefix,
+        modifiers,
+    ) orelse return null;
+    var events = recovered_member.events;
+    defer events.deinit(parser.allocator());
+    return parseClassElementAfterModifiers(
+        true,
+        parser,
+        start,
+        decorators_end,
+        prefix,
+        modifiers.*,
+        recovered_member.key,
+        &events,
+    );
+}
+
+fn parseLateAsyncRecoveredClassElement(
+    parser: *Parser,
+    start: u32,
+    decorators_end: u32,
+    prefix_end: u32,
+    prefix: ast.IndexRange,
+    modifiers: Modifiers,
+    key: ast.NodeIndex,
+    computed: bool,
+) Error!?ast.NodeIndex {
+    var events = try seedLatePrefixEvents(parser, decorators_end, prefix_end, prefix) orelse {
+        try reportPrefixRecoveryUnavailable(parser);
+        return null;
+    };
+    defer events.deinit(parser.allocator());
+    return parseClassElementPropertyTail(
+        true,
+        parser,
+        start,
+        prefix,
+        key,
+        computed,
+        modifiers,
+        &events,
+    );
 }
 
 fn parseIndexSignatureElement(
