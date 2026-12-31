@@ -264,7 +264,7 @@ fn parseFormalParameter(
 
     if (try parser.eat(.assign) orelse return null) {
         const default_start = parser.prev_token_end;
-        const diagnostics_len = parser.diagnostics.items.len;
+        const diagnostics_len = parser.diagnosticCount();
         // 先让父版 parseAssignment 正常完成；只有它返回 null、没有消费 `=` 后的
         // 任何 token、留下恰好原有一条 expected 诊断时，才考虑已确认的箭头缺省。
         const default_value = blk: {
@@ -378,7 +378,7 @@ fn isConfirmedArrowMissingDefault(
     return kind == .arrow_formal_parameters and
         parser.prev_token_end == default_start and
         parser.at(.right_paren) and
-        parser.diagnostics.items.len == diagnostics_before + 1 and
+        parser.diagnosticCount() == diagnostics_before + 1 and
         patternHasTypeAnnotation(&parser.tree, pattern) and
         arrowFollowsRightParen(parser);
 }

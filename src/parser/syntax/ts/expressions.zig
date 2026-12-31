@@ -230,7 +230,7 @@ pub fn parseArrow(
     parser.await_head_conflict = await_head_conflict;
     defer parser.await_head_conflict = previous_conflict_sink;
 
-    const diagnostics_len = parser.diagnostics.items.len;
+    const diagnostics_len = parser.diagnosticCount();
     const saved_await = parser.context.await;
     const saved_await_operator = parser.context.await_operator;
     if (is_async) parser.context.await = true;
@@ -253,7 +253,7 @@ pub fn parseArrow(
     else
         .null;
     if (speculative and return_type != .null and
-        parser.diagnostics.items.len != diagnostics_len) return null;
+        parser.diagnosticCount() != diagnostics_len) return null;
 
     if (!parser.at(.arrow)) {
         return parser.failExpected("Expected '=>' after the arrow function parameters", .{});
@@ -303,7 +303,7 @@ pub fn tryParseArrow(
         const return_type = parser.tree.data(arrow).arrow_function_expression.return_type;
         if (options.allow_arrow_return_type or
             return_type == .null or
-            (parser.at(.colon) and parser.diagnostics.items.len == cp.diagnostics_len))
+            (parser.at(.colon) and parser.diagnosticCount() == cp.diagnostics_len))
         {
             return arrow;
         }

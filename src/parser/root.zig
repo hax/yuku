@@ -13,6 +13,7 @@ pub const codegen = @import("codegen/printer.zig");
 pub const dialect = @import("dialect.zig");
 
 test {
+    _ = @import("parser.zig");
     _ = ast;
     _ = lexical;
     _ = codegen;

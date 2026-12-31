@@ -1,0 +1,111 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 40,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 0,
+        "end": 17,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 6,
+            "end": 16,
+            "id": {
+              "type": "ArrayPattern",
+              "start": 6,
+              "end": 10,
+              "elements": [
+                {
+                  "type": "Identifier",
+                  "start": 7,
+                  "end": 9,
+                  "name": "#x",
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false
+                }
+              ],
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "init": {
+              "type": "Identifier",
+              "start": 13,
+              "end": 16,
+              "name": "arr",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 18,
+        "end": 39,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 24,
+            "end": 38,
+            "id": {
+              "type": "Identifier",
+              "start": 24,
+              "end": 28,
+              "name": "view",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "JSXElement",
+              "start": 31,
+              "end": 38,
+              "openingElement": {
+                "type": "JSXOpeningElement",
+                "start": 31,
+                "end": 38,
+                "name": {
+                  "type": "JSXIdentifier",
+                  "start": 32,
+                  "end": 35,
+                  "name": "div"
+                },
+                "attributes": [],
+                "selfClosing": true,
+                "typeArguments": null
+              },
+              "children": [],
+              "closingElement": null
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Private identifiers are not allowed outside class bodies",
+      "path": null,
+      "start": 7,
+      "end": 9,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

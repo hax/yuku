@@ -1,0 +1,430 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 173,
+    "sourceType": "script",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start": 0,
+        "end": 17,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 6,
+            "end": 16,
+            "id": {
+              "type": "ArrayPattern",
+              "start": 6,
+              "end": 10,
+              "elements": [
+                {
+                  "type": "Identifier",
+                  "start": 7,
+                  "end": 9,
+                  "name": "#x",
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false
+                }
+              ],
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "init": {
+              "type": "Identifier",
+              "start": 13,
+              "end": 16,
+              "name": "arr",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 18,
+        "end": 44,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 24,
+            "end": 43,
+            "id": {
+              "type": "ObjectPattern",
+              "start": 24,
+              "end": 37,
+              "properties": [
+                {
+                  "type": "Property",
+                  "start": 26,
+                  "end": 35,
+                  "kind": "init",
+                  "key": {
+                    "type": "Identifier",
+                    "start": 26,
+                    "end": 27,
+                    "name": "p",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "value": {
+                    "type": "AssignmentPattern",
+                    "start": 29,
+                    "end": 35,
+                    "left": {
+                      "type": "Identifier",
+                      "start": 29,
+                      "end": 31,
+                      "name": "#y",
+                      "decorators": [],
+                      "typeAnnotation": null,
+                      "optional": false
+                    },
+                    "right": {
+                      "type": "Literal",
+                      "start": 34,
+                      "end": 35,
+                      "value": 1,
+                      "raw": "1"
+                    },
+                    "decorators": [],
+                    "typeAnnotation": null,
+                    "optional": false
+                  },
+                  "method": false,
+                  "shorthand": false,
+                  "computed": false,
+                  "optional": false
+                }
+              ],
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "init": {
+              "type": "Identifier",
+              "start": 40,
+              "end": 43,
+              "name": "obj",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 45,
+        "end": 75,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 51,
+            "end": 74,
+            "id": {
+              "type": "ArrayPattern",
+              "start": 51,
+              "end": 68,
+              "elements": [
+                {
+                  "type": "AssignmentPattern",
+                  "start": 52,
+                  "end": 67,
+                  "left": {
+                    "type": "ArrayPattern",
+                    "start": 52,
+                    "end": 60,
+                    "elements": [
+                      {
+                        "type": "AssignmentPattern",
+                        "start": 53,
+                        "end": 59,
+                        "left": {
+                          "type": "Identifier",
+                          "start": 53,
+                          "end": 55,
+                          "name": "#z",
+                          "decorators": [],
+                          "typeAnnotation": null,
+                          "optional": false
+                        },
+                        "right": {
+                          "type": "Literal",
+                          "start": 58,
+                          "end": 59,
+                          "value": 1,
+                          "raw": "1"
+                        },
+                        "decorators": [],
+                        "typeAnnotation": null,
+                        "optional": false
+                      }
+                    ],
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "right": {
+                    "type": "Identifier",
+                    "start": 63,
+                    "end": 67,
+                    "name": "seed",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "decorators": [],
+                  "typeAnnotation": null,
+                  "optional": false
+                }
+              ],
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "init": {
+              "type": "Identifier",
+              "start": 71,
+              "end": 74,
+              "name": "arr",
+              "decorators": [],
+              "optional": false,
+              "typeAnnotation": null
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      },
+      {
+        "type": "ForOfStatement",
+        "start": 76,
+        "end": 107,
+        "left": {
+          "type": "VariableDeclaration",
+          "start": 81,
+          "end": 97,
+          "kind": "const",
+          "declarations": [
+            {
+              "type": "VariableDeclarator",
+              "start": 87,
+              "end": 97,
+              "id": {
+                "type": "ArrayPattern",
+                "start": 87,
+                "end": 97,
+                "elements": [
+                  {
+                    "type": "PrivateIdentifier",
+                    "start": 88,
+                    "end": 96,
+                    "name": "forHead"
+                  }
+                ],
+                "decorators": [],
+                "optional": false,
+                "typeAnnotation": null
+              },
+              "init": null,
+              "definite": false
+            }
+          ],
+          "declare": false
+        },
+        "right": {
+          "type": "Identifier",
+          "start": 101,
+          "end": 103,
+          "name": "xs",
+          "decorators": [],
+          "optional": false,
+          "typeAnnotation": null
+        },
+        "body": {
+          "type": "BlockStatement",
+          "start": 105,
+          "end": 107,
+          "body": []
+        },
+        "await": false
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start": 108,
+        "end": 155,
+        "id": {
+          "type": "Identifier",
+          "start": 126,
+          "end": 127,
+          "name": "N",
+          "decorators": [],
+          "typeAnnotation": null,
+          "optional": false
+        },
+        "kind": "namespace",
+        "declare": true,
+        "global": false,
+        "body": {
+          "type": "TSModuleBlock",
+          "start": 128,
+          "end": 155,
+          "body": [
+            {
+              "type": "VariableDeclaration",
+              "start": 130,
+              "end": 153,
+              "kind": "const",
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start": 136,
+                  "end": 152,
+                  "id": {
+                    "type": "ArrayPattern",
+                    "start": 136,
+                    "end": 146,
+                    "elements": [
+                      {
+                        "type": "PrivateIdentifier",
+                        "start": 137,
+                        "end": 145,
+                        "name": "ambient"
+                      }
+                    ],
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "init": {
+                    "type": "Identifier",
+                    "start": 149,
+                    "end": 152,
+                    "name": "arr",
+                    "decorators": [],
+                    "optional": false,
+                    "typeAnnotation": null
+                  },
+                  "definite": false
+                }
+              ],
+              "declare": false
+            }
+          ]
+        }
+      },
+      {
+        "type": "VariableDeclaration",
+        "start": 156,
+        "end": 172,
+        "kind": "const",
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start": 162,
+            "end": 171,
+            "id": {
+              "type": "Identifier",
+              "start": 162,
+              "end": 167,
+              "name": "after",
+              "decorators": [],
+              "typeAnnotation": null,
+              "optional": false
+            },
+            "init": {
+              "type": "Literal",
+              "start": 170,
+              "end": 171,
+              "value": 1,
+              "raw": "1"
+            },
+            "definite": false
+          }
+        ],
+        "declare": false
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Private identifiers are not allowed outside class bodies",
+      "path": null,
+      "start": 7,
+      "end": 9,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers are not allowed outside class bodies",
+      "path": null,
+      "start": 29,
+      "end": 31,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers are not allowed outside class bodies",
+      "path": null,
+      "start": 53,
+      "end": 55,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers are only allowed in class bodies and may only be used as part of a class member declaration, property access, or on the left-hand-side of an 'in' expression",
+      "path": null,
+      "start": 88,
+      "end": 96,
+      "labels": [],
+      "help": "Use it as 'this.#name' or '#name in obj'"
+    },
+    {
+      "severity": "error",
+      "message": "Binding patterns can only contain identifiers and nested patterns",
+      "path": null,
+      "start": 88,
+      "end": 96,
+      "labels": [],
+      "help": null
+    },
+    {
+      "severity": "error",
+      "message": "Private identifiers are only allowed in class bodies and may only be used as part of a class member declaration, property access, or on the left-hand-side of an 'in' expression",
+      "path": null,
+      "start": 137,
+      "end": 145,
+      "labels": [],
+      "help": "Use it as 'this.#name' or '#name in obj'"
+    },
+    {
+      "severity": "error",
+      "message": "Binding patterns can only contain identifiers and nested patterns",
+      "path": null,
+      "start": 137,
+      "end": 145,
+      "labels": [],
+      "help": null
+    }
+  ]
+}

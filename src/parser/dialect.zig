@@ -107,7 +107,7 @@ pub inline fn claim(comptime position: Position, inner: *core.Parser, args: anyt
         .decline => std.debug.assert(inner.current_token.span.start == token_start and
             inner.tree.nodes.len == nodes_len),
         .node => |node| std.debug.assert(@backingInt(node) >= nodes_len),
-        .failed => std.debug.assert(inner.diagnostics.items.len > 0),
+        .failed => std.debug.assert(inner.diagnosticCount() > 0),
         .end => std.debug.assert(position == .operator),
     }
     return result;
@@ -167,7 +167,14 @@ pub const Parser = struct {
     }
 
     pub fn report(p: *const Parser, span: ast.Span, message: []const u8) Allocator.Error!void {
-        try p.inner.diagnostics.append(p.inner.allocator(), .{ .message = message, .span = span });
+        if (comptime bound) {
+            try p.inner.diagnostics.append(p.inner.allocator(), .{ .message = message, .span = span });
+        } else {
+            p.inner.report(span, message, .{}) catch |err| switch (err) {
+                error.OutOfMemory => return error.OutOfMemory,
+                error.NestedTooDeeply => unreachable,
+            };
+        }
     }
 
     pub inline fn parseStatement(p: *const Parser) Error!?NodeIndex {

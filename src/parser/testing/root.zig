@@ -8,4 +8,5 @@ test {
     _ = @import("cases/comments.zig");
     _ = @import("cases/codegen.zig");
     _ = @import("cases/private_interface_keys.zig");
+    _ = @import("cases/private_destructuring_values.zig");
 }
