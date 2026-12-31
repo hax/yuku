@@ -33,6 +33,15 @@ pub const Options = struct {
     dialect: bool = false,
 };
 
+/// A lightweight, owner-local record of a recovered class-member prefix.
+/// Normal parses never create these records; AST nodes and extra-list storage
+/// are materialized solely when the owner actually needs prefix recovery.
+pub const PrefixEvent = union(enum) {
+    decorator: ast.NodeIndex,
+    modifier: Token,
+    export_marker: ast.Span,
+};
+
 pub const Context = packed struct {
     /// `[Yield]`
     yield: bool = false,

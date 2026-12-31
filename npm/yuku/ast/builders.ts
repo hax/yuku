@@ -198,7 +198,22 @@ export const b = Object.fromEntries(
     const build = (fields: object): object => {
       const node: Record<string, unknown> = { type, start: 0, end: 0 };
       for (const [key, value] of defaults) node[key] = Array.isArray(value) ? [] : value;
-      return Object.assign(node, fields);
+      Object.assign(node, fields);
+      if (!Object.prototype.hasOwnProperty.call(fields, "decoratorOrModifiers")) return node;
+      // An explicit recovery prefix is the single ordered source. Keep the
+      // recovered owner's legacy decorators name as a derived read view only.
+      delete node.decorators;
+      Object.defineProperty(node, "decorators", {
+        enumerable: true,
+        configurable: true,
+        get() {
+          const items = node.decoratorOrModifiers as { type?: string }[];
+          let n = 0;
+          while (n < items.length && items[n]?.type === "Decorator") n++;
+          return items.slice(0, n);
+        },
+      });
+      return node;
     };
     return [type, build];
   }),
