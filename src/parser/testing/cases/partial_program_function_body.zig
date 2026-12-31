@@ -14,6 +14,15 @@ fn expectFunctionType(tree: *const ast.Tree, index: usize, kind: ast.FunctionTyp
     return data.function;
 }
 
+fn expectExportedFunction(tree: *const ast.Tree, index: usize, kind: ast.FunctionType) !ast.Function {
+    const export_data = tree.data(programBody(tree)[index]);
+    try testing.expect(export_data == .export_named_declaration);
+    const declaration_data = tree.data(export_data.export_named_declaration.declaration);
+    try testing.expect(declaration_data == .function);
+    try testing.expectEqual(kind, declaration_data.function.type);
+    return declaration_data.function;
+}
+
 test "U1 clean direct program function at EOF gets its body back" {
     const Source = struct { source: []const u8, lang: ast.Lang = .ts };
     for ([_]Source{
@@ -110,19 +119,101 @@ test "U1 lexical error after a brace and excluded owners keep parent behavior" {
     try testing.expectEqual(@as(usize, 2), lexical.diagnostics.items.len);
     try testing.expectEqual(ast.NodeIndex.null, (try expectFunctionType(&lexical, 0, .ts_declare_function)).body);
 
-    var exported = try parser.parse(testing.allocator, "export function f() {", .{ .lang = .ts });
-    defer exported.deinit();
-    try testing.expectEqual(@as(usize, 1), exported.diagnostics.items.len);
-    const exported_data = exported.data(programBody(&exported)[0]);
-    try testing.expect(exported_data == .export_named_declaration);
-    const exported_declaration = exported.data(exported_data.export_named_declaration.declaration);
-    try testing.expect(exported_declaration == .function);
-    try testing.expectEqual(ast.FunctionType.ts_declare_function, exported_declaration.function.type);
-
     var async_fn = try parser.parse(testing.allocator, "async function f() {", .{ .lang = .ts });
     defer async_fn.deinit();
     try testing.expectEqual(@as(usize, 1), async_fn.diagnostics.items.len);
     try testing.expectEqual(ast.NodeIndex.null, (try expectFunctionType(&async_fn, 0, .ts_declare_function)).body);
+}
+
+test "U1 repairs literal top-level module named function exports" {
+    const Source = struct { source: []const u8, generator: bool = false };
+    for ([_]Source{
+        .{ .source = "export function f() {" },
+        .{ .source = "export function f() { const x = 1; return x;" },
+        .{ .source = "export function f<T>(x: T): T { return x;" },
+        .{ .source = "export function* f() { const x = 1;", .generator = true },
+        .{ .source = "export function f\\u006fo() { const x = 1;" },
+        .{ .source = "export function f(eval) { const x = 1;" },
+        .{ .source = "export function f() { const eval = 1;" },
+    }) |case| {
+        var tree = try parser.parse(testing.allocator, case.source, .{ .lang = .ts });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        try testing.expect(std.mem.indexOf(u8, tree.diagnostics.items[0].message, "Expected '}' to close") != null);
+        const function = try expectExportedFunction(&tree, 0, .function_declaration);
+        try testing.expect(function.body != .null);
+        try testing.expectEqual(case.generator, function.generator);
+    }
+}
+
+test "named export U1 rejects strict names, escapes and non-program owners" {
+    for ([_][]const u8{
+        "export function eval() {",
+        "export function arguments() {",
+        "export function yield() {",
+        "export function \\u0065val() {",
+    }) |source| {
+        var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 1), tree.diagnostics.items.len);
+        const function = try expectExportedFunction(&tree, 0, .ts_declare_function);
+        try testing.expectEqual(ast.NodeIndex.null, function.body);
+    }
+
+    for ([_][]const u8{
+        "expor\\u0074 function f() {",
+        "export functi\\u006fn f() {",
+        "export function () {",
+    }) |source| {
+        var tree = try parser.parse(testing.allocator, source, .{ .lang = .ts });
+        defer tree.deinit();
+        try testing.expectEqual(@as(usize, 2), tree.diagnostics.items.len);
+        const function = try expectExportedFunction(&tree, 0, .ts_declare_function);
+        try testing.expectEqual(ast.NodeIndex.null, function.body);
+    }
+
+    var script = try parser.parse(testing.allocator, "export function f() {", .{
+        .lang = .ts,
+        .source_type = .script,
+    });
+    defer script.deinit();
+    try testing.expectEqual(@as(usize, 2), script.diagnostics.items.len);
+    try testing.expectEqual(ast.NodeIndex.null, (try expectExportedFunction(&script, 0, .ts_declare_function)).body);
+
+    var async_fn = try parser.parse(testing.allocator, "export async function f() {", .{ .lang = .ts });
+    defer async_fn.deinit();
+    try testing.expectEqual(@as(usize, 1), async_fn.diagnostics.items.len);
+    try testing.expectEqual(ast.NodeIndex.null, (try expectExportedFunction(&async_fn, 0, .ts_declare_function)).body);
+
+    var default_fn = try parser.parse(testing.allocator, "export default function f() {", .{ .lang = .ts });
+    defer default_fn.deinit();
+    try testing.expectEqual(@as(usize, 1), default_fn.diagnostics.items.len);
+    const default_data = default_fn.data(programBody(&default_fn)[0]);
+    try testing.expect(default_data == .export_default_declaration);
+    const default_declaration = default_fn.data(default_data.export_default_declaration.declaration);
+    try testing.expect(default_declaration == .function);
+    try testing.expectEqual(ast.FunctionType.ts_declare_function, default_declaration.function.type);
+    try testing.expectEqual(ast.NodeIndex.null, default_declaration.function.body);
+
+    var declare_fn = try parser.parse(testing.allocator, "export declare function f(): void;", .{ .lang = .ts });
+    defer declare_fn.deinit();
+    try testing.expectEqual(@as(usize, 0), declare_fn.diagnostics.items.len);
+    try testing.expectEqual(ast.FunctionType.ts_declare_function, (try expectExportedFunction(&declare_fn, 0, .ts_declare_function)).type);
+
+    var nested = try parser.parse(testing.allocator, "if (true) export function f() {", .{ .lang = .ts });
+    defer nested.deinit();
+    try testing.expectEqual(@as(usize, 2), nested.diagnostics.items.len);
+    try testing.expect(nested.data(programBody(&nested)[0]) == .if_statement);
+
+    var namespace = try parser.parse(testing.allocator, "namespace N { export function f() {", .{ .lang = .ts });
+    defer namespace.deinit();
+    try testing.expectEqual(@as(usize, 2), namespace.diagnostics.items.len);
+    try testing.expectEqual(@as(usize, 0), programBody(&namespace).len);
+
+    var cover = try parser.parse(testing.allocator, "export function f() { ({ a = 1 });", .{ .lang = .ts });
+    defer cover.deinit();
+    try testing.expectEqual(@as(usize, 2), cover.diagnostics.items.len);
+    try testing.expectEqual(ast.NodeIndex.null, (try expectExportedFunction(&cover, 0, .ts_declare_function)).body);
 }
 
 test "U1 allocation failures return OutOfMemory" {

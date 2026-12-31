@@ -1,0 +1,91 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 35,
+    "sourceType": "module",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 0,
+        "end": 34,
+        "declaration": {
+          "type": "FunctionDeclaration",
+          "start": 7,
+          "end": 34,
+          "id": {
+            "type": "Identifier",
+            "start": 16,
+            "end": 17,
+            "name": "f",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "generator": false,
+          "async": false,
+          "params": [],
+          "body": {
+            "type": "BlockStatement",
+            "start": 20,
+            "end": 34,
+            "body": [
+              {
+                "type": "VariableDeclaration",
+                "start": 24,
+                "end": 34,
+                "kind": "let",
+                "declarations": [
+                  {
+                    "type": "VariableDeclarator",
+                    "start": 28,
+                    "end": 33,
+                    "id": {
+                      "type": "Identifier",
+                      "start": 28,
+                      "end": 29,
+                      "name": "x",
+                      "decorators": [],
+                      "typeAnnotation": null,
+                      "optional": false
+                    },
+                    "init": {
+                      "type": "Literal",
+                      "start": 32,
+                      "end": 33,
+                      "value": 1,
+                      "raw": "1"
+                    },
+                    "definite": false
+                  }
+                ],
+                "declare": false
+              }
+            ]
+          },
+          "expression": false,
+          "typeParameters": null,
+          "returnType": null,
+          "declare": false
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Expected '}' to close the function body, but found end of file",
+      "path": null,
+      "start": 35,
+      "end": 35,
+      "labels": [],
+      "help": "Check that every '{' in the function has a matching '}'"
+    }
+  ]
+}

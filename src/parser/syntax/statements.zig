@@ -52,16 +52,16 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
             variables.parseVariableDeclaration(parser, .{}, null),
         .function => if (body == .program) blk: {
             if (comptime dialect.bound) {
-                break :blk try functions.parseFunction(parser, .{ .eof_body_baseline = .{
+                break :blk try functions.parseFunction(parser, .{ .eof_body_baseline = .{ .direct = .{
                     .diagnostics_len = parser.diagnosticCount(),
                     .cover_init_names = parser.state.cover_init_names,
-                } }, null);
+                } } }, null);
             }
             const baseline_diagnostics = parser.diagnosticCount();
             const baseline_cover = parser.state.cover_init_names;
             const node = try functions.parseFunction(parser, .{}, null);
             if (node) |function_node| {
-                if (try recoverUnclosedProgramFunction(parser, function_node, baseline_diagnostics, baseline_cover)) |repaired| {
+                if (try functions.recoverUnclosedFunction(parser, function_node, baseline_diagnostics, baseline_cover)) |repaired| {
                     break :blk repaired;
                 }
             }
@@ -74,7 +74,7 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
         },
         .@"export" => checkImportExportPosition(
             parser,
-            try modules.parseExportDeclaration(parser),
+            try modules.parseExportDeclaration(parser, body == .program and parser.tree.isModule()),
             body,
         ),
         .@"if" => parseIfStatement(parser),
@@ -93,54 +93,6 @@ pub fn parseStatement(parser: *Parser, body: Parser.BodyKind) Error!?ast.NodeInd
         .semicolon => parser.leaf(.{ .empty_statement = .{} }),
         else => parseExpressionOrLabeledStatementOrDirective(parser),
     };
-}
-
-fn recoverUnclosedProgramFunction(
-    parser: *Parser,
-    node: ast.NodeIndex,
-    baseline_diagnostics: usize,
-    baseline_cover: u32,
-) Error!?ast.NodeIndex {
-    if (comptime !dialect.bound) {
-        if (parser.diagnosticCount() != baseline_diagnostics + 1) return null;
-        if (parser.state.cover_init_names != baseline_cover) return null;
-        if (!parser.at(.eof)) return null;
-        if (@backingInt(node) != parser.tree.nodes.len - 1) return null;
-
-        const data = parser.tree.data(node);
-        if (data != .function) return null;
-        const function = data.function;
-        if (function.type != .ts_declare_function or function.body != .null) return null;
-
-        // Rewind only shrinks the real diagnostics; stale origin tails remain
-        // until a report or this read trim. Never inspect without trimming.
-        parser.trimPrivateOrigins(parser.tree.diagnostics.items.len);
-        const entries = parser.diagnostics.items;
-        if (entries.len == 0) return null;
-        const event = switch (entries[entries.len - 1]) {
-            .function_body_eof => |event| event,
-            .private_origin => return null,
-        };
-        if (event.diagnostic_index != @as(u32, @intCast(baseline_diagnostics))) return null;
-        if (event.owner_node != node) return null;
-        if (event.body_end != parser.prev_token_end) return null;
-        if (event.body_start > event.body_end) return null;
-
-        const old_span = parser.tree.span(node);
-        parser.tree.nodes.shrinkRetainingCapacity(@intCast(@backingInt(node)));
-        const body_node = try parser.tree.addNode(
-            .{ .function_body = .{ .body = event.body } },
-            .{ .start = event.body_start, .end = event.body_end },
-        );
-        var declaration = function;
-        declaration.type = .function_declaration;
-        declaration.body = body_node;
-        return try parser.tree.addNode(
-            .{ .function = declaration },
-            .{ .start = old_span.start, .end = event.body_end },
-        );
-    }
-    return null;
 }
 
 pub fn parseSingleStatement(parser: *Parser) Error!?ast.NodeIndex {

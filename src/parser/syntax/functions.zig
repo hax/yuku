@@ -9,10 +9,17 @@ const expressions = @import("expressions.zig");
 const class = @import("class.zig");
 const ts = @import("ts/types.zig");
 const dialect = @import("../dialect.zig");
+const lexical = @import("../lexical.zig");
 
-const EofBodyBaseline = struct {
+const EofBodyBaselineData = struct {
     diagnostics_len: usize,
     cover_init_names: u32,
+};
+
+const EofBodyBaseline = union(enum) {
+    none,
+    direct: EofBodyBaselineData,
+    named_export: EofBodyBaselineData,
 };
 
 const ParseFunctionOptions = struct {
@@ -21,8 +28,8 @@ const ParseFunctionOptions = struct {
     is_declare: bool = false,
     // `export default function` may omit the name yet stays a declaration
     is_default_export: bool = false,
-    eof_body_baseline: if (dialect.bound) ?EofBodyBaseline else void =
-        if (dialect.bound) null else {},
+    eof_body_baseline: if (dialect.bound) EofBodyBaseline else void =
+        if (dialect.bound) .none else {},
 };
 
 pub fn parseFunction(
@@ -66,6 +73,17 @@ pub fn parseFunction(
         );
     }
 
+    const eof_body_baseline = if (comptime dialect.bound) blk: {
+        var baseline = options.eof_body_baseline;
+        switch (baseline) {
+            .named_export => if (!isValidNamedExportFunctionName(parser, id)) {
+                baseline = .none;
+            },
+            else => {},
+        }
+        break :blk baseline;
+    } else {};
+
     const is_ts = parser.tree.isTs();
     const type_parameters: ast.NodeIndex = if (is_ts) try ts.parseTypeParameters(parser) else .null;
     const params = try parseFormalParameters(parser, .formal_parameters, false) orelse return null;
@@ -91,7 +109,7 @@ pub fn parseFunction(
     const body: ast.NodeIndex = if (is_ambient_declaration)
         .null
     else if (comptime dialect.bound)
-        try parseFunctionBodyWithBaseline(parser, presence, options.eof_body_baseline) orelse .null
+        try parseFunctionBodyWithBaseline(parser, presence, eof_body_baseline) orelse .null
     else
         try parseFunctionBody(parser, presence) orelse .null;
 
@@ -124,14 +142,14 @@ pub const BodyPresence = enum { required, optional };
 
 // `.null` when an optional body is absent
 pub inline fn parseFunctionBody(parser: *Parser, presence: BodyPresence) Error!?ast.NodeIndex {
-    if (comptime dialect.bound) return parseFunctionBodyWithBaseline(parser, presence, null);
+    if (comptime dialect.bound) return parseFunctionBodyWithBaseline(parser, presence, .none);
     return parseFunctionBodyWithBaseline(parser, presence, {});
 }
 
 inline fn parseFunctionBodyWithBaseline(
     parser: *Parser,
     presence: BodyPresence,
-    eof_body_baseline: if (dialect.bound) ?EofBodyBaseline else void,
+    eof_body_baseline: if (dialect.bound) EofBodyBaseline else void,
 ) Error!?ast.NodeIndex {
     if (comptime dialect.has(.function_body)) {
         if (try parseDialectFunctionBody(parser)) |body| return body;
@@ -142,7 +160,7 @@ inline fn parseFunctionBodyWithBaseline(
 
 fn parseBlockFunctionBody(
     parser: *Parser,
-    eof_body_baseline: if (dialect.bound) ?EofBodyBaseline else void,
+    eof_body_baseline: if (dialect.bound) EofBodyBaseline else void,
 ) Error!?ast.NodeIndex {
     const start = parser.current_token.span.start;
     if (!try parser.expect(.left_brace, "Expected '{' to start the function body", null)) {
@@ -163,7 +181,10 @@ fn parseBlockFunctionBody(
     if (!closed) {
         if (comptime dialect.bound) {
             if (!at_eof) return null;
-            const baseline = eof_body_baseline orelse return null;
+            const baseline = switch (eof_body_baseline) {
+                .none => return null,
+                .direct, .named_export => |data| data,
+            };
             if (parser.diagnosticCount() != baseline.diagnostics_len + 1 or
                 parser.state.cover_init_names != baseline.cover_init_names) return null;
         } else {
@@ -179,6 +200,77 @@ fn parseBlockFunctionBody(
         }
     }
     return try parser.finish(start, .{ .function_body = .{ .body = body } });
+}
+
+fn isValidNamedExportFunctionName(parser: *Parser, id: ast.NodeIndex) bool {
+    if (id == .null) return false;
+    const data = parser.tree.data(id);
+    if (data != .binding_identifier) return false;
+    const name = parser.tree.string(data.binding_identifier.name);
+    return lexical.isValidIdentifier(name) and !lexical.isEvalOrArguments(name);
+}
+
+pub fn recoverUnclosedFunction(
+    parser: *Parser,
+    node: ast.NodeIndex,
+    baseline_diagnostics: usize,
+    baseline_cover: u32,
+) Error!?ast.NodeIndex {
+    if (comptime !dialect.bound) {
+        if (parser.diagnosticCount() != baseline_diagnostics + 1) return null;
+        if (parser.state.cover_init_names != baseline_cover) return null;
+        if (!parser.at(.eof)) return null;
+        if (@backingInt(node) != parser.tree.nodes.len - 1) return null;
+
+        const data = parser.tree.data(node);
+        if (data != .function) return null;
+        const function = data.function;
+        if (function.type != .ts_declare_function or function.body != .null) return null;
+
+        // Rewind only shrinks the real diagnostics; stale origin tails remain
+        // until a report or this read trim. Never inspect without trimming.
+        parser.trimPrivateOrigins(parser.tree.diagnostics.items.len);
+        const entries = parser.diagnostics.items;
+        if (entries.len == 0) return null;
+        const event = switch (entries[entries.len - 1]) {
+            .function_body_eof => |event| event,
+            .private_origin => return null,
+        };
+        if (event.diagnostic_index != @as(u32, @intCast(baseline_diagnostics))) return null;
+        if (event.owner_node != node) return null;
+        if (event.body_end != parser.prev_token_end) return null;
+        if (event.body_start > event.body_end) return null;
+
+        const old_span = parser.tree.span(node);
+        parser.tree.nodes.shrinkRetainingCapacity(@intCast(@backingInt(node)));
+        const body_node = try parser.tree.addNode(
+            .{ .function_body = .{ .body = event.body } },
+            .{ .start = event.body_start, .end = event.body_end },
+        );
+        var declaration = function;
+        declaration.type = .function_declaration;
+        declaration.body = body_node;
+        return try parser.tree.addNode(
+            .{ .function = declaration },
+            .{ .start = old_span.start, .end = event.body_end },
+        );
+    }
+    return null;
+}
+
+pub fn recoverUnclosedExportedFunction(
+    parser: *Parser,
+    node: ast.NodeIndex,
+    baseline_diagnostics: usize,
+    baseline_cover: u32,
+) Error!?ast.NodeIndex {
+    if (comptime !dialect.bound) {
+        const data = parser.tree.data(node);
+        if (data != .function or data.function.async) return null;
+        if (!isValidNamedExportFunctionName(parser, data.function.id)) return null;
+        return recoverUnclosedFunction(parser, node, baseline_diagnostics, baseline_cover);
+    }
+    return null;
 }
 
 pub fn parseFormalParameters(

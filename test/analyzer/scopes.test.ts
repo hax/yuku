@@ -314,3 +314,86 @@ describe("regexp heritage recovery", () => {
     }
   });
 });
+
+describe("unclosed exported function U1", () => {
+  test("restores the real function and its export record before semantic analysis", () => {
+    const source = `export function f() {
+  const y = 1;
+  return y;`;
+    const file = parse(source, { path: "input.ts", analyze: true, semanticErrors: true });
+    expect(file.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      "Expected '}' to close the function body, but found end of file",
+    ]);
+    expect(file.program.body.map((node) => node.type)).toEqual(["ExportNamedDeclaration"]);
+    const exportStatement = file.program.body[0] as any;
+    const fn = exportStatement.declaration;
+    expect(fn.type).toBe("FunctionDeclaration");
+    expect(fn.body.type).toBe("BlockStatement");
+    expect(fn.body.body.map((node: any) => node.type)).toEqual(["VariableDeclaration", "ReturnStatement"]);
+    expect(fn.id.name).toBe("f");
+
+    const exportRecord = file.exports[0]!;
+    const fBinding = file.bindings.find((binding) => binding.name === "f")!;
+    const yBinding = file.bindings.find((binding) => binding.name === "y")!;
+    expect(exportRecord.kind).toBe("named");
+    expect(exportRecord.name).toBe("f");
+    expect(exportRecord.local).toBe(fBinding);
+    expect(file.bindingOf(fn.id)).toBe(fBinding);
+    expect(fBinding.declarations).toContain(fn.id);
+    expect(file.resolveExport("f")?.binding).toBe(fBinding);
+    expect(file.bindings.map((binding) => binding.name)).toEqual(["f", "y"]);
+    expect(yBinding.scope.kind).toBe("functionBody");
+    expect(yBinding.references).toHaveLength(1);
+    expect(yBinding.references[0]!.binding).toBe(yBinding);
+    expect(file.references.map((reference) => [reference.name, reference.binding?.name])).toEqual([["y", "y"]]);
+
+    const printed = print(file).code;
+    expect(printed).toBe(`${source}\n}`);
+    expect(print(structuredClone(file.program)).code).toBe(printed);
+    const reparsed = parse(printed, { path: "input.ts", analyze: true, semanticErrors: true });
+    expect(reparsed.diagnostics).toEqual([]);
+    expect(reparsed.program.body[0]!.type).toBe("ExportNamedDeclaration");
+    file.reanalyze();
+    expect(file.exports[0]!.local).toBe(file.bindings.find((binding) => binding.name === "f")!);
+    expect(file.references.map((reference) => [reference.name, reference.binding?.name])).toEqual([["y", "y"]]);
+  });
+
+  test("keeps independent strict-name diagnostics visible, matching only-added-brace input", () => {
+    for (const [unclosedSource, closedSource] of [
+      [`export function f(eval) {
+  const y = 1;
+  return y;`, `export function f(eval) {
+  const y = 1;
+  return y;
+}`],
+      [`export function f() {
+  const eval = 1;
+  return eval;`, `export function f() {
+  const eval = 1;
+  return eval;
+}`],
+    ]) {
+      const file = parse(unclosedSource, { path: "input.ts", analyze: true, semanticErrors: true });
+      const closed = parse(closedSource, { path: "input.ts", analyze: true, semanticErrors: true });
+      expect(file.diagnostics[0]!.message).toBe("Expected '}' to close the function body, but found end of file");
+      expect(file.diagnostics.slice(1).map((diagnostic) => diagnostic.message)).toEqual(
+        closed.diagnostics.map((diagnostic) => diagnostic.message),
+      );
+      expect(file.diagnostics.length).toBe(closed.diagnostics.length + 1);
+      expect(file.bindings.map((binding) => binding.name)).toEqual(closed.bindings.map((binding) => binding.name));
+      expect(file.references.map((reference) => [reference.name, reference.binding?.name])).toEqual(
+        closed.references.map((reference) => [reference.name, reference.binding?.name]),
+      );
+      expect(print(file).code).toBe(print(closed).code);
+      expect((file.program.body[0] as any).declaration.type).toBe("FunctionDeclaration");
+    }
+
+    const invalidName = parse(`export function eval() {
+  const y = 1;`, { path: "input.ts", analyze: true, semanticErrors: true });
+    expect(invalidName.program.body.map((node) => node.type)).toEqual(["ExportNamedDeclaration"]);
+    expect((invalidName.program.body[0] as any).declaration.type).toBe("TSDeclareFunction");
+    expect(invalidName.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      "Expected '}' to close the function body, but found end of file",
+    ]);
+  });
+});

@@ -1,0 +1,63 @@
+{
+  "program": {
+    "type": "Program",
+    "start": 0,
+    "end": 40,
+    "sourceType": "module",
+    "hashbang": null,
+    "body": [
+      {
+        "type": "ExportNamedDeclaration",
+        "start": 0,
+        "end": 24,
+        "declaration": {
+          "type": "TSDeclareFunction",
+          "start": 12,
+          "end": 24,
+          "id": {
+            "type": "Identifier",
+            "start": 21,
+            "end": 22,
+            "name": "f",
+            "decorators": [],
+            "typeAnnotation": null,
+            "optional": false
+          },
+          "generator": false,
+          "async": false,
+          "params": [],
+          "body": null,
+          "expression": false,
+          "typeParameters": null,
+          "returnType": null,
+          "declare": false
+        },
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "exportKind": "value"
+      }
+    ]
+  },
+  "comments": [],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "Keywords cannot contain escape characters",
+      "path": null,
+      "start": 0,
+      "end": 11,
+      "labels": [],
+      "help": "Write the keyword without escapes"
+    },
+    {
+      "severity": "error",
+      "message": "Expected '}' to close the function body, but found end of file",
+      "path": null,
+      "start": 40,
+      "end": 40,
+      "labels": [],
+      "help": "Check that every '{' in the function has a matching '}'"
+    }
+  ]
+}

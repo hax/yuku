@@ -275,8 +275,9 @@ fn canStartModuleExportName(tag: TokenTag) bool {
     return tag.isIdentifierLike() or tag == .string_literal;
 }
 
-pub fn parseExportDeclaration(parser: *Parser) Error!?ast.NodeIndex {
+pub fn parseExportDeclaration(parser: *Parser, top_level: bool) Error!?ast.NodeIndex {
     const is_ts = parser.tree.isTs();
+    const export_escaped = parser.current_token.isEscaped();
     const start = try parser.take(.@"export") orelse return null;
 
     if (is_ts) switch (parser.current_token.tag) {
@@ -300,7 +301,7 @@ pub fn parseExportDeclaration(parser: *Parser) Error!?ast.NodeIndex {
         .default => parseExportDefaultDeclaration(parser, start),
         .star => parseExportAllDeclaration(parser, start, .value),
         .left_brace => parseExportNamedFromClause(parser, start, .value),
-        else => parseExportWithDeclaration(parser, start),
+        else => parseExportWithDeclaration(parser, start, top_level and !export_escaped),
     };
 }
 
@@ -541,7 +542,11 @@ fn parseExportNamedFromClause(
     } });
 }
 
-fn parseExportWithDeclaration(parser: *Parser, start: u32) Error!?ast.NodeIndex {
+fn parseExportWithDeclaration(
+    parser: *Parser,
+    start: u32,
+    allow_named_export_function: bool,
+) Error!?ast.NodeIndex {
     const is_ts = parser.tree.isTs();
     const missing_declaration = "Expected a declaration after 'export'";
 
@@ -553,7 +558,26 @@ fn parseExportWithDeclaration(parser: *Parser, start: u32) Error!?ast.NodeIndex 
 
     const declaration = try switch (parser.current_token.tag) {
         .@"var", .@"const", .let => variables.parseVariableDeclaration(parser, .{}, null),
-        .function => functions.parseFunction(parser, .{}, null),
+        .function => blk: {
+            if (allow_named_export_function and !parser.current_token.isEscaped()) {
+                const baseline_diagnostics = parser.diagnosticCount();
+                const baseline_cover = parser.state.cover_init_names;
+                if (comptime dialect.bound) {
+                    break :blk try functions.parseFunction(parser, .{ .eof_body_baseline = .{ .named_export = .{
+                        .diagnostics_len = baseline_diagnostics,
+                        .cover_init_names = baseline_cover,
+                    } } }, null);
+                }
+                const node = try functions.parseFunction(parser, .{}, null);
+                if (node) |function_node| {
+                    if (try functions.recoverUnclosedExportedFunction(parser, function_node, baseline_diagnostics, baseline_cover)) |repaired| {
+                        break :blk repaired;
+                    }
+                }
+                break :blk node;
+            }
+            break :blk try functions.parseFunction(parser, .{}, null);
+        },
         .async => blk: {
             const async_start = try parser.take(.async) orelse return null;
             break :blk functions.parseFunction(parser, .{ .is_async = true }, async_start);
